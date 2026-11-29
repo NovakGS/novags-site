@@ -748,7 +748,13 @@ html[data-theme="dark"] .done .check{background:#10261a}
   document.getElementById('startedAt').value = String(Date.now());
 
   // Arrival from the business card QR: novakgs.com/quote?src=card
+  // Links on this site pass their choices after a # (/quote/#path=tech&src=home),
+  // so Google sees one quote page. Ads, printed QR codes, and older links that use
+  // ?path= and ?src= still work, and those win if both are present.
   var params = new URLSearchParams(location.search);
+  new URLSearchParams(location.hash.slice(1)).forEach(function (v, k) {
+    if (!params.has(k)) params.set(k, v);
+  });
   var src = (params.get('src') || '').slice(0, 40);
   document.getElementById('source').value = src;
   if (src === 'card') document.getElementById('hearAbout').value = 'Business card';
@@ -804,7 +810,7 @@ html[data-theme="dark"] .done .check{background:#10261a}
     r.addEventListener('change', function () { if (r.checked) document.getElementById('thermalClient').value = r.dataset.label; });
   });
   pinBox.addEventListener('toggle', function () { if (pinBox.open) initMap(); });
-  // Arriving from a homepage card: /quote/?path=volumes
+  // Arriving from a homepage card: /quote/#path=volumes (or the older /quote/?path=volumes)
   var startPath = (params.get('path') || '').replace(/[^a-z]/g, '');
   var startRadio = startPath && form.querySelector('input[name=path][value="' + startPath + '"]');
   if (startPath === 'thermal') {
@@ -813,7 +819,7 @@ html[data-theme="dark"] .done .check{background:#10261a}
     startRadio.checked = true;
     setTimeout(function () { setLine('mapping'); setPath(startPath); }, 0);
   }
-  // Preselect a thermal service: /quote/?path=thermal&svc=tile
+  // Preselect a thermal service: /quote/#path=thermal&svc=tile
   var svcMap = { tile: 'Thermal: Drainage tile locating', roof: 'Thermal: Roof moisture scan', solar: 'Thermal: Solar panel scan' };
   var startSvc = svcMap[params.get('svc') || ''];
   if (startSvc) setTimeout(function () {
