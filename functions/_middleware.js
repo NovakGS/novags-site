@@ -11,6 +11,13 @@ export async function onRequest({ request, next }) {
     url.protocol = 'https:';
     return Response.redirect(url.toString(), 301);
   }
+  // 3. Fix mistyped links that end in stray punctuation, e.g.
+  //    /case-studies/real-estate/residential. -> /case-studies/real-estate/residential/
+  const trimmed = url.pathname.replace(/[.,;:!)]+$/, '');
+  if (trimmed !== url.pathname && trimmed.length > 0) {
+    url.pathname = trimmed.endsWith('/') ? trimmed : trimmed + '/';
+    return Response.redirect(url.toString(), 301);
+  }
   const flag = url.searchParams.get('internal');
   if (flag === '1' || flag === '0') {
     url.searchParams.delete('internal');
