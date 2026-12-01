@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://novakgs.com/deliverables/config.schema.json",
+  "title": "NovakGS volumetrics deliverables config",
+  "description": "One config.json per job, uploaded to https://maps.novakgs.com/<slug>/config.json. Do not commit client configs to this public repository. Bounds are WGS84 [[south, west], [north, east]]. XYZ tile URLs are EPSG:3857 and may contain {z}, {x}, and {y}.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["title", "site", "layers"],
+  "properties": {
+    "title": { "type": "string", "description": "Job title shown in the header." },
+    "client": { "type": "string", "description": "Client name shown under the title. Omit on a shared preview." },
+    "job": { "type": "string", "description": "Job id, shown as Job <id>." },
+    "date": { "type": "string", "description": "Display date. YYYY-MM-DD is formatted; any other string is shown as written." },
+    "demo": { "type": "boolean", "description": "When true, the page shows a banner that the map and files are placeholders." },
+    "site": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["bounds"],
+      "properties": {
+        "bounds": { "$ref": "#/$defs/bounds", "description": "Initial view and the Fit to site button." },
+        "maxBounds": { "$ref": "#/$defs/bounds", "description": "Optional pan limit around the site." },
+        "minZoom": { "type": "number" },
+        "maxZoom": { "type": "number" },
+        "attribution": { "type": "string", "description": "Plain text. Shown in the map credit. Do not include accuracy claims." }
+      }
+    },
+    "quickViews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "bounds"],
+        "properties": {
+          "name": { "type": "string" },
+          "bounds": { "$ref": "#/$defs/bounds" }
+        }
+      }
+    },
+    "layers": {
+      "type": "array",
+      "description": "Flight 2 (role flight2) is the base map. Flight 1 (role flight1) is the swipe comparison and an optional overlay. Other roles are toggleable overlays.",
+      "items": { "$ref": "#/$defs/layer" }
+    },
+    "reports": {
+      "type": "array",
+      "description": "PDF cards in the Deliverables section.",
+      "items": { "$ref": "#/$defs/report" }
+    },
+    "downloads": {
+      "type": "array",
+      "description": "Files grouped by the group field, in first-seen order.",
+      "items": { "$ref": "#/$defs/download" }
+    }
+  },
+  "$defs": {
+    "bounds": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "[[south latitude, west longitude], [north latitude, east longitude]] in WGS84 degrees.",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": { "type": "number" }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["ready", "pending", "not_produced"],
+      "description": "ready is served. pending is disabled and labeled In progress. not_produced is disabled and labeled Not yet produced. Omitted means ready."
+    },
+    "layer": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["id", "title"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+        "role": {
+          "type": "string",
+          "description": "flight2 base, flight1 compare, hillshade, cutfill (legend), piles (click popup), or any other overlay name."
+        },
+        "title": { "type": "string" },
+        "type": { "type": "string", "enum": ["xyz", "geojson"] },
+        "url": { "type": "string", "description": "https URL or site path. Relative URLs resolve against the config file's directory. Not fetched when status is pending or not_produced." },
+        "status": { "$ref": "#/$defs/status" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "defaultOn": { "type": "boolean", "description": "Overlay on at load. Pile outlines default on unless this is false. The flight 2 base is always on when ready." },
+        "minZoom": { "type": "number" },
+        "maxZoom": { "type": "number" },
+        "maxNativeZoom": { "type": "number" },
+        "tms": { "type": "boolean" },
+        "subdomains": { "type": "string" },
+        "attribution": { "type": "string" },
+        "legend": {
+          "type": "array",
+          "description": "Shown while the layer is on. For GeoJSON cut/fill, set value to the feature property used by classProperty.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": { "type": "string" },
+              "label": { "type": "string" },
+              "color": { "type": "string" }
+            }
+          }
+        },
+        "classProperty": { "type": "string", "description": "GeoJSON property matched to legend.value. Default class." },
+        "nameProperty": { "type": "string", "description": "Pile popup title. Default name." },
+        "volumeProperty": { "type": "string", "description": "Pile volume in cubic yards. Default volume_cu_yd. Missing, blank, or non-numeric shows Final volume pending." },
+        "propertyLabels": { "type": "object", "additionalProperties": { "type": "string" } },
+        "hideProperties": { "type": "array", "items": { "type": "string" } },
+        "popup": { "type": "boolean", "description": "Set true to give a non-pile GeoJSON layer the same click popup." }
+      }
+    },
+    "report": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["title"],
+      "properties": {
+        "title": { "type": "string" },
+        "format": { "type": "string" },
+        "url": { "type": "string" },
+        "size": { "type": "string", "description": "Display string, such as 1.8 MB." },
+        "date": { "type": "string" },
+        "status": { "$ref": "#/$defs/status" }
+      }
+    },
+    "download": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["title"],
+      "properties": {
+        "group": { "type": "string", "description": "Section heading. Same group name keeps files together." },
+        "title": { "type": "string" },
+        "format": { "type": "string", "description": "GeoTIFF, DXF, SHP, KMZ, XLSX, CSV, KML, and so on." },
+        "url": { "type": "string" },
+        "size": { "type": "string" },
+        "status": { "$ref": "#/$defs/status" }
+      }
+    }
+  }
+}

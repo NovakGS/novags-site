@@ -1,0 +1,62 @@
+{
+  "type": "FeatureCollection",
+  "_note": "PLACEHOLDER polygons on a public map (National Mall, Washington, DC). Not a client site and not a measured volume.",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Placeholder pile A",
+        "volume_cu_yd": 111.1,
+        "material": "Placeholder",
+        "placeholder": true
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-77.03655, 38.88970],
+          [-77.03625, 38.88970],
+          [-77.03625, 38.88995],
+          [-77.03655, 38.88995],
+          [-77.03655, 38.88970]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Placeholder pile B",
+        "material": "Placeholder",
+        "placeholder": true
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-77.03640, 38.88915],
+          [-77.03610, 38.88915],
+          [-77.03610, 38.88940],
+          [-77.03640, 38.88940],
+          [-77.03640, 38.88915]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Placeholder pile C",
+        "volume_cu_yd": 222.2,
+        "material": "Placeholder",
+        "placeholder": true
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-77.03705, 38.88942],
+          [-77.03670, 38.88942],
+          [-77.03670, 38.88968],
+          [-77.03705, 38.88968],
+          [-77.03705, 38.88942]
+        ]]
+      }
+    }
+  ]
+}

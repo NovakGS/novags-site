@@ -4,5 +4,7 @@ Disallow: /api/
 Disallow: /cdn-cgi/
 Disallow: /enchanted-valley/
 Disallow: /proposals/
+Disallow: /d/
+Disallow: /deliverables/
 
 Sitemap: https://novakgs.com/sitemap.xml
