@@ -314,7 +314,7 @@ html{--band-h:66px}
 <script src="/topo.js?v=3" defer></script>
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
-<script>/* this page defaults to dark unless the visitor already chose a theme */(function(){var t=null;try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('ngs-theme');}catch(e){}if(!t)document.documentElement.setAttribute('data-theme','dark');})();</script>
+<script>/* this page defaults to light unless the visitor already chose a theme */(function(){var t=null;try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('ngs-theme');}catch(e){}if(!t)document.documentElement.setAttribute('data-theme','light');})();</script>
 <script>
   window.origami = window.origami || function () { (origami.q = origami.q || []).push(arguments) };
 </script>
@@ -326,7 +326,7 @@ body.papp{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow
 body.papp .uch{flex:none;position:relative;z-index:20}
 body.papp .uch .uch-row{max-width:none}
 body.papp .uch-mini{display:none!important}
-.pab{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,32vw,470px);position:relative;z-index:1;color:var(--ink);font-family:Roboto,'Segoe UI',system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.pab{flex:1;min-height:0;display:grid;grid-template-columns:clamp(340px,32vw,470px) minmax(0,1fr);position:relative;z-index:1;color:var(--ink);font-family:Roboto,'Segoe UI',system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .pstage{min-width:0;min-height:0;display:flex;flex-direction:column;gap:14px;padding:18px 22px 16px}
 .phead{flex:none;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
 .phead h1{margin:4px 0 0;font-size:clamp(22px,2.2vw,30px);font-weight:700;line-height:1.15}
@@ -349,7 +349,7 @@ body.papp .uch-mini{display:none!important}
 .pstage .pk:hover .pk-t em,.pstage a.pk-t:hover em{filter:brightness(1.08)}
 .pnum{position:absolute;top:12px;left:12px;z-index:4;width:34px;height:34px;border-radius:999px;background:var(--or);color:#12161c;font:700 16px Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.4);pointer-events:none}
 .pstage .ba .ba-tag{bottom:10px}
-.pside{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--edge);background:var(--panel)}
+.pside{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--edge);background:var(--panel)}
 .ptabs{flex:none;display:flex;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--edge)}
 .ptab{flex:1 1 auto;min-height:46px;padding:0 10px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:600 13px Roboto,Arial,sans-serif;cursor:pointer;white-space:nowrap}
 .ptab:hover{color:var(--ink)}.ptab.on{color:var(--or);border-bottom-color:var(--or)}
@@ -377,7 +377,7 @@ body.papp .uch-mini{display:none!important}
   .pstage{padding:16px 14px}
   .pstage .li-pk2{grid-template-columns:1fr;grid-template-rows:none}
   .pstage .li-pk2 .pk>img,.pstage .li-pk2 .ba{flex:none;aspect-ratio:16/10}
-  .pside{border-left:0;border-top:1px solid var(--edge)}
+  .pside{border-right:0;border-top:1px solid var(--edge);order:2}
   .ptabs{position:sticky;top:0;z-index:5;background:var(--panel-solid)}
   .ptab{flex:none}
   .ppanes{overflow:visible}
@@ -418,16 +418,6 @@ body.papp .uch-mini{display:none!important}
 
 
 <div class="pab">
-<section class="pstage" aria-label="The four client pages">
-<div class="phead"><div><p class="kick">Your Client Pages &middot; UC Hunting Properties Branding</p><h1>Four Packages, One Property</h1><p class="sub">Built in your branding, exactly as your buyers would see them. Each package builds on the one before it. Click any page to open it.</p></div>
-<div class="pflow" aria-hidden="true">Essentials <i>&rarr;</i> Hunting &amp; Rec. <i>&rarr;</i> Due Diligence <i>&rarr;</i> Stewardship</div></div>
-<div class="li-pk2">
-<a class="pk" href="/hamele/essentials/" rel="noopener" target="_blank"><span aria-hidden="true" class="pnum">1</span><img alt="The 33-acre property: leaf-off aerial with elevation shading and 2-ft contours" decoding="async" height="997" loading="eager" src="/hamele/img/pkg/essentials.webp" width="1200"/><div class="pk-t"><b>Package 1</b><strong>Essentials</strong><span>What the land is, how it lies, and where the water goes: the leaf-off aerial, parcel lines, boundary dimensions, slope classes, 2-ft contours, floodplain, wetlands, streams, and ponds.</span><small>Report (PDF), Google Earth file, GIS layers, 2-ft contours, the leaf-off aerial, listing graphics, and 8–12 edited, MLS-ready aerial stills.</small><em>Open the Essentials Page →</em></div></a>
-<div class="pk pk-sl"><span aria-hidden="true" class="pnum">2</span><div class="ba" style="--p:50%"><img alt="Map view: aerial, terrain, contours, drainage paths, ridgelines, and travel hubs" decoding="async" draggable="false" height="997" loading="eager" src="/hamele/img/pkg/hunting-map.webp" width="1200"/><img alt="Night thermal view with the likely deer circled and counted" class="ba-t" decoding="async" draggable="false" height="997" loading="eager" src="/hamele/img/pkg/hunting-thermal.webp" width="1200"/><span class="ba-tag ba-l">Map</span><span class="ba-tag ba-r">Thermal</span><span aria-label="Drag to compare the map and thermal views" aria-valuemax="100" aria-valuemin="0" aria-valuenow="50" class="ba-h" role="slider" tabindex="0"><i><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"></path></svg></i></span></div><a class="pk-t" href="/hamele/map/" rel="noopener" target="_blank"><b>Package 2</b><strong>Hunting &amp; Recreation</strong><span>The interactive map: the terrain read (ridges, draws, benches, and travel hubs), cover and edges, the night thermal deer count, and the full Terrain Guide.</span><small>Two-page property overview, Google Earth file, GPX and KML files for onX, HuntStand, BaseMap, and Gaia GPS, and listing graphics.</small><em>Open the Map Page →</em></a></div>
-<a class="pk" href="/hamele/due-diligence/" rel="noopener" target="_blank"><span aria-hidden="true" class="pnum">3</span><img alt="Candidate build sites and driveway routes on the aerial" decoding="async" height="997" loading="eager" src="/hamele/img/pkg/due-diligence.webp" width="1200"/><div class="pk-t"><b>Package 3</b><strong>Buyer Due Diligence</strong><span>Candidate build sites with conceptual driveway routes, geology and wells, zoning and land-use records, pond screening, soils and drainage, parcels and assessment, what surrounds the property, and USGS maps back to 1907.</span><small>Report (PDF), Google Earth file, GIS layers, records tables, bare-earth LiDAR and drone surface models, and historical USGS maps.</small><em>Open the Due Diligence Page →</em></div></a>
-<a class="pk" href="/hamele/stewardship/" rel="noopener" target="_blank"><span aria-hidden="true" class="pnum">4</span><img alt="Erosion watch line and repeat photo points on the aerial" decoding="async" height="997" loading="eager" src="/hamele/img/pkg/stewardship.webp" width="1200"/><div class="pk-t"><b>Package 4</b><strong>Stewardship</strong><span>For the buyer after closing: ongoing deer herd surveys, plus the baseline for cover and canopy, erosion watch, and repeat photo points.</span><i class="pay">Paid for by the buyer</i><small>Baseline report (PDF), Google Earth file, GIS layers, and repeat photo points (GPX).</small><em>Open the Stewardship Page →</em></div></a>
-</div>
-</section>
 <aside class="pside" aria-label="The proposal">
 <div class="ptabs" role="tablist"><button type="button" role="tab" class="ptab on" data-pane="note" aria-selected="true">Your Note</button><button type="button" role="tab" class="ptab" data-pane="pilot" aria-selected="false">The Pilot</button><button type="button" role="tab" class="ptab" data-pane="pricing" aria-selected="false">Pricing</button><button type="button" role="tab" class="ptab" data-pane="how" aria-selected="false">How It Works</button><button type="button" role="tab" class="ptab" data-pane="faq" aria-selected="false">FAQ</button></div>
 <div class="ppanes"><div class="ppane on" id="pp-note" role="tabpanel"><section class="tv">
@@ -600,6 +590,16 @@ body.papp .uch-mini{display:none!important}
 </div>
 </div></div></div>
 </aside>
+<section class="pstage" aria-label="The four client pages">
+<div class="phead"><div><p class="kick">Your Client Pages &middot; UC Hunting Properties Branding</p><h1>Four Packages, One Property</h1><p class="sub">Built in your branding, exactly as your buyers would see them. Each package builds on the one before it. Click any page to open it.</p></div>
+<div class="pflow" aria-hidden="true">Essentials <i>&rarr;</i> Hunting &amp; Rec. <i>&rarr;</i> Due Diligence <i>&rarr;</i> Stewardship</div></div>
+<div class="li-pk2">
+<a class="pk" href="/hamele/essentials/" rel="noopener" target="_blank"><span aria-hidden="true" class="pnum">1</span><img alt="The 33-acre property: leaf-off aerial with elevation shading and 2-ft contours" decoding="async" height="997" loading="eager" src="/hamele/img/pkg/essentials.webp" width="1200"/><div class="pk-t"><b>Package 1</b><strong>Essentials</strong><span>What the land is, how it lies, and where the water goes: the leaf-off aerial, parcel lines, boundary dimensions, slope classes, 2-ft contours, floodplain, wetlands, streams, and ponds.</span><small>Report (PDF), Google Earth file, GIS layers, 2-ft contours, the leaf-off aerial, listing graphics, and 8–12 edited, MLS-ready aerial stills.</small><em>Open the Essentials Page →</em></div></a>
+<div class="pk pk-sl"><span aria-hidden="true" class="pnum">2</span><div class="ba" style="--p:50%"><img alt="Map view: aerial, terrain, contours, drainage paths, ridgelines, and travel hubs" decoding="async" draggable="false" height="997" loading="eager" src="/hamele/img/pkg/hunting-map.webp" width="1200"/><img alt="Night thermal view with the likely deer circled and counted" class="ba-t" decoding="async" draggable="false" height="997" loading="eager" src="/hamele/img/pkg/hunting-thermal.webp" width="1200"/><span class="ba-tag ba-l">Map</span><span class="ba-tag ba-r">Thermal</span><span aria-label="Drag to compare the map and thermal views" aria-valuemax="100" aria-valuemin="0" aria-valuenow="50" class="ba-h" role="slider" tabindex="0"><i><svg aria-hidden="true" viewbox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"></path></svg></i></span></div><a class="pk-t" href="/hamele/map/" rel="noopener" target="_blank"><b>Package 2</b><strong>Hunting &amp; Recreation</strong><span>The interactive map: the terrain read (ridges, draws, benches, and travel hubs), cover and edges, the night thermal deer count, and the full Terrain Guide.</span><small>Two-page property overview, Google Earth file, GPX and KML files for onX, HuntStand, BaseMap, and Gaia GPS, and listing graphics.</small><em>Open the Map Page →</em></a></div>
+<a class="pk" href="/hamele/due-diligence/" rel="noopener" target="_blank"><span aria-hidden="true" class="pnum">3</span><img alt="Candidate build sites and driveway routes on the aerial" decoding="async" height="997" loading="eager" src="/hamele/img/pkg/due-diligence.webp" width="1200"/><div class="pk-t"><b>Package 3</b><strong>Buyer Due Diligence</strong><span>Candidate build sites with conceptual driveway routes, geology and wells, zoning and land-use records, pond screening, soils and drainage, parcels and assessment, what surrounds the property, and USGS maps back to 1907.</span><small>Report (PDF), Google Earth file, GIS layers, records tables, bare-earth LiDAR and drone surface models, and historical USGS maps.</small><em>Open the Due Diligence Page →</em></div></a>
+<a class="pk" href="/hamele/stewardship/" rel="noopener" target="_blank"><span aria-hidden="true" class="pnum">4</span><img alt="Erosion watch line and repeat photo points on the aerial" decoding="async" height="997" loading="eager" src="/hamele/img/pkg/stewardship.webp" width="1200"/><div class="pk-t"><b>Package 4</b><strong>Stewardship</strong><span>For the buyer after closing: ongoing deer herd surveys, plus the baseline for cover and canopy, erosion watch, and repeat photo points.</span><i class="pay">Paid for by the buyer</i><small>Baseline report (PDF), Google Earth file, GIS layers, and repeat photo points (GPX).</small><em>Open the Stewardship Page →</em></div></a>
+</div>
+</section>
 </div>
 <footer class="pfoot"><span class="tm">Elevated Data | Grounded Truth</span> &middot; © 2026 Novak Geospatial Solutions™, a BUCK2NINETY LLC company · Cross Plains, Wisconsin · FAA Part 107 Certified</footer>
 <script>(function(){var b=document.querySelectorAll('.ptab');function go(t){b.forEach(function(x){var on=x.getAttribute('data-pane')===t;x.classList.toggle('on',on);x.setAttribute('aria-selected',on);document.getElementById('pp-'+x.getAttribute('data-pane')).classList.toggle('on',on);});document.querySelector('.ppanes').scrollTop=0;}
