@@ -9,3 +9,6 @@
 
 /proposals/*
   X-Robots-Tag: noindex, nofollow
+
+/deliverables/*
+  X-Robots-Tag: noindex, nofollow, noarchive
