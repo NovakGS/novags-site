@@ -409,8 +409,9 @@ body.app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:
 .mapstage .mapwrap{background:#fff}
 .mapstage .mapwrap{position:absolute;inset:0;width:auto;height:auto;touch-action:none}
 .mapstage .mapwrap.zoomed{touch-action:none}
-.stage .mkey{position:absolute;left:12px;bottom:12px;z-index:6;max-width:min(560px,calc(100% - 90px));max-height:45%;overflow:auto;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:rgba(255,255,255,.95);box-shadow:0 2px 10px rgba(0,0,0,.12);gap:8px}
-.stage .mkey .mkr{color:var(--muted);font-size:12.5px;gap:4px 12px}
+.stage .mkey{position:static;flex:none;z-index:6;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:6px 26px;max-height:none;padding:8px 14px;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:#fff;box-shadow:none}
+.stage .mkey[hidden]{display:none}
+.stage .mkey .mkr{color:var(--muted);font-size:12.5px;gap:3px 12px;justify-content:center}
 .stage .mkey h5{color:var(--ink);font-size:12px}
 .stage .hint{left:12px;right:auto;top:12px;bottom:auto}
 .stage .mkey .mkr span{white-space:nowrap}
@@ -426,7 +427,7 @@ body.app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:
   .mapstage{flex:none}
   .mapstage .mapwrap{position:relative;inset:auto;width:100%;aspect-ratio:3600/2964;touch-action:pan-y}
   .mapstage .mapwrap.zoomed{touch-action:none}
-  .stage .mkey{position:static;max-width:none;max-height:none;border-radius:0;border:0;border-top:1px solid var(--edge);box-shadow:none}
+  .stage .mkey{justify-content:flex-start}
   .side{border-right:0;border-top:1px solid var(--edge)}
   .stabs{position:sticky;top:0;z-index:7;overflow-x:auto}
   .st{flex:none;padding:0 12px}
@@ -626,8 +627,9 @@ body.app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:
 <button class="pre" type="button" data-p="relief,drainage,ridges,hubs,benches,south,boundary">Terrain Read</button>
 <button class="pre" type="button" data-p="aerial,cover,edges,corners,boundary">Cover &amp; Edges</button>
 <button class="pre" type="button" data-p="thermal,deer,boundary">Thermal</button>
-<button class="pre" type="button" data-p="boundary">Clear</button>
+<button class="pre" type="button" data-p="aerial,elevation,contours,landforms,south,drainage,ridges,hubs,deer,boundary">Default</button>
 </div></div>
+<div class="mkey" id="mkey" hidden></div>
 <div class="mapstage">
 <div class="mapwrap" id="mapwrap">
 <div class="stack" id="stack">
@@ -656,7 +658,6 @@ body.app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:
 <span class="hint" id="hint">Scroll to zoom &middot; drag to pan &middot; pinch on phones</span>
 </div>
 </div>
-<div class="mkey" id="mkey" hidden></div>
 </div>
 </div>
 <footer class="af"><span>&copy; 2026 UC Hunting Properties &middot; United Country Midwest Lifestyle Properties</span><span>Mapping by <b>Novak Geospatial Solutions&trade;</b>, a BUCK2NINETY LLC company</span></footer>
@@ -738,7 +739,7 @@ if(m[id])a.addEventListener('click',function(e){var t=document.querySelector('.s
   });
   function up(e){delete pts[e.pointerId];pd=0;if(!Object.keys(pts).length)wrap.classList.remove('drag');}
   wrap.addEventListener('pointerup',up);wrap.addEventListener('pointercancel',up);
-  window.addEventListener('resize',function(){var c=[(wrap.clientWidth/2-x)/s,(wrap.clientHeight/2-y)/s];size();x=wrap.clientWidth/2-c[0]*s;y=wrap.clientHeight/2-c[1]*s;apply();});size();fit();apply();
+  var lw=0,lh=0;function onR(){var W=wrap.clientWidth,H=wrap.clientHeight;if(W===lw&&H===lh)return;var c=lw?[(lw/2-x)/s,(lh/2-y)/s]:null;lw=W;lh=H;size();if(c){x=W/2-c[0]*s;y=H/2-c[1]*s;}else fit();apply();}window.addEventListener('resize',onR);if(window.ResizeObserver)new ResizeObserver(onR).observe(wrap);onR();
   // sharp vector features: lines keep their on-screen width, markers keep their size, at any zoom
   (function(){
     var NS='http://www.w3.org/2000/svg';
