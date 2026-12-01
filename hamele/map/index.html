@@ -377,10 +377,10 @@ body.app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:
 .ah-ph svg{width:16px;height:16px;color:var(--or)}
 .ah-b{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:6px;background:var(--or);color:#fff!important;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
 .ah-b:hover{background:var(--or-d)}
-.ab{flex:1;min-height:0;display:grid;grid-template-columns:400px minmax(0,1fr)}
+.ab{flex:1;min-height:0;display:grid;grid-template-columns:clamp(300px,28vw,400px) minmax(0,1fr)}
 .side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--edge);background:var(--panel-solid)}
 .stabs{flex:none;display:flex;border-bottom:1px solid var(--edge);background:#fff}
-.st{flex:1;min-height:44px;padding:0 4px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:600 13px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+.st{flex:1 1 auto;min-height:44px;padding:0 6px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap}
 .st:hover{color:var(--ink)}.st.on{color:var(--or);border-bottom-color:var(--or)}
 .panes{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .pane{display:none;padding:16px 16px 28px;flex-direction:column;gap:18px}.pane.on{display:flex}
@@ -410,7 +410,8 @@ body.app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:
 .stage .mkey{position:absolute;left:12px;bottom:12px;z-index:6;max-width:min(560px,calc(100% - 90px));max-height:45%;overflow:auto;padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(10,14,18,.86);gap:8px;backdrop-filter:blur(4px)}
 .stage .mkey .mkr{color:#d6dde3;font-size:12.5px;gap:4px 12px}
 .stage .mkey h5{color:#fff;font-size:12px}
-.stage .hint{left:auto;right:12px;bottom:12px}
+.stage .hint{left:12px;right:auto;top:12px;bottom:auto}
+.stage .mkey .mkr span{white-space:nowrap}
 .af{flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;padding:7px 18px;border-top:1px solid var(--edge);background:#fff;font-size:12px;color:var(--muted)}
 .af b{color:var(--ink);font-weight:600}
 @media (max-width:900px){
@@ -455,7 +456,7 @@ body.app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:
 </section><section class="sec"><h2>More About This Property</h2><nav class="li-sw" aria-label="More about this property"><a href="/hamele/essentials/"><b>The Land</b><span>Essentials</span></a><a href="/hamele/map/" class="on" aria-current="page"><b>Interactive Map</b><span>Hunting &amp; Recreation</span></a><a href="/hamele/due-diligence/"><b>Records &amp; Build Sites</b><span>Buyer Due Diligence</span></a><a href="/hamele/stewardship/"><b>After Closing</b><span>Stewardship</span></a></nav></section></section><section class="pane" id="pane-deer" role="tabpanel"><section class="sec" id="deercount">
 <p class="kick">Thermal Survey</p>
 <h2>Thermal Deer Count</h2>
-<p class="body">A Matrice 4T flew the whole property after dark on November 24, 2026, from 7:19 to 8:40 PM, at 150 ft with heavy photo overlap: 3,345 thermal photos across three batteries. Every photo was checked on its own for deer-sized heat signatures, and each one was confirmed by eye before it was counted. The stitched thermal map is the backdrop on the map above.</p>
+<p class="body">A Matrice 4T flew the whole property after dark on November 24, 2026, from 7:19 to 8:40 PM, at 150 ft with heavy photo overlap: 3,345 thermal photos across three batteries. Every photo was checked on its own for deer-sized heat signatures, and each one was confirmed by eye before it was counted. The stitched thermal map is the backdrop on the map.</p>
 <div class="card-grid">
 <div class="card"><strong>7 Likely Sightings (5 to 7 Deer)</strong><span>Clear body shapes: a pair at the south end and 5 sightings on the east side. Those 5 came over about 5 minutes and may repeat the same deer, so 5 to 7 deer in all.</span></div>
 <div class="card"><strong>9 Possible</strong><span>Compact warm spots where the shape couldn't be confirmed, mostly on the north and northeast side. Not counted in the 7.</span></div>
@@ -481,7 +482,7 @@ body.app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:
 <p class="kick">Terrain Guide</p>
 <h2>Terrain Guide</h2>
 <h3 style="margin:2px 0 0;font-size:18px">What Each Feature Is, and Why It Matters for Wildlife</h3>
-<p class="body">Every color and line on the map above has a meaning. This guide explains each feature, what it tends to mean for deer and other wildlife, and how much of it is on this parcel. Tap <b style="color:#1a1a1a;font-weight:600">Show on Map</b> on any card to turn that layer on.</p>
+<p class="body">Every color and line on the map has a meaning. This guide explains each feature, what it tends to mean for deer and other wildlife, and how much of it is on this parcel. Tap <b style="color:#1a1a1a;font-weight:600">Show on Map</b> on any card to turn that layer on.</p>
 <h3 class="tgh">Landforms</h3>
 <p class="note" style="margin-top:-6px">The shape of the ground, classified from the LiDAR bare-earth model.</p>
 <div class="tgrid"><article class="tg"><header><i class="key" style="background:#7f2704"></i><h3>Knob / Hilltop</h3><span class="here">None here</span></header>
