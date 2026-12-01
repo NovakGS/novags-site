@@ -16,16 +16,36 @@
   <a class="brand" href="https://novakgs.com/" target="_blank" rel="noopener"><img id="logo" alt="Novak|GS" src="https://maps.novakgs.com/_assets/novak_logo.png"></a>
   <div class="titles"><div id="title">Loading&hellip;</div><div id="sub"></div></div>
   <nav class="tools">
-    <button id="btnHome" title="Reset view">Home</button>
     <button id="btnBase" title="Switch basemap">Map</button>
     <button id="btnPhotos" class="on" title="Show or hide photo pins">Photos</button>
     <button id="btnMeasure" title="Click two points to measure">Measure</button>
+    <button id="btnHelp" title="How to move" aria-label="How to move">?</button>
   </nav>
 </header>
-<div id="cesium"></div>
+<nav id="views" class="views" aria-label="Preset views"></nav>
+<div id="stage">
+  <div id="cesium"></div>
+  <div id="hint" class="hint" hidden></div>
+  <div id="status" class="status">Loading 3D model&hellip;</div>
+  <div id="help" class="help" hidden>
+    <button id="helpClose" class="x" aria-label="Close">&times;</button>
+    <h2>Move around</h2>
+    <p class="kicker">Mouse</p>
+    <ul>
+      <li><b>Left-drag</b> pan</li>
+      <li><b>Right-drag</b> or <b>scroll</b> zoom</li>
+      <li><b>Middle-drag</b> or <b>Ctrl+drag</b> tilt and rotate</li>
+    </ul>
+    <p class="kicker">Touch</p>
+    <ul>
+      <li><b>One finger</b> pan</li>
+      <li><b>Pinch</b> zoom</li>
+      <li><b>Two fingers</b> tilt and rotate</li>
+    </ul>
+    <button id="helpDismiss" type="button">Got it</button>
+  </div>
+</div>
 <aside id="strip" class="strip" aria-label="Aerial photos"></aside>
-<div id="hint" class="hint" hidden></div>
-<div id="status" class="status">Loading 3D model&hellip;</div>
 <div id="lightbox" class="lightbox" hidden>
   <figure>
     <img id="lbImg" alt="">
