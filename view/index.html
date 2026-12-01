@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>3D Viewer | Novak|GS</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.147.0/Build/Cesium/Widgets/widgets.css">
+<link rel="stylesheet" href="/view/viewer.css">
+<script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.147.0/Build/Cesium/';</script>
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.147.0/Build/Cesium/Cesium.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="https://novakgs.com/" target="_blank" rel="noopener"><img id="logo" alt="Novak|GS" src="https://maps.novakgs.com/_assets/novak_logo.png"></a>
+  <div class="titles"><div id="title">Loading&hellip;</div><div id="sub"></div></div>
+  <nav class="tools">
+    <button id="btnHome" title="Reset view">Home</button>
+    <button id="btnBase" title="Switch basemap">Map</button>
+    <button id="btnPhotos" class="on" title="Show or hide photo pins">Photos</button>
+    <button id="btnMeasure" title="Click two points to measure">Measure</button>
+  </nav>
+</header>
+<div id="cesium"></div>
+<aside id="strip" class="strip" aria-label="Aerial photos"></aside>
+<div id="hint" class="hint" hidden></div>
+<div id="status" class="status">Loading 3D model&hellip;</div>
+<div id="lightbox" class="lightbox" hidden>
+  <figure>
+    <img id="lbImg" alt="">
+    <figcaption><span id="lbCap"></span> <a id="lbOpen" target="_blank" rel="noopener">Open full size</a></figcaption>
+  </figure>
+  <button id="lbClose" class="close" aria-label="Close">&times;</button>
+  <button id="lbPrev" class="nav prev" aria-label="Previous">&#8249;</button>
+  <button id="lbNext" class="nav next" aria-label="Next">&#8250;</button>
+</div>
+<script src="/view/viewer.js"></script>
+</body>
+</html>
