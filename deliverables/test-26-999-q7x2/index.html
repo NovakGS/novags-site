@@ -111,6 +111,7 @@ p{margin:0 0 14px}
 .fbtn,.pre{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 13.5px Roboto,Arial,sans-serif;cursor:pointer}
 .fbtn:hover,.pre:hover{border-color:var(--o)}
 .fbtn[aria-selected=true],.pre.on{border-color:var(--o);background:var(--tint);color:var(--o)}
+.pre:disabled{opacity:.4;cursor:default;border-color:var(--line)}
 .presets{display:flex;flex-wrap:wrap;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .grps{padding:6px 0}
 .lg{padding:8px 14px 6px}
@@ -237,7 +238,7 @@ p{margin:0 0 14px}
     </div>
     <div class="panel">
       <div class="fsw" role="tablist" aria-label="Flight date"><p>Flight Date</p><button class="fbtn" type="button" role="tab" data-f="2026-11-11">Nov 11, 2026</button><button class="fbtn" type="button" role="tab" data-f="2026-11-20">Nov 20, 2026</button></div>
-      <div class="presets"><p>Quick Views</p><button class="pre" type="button" data-p="ortho,boundary">Aerial</button><button class="pre" type="button" data-p="ortho,contours,boundary">Aerial + Contours</button><button class="pre" type="button" data-p="elev,contours,boundary">Elevation</button><button class="pre" type="button" data-p="relief,contours,boundary">Terrain</button><button class="pre" type="button" data-p="ortho,volumes,boundary">Volumes</button><button class="pre" type="button" data-p="relief,cutfill,boundary">Cut and Fill</button></div>
+      <div class="presets"><p>Quick Views</p><button class="pre" type="button" data-p="ortho,boundary" data-need="ortho">Aerial</button><button class="pre" type="button" data-p="ortho,contours,boundary" data-need="ortho,contours">Aerial + Contours</button><button class="pre" type="button" data-p="elev,contours,boundary" data-need="elev">Elevation</button><button class="pre" type="button" data-p="relief,contours,boundary" data-need="relief">Terrain</button><button class="pre" type="button" data-p="ortho,volumes,boundary" data-need="volumes">Volumes</button><button class="pre" type="button" data-p="relief,cutfill,boundary" data-need="cutfill">Cut and Fill</button></div>
       <div class="grps"><div class="lg"><h4>Imagery</h4><label class="row"><input type="checkbox" data-k="ortho"><i class="key k-ortho"></i><span>Orthomosaic (Aerial Imagery)</span><input class="op" type="range" min="15" max="100" value="100" data-op="ortho" aria-label="Orthomosaic (Aerial Imagery) opacity"></label></div><div class="lg"><h4>Terrain</h4><label class="row"><input type="checkbox" data-k="elev"><i class="key k-elev"></i><span>Elevation (Bare Earth)</span><input class="op" type="range" min="15" max="100" value="85" data-op="elev" aria-label="Elevation (Bare Earth) opacity"></label><label class="row"><input type="checkbox" data-k="relief"><i class="key k-relief"></i><span>Hillshade</span><input class="op" type="range" min="15" max="100" value="100" data-op="relief" aria-label="Hillshade opacity"></label><label class="row"><input type="checkbox" data-k="contours"><i class="key k-contours"></i><span>Contours (2 ft, Index Every 10 ft)</span></label></div><div class="lg"><h4>Change</h4><label class="row"><input type="checkbox" data-k="cutfill"><i class="key k-cutfill"></i><span>Cut and Fill</span><input class="op" type="range" min="15" max="100" value="85" data-op="cutfill" aria-label="Cut and Fill opacity"></label></div><div class="lg"><h4>Site</h4><label class="row"><input type="checkbox" data-k="volumes"><i class="key k-volumes"></i><span>Volume Areas</span></label><label class="row"><input type="checkbox" data-k="boundary"><i class="key k-boundary"></i><span>Site Boundary</span></label></div></div>
     </div>
     <div class="mkey" id="mkey" hidden></div>
@@ -348,12 +349,14 @@ p{margin:0 0 14px}
   }
   function sync(){
     var F=C.flights[cur]||{};
-    boxes.forEach(function(b){var k=b.getAttribute('data-k');b.checked=!!on[k];var has=!!F[k];b.disabled=!has;b.parentNode.classList.toggle('dim',!has);
+    boxes.forEach(function(b){var k=b.getAttribute('data-k');var has=!!F[k];b.checked=!!on[k]&&has;b.disabled=!has;b.parentNode.classList.toggle('dim',!has);
       var o=b.parentNode.querySelector('.op');if(o)o.hidden=!(on[k]&&has);});
     Object.keys(built).forEach(function(fid){var d=built[fid];d.hidden=fid!==cur;
       d.querySelectorAll(':scope>[data-k]').forEach(function(e){var k=e.getAttribute('data-k');e.hidden=!on[k];if(opac[k]!=null)e.style.opacity=opac[k];});});
     var keys=Object.keys(on).filter(function(k){return on[k]&&F[k];}).sort().join(',');
-    pres.forEach(function(p){p.classList.toggle('on',p.getAttribute('data-p').split(',').filter(function(k){return F[k];}).sort().join(',')===keys);});
+    pres.forEach(function(p){var ok=(p.getAttribute('data-need')||'').split(',').every(function(k){return !k||F[k];});
+      p.disabled=!ok;p.title=ok?'':'Not available for this flight date';
+      p.classList.toggle('on',ok&&p.getAttribute('data-p').split(',').filter(function(k){return F[k];}).sort().join(',')===keys);});
     legend();tiles();
   }
   boxes.forEach(function(b){b.addEventListener('change',function(){var k=b.getAttribute('data-k');on[k]=b.checked;if(b.checked)lift(k);sync();});});
