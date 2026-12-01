@@ -362,70 +362,84 @@ h3{font-weight:600}
 </script>
 <script async src="/_ov/o.js" data-key="og_pk_Su-2C-gMMfibonqqBRnoTw" data-endpoint="/_ov"></script>
 <style>.li-sw{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.li-sw a{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid #e6e6e6;background:#fff;text-decoration:none;color:#1a1a1a}.li-sw a b{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--or)}.li-sw a span{font-size:15px;font-weight:600;text-transform:uppercase}.li-sw a.on{border-color:var(--or);box-shadow:inset 0 -3px 0 var(--or)}.li-sw a:hover{border-color:var(--or)}.li-fig{margin:0;border:1px solid #e6e6e6;background:#fff}.li-fig img{display:block;width:100%;height:auto}.li-fig figcaption{padding:10px 14px;font-size:14px;line-height:1.5;color:#777;border-top:1px solid #e6e6e6}.li-two{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}.li-tbl{width:100%;border-collapse:collapse;font-size:14.5px;background:#fff;border:1px solid #e6e6e6}.li-tbl th{background:#e6e6e6;text-align:left;padding:8px 10px;font-weight:600;font-size:13px;text-transform:uppercase;color:#1a1a1a}.li-tbl td{padding:8px 10px;border-top:1px solid #efefef;color:#555;vertical-align:top}.li-scroll{overflow-x:auto}.li-kv{display:grid;grid-template-columns:minmax(180px,.8fr) 2fr;border:1px solid #e6e6e6;background:#fff}.li-kv dt,.li-kv dd{margin:0;padding:9px 12px;border-top:1px solid #efefef;font-size:14.5px;line-height:1.5}.li-kv dt{font-weight:600;color:#1a1a1a}.li-kv dd{color:#555}.li-kv dt:first-of-type,.li-kv dd:first-of-type{border-top:0}.li-src{font-size:13px;line-height:1.6;color:#848484}.li-src a{color:#777}.li-back{display:flex;flex-wrap:wrap;gap:10px}@media(max-width:860px){.li-sw{grid-template-columns:repeat(2,1fr)}.li-two{grid-template-columns:1fr}.li-kv{grid-template-columns:1fr}.li-kv dd{border-top:0;padding-top:0}}</style>
+<style>
+/* ---- full-screen app shell (matches the Novak cut/fill deliverable layout) ---- */
+html,body.app{height:100%}
+body.app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;background:#fff}
+.ah{flex:none;display:flex;align-items:center;gap:16px;padding:8px 18px;background:#fff;border-bottom:1px solid var(--edge);box-shadow:0 1px 4px rgba(0,0,0,.06);position:relative;z-index:20}
+.ah-logo{flex:none;display:block}.ah-logo img{display:block;height:44px;width:auto}
+.ah-t{display:flex;flex-direction:column;gap:2px;padding-left:16px;border-left:1px solid var(--edge);min-width:0}
+.ah-k{margin:0;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--or)}
+.ah-h{margin:0;font-size:19px;font-weight:700;line-height:1.2;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ah-s{margin:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ah-r{margin-left:auto;display:flex;align-items:center;gap:14px;flex:none}
+.ah-ph{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-size:14px;font-weight:600;text-decoration:none}
+.ah-ph svg{width:16px;height:16px;color:var(--or)}
+.ah-b{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:6px;background:var(--or);color:#fff!important;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+.ah-b:hover{background:var(--or-d)}
+.ab{flex:1;min-height:0;display:grid;grid-template-columns:400px minmax(0,1fr)}
+.side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--edge);background:var(--panel-solid)}
+.stabs{flex:none;display:flex;border-bottom:1px solid var(--edge);background:#fff}
+.st{flex:1;min-height:44px;padding:0 4px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:600 13px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+.st:hover{color:var(--ink)}.st.on{color:var(--or);border-bottom-color:var(--or)}
+.panes{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.pane{display:none;padding:16px 16px 28px;flex-direction:column;gap:18px}.pane.on{display:flex}
+.pane .sec{gap:12px}
+.pane h2{font-size:21px}.pane h3{font-size:16px}.pane .tgh{font-size:16px}
+.pane .kick{font-size:11.5px}
+.pane .body,.pane .lede{font-size:14.5px;line-height:1.55;margin:0}
+.pane .stats{grid-template-columns:1fr 1fr;gap:10px}
+.pane .card-grid,.pane .card-grid.four,.pane .tgrid,.pane .contact{grid-template-columns:1fr!important}
+.pane .dgal{grid-template-columns:repeat(3,1fr);gap:8px}
+.pane .li-sw{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pane .xfacts{grid-template-columns:1fr 1fr;margin:0}
+.pane .xcard{margin:0}
+.pane .grp{padding:10px 0 6px}
+.pane .row{font-size:14px}
+.pane .panel{border:0;contain:none;overflow:visible;display:block}
+.lnote{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+.stage.viewer{position:relative;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;min-width:0;min-height:0;background:#0d1114;grid-template-columns:none;overflow:hidden}
+.qv{flex:none;position:relative;z-index:6}
+.qv .presets{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;padding:8px 12px;border:0;background:#141a1f;overflow-x:auto;scrollbar-width:thin}
+.qv .qvl{flex:none;margin-right:4px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#9aa6b1}
+.qv .pre{flex:none;min-height:32px;border-radius:6px;border:1px solid #3a4652;background:#1d252c;color:#e6ebef}
+.qv .pre:hover{border-color:var(--or);background:#24303a;color:#fff}
+.qv .pre.on{background:var(--or);border-color:var(--or);color:#fff}
+.mapstage{flex:1;min-height:0;container-type:size;display:grid;place-items:center;padding:0}
+.mapstage .mapwrap{width:min(100cqw,calc(100cqh * 3600 / 2964));align-self:center;touch-action:none}
+.stage .mkey{position:absolute;left:12px;bottom:12px;z-index:6;max-width:min(560px,calc(100% - 90px));max-height:45%;overflow:auto;padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(10,14,18,.86);gap:8px;backdrop-filter:blur(4px)}
+.stage .mkey .mkr{color:#d6dde3;font-size:12.5px;gap:4px 12px}
+.stage .mkey h5{color:#fff;font-size:12px}
+.stage .hint{left:auto;right:12px;bottom:12px}
+.af{flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;padding:7px 18px;border-top:1px solid var(--edge);background:#fff;font-size:12px;color:var(--muted)}
+.af b{color:var(--ink);font-weight:600}
+@media (max-width:900px){
+  body.app{height:auto;overflow:auto;display:block}
+  .ah{flex-wrap:wrap;gap:8px 12px;padding:8px 12px}
+  .ah-logo img{height:34px}.ah-t{padding-left:12px;flex:1}.ah-h{font-size:16px}
+  .ah-r{margin-left:0;width:100%;justify-content:space-between}
+  .ab{display:flex;flex-direction:column-reverse}
+  .stage.viewer{height:auto}
+  .mapstage{flex:none;container-type:normal;display:block}
+  .mapstage .mapwrap{width:100%;touch-action:pan-y}
+  .stage .mkey{position:static;max-width:none;max-height:none;border-radius:0;border:0;border-top:1px solid #222}
+  .side{border-right:0;border-top:1px solid var(--edge)}
+  .stabs{position:sticky;top:0;z-index:7;overflow-x:auto}
+  .st{flex:none;padding:0 12px}
+  .panes{overflow:visible}
+}
+</style>
 </head>
-<body>
-<header role="banner">
-<div class="uc-top"><div class="in"><span>33-Acre Hunting Property &middot; Dane County, Wisconsin</span><nav aria-label="Contact"><a href="tel:+16086973349"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Call Us (608) 697-3349</a><a href="https://www.uchuntingproperties.com/" rel="noopener">UCHuntingProperties.com</a></nav></div></div>
-<div class="uc-head"><div class="in">
-<a class="uc-logo" href="https://www.uchuntingproperties.com/" rel="noopener" aria-label="UC Hunting Properties"><picture><source srcset="/hamele/map/uc/uch-logo-dark.webp" type="image/webp"><img src="/hamele/map/uc/uch-logo-dark.png" alt="UC Hunting Properties, powered by Realtree" width="295" height="87"></picture></a>
-<nav class="uc-nav" aria-label="Page"><a href="#map">Map</a><a href="#downloads">Downloads</a><a href="#deercount">Deer Count</a><a href="#guide">Terrain Guide</a><a href="#contact">Contact</a></nav>
-</div></div>
+<body class="app">
+<header class="ah" role="banner">
+<a class="ah-logo" href="https://www.uchuntingproperties.com/" rel="noopener" aria-label="UC Hunting Properties"><picture><source srcset="/hamele/map/uc/uch-logo-dark.webp" type="image/webp"><img src="/hamele/map/uc/uch-logo-dark.png" alt="UC Hunting Properties, powered by Realtree" width="295" height="87"></picture></a>
+<div class="ah-t"><p class="ah-k">Land Intelligence Report &middot; Interactive Map</p><h1 class="ah-h">33-Acre Hunting Property</h1><p class="ah-s">Dane County, Wisconsin &middot; 33.3&plusmn; Acres &middot; Flown Nov 24, 2026</p></div>
+<div class="ah-r"><a class="ah-ph" href="tel:+16086973349"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>(608) 697-3349</a><a class="ah-b" href="tel:+16086973349">Call Travis</a></div>
 </header>
-
-<div class="hl-root">
-<main class="hl-main">
-
-<!-- HERO -->
-<section class="sec" style="gap:14px">
-<p class="crumbs"><a href="https://www.uchuntingproperties.com/" rel="noopener">Home</a> // <a href="https://www.uchuntingproperties.com/properties/wisconsin/" rel="noopener">Land for Sale in Wisconsin</a> // Dane // 33-Acre Hunting Property: Hunting &amp; Recreation</p>
-<div>
-<p class="lnum">Land Intelligence Report</p>
-<h1 class="ltitle">33-Acre Hunting Property<span class="sep"> | </span><span class="l2">Dane County, Wisconsin</span></h1>
-</div>
-<div class="lmeta">
-<div style="display:flex;flex-direction:column;gap:8px"><p class="county">County: <a href="#guide">Dane</a></p><p class="loc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Dane County, Wisconsin</p></div>
-<p class="price">33.3&plusmn; Acres</p>
-</div>
-<h2 class="uh" id="map" style="margin-top:6px">Interactive Map</h2>
-<p class="lede">Built from a leaf-off mapping flight and a night thermal flight on November 24, 2026, combined with the county's 2024 public LiDAR. Turn layers on and off, zoom in on the timber, and on a phone at the property, tap the location button to see where you're standing.</p>
-<figure class="viewer" aria-label="Interactive layer map of the parcel">
-<div class="mapwrap" id="mapwrap">
-<div class="stack" id="stack">
-<div class="me" id="me" hidden><span class="acc"></span><span class="dot"></span></div>
-<img data-k="relief" src="/hamele/img/relief.jpg" alt="" width="1800" height="1482" hidden loading="lazy" decoding="async">
-<img data-k="elevation" src="/hamele/img/elevation.jpg" alt="" width="1800" height="1482" decoding="async">
-<div data-k="aerial" class="tl"><img src="/hamele/img/aerial_s.jpg" alt="" width="1800" height="1482" decoding="async"><div class="tw tg" data-tiles="aerial"></div></div>
-<div data-k="thermal" class="tl" hidden><img src="/hamele/img/thermal_s.jpg" alt="" width="1800" height="1482" loading="lazy" decoding="async"><div class="tw tg" data-tiles="thermal"></div></div>
-<img data-k="lidar" src="/hamele/img/lidar_s.webp" data-hi="/hamele/img/lidar.webp" alt="" width="1800" height="1482" hidden loading="lazy" decoding="async">
-<img data-k="canopy" src="/hamele/img/canopy_s.webp" data-hi="/hamele/img/canopy.webp" alt="" width="1800" height="1482" hidden loading="lazy" decoding="async">
-<svg data-k="landforms" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg>
-<svg data-k="cover" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none" hidden></svg>
-<svg data-k="south" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg>
-<div data-k="contours" class="mkl"><svg class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg></div>
-<svg data-k="drainage" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg>
-<svg data-k="ridges" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg>
-<svg data-k="edges" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none" hidden></svg>
-<svg data-k="benches" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none" hidden></svg>
-<div data-k="hubs" class="mkl"></div>
-<div data-k="corners" class="mkl" hidden></div>
-<div data-k="deer" class="mkl"></div>
-<svg data-k="boundary" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg>
-</div>
-<div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">&minus;</button><button type="button" id="zloc" aria-label="Show my location on the map" aria-pressed="false" title="Show My Location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></button><button type="button" id="zreset" aria-label="Reset view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
-<span class="loctoast" id="loctoast" hidden aria-live="polite"></span>
-<span class="hint" id="hint">Click the map, then scroll to zoom &middot; drag to pan &middot; pinch on phones</span>
-</div>
-<div class="panel">
-<div class="presets"><p>Quick Views</p>
-<button class="pre" type="button" data-p="aerial,contours,boundary">Aerial + Contours</button>
-<button class="pre" type="button" data-p="elevation,contours,boundary">Elevation</button>
-<button class="pre" type="button" data-p="lidar,boundary">Raw LiDAR</button>
-<button class="pre" type="button" data-p="relief,drainage,ridges,hubs,benches,south,boundary">Terrain Read</button>
-<button class="pre" type="button" data-p="aerial,cover,edges,corners,boundary">Cover &amp; Edges</button>
-<button class="pre" type="button" data-p="thermal,deer,boundary">Thermal</button>
-<button class="pre" type="button" data-p="boundary">Clear</button>
-</div>
-<div class="grps">
+<div class="ab">
+<aside class="side" aria-label="Map tools and property details">
+<div class="stabs" role="tablist"><button type="button" role="tab" class="st on" data-pane="layers" aria-selected="true">Layers</button><button type="button" role="tab" class="st" data-pane="property" aria-selected="false">Property</button><button type="button" role="tab" class="st" data-pane="deer" aria-selected="false">Deer Count</button><button type="button" role="tab" class="st" data-pane="guide" aria-selected="false">Guide</button><button type="button" role="tab" class="st" data-pane="files" aria-selected="false">Downloads</button><button type="button" role="tab" class="st" data-pane="contact" aria-selected="false">Contact</button></div>
+<div class="panes"><section class="pane on" id="pane-layers" role="tabpanel"><div class="panel"><div class="grps">
 <div class="grp"><h4>Imagery</h4><label class="row"><input type="checkbox" data-k="aerial" checked><i class="key" style="background:linear-gradient(90deg,#6b6f68,#a7a294,#5a5e57)"></i><span>Leaf-Off Aerial (4E)</span><input class="op" type="range" min="0" max="100" value="100" aria-label="Leaf-Off Aerial (4E) opacity" data-op="aerial"></label><label class="row"><input type="checkbox" data-k="thermal"><i class="key" style="background:linear-gradient(90deg,#000004,#932667,#fca50a)"></i><span>Thermal (4T)</span><input class="op" type="range" min="0" max="100" value="100" aria-label="Thermal (4T) opacity" data-op="thermal"></label></div>
 <div class="grp"><h4>LiDAR (2024)</h4><label class="row"><input type="checkbox" data-k="lidar"><i class="key" style="background:linear-gradient(90deg,#b88048,#aac85a,#78c44e,#268c40)"></i><span>Raw LiDAR Points (2024)</span><input class="op" type="range" min="0" max="100" value="100" aria-label="Raw LiDAR Points opacity" data-op="lidar"></label><label class="row"><input type="checkbox" data-k="relief"><i class="key" style="background:linear-gradient(90deg,#3a3a3a,#d9d9d9)"></i><span>Shaded Relief (Bare Earth)</span><input class="op" type="range" min="0" max="100" value="100" aria-label="Shaded Relief (Bare Earth) opacity" data-op="relief"></label><label class="row"><input type="checkbox" data-k="canopy"><i class="key" style="background:linear-gradient(90deg,#284628,#82be50,#e1f082)"></i><span>Canopy Height</span><input class="op" type="range" min="0" max="100" value="100" aria-label="Canopy Height opacity" data-op="canopy"></label></div>
 <div class="grp"><h4>Elevation</h4><label class="row"><input type="checkbox" data-k="elevation" checked><i class="key" style="background:linear-gradient(90deg,#31688e,#359778,#94be5f,#e8d678,#cd8c48,#964e32)"></i><span>Elevation (921&ndash;1,085 ft)</span><input class="op" type="range" min="0" max="100" value="13" aria-label="Elevation (921&ndash;1,085 ft) opacity" data-op="elevation"></label><label class="row"><input type="checkbox" data-k="contours" checked><i class="key l" style="background:#7a4a22"></i><span>Contours (2 ft, 10 ft Index)</span></label></div>
@@ -433,27 +447,12 @@ h3{font-weight:600}
 <div class="grp"><h4>Cover</h4><label class="row"><input type="checkbox" data-k="cover"><i class="key" style="background:linear-gradient(90deg,#e9e2b0,#b5d36b,#a6763c,#1b6b3a)"></i><span>Cover Types</span><input class="op" type="range" min="0" max="100" value="55" aria-label="Cover Types opacity" data-op="cover"></label><label class="row"><input type="checkbox" data-k="edges"><i class="key l" style="background:#e6550d"></i><span>Field Edges</span></label><label class="row"><input type="checkbox" data-k="corners"><svg class="key" viewBox="0 0 24 24" aria-hidden="true" style="width:15px;height:15px;margin-left:2px;background:none"><path d="M12 3l9.5 17h-19z" fill="#e6550d" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg><span>Inside Corner</span></label></div>
 <div class="grp"><h4>Thermal Detections</h4><label class="row"><input type="checkbox" data-k="deer" checked><i class="key" style="background:#05070a;border:1px solid #fff;height:10px"></i><span>Deer Groups</span></label></div>
 <div class="grp"><h4>Reference</h4><label class="row"><input type="checkbox" data-k="boundary" checked><i class="key l" style="background:repeating-linear-gradient(90deg,#e8711a 0 5px,transparent 5px 8px)"></i><span>Property Boundary (Approx.)</span></label></div>
-</div>
-</div>
-<div class="mkey" id="mkey" hidden></div>
-<figcaption class="vcap" id="vcap"><b>18 layers, one frame.</b> Check any combination; opacity sliders let imagery and elevation show through each other. Everything is aligned to the same ground. <a href="#guide" style="color:var(--or);font-weight:600;white-space:nowrap">What does each feature mean? &darr;</a></figcaption>
-</figure>
-</section>
-
-<!-- STATS -->
-<section class="stats" aria-label="Project at a glance">
+</div></div><p class="lnote"><b>18 layers, one frame.</b> Check any combination; the sliders let imagery and elevation show through each other. Everything is aligned to the same ground. See the <a href="#guide" style="color:var(--or);font-weight:600">Guide</a> tab for what each feature means.</p></section><section class="pane" id="pane-property" role="tabpanel"><p class="lede">Built from a leaf-off mapping flight and a night thermal flight on November 24, 2026, combined with the county's 2024 public LiDAR. Turn layers on and off, zoom in on the timber, and on a phone at the property, tap the location button to see where you're standing.</p><section class="stats" aria-label="Project at a glance">
 <div class="stat"><b>33.3 ac</b><span>Hardwood timber with trails and a small opening, Dane County, WI</span></div>
 <div class="stat"><b>164 ft</b><span>Of relief, 921 to 1,085 ft (NAVD88), mapped in 2-ft contours</span></div>
 <div class="stat"><b>2024</b><span>Public LiDAR (USGS 3DEP), checked against the drone</span></div>
 <div class="stat"><b>18</b><span>Stackable map layers, delivered on paper, on screen, and in-app</span></div>
-</section>
-
-
-<!-- LI-SWITCH -->
-<section class="sec"><h2>More About This Property</h2><nav class="li-sw" aria-label="More about this property"><a href="/hamele/essentials/"><b>The Land</b><span>Essentials</span></a><a href="/hamele/map/" class="on" aria-current="page"><b>Interactive Map</b><span>Hunting &amp; Recreation</span></a><a href="/hamele/due-diligence/"><b>Records &amp; Build Sites</b><span>Buyer Due Diligence</span></a><a href="/hamele/stewardship/"><b>After Closing</b><span>Stewardship</span></a></nav></section>
-<!-- /LI-SWITCH -->
-<!-- THERMAL -->
-<section class="sec" id="deercount">
+</section><section class="sec"><h2>More About This Property</h2><nav class="li-sw" aria-label="More about this property"><a href="/hamele/essentials/"><b>The Land</b><span>Essentials</span></a><a href="/hamele/map/" class="on" aria-current="page"><b>Interactive Map</b><span>Hunting &amp; Recreation</span></a><a href="/hamele/due-diligence/"><b>Records &amp; Build Sites</b><span>Buyer Due Diligence</span></a><a href="/hamele/stewardship/"><b>After Closing</b><span>Stewardship</span></a></nav></section></section><section class="pane" id="pane-deer" role="tabpanel"><section class="sec" id="deercount">
 <p class="kick">Thermal Survey</p>
 <h2>Thermal Deer Count</h2>
 <p class="body">A Matrice 4T flew the whole property after dark on November 24, 2026, from 7:19 to 8:40 PM, at 150 ft with heavy photo overlap: 3,345 thermal photos across three batteries. Every photo was checked on its own for deer-sized heat signatures, and each one was confirmed by eye before it was counted. The stitched thermal map is the backdrop on the map above.</p>
@@ -478,10 +477,7 @@ h3{font-weight:600}
 <h3>Informational, Not Real-Time</h3>
 <p>A thermal survey is a snapshot of one flight, delivered after processing. It gives a general picture of what uses the property and where animals were at that moment. <b>It is not a real-time locating service and isn't meant for finding deer to hunt that day.</b> Animals move, and deer under thick conifer cover or off the property at flight time won't be counted. Treat the numbers as a minimum.</p>
 </div>
-</section>
-
-<!-- GUIDE -->
-<section class="sec" id="guide">
+</section></section><section class="pane" id="pane-guide" role="tabpanel"><section class="sec" id="guide">
 <p class="kick">Terrain Guide</p>
 <h2>Terrain Guide</h2>
 <h3 style="margin:2px 0 0;font-size:18px">What Each Feature Is, and Why It Matters for Wildlife</h3>
@@ -588,13 +584,7 @@ h3{font-weight:600}
 <p><b>What It Is</b>Ground water reaching the surface, usually at the head or side of a draw.</p>
 <p><b>Why It Matters</b>Spring water comes out of the ground at a steady temperature, warmer than winter air, so it stays open in winter. Open water and the early green growth around it draw deer. The thermal survey checked the drainages for warm water, and none stood out on this flight.</p></article></div>
 <p class="note">Deer behavior shifts with weather, food, season, and hunting pressure. These are tendencies to plan around, not rules, and every feature should be confirmed on foot.</p>
-</section>
-
-
-
-
-<!-- DOWNLOADS -->
-<section class="sec" id="downloads">
+</section></section><section class="pane" id="pane-files" role="tabpanel"><section class="sec" id="downloads">
 <p class="kick">Take It With You</p>
 <h2>Downloads</h2>
 <p class="body" style="margin-top:-4px">Take the map with you: open it in Google Earth, load the terrain features into your hunting app, or print the two-page overview.</p>
@@ -605,9 +595,7 @@ h3{font-weight:600}
 <a class="card dl" href="/hamele/map/files/26-239-hunting-listing-graphics.zip" download="26-239 Hunting Listing Graphics.zip" rel="noopener"><strong>Listing Graphics</strong><span>The terrain read, cover and edges, thermal survey, and showing guide as four 2400 px images for a listing gallery. 6.0 MB.</span><small class="use"><b>How to Use It</b>A ZIP is one download that holds all four images. Open it and they unpack like a folder, ready to upload alongside the property photos in any listing gallery.</small><em>Download ZIP</em></a>
 </div>
 <p class="note">Thermal deer locations are shown on this page, in the Google Earth file, and in the listing graphics as a dated snapshot only. They are not included in the hunting-app files.</p>
-</section>
-
-<section class="sec" id="contact">
+</section></section><section class="pane" id="pane-contact" role="tabpanel"><section class="sec" id="contact">
 <h2>Contact</h2>
 <div class="contact">
 <div class="box"><h4>Contact Agent</h4><div class="bd">
@@ -624,20 +612,59 @@ h3{font-weight:600}
 <div class="ln"><a href="tel:+16088200224"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>(608) 820-0224</a><a href="mailto:info@novakgs.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 6 8.5 7 8.5-7"/></svg>info@novakgs.com</a></div>
 </div></div>
 </div>
-</section>
-
-</main>
-</div>
-
-<footer>
-<div class="uc-news"><div class="in"><b>Looking for Hunting Land?</b><span>Browse daily-updated listings at <a href="https://www.uchuntingproperties.com/" rel="noopener">UCHuntingProperties.com</a></span></div></div>
-<div class="uc-foot"><div class="in">
-<div class="addr"><picture><source srcset="/hamele/map/uc/uch-logo-white.webp" type="image/webp"><img src="/hamele/map/uc/uch-logo-white.png" alt="UC Hunting Properties, powered by Realtree" width="295" height="87"></picture>United Country Midwest Lifestyle Properties<br>P.O. Box 257<br>Portage, WI 53901<br><br><a href="tel:+16087425000">(608) 742-5000</a></div>
-<div><h5>Quick Links</h5><ul><li><a href="#map">Interactive Map</a></li><li><a href="#downloads">Downloads</a></li><li><a href="#deercount">Thermal Deer Count</a></li><li><a href="#guide">Terrain Guide</a></li><li><a href="https://www.uchuntingproperties.com/" rel="noopener">UC Hunting Properties</a></li></ul></div>
-<div><p>Maps are produced from drone imagery and public LiDAR for planning and visualization. They are not a land survey and do not establish property boundaries. Thermal results are a snapshot of one flight and are not a real-time locating service.</p></div>
+</section><p class="lnote">Maps are produced from drone imagery and public LiDAR for planning and visualization. They are not a land survey and do not establish property boundaries. Thermal results are a snapshot of one flight and are not a real-time locating service.</p></section></div>
+</aside>
+<div class="stage viewer" id="map" aria-label="Interactive layer map of the parcel">
+<div class="qv"><div class="presets"><span class="qvl">Quick Views</span>
+<button class="pre" type="button" data-p="aerial,contours,boundary">Aerial + Contours</button>
+<button class="pre" type="button" data-p="elevation,contours,boundary">Elevation</button>
+<button class="pre" type="button" data-p="lidar,boundary">Raw LiDAR</button>
+<button class="pre" type="button" data-p="relief,drainage,ridges,hubs,benches,south,boundary">Terrain Read</button>
+<button class="pre" type="button" data-p="aerial,cover,edges,corners,boundary">Cover &amp; Edges</button>
+<button class="pre" type="button" data-p="thermal,deer,boundary">Thermal</button>
+<button class="pre" type="button" data-p="boundary">Clear</button>
 </div></div>
-<div class="uc-bot"><div class="in"><span>&copy; 2026 UC Hunting Properties &middot; United Country Midwest Lifestyle Properties</span><span>Mapping by <b>Novak Geospatial Solutions&trade;</b>, a BUCK2NINETY LLC company</span></div></div>
-</footer>
+<div class="mapstage">
+<div class="mapwrap" id="mapwrap">
+<div class="stack" id="stack">
+<div class="me" id="me" hidden><span class="acc"></span><span class="dot"></span></div>
+<img data-k="relief" src="/hamele/img/relief.jpg" alt="" width="1800" height="1482" hidden loading="lazy" decoding="async">
+<img data-k="elevation" src="/hamele/img/elevation.jpg" alt="" width="1800" height="1482" decoding="async">
+<div data-k="aerial" class="tl"><img src="/hamele/img/aerial_s.jpg" alt="" width="1800" height="1482" decoding="async"><div class="tw tg" data-tiles="aerial"></div></div>
+<div data-k="thermal" class="tl" hidden><img src="/hamele/img/thermal_s.jpg" alt="" width="1800" height="1482" loading="lazy" decoding="async"><div class="tw tg" data-tiles="thermal"></div></div>
+<img data-k="lidar" src="/hamele/img/lidar_s.webp" data-hi="/hamele/img/lidar.webp" alt="" width="1800" height="1482" hidden loading="lazy" decoding="async">
+<img data-k="canopy" src="/hamele/img/canopy_s.webp" data-hi="/hamele/img/canopy.webp" alt="" width="1800" height="1482" hidden loading="lazy" decoding="async">
+<svg data-k="landforms" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg>
+<svg data-k="cover" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none" hidden></svg>
+<svg data-k="south" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg>
+<div data-k="contours" class="mkl"><svg class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg></div>
+<svg data-k="drainage" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg>
+<svg data-k="ridges" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg>
+<svg data-k="edges" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none" hidden></svg>
+<svg data-k="benches" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none" hidden></svg>
+<div data-k="hubs" class="mkl"></div>
+<div data-k="corners" class="mkl" hidden></div>
+<div data-k="deer" class="mkl"></div>
+<svg data-k="boundary" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg>
+</div>
+<div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">&minus;</button><button type="button" id="zloc" aria-label="Show my location on the map" aria-pressed="false" title="Show My Location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></button><button type="button" id="zreset" aria-label="Reset view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+<span class="loctoast" id="loctoast" hidden aria-live="polite"></span>
+<span class="hint" id="hint">Scroll to zoom &middot; drag to pan &middot; pinch on phones</span>
+</div>
+</div>
+<div class="mkey" id="mkey" hidden></div>
+</div>
+</div>
+<footer class="af"><span>&copy; 2026 UC Hunting Properties &middot; United Country Midwest Lifestyle Properties</span><span>Mapping by <b>Novak Geospatial Solutions&trade;</b>, a BUCK2NINETY LLC company</span></footer>
+<script>
+(function(){var b=document.querySelectorAll('.st');b.forEach(function(t){t.addEventListener('click',function(){
+b.forEach(function(x){var on=x===t;x.classList.toggle('on',on);x.setAttribute('aria-selected',on);document.getElementById('pane-'+x.getAttribute('data-pane')).classList.toggle('on',on);});
+document.querySelector('.panes').scrollTop=0;});});
+document.querySelectorAll('a[href^="#"]').forEach(function(a){var id=a.getAttribute('href').slice(1),m={downloads:'files',contact:'contact',deercount:'deer',guide:'guide',home:'property'};
+if(m[id])a.addEventListener('click',function(e){var t=document.querySelector('.st[data-pane="'+m[id]+'"]');if(t){e.preventDefault();t.click();}});});
+})();
+</script>
+
 
 <script>
 (function(){
@@ -683,7 +710,7 @@ h3{font-weight:600}
   document.querySelectorAll('.show').forEach(function(b){b.addEventListener('click',function(){
     var want=b.getAttribute('data-show').split(',');
     boxes.forEach(function(x){x.checked=want.indexOf(x.getAttribute('data-k'))>-1;});want.forEach(lift);sync();
-    document.querySelector('.viewer').scrollIntoView({behavior:'smooth',block:'center'});
+    if(window.matchMedia('(max-width:900px)').matches)document.querySelector('.viewer').scrollIntoView({behavior:'smooth',block:'start'});
   });});
   // zoom + pan
   var s=1,x=0,y=0,MAX=10,act=false,hiDone=false;
@@ -693,7 +720,7 @@ h3{font-weight:600}
   function apply(){clamp();moving();stack.style.transform='translate('+x+'px,'+y+'px) scale('+s+')';stack.style.setProperty('--inv',1/s);stack.style.setProperty('--u',(3600/Math.max(1,stack.clientWidth))/s);wrap.classList.toggle('zoomed',s>1);wrap.classList.toggle('z2',s>=2);if(window.__meScale)window.__meScale(s);hires();}
   function zoomAt(f,cx,cy){var ns=Math.min(MAX,Math.max(1,s*f));x=cx-(cx-x)*ns/s;y=cy-(cy-y)*ns/s;s=ns;apply();}
   wrap.addEventListener('mouseleave',function(){act=false;wrap.classList.remove('act');});
-  wrap.addEventListener('wheel',function(e){if(!(e.ctrlKey||e.metaKey||act))return;e.preventDefault();var r=wrap.getBoundingClientRect();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top);},{passive:false});
+  wrap.addEventListener('wheel',function(e){e.preventDefault();var r=wrap.getBoundingClientRect();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top);},{passive:false});
   document.getElementById('zin').addEventListener('click',function(){zoomAt(1.5,wrap.clientWidth/2,stack.clientHeight/2);});
   document.getElementById('zout').addEventListener('click',function(){zoomAt(1/1.5,wrap.clientWidth/2,stack.clientHeight/2);});
   document.getElementById('zreset').addEventListener('click',function(){s=1;x=0;y=0;apply();});
