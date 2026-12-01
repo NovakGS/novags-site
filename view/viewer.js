@@ -15,7 +15,10 @@
   if (dq && (/^\/[\w\-/.]*$/.test(dq) || dq.startsWith('https://maps.novakgs.com/'))) dataBase = dq.replace(/\/?$/, '/');
 
   const $ = (id) => document.getElementById(id);
-  const status = (t) => { $('status').textContent = t || ''; };
+  const status = (t) => {
+    $('statusText').textContent = t || '';
+    $('status').hidden = !t;
+  };
   if (!slug && !dq) { status('No viewer link given.'); return; }
 
   const esri = new C.UrlTemplateImageryProvider({
@@ -343,6 +346,7 @@
       b.onclick = () => { openPhoto(i); };
       strip.appendChild(b);
     });
+    $('stripWrap').hidden = photos.length === 0;
     renderSoon();
   }
 
@@ -455,7 +459,6 @@
     document.title = cfg.title + ' | 3D Viewer | Novak|GS';
     $('title').textContent = cfg.title;
     $('sub').textContent = [cfg.client, cfg.job ? 'Job ' + cfg.job : '', 'Drag to pan, scroll to zoom'].filter(Boolean).join('  \u00b7  ');
-    if (cfg.logo) $('logo').src = cfg.logo;
     focus = focusOf(cfg);
     detailSSE = num(cfg.focusScreenSpaceError, num(cfg.maximumScreenSpaceError, 5));
     contextSSE = num(cfg.contextScreenSpaceError, 20);
