@@ -492,6 +492,7 @@ body.psplitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 body.psplitting iframe,body.psplitting .mapwrap{pointer-events:none}
 @media (max-width:900px){.psplit{display:none}}
 </style>
+<style id="fcap-top">.fview>.fcap{position:static;flex:none;align-self:center;margin:8px 12px 6px;max-width:min(820px,calc(100% - 24px));text-align:center;box-shadow:none;background:#fff}</style>
 </head>
 <body class="app">
 <nav class="pvnav" aria-label="Proposal pages"><a class="pv-back" href="/hamele/">&larr; Back to Proposal</a><a href="/hamele/essentials/" aria-current="page"><i>1</i>Essentials</a><a href="/hamele/map/"><i>2</i>Hunting &amp; Recreation</a><a href="/hamele/due-diligence/"><i>3</i>Due Diligence</a><a href="/hamele/stewardship/"><i>4</i>Stewardship</a><span class="pv-tag">Preview for Travis</span></nav>
@@ -541,9 +542,10 @@ body.psplitting iframe,body.psplitting .mapwrap{pointer-events:none}
 </aside>
 <div class="stage viewer fview" id="map" aria-label="Report maps">
 <div class="qv"><div class="presets"><span class="qvl">Maps</span><button class="pre" type="button">Aerial &amp; Parcels</button><button class="pre" type="button">Slope</button><button class="pre" type="button">Contours</button><button class="pre" type="button">Water</button></div></div>
+<p class="fcap" id="fcap"></p>
 <div class="fstage" id="fstage"><img class="fimg" id="fimg" alt="" draggable="false">
 <div class="zoom"><button type="button" id="fin" aria-label="Zoom in">+</button><button type="button" id="fout" aria-label="Zoom out">&minus;</button><button type="button" id="freset" aria-label="Fit to screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
-<p class="fcap" id="fcap"></p></div>
+</div>
 </div>
 </div>
 <footer class="af"><span>&copy; 2026 UC Hunting Properties &middot; United Country Midwest Lifestyle Properties</span><span>Mapping by <b>Novak Geospatial Solutions&trade;</b>, a BUCK2NINETY LLC company</span></footer>
