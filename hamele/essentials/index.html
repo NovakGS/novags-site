@@ -498,13 +498,14 @@ body.psplitting iframe,body.psplitting .mapwrap{pointer-events:none}
 .fmsr-lb{position:absolute;z-index:6;pointer-events:none;white-space:nowrap;padding:3px 8px;border-radius:5px;background:rgba(18,22,28,.9);color:#fff;font:600 12px/1.3 Roboto,Arial,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.3);transform:translate(10px,-32px)}
 .fmsr-tip{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;padding:6px 12px;border-radius:6px;background:rgba(18,22,28,.9);color:#fff;font:500 12.5px Roboto,Arial,sans-serif;pointer-events:none;white-space:nowrap}
 .fstage.measuring{cursor:crosshair}</style>
+<style id="frow-css">.fview>.frow{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 12px 6px}.fview>.frow>.fcap{position:static;margin:0;flex:0 1 820px;min-width:0;text-align:center;box-shadow:none;background:#fff}.frow .ah-tools{flex:none}@media(max-width:700px){.fview>.frow{flex-wrap:wrap}}</style>
 </head>
 <body class="app">
 <nav class="pvnav" aria-label="Proposal pages"><a class="pv-back" href="/hamele/">&larr; Back to Proposal</a><a href="/hamele/essentials/" aria-current="page"><i>1</i>Essentials</a><a href="/hamele/map/"><i>2</i>Hunting &amp; Recreation</a><a href="/hamele/due-diligence/"><i>3</i>Due Diligence</a><a href="/hamele/stewardship/"><i>4</i>Stewardship</a><span class="pv-tag">Preview for Travis</span></nav>
 <header class="ah" role="banner">
 <a class="ah-logo" href="https://www.uchuntingproperties.com/" rel="noopener" aria-label="UC Hunting Properties"><picture><source srcset="/hamele/map/uc/uch-logo-dark.webp" type="image/webp"><img src="/hamele/map/uc/uch-logo-dark.png" alt="UC Hunting Properties, powered by Realtree" width="295" height="87"></picture></a>
 <div class="ah-t"><p class="ah-k">Land Intelligence Report &middot; Essentials</p><h1 class="ah-h">33-Acre Hunting Property</h1><p class="ah-s">Dane County, Wisconsin &middot; 33.3&plusmn; Acres &middot; Flown Nov 24, 2026</p></div>
-<div class="ah-r"><div class="ah-tools"><button type="button" class="ah-tool" id="msrLine" title="Measure a distance on the map">Distance</button><button type="button" class="ah-tool" id="msrArea" title="Measure an area on the map">Area</button><button type="button" class="ah-tool" id="msrClear" title="Clear measurements">Clear</button></div><a class="ah-ph" href="tel:+16086973349"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>(608) 697-3349</a><a class="ah-b" href="tel:+16086973349">Call Travis</a></div>
+<div class="ah-r"><a class="ah-ph" href="tel:+16086973349"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>(608) 697-3349</a><a class="ah-b" href="tel:+16086973349">Call Travis</a></div>
 </header>
 <div class="ab">
 <aside class="side" aria-label="Report details">
@@ -547,7 +548,7 @@ body.psplitting iframe,body.psplitting .mapwrap{pointer-events:none}
 </aside>
 <div class="stage viewer fview" id="map" aria-label="Report maps">
 <div class="qv"><div class="presets"><span class="qvl">Maps</span><button class="pre" type="button">Aerial &amp; Parcels</button><button class="pre" type="button">Slope</button><button class="pre" type="button">Contours</button><button class="pre" type="button">Water</button></div></div>
-<p class="fcap" id="fcap"></p>
+<div class="frow"><p class="fcap" id="fcap"></p><div class="ah-tools"><button type="button" class="ah-tool" id="msrLine" title="Measure a distance on the map">Distance</button><button type="button" class="ah-tool" id="msrArea" title="Measure an area on the map">Area</button><button type="button" class="ah-tool" id="msrClear" title="Clear measurements">Clear</button></div></div>
 <div class="fstage" id="fstage"><img class="fimg" id="fimg" alt="" draggable="false">
 <div class="zoom"><button type="button" id="fin" aria-label="Zoom in">+</button><button type="button" id="fout" aria-label="Zoom out">&minus;</button><button type="button" id="freset" aria-label="Fit to screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
 </div>

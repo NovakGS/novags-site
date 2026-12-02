@@ -467,13 +467,14 @@ body.psplitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
 body.psplitting iframe,body.psplitting .mapwrap{pointer-events:none}
 @media (max-width:900px){.psplit{display:none}}
 </style>
+<style id="qvtools-css">.qv{display:flex;align-items:stretch;border-bottom:1px solid var(--edge)}.qv .presets{flex:1;min-width:0;border-bottom:0;flex-wrap:wrap;overflow:visible;row-gap:6px}.qv-tools{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px;border-left:1px solid var(--edge);background:#fff}</style>
 </head>
 <body class="app">
 <nav class="pvnav" aria-label="Proposal pages"><a class="pv-back" href="/hamele/">&larr; Back to Proposal</a><a href="/hamele/essentials/"><i>1</i>Essentials</a><a href="/hamele/map/" aria-current="page"><i>2</i>Hunting &amp; Recreation</a><a href="/hamele/due-diligence/"><i>3</i>Due Diligence</a><a href="/hamele/stewardship/"><i>4</i>Stewardship</a><span class="pv-tag">Preview for Travis</span></nav>
 <header class="ah" role="banner">
 <a class="ah-logo" href="https://www.uchuntingproperties.com/" rel="noopener" aria-label="UC Hunting Properties"><picture><source srcset="/hamele/map/uc/uch-logo-dark.webp" type="image/webp"><img src="/hamele/map/uc/uch-logo-dark.png" alt="UC Hunting Properties, powered by Realtree" width="295" height="87"></picture></a>
 <div class="ah-t"><p class="ah-k">Land Intelligence Report &middot; Interactive Map</p><h1 class="ah-h">33-Acre Hunting Property</h1><p class="ah-s">Dane County, Wisconsin &middot; 33.3&plusmn; Acres &middot; Flown Nov 24, 2026</p></div>
-<div class="ah-r"><div class="ah-tools"><button type="button" class="ah-tool" id="msrLine" title="Measure a distance">Distance</button><button type="button" class="ah-tool" id="msrArea" title="Measure an area">Area</button><button type="button" class="ah-tool" id="msrClear" title="Clear measurements">Clear</button></div><a class="ah-ph" href="tel:+16086973349"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>(608) 697-3349</a><a class="ah-b" href="tel:+16086973349">Call Travis</a></div>
+<div class="ah-r"><a class="ah-ph" href="tel:+16086973349"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>(608) 697-3349</a><a class="ah-b" href="tel:+16086973349">Call Travis</a></div>
 </header>
 <div class="ab">
 <aside class="side" aria-label="Map tools and property details">
@@ -662,7 +663,7 @@ body.psplitting iframe,body.psplitting .mapwrap{pointer-events:none}
 <button class="pre" type="button" data-p="aerial,cover,edges,corners,boundary">Cover &amp; Edges</button>
 <button class="pre" type="button" data-p="thermal,deer,boundary">Thermal</button>
 <button class="pre" type="button" data-p="aerial,elevation,contours,landforms,south,drainage,ridges,hubs,deer,boundary">Default</button>
-</div></div>
+</div><div class="ah-tools qv-tools"><button type="button" class="ah-tool" id="msrLine" title="Measure a distance">Distance</button><button type="button" class="ah-tool" id="msrArea" title="Measure an area">Area</button><button type="button" class="ah-tool" id="msrClear" title="Clear measurements">Clear</button></div></div>
 <div class="mkey" id="mkey" hidden></div>
 <div class="mapstage">
 <div class="mapwrap" id="mapwrap">
