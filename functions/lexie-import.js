@@ -524,7 +524,7 @@ const FILES = [["33-acre-cross-plains/country-property/files/26-239-country-list
 ["brand/exit-logo-white.png",10931,"e8c7a28b19133d8028562b617105f736",0],
 ["brand/favicon.png",2060,"8fb211718f2993eba23caac660ffd33a",0],
 ["index.html",85845,"6706c71cd6e2e6af89d0419f9cedf5a7",1]];   // [path, size, md5, isHtml]
-const MANIFEST = "{\n  \"site\": \"Lexie Benson - EXIT Professional Real Estate Sample\",\n  \"client\": \"Lexie Benson, EXIT Professional Real Estate\",\n  \"published\": \"2026-12-02\"\n}\n";
+const MANIFEST = "{\n  \"site\": \"Lexie Benson - EXIT Professional Real Estate Sample\",\n  \"client\": \"EXIT Professional Real Estate\",\n  \"published\": \"2026-12-02\"\n}\n";
 
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const json = (o, s = 200) => new Response(JSON.stringify(o, null, 1), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
