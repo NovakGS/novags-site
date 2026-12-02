@@ -80,6 +80,7 @@ ${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
     background: #0a0d12; color: #eef1f3; font-family: Roboto, "Segoe UI", system-ui, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  body > [data-topo-fine] { position: fixed !important; inset: 0; z-index: 0; pointer-events: none; }
   .card { position: relative; z-index: 1; width: 100%; max-width: 440px; background: rgba(12,16,22,.9); border: 1px solid rgba(255,255,255,.12);
     border-top: 2px solid #e8711a; border-radius: 14px; padding: 28px 24px; display: flex; flex-direction: column; gap: 16px; }
   img { height: 72px; width: auto; align-self: flex-start; }
@@ -134,7 +135,7 @@ function parseRange(header, size) {
 // (each job has its own unique password), and a match signs the visitor in to that job and opens it.
 const MAX_JOBS = 40;
 async function generalLogin(request, bucket) {
-  const page = { general: true, title: 'Your Project Deliverables' };
+  const page = { general: true, title: 'Project Login' };
   if (request.method === 'GET' || request.method === 'HEAD') return loginPage('/clients/', page, 200, false);
   if (request.method !== 'POST') return plain(405, 'Not allowed.');
   let given = '';
