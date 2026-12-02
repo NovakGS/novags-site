@@ -452,7 +452,8 @@ function legend() {
   if (V && L.piles.on) parts.push(`<b>Stockpiles</b><div class="k"><i style="background:rgba(239,107,26,.15);border:2px solid #17324F"></i><span>Pile outline</span></div>`);
   if (lim && lim.on) parts.push(`<div class="k"><i style="border:0;border-top:2px dashed #EF6B1A;height:2px"></i><span>Project limits</span></div>`);
   $('legend').innerHTML = parts.join('<div class="sep"></div>');
-  $('legend').style.display = parts.length ? 'block' : 'none';
+  // Empty string lets the mobile stylesheet hide the legend. An inline "block" would override it.
+  $('legend').style.display = parts.length ? '' : 'none';
 }
 
 // ---------------------------------------------------------------- panel: results
