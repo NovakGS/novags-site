@@ -28,7 +28,12 @@ html { scroll-padding-top: calc(var(--band-h, 120px) + 16px); }
 .band-nav nav a.nav-quote:hover { color: #12161c; filter: brightness(1.08); }
 .band .theme-toggle, html[data-theme="dark"] .band .theme-toggle { border-color: rgba(255,255,255,.2); background: rgba(12,16,22,.7); color: #e6eaee; }
 .band .theme-toggle:hover { border-color: #e8711a; color: #e8711a; }
+.band .nav-login { display: inline-flex; align-items: center; gap: 7px; flex: none; color: #e6eaee; text-decoration: none; font-size: 15px; font-weight: 500; padding: 0 16px; min-height: 44px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; background: rgba(12,16,22,.7); white-space: nowrap; transition: border-color .2s, color .2s; }
+.band .nav-login svg { width: 17px; height: 17px; }
+.band .nav-login:hover { border-color: #e8711a; color: #e8711a; }
+.band .nav-login:focus-visible { outline: 2px solid #e8711a; outline-offset: 2px; }
 @media (max-width: 960px) {
+  .band .nav-login { order: 2; margin-left: auto; font-size: 14px; padding: 0 13px; min-height: 40px; }
   .band { padding: 10px 16px 4px; }
   .band .band-logo { width: 150px; }
   .band-nav { display: contents; }

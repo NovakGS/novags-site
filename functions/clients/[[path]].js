@@ -60,6 +60,7 @@ function plain(status, text) {
 }
 
 function loginPage(base, access, status, error) {
+  const general = !!access.general;
   const title = esc(access.title || 'Project Deliverables');
   const sub = esc(access.subtitle || '');
   const html = `<!doctype html>
@@ -70,6 +71,7 @@ function loginPage(base, access, status, error) {
 <meta name="robots" content="noindex, nofollow">
 <title>${title} | Novak Geospatial Solutions</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
+${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
 <script src="/topo-fine.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
@@ -99,15 +101,16 @@ function loginPage(base, access, status, error) {
 <div data-topo-fine aria-hidden="true"></div>
 <main class="card">
   <img src="/logo-dark.png" alt="Novak Geospatial Solutions">
-  <p class="kicker">Private Project Deliverables</p>
+  <p class="kicker">${general ? 'Client Login' : 'Private Project Deliverables'}</p>
   <h1>${title}</h1>
   ${sub ? `<p class="sub">${sub}</p>` : ''}
-  <p>This page and its files were prepared for you by Novak Geospatial Solutions&trade;. Enter the password you were given to open them.</p>
+  <p>${general ? 'Enter the password Novak Geospatial Solutions&trade; gave you for your project. It opens your interactive map and all of your files.' : 'This page and its files were prepared for you by Novak Geospatial Solutions&trade;. Enter the password you were given to open them.'}</p>
   <form method="post" action="${base}" style="display: flex; flex-direction: column; gap: 14px">
     <div><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></div>
     ${error ? '<p class="err" role="alert">That password didn’t work. Please try again.</p>' : ''}
-    <button type="submit">Open the Deliverables</button>
+    <button type="submit">${general ? 'Open My Project' : 'Open the Deliverables'}</button>
   </form>
+  ${general ? '<p class="help"><a href="/">&larr; Back to novakgs.com</a></p>' : ''}
   <p class="help">Need the password? Call or text <a href="tel:+16088200224">(608) 820-0224</a> or email <a href="mailto:info@novakgs.com">info@novakgs.com</a>.</p>
 </main>
 </body>
@@ -127,12 +130,47 @@ function parseRange(header, size) {
   return { offset: start, length: end - start + 1 };
 }
 
+// /clients/ itself: one login for every client. The password is checked against each job's _access.json
+// (each job has its own unique password), and a match signs the visitor in to that job and opens it.
+const MAX_JOBS = 40;
+async function generalLogin(request, bucket) {
+  const page = { general: true, title: 'Your Project Deliverables' };
+  if (request.method === 'GET' || request.method === 'HEAD') return loginPage('/clients/', page, 200, false);
+  if (request.method !== 'POST') return plain(405, 'Not allowed.');
+  let given = '';
+  try { given = String((await request.formData()).get('password') || ''); } catch { return loginPage('/clients/', page, 400, true); }
+  if (!given) return loginPage('/clients/', page, 401, true);
+  const listed = await bucket.list({ delimiter: '/', limit: 1000 });
+  const jobs = (listed.delimitedPrefixes || []).map((p) => p.replace(/\/$/, '')).filter((j) => /^[a-z0-9][a-z0-9-]{2,80}$/.test(j));
+  const recent = await Promise.all(jobs.map(async (job) => {
+    const o = await bucket.get(`${job}/_access.json`);
+    if (!o) return null;
+    try { const a = await o.json(); return a.hash && a.salt ? { job, a, t: o.uploaded.getTime() } : null; } catch { return null; }
+  }));
+  const candidates = recent.filter(Boolean).sort((x, y) => y.t - x.t).slice(0, MAX_JOBS);
+  for (const { job, a } of candidates) {
+    if (safeEqual(await pbkdf2(given, a.salt, a.iter || 100000), a.hash)) {
+      const base = `/clients/${job}/`;
+      return new Response(null, {
+        status: 303,
+        headers: {
+          Location: base,
+          'Set-Cookie': `${COOKIE}=${await sessionToken(a, job)}; Path=${base}; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+  }
+  return loginPage('/clients/', page, 401, true);
+}
+
 export async function onRequest({ request, env, params }) {
   const bucket = env.CLIENT_DATA;
   if (!bucket) return plain(503, 'Client pages are not available right now.');
 
   const parts = (Array.isArray(params.path) ? params.path : [params.path || '']).filter(Boolean);
   const job = parts[0] || '';
+  if (!job) return generalLogin(request, bucket);
   if (!/^[a-z0-9][a-z0-9-]{2,80}$/.test(job)) return plain(404, 'Not found.');
   const url = new URL(request.url);
   const base = `/clients/${job}/`;
