@@ -236,7 +236,7 @@ async function noteFail(env, ip) {
 }
 
 // Injected into a client's page: reports which tabs, layers, views and tools they use, and how long they look.
-const BEACON = `<script>(()=>{const U=location.pathname.replace(/[^/]*$/,'')+'_t',q=[];let t,on=Date.now();
+const BEACON = (base) => `<script>(()=>{const U='${base}_t',q=[];let t,on=Date.now();
 const tx=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim().slice(0,70);
 function send(){if(!q.length)return;const b=JSON.stringify(q.splice(0,40));try{navigator.sendBeacon(U,new Blob([b],{type:'application/json'}))}catch(e){fetch(U,{method:'POST',body:b,keepalive:true})}}
 function ev(k,d){q.push([k,d,Date.now()]);clearTimeout(t);t=setTimeout(send,5000)}
@@ -246,7 +246,8 @@ const where=(el)=>{const g=el.closest('.grp');return (g?tx(g.querySelector('.gh'
 document.addEventListener('click',(e)=>{const b=e.target.closest('button,a,.row,tr,li');if(!b)return;
  if(b.closest('.tabs'))return ev('tab',tx(b));if(b.closest('#views'))return ev('view',tx(b));if(b.closest('.bases'))return ev('base',tx(b));
  if(b.closest('header'))return ev('tool',tx(b)||b.title);if(b.matches('a[href*="downloads/"]'))return;
- if(b.closest('#p_results'))return ev('results',tx(b));},true);
+ if(b.closest('#p_results'))return ev('results',tx(b));
+ if(b.matches('a[href*="/files/"]'))return;const t2=tx(b)||b.getAttribute('aria-label')||b.title;if(t2&&b.matches('button,a,[role=tab]'))ev('click',t2);},true);
 document.addEventListener('change',(e)=>{const i=e.target;if(!i.closest||!i.closest('#panel'))return;
  if(i.type==='checkbox')ev('layer',(i.checked?'On: ':'Off: ')+where(i));else if(i.type==='range')ev('opacity',where(i)+' '+i.value+'%')},true);
 let mc=0;document.addEventListener('click',(e)=>{if(e.target.tagName==='CANVAS'&&e.target.closest('#map')&&Date.now()-mc>3000){mc=Date.now();ev('map','Clicked the map')}},true);
@@ -255,7 +256,7 @@ addEventListener('pagehide',flush);setInterval(()=>{if(document.visibilityState=
 // one visit = one browser session (the cookie ends when the browser closes)
 const newSid = () => hex(crypto.getRandomValues(new Uint8Array(8)));
 const sidCookie = (s, base) => `nv_sid=${s}; Path=${base}; HttpOnly; Secure; SameSite=Lax`;
-const UI_KINDS = ['tab', 'view', 'base', 'tool', 'layer', 'opacity', 'results', 'map', 'screen', 'time'];
+const UI_KINDS = ['click', 'tab', 'view', 'base', 'tool', 'layer', 'opacity', 'results', 'map', 'screen', 'time'];
 
 // ---------------------------------------------------------------------------------------------- general login
 const MAX_JOBS = 40;
@@ -323,7 +324,7 @@ function dur(sec) {
 }
 const place = (r) => [r.city, r.region, r.country && r.country !== 'US' ? r.country : ''].filter(Boolean).join(', ') || 'Unknown';
 const KIND_LABEL = { view: 'Quick View', tab: 'Panel Tab', layer: 'Layer', opacity: 'Opacity', base: 'Base Map', tool: 'Tool',
-  results: 'Results', map: 'Map', download: 'Download', login: 'Signed In', page: 'Opened the Page', time: 'Time', screen: 'Screen' };
+  results: 'Results', map: 'Map', click: 'Clicked', download: 'Download', login: 'Signed In', page: 'Opened the Page', time: 'Time', screen: 'Screen' };
 
 const ADMIN_CSS = `
   :root { color-scheme: light; --o:#e8711a; --ink:#151b22; --mut:#5d6873; --line:#e3e7eb; --bg:#f4f6f8; }
@@ -413,7 +414,7 @@ async function adminHome(env, bucket, cookie) {
   const rows = infos.map(({ job, acc, man }) => {
     const s = stats[job] || {};
     const site = (man && man.site) || (acc && acc.title) || job;
-    return `<tr><td><b>${esc(site)}</b><div class="muted">${man && man.job ? 'Job ' + esc(man.job) : esc((acc && acc.subtitle) || '')}${man && man.client ? ' · ' + esc(man.client) : ''}</div></td>
+    return `<tr><td><b>${esc(site)}</b><div class="muted">${esc(man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || '')}</div></td>
       <td class="hide-s">${man && man.published ? fmtDate(Date.parse(man.published + 'T12:00:00Z')) : fmtDate(man && man._uploaded)}</td>
       <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
       <td><div class="acts"><a class="pill o" href="/clients/${job}/">Open</a><a class="pill" href="/clients/admin/${job}/">Activity &amp; Password</a></div></td></tr>`;
@@ -427,7 +428,7 @@ async function adminHome(env, bucket, cookie) {
 
 async function adminJob(env, bucket, job, cookie, flash) {
   const info = await jobInfo(bucket, job);
-  if (!info.acc && !info.man) return plain(404, 'Not found.');
+  if (!info.acc && !info.man && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
   const { acc, man, pw } = info;
   const site = (man && man.site) || (acc && acc.title) || job;
   const d = await db(env);
@@ -437,13 +438,13 @@ async function adminJob(env, bucket, job, cookie, flash) {
     [sessions, events, features, downloads] = (await d.batch([
       d.prepare(`SELECT sid, MIN(ts) AS s, MAX(ts) AS e, MAX(device) AS device, MAX(os) AS os, MAX(browser) AS browser, MAX(city) AS city,
         MAX(region) AS region, MAX(country) AS country, MAX(iph) AS iph, SUM(kind = 'download') AS dls,
-        SUM(kind IN ('tab','view','base','tool','layer','opacity','results','map')) AS acts,
+        SUM(kind IN ('click','tab','view','base','tool','layer','opacity','results','map')) AS acts,
         SUM(CASE WHEN kind = 'time' THEN CAST(detail AS INTEGER) ELSE 0 END) AS secs,
         MAX(CASE WHEN kind = 'screen' THEN detail END) AS scr
         FROM events WHERE job = ? AND ts > ? AND sid != '' GROUP BY sid ORDER BY s DESC LIMIT 60`).bind(job, since),
       d.prepare(`SELECT sid, ts, kind, detail FROM events WHERE job = ? AND ts > ? AND kind NOT IN ('time','screen') ORDER BY ts LIMIT 4000`).bind(job, since),
       d.prepare(`SELECT kind, detail, COUNT(*) AS n, COUNT(DISTINCT sid) AS ss FROM events WHERE job = ?
-        AND kind IN ('tab','view','base','tool','layer','results','map') GROUP BY kind, detail ORDER BY n DESC LIMIT 40`).bind(job),
+        AND kind IN ('click','tab','view','base','tool','layer','results','map') GROUP BY kind, detail ORDER BY n DESC LIMIT 40`).bind(job),
       d.prepare(`SELECT detail, COUNT(*) AS n, MAX(ts) AS last, MAX(device) AS device FROM events WHERE job = ? AND kind = 'download'
         GROUP BY detail ORDER BY n DESC`).bind(job),
     ])).map((r) => r.results || []);
@@ -487,7 +488,7 @@ async function adminJob(env, bucket, job, cookie, flash) {
       <span class="muted">Takes effect immediately and signs out anyone using the old password.</span></form></div>`;
 
   const body = `<p class="muted"><a href="/clients/admin/">← All Projects</a></p>
-  <h1>${esc(site)}</h1><p class="sub">${man && man.job ? 'Job ' + esc(man.job) : esc((acc && acc.subtitle) || '')}${man && man.client ? ' · ' + esc(man.client) : ''}
+  <h1>${esc(site)}</h1><p class="sub">${esc(man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || '')}
    · <a href="/clients/${job}/">Open the page</a> · <a href="https://novakgs.com/clients/${job}/">novakgs.com/clients/${job}/</a></p>
   ${flash ? `<p class="note ok">${flash}</p>` : ''}
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
@@ -516,7 +517,7 @@ async function setPassword(bucket, job, password, by) {
   const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
   const now = new Date().toISOString().slice(0, 19);
   const acc = { title: (old.acc && old.acc.title) || (old.man && old.man.site) || job,
-    subtitle: (old.acc && old.acc.subtitle) || `Job ${(old.man && old.man.job) || job.split('-')[0]}`,
+    subtitle: (old.acc && old.acc.subtitle) || (old.man && old.man.job ? `Job ${old.man.job}` : old.man && old.man.client ? `Prepared for ${old.man.client}` : ''),
     salt, iter: 100000, hash: await pbkdf2(password, salt, 100000), updated: now };
   await bucket.put(`${job}/_access.json`, JSON.stringify(acc), { httpMetadata: { contentType: 'application/json' } });
   await bucket.put(`${job}/_pw.json`, JSON.stringify({ pw: password, updated: now, by }), { httpMetadata: { contentType: 'application/json' } });
@@ -543,12 +544,13 @@ async function adminRoute(request, env, bucket, rest) {
   }
   if (request.method !== 'GET') return plain(405, 'Not allowed.');
   const flash = url.searchParams.get('ok') ? 'New password is set. Click Show to see it, then send it to the client.'
-    : url.searchParams.get('e') === 'short' ? 'Passwords need at least 8 characters. Nothing was changed.' : '';
+    : url.searchParams.get('e') === 'short' ? 'Passwords need at least 8 characters. Nothing was changed.'
+    : url.searchParams.get('e') === 'nopw' ? 'This project has no password yet, so nobody can open it. Set one below first.' : '';
   return adminJob(env, bucket, job, cookie, flash);
 }
 
 // ---------------------------------------------------------------------------------------------- main
-const ADMIN_BAR = (job) => `<style>body{display:flex;flex-direction:column}#app{flex:1;min-height:0;height:auto!important}
+const ADMIN_BAR = (job) => `<style>body:has(#app){display:flex;flex-direction:column}body:has(#app) #app{flex:1;min-height:0;height:auto!important}
 .nv-admin{flex:none;display:flex;align-items:center;gap:12px;padding:6px 14px;background:#0a0d12;color:#e6eaee;font:13px Roboto,Arial,sans-serif;border-bottom:2px solid #e8711a}
 .nv-admin a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px}.nv-admin a:hover{color:#e8711a;border-color:#e8711a}
 .nv-admin b{color:#e8711a;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:11px}</style>
@@ -570,7 +572,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
   const rest = parts.slice(1);
 
   const accessObj = await bucket.get(`${job}/_access.json`);
-  if (!accessObj) return plain(404, 'Not found.');
+  if (!accessObj) return (await isAdmin(request, env)) ? redirect(`/clients/admin/${job}/?e=nopw`, [await adminCookie(env)]) : plain(404, 'Not found.');
   let access;
   try { access = await accessObj.json(); } catch { return plain(503, 'This page is not available right now.'); }
   if (!access.hash || !access.salt) return plain(503, 'This page is not available right now.');
@@ -607,10 +609,12 @@ export async function onRequest({ request, env, params, waitUntil }) {
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return plain(405, 'Not allowed.');
 
-  const page = rest.length === 0 || (rest.length === 1 && rest[0] === 'index.html');
+  const last = rest.length ? rest[rest.length - 1] : '';
+  const page = rest.length === 0 || url.pathname.endsWith('/') || /\.html?$/i.test(last);   // any HTML page of the project
   if (!signedIn) return page ? loginPage(base, access, 401, false) : plain(401, 'Not authorized.');
 
-  const key = `${job}/${rest.length ? rest.map(decodeURIComponent).join('/') : 'index.html'}`;
+  const dirUrl = rest.length > 0 && url.pathname.endsWith('/');
+  const key = `${job}/${rest.length ? rest.map(decodeURIComponent).join('/') + (dirUrl ? '/index.html' : '') : 'index.html'}`;
   const ext = (key.split('.').pop() || '').toLowerCase();
   const head = await bucket.head(key);
   if (!head) return plain(404, 'Not found.');
@@ -641,15 +645,16 @@ export async function onRequest({ request, env, params, waitUntil }) {
     } else {
       let s = sid;
       if (!s) { s = newSid(); h.append('Set-Cookie', sidCookie(s, base)); }
-      waitUntil(logEvents(env, request, job, s, [['page', '']]));
-      rw = new HTMLRewriter().on('body', { element(el) { el.append(BEACON, { html: true }); } });
+      waitUntil(logEvents(env, request, job, s, [['page', rest.filter((x) => x !== 'index.html').join('/')]]));
+      rw = new HTMLRewriter().on('body', { element(el) { el.append(BEACON(base), { html: true }); } });
     }
     return rw.transform(new Response(obj.body, { status: 200, headers: h }));
   }
 
-  if (rest[0] === 'downloads' && !admin && (!range || range.offset === 0)) {
+  const isDownload = rest[0] === 'downloads' || (rest.length > 1 && rest[rest.length - 2] === 'files');
+  if (isDownload && !admin && (!range || range.offset === 0)) {
     const m = /filename="([^"]+)"/.exec(h.get('Content-Disposition') || '');
-    waitUntil(logEvents(env, request, job, sid, [['download', m ? m[1] : rest.slice(1).join('/')]]));
+    waitUntil(logEvents(env, request, job, sid, [['download', m ? m[1] : decodeURIComponent(last)]]));
   }
   if (admin) h.append('Set-Cookie', await adminCookie(env));   // any activity in a project keeps the admin signed in
 
