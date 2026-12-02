@@ -1,10 +1,10 @@
 // TEMPORARY (Dec 2 2026): copies the EXIT sample package into the private client-pages bucket as
 // /clients/benson-exit-professional-378bb3/ ("Lexie Benson - EXIT Professional Real Estate Sample"). Needs a one-time token
-// (only its SHA-256 is here). Reads files from this repo at commit bacda6d49782927a9b1677e59760fd60308a0830, rewrites /exit/ paths in
+// (only its SHA-256 is here). Reads files from this repo at commit 4c67dfbf844b5fb4195e0cbaffc1afea3b14fbb2, rewrites /exit/ paths in
 // the HTML, and puts each file with its md5 so R2 refuses anything that differs. Never writes
 // _access.json or _pw.json (the password is set from the admin page). Delete this file when done.
 const SLUG = 'benson-exit-professional-378bb3';
-const SHA = 'bacda6d49782927a9b1677e59760fd60308a0830';
+const SHA = '4c67dfbf844b5fb4195e0cbaffc1afea3b14fbb2';
 const TOK = '261be3132dcb4a4f8bbdcc057b1d7831d58f90248f1d745de4c2779b7b24069a';
 const RAW = `https://raw.githubusercontent.com/NovakGS/novags-site/${SHA}/exit/`;
 const ALT = 'https://exit-app.novags-site.pages.dev/exit/';
@@ -523,7 +523,7 @@ const FILES = [["33-acre-cross-plains/country-property/files/26-239-country-list
 ["brand/exit-logo-dm.webp",12596,"4ffd345cb58bab3de4f9e52c78948a2d",0],
 ["brand/exit-logo-white.png",10931,"e8c7a28b19133d8028562b617105f736",0],
 ["brand/favicon.png",2060,"8fb211718f2993eba23caac660ffd33a",0],
-["index.html",85848,"141f7c6f65aefa3bee5fc09dd497e102",1]];   // [path, size, md5, isHtml]
+["index.html",85847,"913e4389a758acbc18040964d7d458a1",1]];   // [path, size, md5, isHtml]
 const MANIFEST = "{\n  \"site\": \"Lexie Benson - EXIT Professional Real Estate Sample\",\n  \"client\": \"EXIT Professional Real Estate\",\n  \"published\": \"2026-12-02\"\n}\n";
 
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
