@@ -1,0 +1,128 @@
+{
+  "$schema": "./config.schema.json",
+  "_note": "PLACEHOLDER ONLY. Not a client job. Do not commit real configs, names, volumes, slugs, or files. Upload those to R2 at https://maps.novakgs.com/<slug>/config.json. The polygons sit on a public map (National Mall) so the layout can be reviewed with no project data.",
+  "demo": true,
+  "title": "Example Stockpile Volumes",
+  "client": "Example Client",
+  "job": "DEMO-0001",
+  "date": "2026-06-15",
+  "site": {
+    "bounds": [[38.88855, -77.03735], [38.89015, -77.03490]],
+    "maxBounds": [[38.8865, -77.0420], [38.8930, -77.0280]],
+    "minZoom": 12,
+    "maxZoom": 19,
+    "attribution": "Placeholder basemap for layout review"
+  },
+  "quickViews": [
+    {
+      "name": "West piles",
+      "bounds": [[38.88900, -77.03725], [38.89005, -77.03595]]
+    },
+    {
+      "name": "East edge",
+      "bounds": [[38.88940, -77.03610], [38.89010, -77.03500]]
+    }
+  ],
+  "layers": [
+    {
+      "id": "flight2",
+      "role": "flight2",
+      "title": "Flight 2 ortho (placeholder)",
+      "type": "xyz",
+      "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      "attribution": "Placeholder basemap",
+      "minZoom": 0,
+      "maxZoom": 19,
+      "opacity": 1,
+      "status": "ready"
+    },
+    {
+      "id": "flight1",
+      "role": "flight1",
+      "title": "Flight 1 ortho (placeholder)",
+      "type": "xyz",
+      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      "attribution": "Placeholder comparison imagery",
+      "minZoom": 0,
+      "maxZoom": 19,
+      "opacity": 1,
+      "status": "ready"
+    },
+    {
+      "id": "hillshade",
+      "role": "hillshade",
+      "title": "DEM hillshade",
+      "type": "xyz",
+      "opacity": 0.75,
+      "status": "pending"
+    },
+    {
+      "id": "cutfill",
+      "role": "cutfill",
+      "title": "Cut / fill (flight 2 − flight 1)",
+      "type": "geojson",
+      "url": "/deliverables/example-cutfill.geojson",
+      "opacity": 0.55,
+      "status": "ready",
+      "defaultOn": true,
+      "classProperty": "class",
+      "legend": [
+        { "value": "cut", "label": "Cut", "color": "#d4543c" },
+        { "value": "fill", "label": "Fill", "color": "#3d7ea6" }
+      ]
+    },
+    {
+      "id": "piles",
+      "role": "piles",
+      "title": "Pile outlines",
+      "type": "geojson",
+      "url": "/deliverables/example-piles.geojson",
+      "opacity": 0.9,
+      "status": "ready",
+      "nameProperty": "name",
+      "volumeProperty": "volume_cu_yd",
+      "hideProperties": ["placeholder"],
+      "propertyLabels": { "material": "Material" }
+    }
+  ],
+  "reports": [
+    {
+      "title": "Volume report (placeholder)",
+      "format": "PDF",
+      "url": "https://example.invalid/placeholder/volume-report.pdf",
+      "size": "1.8 MB",
+      "date": "2026-06-15",
+      "status": "ready"
+    },
+    {
+      "title": "ASPRS positional accuracy report (placeholder)",
+      "format": "PDF",
+      "url": "https://example.invalid/placeholder/asprs-accuracy-report.pdf",
+      "size": "640 KB",
+      "date": "2026-06-15",
+      "status": "ready"
+    },
+    {
+      "title": "Cut/fill memo (placeholder)",
+      "format": "PDF",
+      "status": "pending"
+    }
+  ],
+  "downloads": [
+    { "group": "Orthomosaic", "title": "Flight 2 orthomosaic", "format": "GeoTIFF", "size": "640 MB", "status": "ready", "url": "https://example.invalid/placeholder/flight2-ortho.tif" },
+    { "group": "Orthomosaic", "title": "Flight 1 orthomosaic", "format": "GeoTIFF", "size": "610 MB", "status": "ready", "url": "https://example.invalid/placeholder/flight1-ortho.tif" },
+    { "group": "Elevation", "title": "DEM", "format": "GeoTIFF", "size": "180 MB", "status": "ready", "url": "https://example.invalid/placeholder/dem.tif" },
+    { "group": "Elevation", "title": "DSM", "format": "GeoTIFF", "status": "not_produced" },
+    { "group": "Contours", "title": "Contours", "format": "DXF", "size": "4.2 MB", "status": "ready", "url": "https://example.invalid/placeholder/contours.dxf" },
+    { "group": "Contours", "title": "Contours", "format": "SHP", "size": "6.1 MB", "status": "ready", "url": "https://example.invalid/placeholder/contours.zip" },
+    { "group": "KMZ", "title": "Site overview", "format": "KMZ", "size": "2.4 MB", "status": "ready", "url": "https://example.invalid/placeholder/site.kmz" },
+    { "group": "KMZ", "title": "Piles", "format": "KMZ", "status": "not_produced" },
+    { "group": "Volumes", "title": "Volume workbook", "format": "XLSX", "size": "85 KB", "status": "ready", "url": "https://example.invalid/placeholder/volumes.xlsx" },
+    { "group": "Volumes", "title": "Volume table", "format": "CSV", "status": "not_produced" },
+    { "group": "Checkpoints", "title": "Checkpoints", "format": "CSV", "size": "12 KB", "status": "ready", "url": "https://example.invalid/placeholder/checkpoints.csv" },
+    { "group": "Pile vectors", "title": "Piles", "format": "KML", "status": "not_produced" },
+    { "group": "Pile vectors", "title": "Piles", "format": "SHP", "status": "not_produced" },
+    { "group": "Pile vectors", "title": "Piles", "format": "DXF", "status": "not_produced" },
+    { "group": "Cut / fill", "title": "Cut/fill (flight 2 − flight 1)", "format": "GeoTIFF", "status": "not_produced" }
+  ]
+}
