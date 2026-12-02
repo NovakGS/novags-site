@@ -402,6 +402,37 @@ body.papp .uch-mini{display:none!important}
   .ppanes{overflow:visible}
 }
 </style>
+<style id="pk-compact">
+.pstage{justify-content:flex-start}
+.pstage .li-pk2{flex:none;grid-template-rows:auto auto;gap:12px;max-width:820px;width:100%}
+.pstage .li-pk2 .pk{border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.pstage .li-pk2 .pk:hover{transform:none}
+.pstage .li-pk2 .pk>img,.pstage .li-pk2 .ba{flex:none;height:clamp(96px,15vh,140px);min-height:0}
+.pstage .pk-t{padding:9px 12px 11px;gap:2px;column-gap:10px}
+.pstage .pk-t b{font-size:10px}
+.pstage .pk-t strong{font-size:15.5px}
+.pstage .pk-t span{font-size:13px;-webkit-line-clamp:2}
+.pstage .pk-t em{padding:6px 11px;font-size:12px}
+.pstage .pk-t .pay{font-size:9.5px;padding:2px 7px}
+.pnum{top:8px;left:8px;width:26px;height:26px;font-size:13px;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.ba-h i{width:30px;height:30px}.ba-h i svg{width:16px;height:16px}
+.ba-tag{bottom:8px;font-size:10px;padding:2px 7px}
+</style>
+<style id="psplit-css">
+.pab{grid-template-columns:var(--lw,clamp(340px,32vw,470px)) minmax(0,1fr)}
+.psplit{position:absolute;top:0;bottom:0;left:var(--lw,clamp(340px,32vw,470px));width:14px;margin-left:-7px;z-index:6;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
+.psplit::before{content:"";position:absolute;top:0;bottom:0;left:6px;width:2px;background:transparent;transition:background .15s}
+.psplit:hover::before,.psplit.drag::before,.psplit:focus-visible::before{background:var(--or)}
+.psplit i{position:relative;width:12px;height:44px;border-radius:999px;background:var(--panel-solid,#fff);border:1px solid var(--edge2,rgba(21,27,34,.22));box-shadow:0 1px 4px rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.psplit i b{display:block;width:4px;height:4px;border-radius:999px;background:var(--label,#3d4752)}
+.psplit:hover i,.psplit.drag i{border-color:var(--or)}
+.psplit:focus{outline:none}.psplit:focus-visible i{outline:2px solid var(--or);outline-offset:2px}
+body.psplitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
+.psplit i{position:relative;width:28px;height:28px;border-radius:999px;background:var(--panel-solid,#fff);border:1px solid var(--edge2,rgba(21,27,34,.25));box-shadow:0 2px 8px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;gap:0}
+.psplit i svg{width:16px;height:16px;fill:none;stroke:var(--or,#e8711a);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.psplit::before{background:var(--edge2,rgba(21,27,34,.18))}
+@media (max-width:1000px){.psplit{display:none}}
+</style>
 </head>
 <body class="papp">
 
@@ -654,5 +685,28 @@ document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&!menu.hid
 window.addEventListener("scroll",function(){if(!menu.hidden&&menu.dataset.from==="top")close();},{passive:true});
 window.addEventListener("resize",close);
 var t2=mini.querySelector(".uch-tt2"),t1=top.querySelector(".theme-toggle");if(t1&&t2)t2.addEventListener("click",function(){t1.click();});})();</script><script>/* map/thermal compare slider on the Package 2 card */document.querySelectorAll(".ba").forEach(function(b){var h=b.querySelector(".ba-h"),dn=false,p=50;function set(v){p=Math.max(0,Math.min(100,v));b.style.setProperty("--p",p+"%");h.setAttribute("aria-valuenow",Math.round(p));}function at(e){var r=b.getBoundingClientRect();set((e.clientX-r.left)/r.width*100);}b.addEventListener("pointerdown",function(e){dn=true;try{b.setPointerCapture(e.pointerId);}catch(_){}if(e.pointerType==="mouse")at(e);});b.addEventListener("pointermove",function(e){if(dn)at(e);});["pointerup","pointercancel","lostpointercapture"].forEach(function(t){b.addEventListener(t,function(){dn=false;});});h.addEventListener("keydown",function(e){if(e.key==="ArrowLeft"){set(p-5);e.preventDefault();}else if(e.key==="ArrowRight"){set(p+5);e.preventDefault();}else if(e.key==="Home"){set(0);e.preventDefault();}else if(e.key==="End"){set(100);e.preventDefault();}});});</script><script defer="" src="/exit/track.js?v=1"></script>
+<script id="psplit-js">
+// Drag the handle between the text pane and the package cards to resize the text pane (remembered on this device).
+(function(){
+  var pab=document.querySelector('.pab');if(!pab)return;
+  var h=document.createElement('div');h.className='psplit';h.setAttribute('role','separator');h.setAttribute('aria-orientation','vertical');
+  h.setAttribute('aria-label','Resize the text panel');h.tabIndex=0;h.title='Drag to resize. Double-click to reset.';h.innerHTML='<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></i>';
+  pab.appendChild(h);
+  var KEY='exit-lw';
+  function lim(w){var W=pab.clientWidth;return Math.round(Math.max(300,Math.min(w,W*0.62)));}
+  function set(w,save){if(w==null){pab.style.removeProperty('--lw');try{localStorage.removeItem(KEY);}catch(e){}return;}
+    w=lim(w);pab.style.setProperty('--lw',w+'px');h.setAttribute('aria-valuenow',w);if(save){try{localStorage.setItem(KEY,w);}catch(e){}}}
+  try{var sv=parseInt(localStorage.getItem(KEY),10);if(sv)set(sv);}catch(e){}
+  var drag=false;
+  h.addEventListener('pointerdown',function(e){drag=true;h.setPointerCapture(e.pointerId);h.classList.add('drag');document.body.classList.add('psplitting');e.preventDefault();});
+  h.addEventListener('pointermove',function(e){if(!drag)return;set(e.clientX-pab.getBoundingClientRect().left);});
+  function end(){if(!drag)return;drag=false;h.classList.remove('drag');document.body.classList.remove('psplitting');set(document.querySelector('.pside').getBoundingClientRect().width,true);}
+  h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
+  h.addEventListener('dblclick',function(){set(null);});
+  h.addEventListener('keydown',function(e){var w=document.querySelector('.pside').getBoundingClientRect().width;
+    if(e.key==='ArrowLeft'){set(w-24,true);e.preventDefault();}else if(e.key==='ArrowRight'){set(w+24,true);e.preventDefault();}});
+  addEventListener('resize',function(){var v=pab.style.getPropertyValue('--lw');if(v)set(parseInt(v,10));});
+})();
+</script>
 </body>
 </html>
