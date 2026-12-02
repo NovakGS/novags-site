@@ -409,6 +409,9 @@ body.papp .uch-mini{display:none!important}
 .psplit:hover i,.psplit.drag i{border-color:var(--or)}
 .psplit:focus{outline:none}.psplit:focus-visible i{outline:2px solid var(--or);outline-offset:2px}
 body.psplitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
+.psplit i{position:relative;width:28px;height:28px;border-radius:999px;background:var(--panel-solid,#fff);border:1px solid var(--edge2,rgba(21,27,34,.25));box-shadow:0 2px 8px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;gap:0}
+.psplit i svg{width:16px;height:16px;fill:none;stroke:var(--or,#e8711a);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.psplit::before{background:var(--edge2,rgba(21,27,34,.18))}
 @media (max-width:1000px){.psplit{display:none}}
 </style>
 </head>
@@ -648,7 +651,7 @@ var t2=mini.querySelector(".uch-tt2"),t1=top.querySelector(".theme-toggle");if(t
 (function(){
   var pab=document.querySelector('.pab');if(!pab)return;
   var h=document.createElement('div');h.className='psplit';h.setAttribute('role','separator');h.setAttribute('aria-orientation','vertical');
-  h.setAttribute('aria-label','Resize the text panel');h.tabIndex=0;h.title='Drag to resize. Double-click to reset.';h.innerHTML='<i><b></b><b></b><b></b></i>';
+  h.setAttribute('aria-label','Resize the text panel');h.tabIndex=0;h.title='Drag to resize. Double-click to reset.';h.innerHTML='<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></i>';
   pab.appendChild(h);
   var KEY='hamele-lw';
   function lim(w){var W=pab.clientWidth;return Math.round(Math.max(300,Math.min(w,W*0.62)));}
