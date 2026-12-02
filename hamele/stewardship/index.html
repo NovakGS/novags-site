@@ -478,6 +478,20 @@ body.app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:
 .msr-lb span{position:absolute;left:8px;top:-30px;white-space:nowrap;padding:3px 8px;border-radius:5px;background:rgba(18,22,28,.9);color:#fff;font:600 12px/1.3 Roboto,Arial,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .msr-tip{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:45;padding:6px 12px;border-radius:6px;background:rgba(18,22,28,.9);color:#fff;font:500 12.5px Roboto,Arial,sans-serif;pointer-events:none}
 .mapwrap.measuring{cursor:crosshair}</style>
+<style id="psplit-css">
+.ab{position:relative;grid-template-columns:var(--lw,clamp(300px,28vw,400px)) minmax(0,1fr)}
+.psplit{position:absolute;top:0;bottom:0;left:var(--lw,clamp(300px,28vw,400px));width:16px;margin-left:-8px;z-index:60;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
+.psplit::before{content:"";position:absolute;top:0;bottom:0;left:7px;width:2px;transition:background .15s}
+.psplit:hover::before,.psplit.drag::before,.psplit:focus-visible::before{background:var(--or,#e8711a)!important}
+.psplit i{position:relative;width:28px;height:28px;border-radius:999px;background:var(--panel-solid,#fff);border:1px solid var(--edge2,rgba(21,27,34,.25));box-shadow:0 2px 8px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;gap:0}
+.psplit i svg{width:16px;height:16px;fill:none;stroke:var(--or,#e8711a);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.psplit::before{background:var(--edge2,rgba(21,27,34,.18))}
+.psplit:hover i,.psplit.drag i{border-color:var(--or,#e8711a)}
+.psplit:focus{outline:none}.psplit:focus-visible i{outline:2px solid var(--or,#e8711a);outline-offset:2px}
+body.psplitting{cursor:col-resize;user-select:none;-webkit-user-select:none}
+body.psplitting iframe,body.psplitting .mapwrap{pointer-events:none}
+@media (max-width:900px){.psplit{display:none}}
+</style>
 </head>
 <body class="app">
 <nav class="pvnav" aria-label="Proposal pages"><a class="pv-back" href="/hamele/">&larr; Back to Proposal</a><a href="/hamele/essentials/"><i>1</i>Essentials</a><a href="/hamele/map/"><i>2</i>Hunting &amp; Recreation</a><a href="/hamele/due-diligence/"><i>3</i>Due Diligence</a><a href="/hamele/stewardship/" aria-current="page"><i>4</i>Stewardship</a><span class="pv-tag">Preview for Travis</span></nav>
@@ -555,5 +569,27 @@ show(0);
 </script>
 
 <script src="/hamele/track.js?v=1" defer></script>
+<script id="psplit-js">
+// Drag the handle between the left panel and the map/report to resize them (remembered on this device).
+(function(){
+  var ab=document.querySelector('.ab'),side=document.querySelector('.ab>.side');if(!ab||!side)return;
+  var h=document.createElement('div');h.className='psplit';h.setAttribute('role','separator');h.setAttribute('aria-orientation','vertical');
+  h.setAttribute('aria-label','Resize the side panel');h.tabIndex=0;h.title='Drag left or right to resize. Double-click to reset.';h.innerHTML='<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></i>';
+  ab.appendChild(h);
+  var KEY='hamele-lw-pkg';
+  function lim(w){return Math.round(Math.max(260,Math.min(w,ab.clientWidth*0.6)));}
+  function nudge(){try{window.dispatchEvent(new Event('resize'));}catch(e){}}
+  function set(w,save){if(w==null){ab.style.removeProperty('--lw');try{localStorage.removeItem(KEY);}catch(e){}nudge();return;}
+    w=lim(w);ab.style.setProperty('--lw',w+'px');if(save){try{localStorage.setItem(KEY,w);}catch(e){}}nudge();}
+  try{var sv=parseInt(localStorage.getItem(KEY),10);if(sv)set(sv);}catch(e){}
+  var drag=false;
+  h.addEventListener('pointerdown',function(e){drag=true;h.setPointerCapture(e.pointerId);h.classList.add('drag');document.body.classList.add('psplitting');e.preventDefault();});
+  h.addEventListener('pointermove',function(e){if(drag)set(e.clientX-ab.getBoundingClientRect().left);});
+  function end(){if(!drag)return;drag=false;h.classList.remove('drag');document.body.classList.remove('psplitting');set(side.getBoundingClientRect().width,true);}
+  h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
+  h.addEventListener('dblclick',function(){set(null);});
+  h.addEventListener('keydown',function(e){var w=side.getBoundingClientRect().width;if(e.key==='ArrowLeft'){set(w-24,true);e.preventDefault();}else if(e.key==='ArrowRight'){set(w+24,true);e.preventDefault();}});
+})();
+</script>
 </body>
 </html>
