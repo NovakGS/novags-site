@@ -9,6 +9,12 @@
 // A visitor without a valid session sees a Novak-branded password screen. The right password sets an
 // HttpOnly cookie for that job only (30 days). The cookie is derived from the stored hash, so setting a
 // new password signs everyone out. Map imagery is served with byte ranges (needed for the GeoTIFF layers).
+//
+// /clients/        one login box for everyone. A client's password opens their project; Gregg's admin password
+//                  (Cloudflare secret ADMIN_PASSWORD) opens /clients/admin/. Admin sign-in lasts until the browser
+//                  closes or 15 minutes pass with no activity.
+// /clients/admin/  every project, its activity (visits, devices, features used, downloads) and password reset.
+// Activity is stored in the D1 database bound as NOVAK_DB. Without that binding the pages still work, untracked.
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 const COOKIE = 'nv_client';
@@ -108,11 +114,12 @@ ${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
   <p>${general ? 'Enter the password Novak Geospatial Solutions&trade; gave you for your project. It opens your interactive map and all of your files.' : 'This page and its files were prepared for you by Novak Geospatial Solutions&trade;. Enter the password you were given to open them.'}</p>
   <form method="post" action="${base}" style="display: flex; flex-direction: column; gap: 14px">
     <div><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></div>
-    ${error ? '<p class="err" role="alert">That password didn’t work. Please try again.</p>' : ''}
+    ${error === 'locked' ? '<p class="err" role="alert">Too many tries. Please wait 15 minutes and try again.</p>' : error ? '<p class="err" role="alert">That password didn’t work. Please try again.</p>' : ''}
     <button type="submit">${general ? 'Open My Project' : 'Open the Deliverables'}</button>
   </form>
   ${general ? '<p class="help"><a href="/">&larr; Back to novakgs.com</a></p>' : ''}
   <p class="help">Need the password? Call or text <a href="tel:+16088200224">(608) 820-0224</a> or email <a href="mailto:info@novakgs.com">info@novakgs.com</a>.</p>
+  <p class="help">Visits, page use, and downloads are logged for project support. <a href="/privacy/">Privacy</a></p>
 </main>
 </body>
 </html>`;
@@ -133,16 +140,139 @@ function parseRange(header, size) {
 
 // /clients/ itself: one login for every client. The password is checked against each job's _access.json
 // (each job has its own unique password), and a match signs the visitor in to that job and opens it.
+
+// ---------------------------------------------------------------------------------------------- admin session
+const ADMIN_COOKIE = 'nv_admin';
+const ADMIN_IDLE = 15 * 60;                 // seconds of no activity before the admin is signed out
+const TZ = 'America/Chicago';
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,80}$/;
+
+async function adminKey(env) {
+  const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('novak-admin-v1:' + env.ADMIN_PASSWORD));
+  return crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+}
+async function adminSig(env, exp) {
+  return hex(await crypto.subtle.sign('HMAC', await adminKey(env), new TextEncoder().encode('admin:' + exp)));
+}
+async function isAdmin(request, env) {
+  if (!env.ADMIN_PASSWORD) return false;
+  const [exp, sig] = readCookie(request, ADMIN_COOKIE).split('.');
+  if (!exp || !sig || Number(exp) < Date.now() / 1000) return false;
+  return safeEqual(sig, await adminSig(env, exp));
+}
+// No Max-Age: the cookie ends when the browser closes. The signed expiry slides forward on every admin request.
+async function adminCookie(env) {
+  const exp = Math.floor(Date.now() / 1000) + ADMIN_IDLE;
+  return `${ADMIN_COOKIE}=${exp}.${await adminSig(env, exp)}; Path=/clients/; HttpOnly; Secure; SameSite=Lax`;
+}
+const clearAdmin = `${ADMIN_COOKIE}=; Path=/clients/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+
+function redirect(location, cookies = []) {
+  const h = new Headers({ Location: location, 'Cache-Control': 'no-store' });
+  cookies.forEach((c) => h.append('Set-Cookie', c));
+  return new Response(null, { status: 303, headers: h });
+}
+
+// ---------------------------------------------------------------------------------------------- tracking (D1)
+let schemaReady = false;
+async function db(env) {
+  const d = env.NOVAK_DB;
+  if (!d) return null;
+  if (!schemaReady) {
+    await d.batch([
+      d.prepare(`CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, ts INTEGER, job TEXT, sid TEXT, kind TEXT,
+        detail TEXT, device TEXT, os TEXT, browser TEXT, city TEXT, region TEXT, country TEXT, iph TEXT)`),
+      d.prepare('CREATE INDEX IF NOT EXISTS events_job_ts ON events (job, ts)'),
+      d.prepare('CREATE TABLE IF NOT EXISTS fails (ip TEXT, ts INTEGER)'),
+      d.prepare('CREATE INDEX IF NOT EXISTS fails_ip_ts ON fails (ip, ts)'),
+    ]);
+    schemaReady = true;
+  }
+  return d;
+}
+
+function client(request) {
+  const ua = request.headers.get('User-Agent') || '';
+  const device = /iPad|Tablet/i.test(ua) ? 'Tablet' : /Mobi|iPhone|Android/i.test(ua) ? 'Phone' : 'Computer';
+  const os = /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows'
+    : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : 'Other';
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung'
+    : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Other';
+  const cf = request.cf || {};
+  return { device, os, browser, city: cf.city || '', region: cf.regionCode || cf.region || '', country: cf.country || '',
+    ip: request.headers.get('CF-Connecting-IP') || '' };
+}
+async function ipHash(ip) {
+  return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('novak-ip:' + ip))).slice(0, 10);
+}
+async function logEvents(env, request, job, sid, list) {
+  try {
+    const d = await db(env);
+    if (!d || !list.length) return;
+    const c = client(request);
+    const iph = await ipHash(c.ip);
+    const st = d.prepare(`INSERT INTO events (ts, job, sid, kind, detail, device, os, browser, city, region, country, iph)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    if (Math.random() < 0.02) await purge(d);
+    await d.batch(list.map(([kind, detail, ts]) => st.bind(ts || Date.now(), job, sid || '', kind, String(detail || '').slice(0, 160),
+      c.device, c.os, c.browser, c.city, c.region, c.country, iph)));
+  } catch (e) { /* tracking must never break the page */ }
+}
+// keep activity for 180 days (the privacy page promises this) and failed logins for a day
+async function purge(d) {
+  await d.batch([d.prepare('DELETE FROM events WHERE ts < ?').bind(Date.now() - 180 * 86400e3),
+    d.prepare('DELETE FROM fails WHERE ts < ?').bind(Date.now() - 86400e3)]);
+}
+async function lockedOut(env, ip) {
+  try {
+    const d = await db(env);
+    if (!d) return false;
+    const r = await d.prepare('SELECT COUNT(*) AS n FROM fails WHERE ip = ? AND ts > ?').bind(ip, Date.now() - 15 * 60e3).first();
+    return (r && r.n) >= 10;
+  } catch { return false; }
+}
+async function noteFail(env, ip) {
+  try { const d = await db(env); if (d) await d.prepare('INSERT INTO fails (ip, ts) VALUES (?, ?)').bind(ip, Date.now()).run(); } catch {}
+}
+
+// Injected into a client's page: reports which tabs, layers, views and tools they use, and how long they look.
+const BEACON = `<script>(()=>{const U=location.pathname.replace(/[^/]*$/,'')+'_t',q=[];let t,on=Date.now();
+const tx=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim().slice(0,70);
+function send(){if(!q.length)return;const b=JSON.stringify(q.splice(0,40));try{navigator.sendBeacon(U,new Blob([b],{type:'application/json'}))}catch(e){fetch(U,{method:'POST',body:b,keepalive:true})}}
+function ev(k,d){q.push([k,d,Date.now()]);clearTimeout(t);t=setTimeout(send,5000)}
+function flush(){const s=Math.round((Date.now()-on)/1000);if(s>1)ev('time',s);on=Date.now();send()}
+ev('screen',innerWidth+'x'+innerHeight+(matchMedia('(pointer:coarse)').matches?' touch':''));
+const where=(el)=>{const g=el.closest('.grp');return (g?tx(g.querySelector('.gh')).replace(/\\d+(\\.\\d+)? ?cm$|\\d+ piles$/,'').trim()+' › ':'')+tx(el.closest('.row')&&el.closest('.row').querySelector('.nm'))};
+document.addEventListener('click',(e)=>{const b=e.target.closest('button,a,.row,tr,li');if(!b)return;
+ if(b.closest('.tabs'))return ev('tab',tx(b));if(b.closest('#views'))return ev('view',tx(b));if(b.closest('.bases'))return ev('base',tx(b));
+ if(b.closest('header'))return ev('tool',tx(b)||b.title);if(b.matches('a[href*="downloads/"]'))return;
+ if(b.closest('#p_results'))return ev('results',tx(b));},true);
+document.addEventListener('change',(e)=>{const i=e.target;if(!i.closest||!i.closest('#panel'))return;
+ if(i.type==='checkbox')ev('layer',(i.checked?'On: ':'Off: ')+where(i));else if(i.type==='range')ev('opacity',where(i)+' '+i.value+'%')},true);
+let mc=0;document.addEventListener('click',(e)=>{if(e.target.tagName==='CANVAS'&&e.target.closest('#map')&&Date.now()-mc>3000){mc=Date.now();ev('map','Clicked the map')}},true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();else on=Date.now()});
+addEventListener('pagehide',flush);setInterval(()=>{if(document.visibilityState==='visible')flush()},120000)})();</script>`;
+// one visit = one browser session (the cookie ends when the browser closes)
+const newSid = () => hex(crypto.getRandomValues(new Uint8Array(8)));
+const sidCookie = (s, base) => `nv_sid=${s}; Path=${base}; HttpOnly; Secure; SameSite=Lax`;
+const UI_KINDS = ['tab', 'view', 'base', 'tool', 'layer', 'opacity', 'results', 'map', 'screen', 'time'];
+
+// ---------------------------------------------------------------------------------------------- general login
 const MAX_JOBS = 40;
-async function generalLogin(request, bucket) {
+async function generalLogin(request, env, bucket, waitUntil) {
   const page = { general: true, title: 'Project Login' };
-  if (request.method === 'GET' || request.method === 'HEAD') return loginPage('/clients/', page, 200, false);
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    if (await isAdmin(request, env)) return redirect('/clients/admin/', [await adminCookie(env)]);
+    return loginPage('/clients/', page, 200, false);
+  }
   if (request.method !== 'POST') return plain(405, 'Not allowed.');
+  const ip = client(request).ip;
+  if (await lockedOut(env, ip)) return loginPage('/clients/', page, 429, 'locked');
   let given = '';
   try { given = String((await request.formData()).get('password') || ''); } catch { return loginPage('/clients/', page, 400, true); }
   if (!given) return loginPage('/clients/', page, 401, true);
-  const listed = await bucket.list({ delimiter: '/', limit: 1000 });
-  const jobs = (listed.delimitedPrefixes || []).map((p) => p.replace(/\/$/, '')).filter((j) => /^[a-z0-9][a-z0-9-]{2,80}$/.test(j));
+  if (env.ADMIN_PASSWORD && safeEqual(given, env.ADMIN_PASSWORD)) return redirect('/clients/admin/', [await adminCookie(env)]);
+  const jobs = await listJobs(bucket);
   const recent = await Promise.all(jobs.map(async (job) => {
     const o = await bucket.get(`${job}/_access.json`);
     if (!o) return null;
@@ -152,32 +282,292 @@ async function generalLogin(request, bucket) {
   for (const { job, a } of candidates) {
     if (safeEqual(await pbkdf2(given, a.salt, a.iter || 100000), a.hash)) {
       const base = `/clients/${job}/`;
-      return new Response(null, {
-        status: 303,
-        headers: {
-          Location: base,
-          'Set-Cookie': `${COOKIE}=${await sessionToken(a, job)}; Path=${base}; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,
-          'Cache-Control': 'no-store',
-        },
-      });
+      const s = newSid();
+      waitUntil(logEvents(env, request, job, s, [['login', 'Client Login page']]));
+      return redirect(base, [`${COOKIE}=${await sessionToken(a, job)}; Path=${base}; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`, sidCookie(s, base)]);
     }
   }
+  waitUntil(noteFail(env, ip));
   return loginPage('/clients/', page, 401, true);
 }
 
-export async function onRequest({ request, env, params }) {
+async function listJobs(bucket) {
+  const out = [];
+  let cursor;
+  do {
+    const l = await bucket.list({ delimiter: '/', limit: 1000, cursor });
+    (l.delimitedPrefixes || []).forEach((p) => { const j = p.replace(/\/$/, ''); if (SLUG_RE.test(j) && j !== 'admin') out.push(j); });
+    cursor = l.truncated ? l.cursor : undefined;
+  } while (cursor);
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------- admin pages
+const fmtTime = (ms, opts = {}) => ms ? new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric',
+  hour: 'numeric', minute: '2-digit', ...opts }).format(new Date(ms)) : '—';
+const fmtDate = (ms) => ms ? new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(ms)) : '—';
+function ago(ms) {
+  if (!ms) return 'Never';
+  const s = (Date.now() - ms) / 1000;
+  if (s < 90) return 'Just now';
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} hr ago`;
+  if (s < 86400 * 30) return `${Math.round(s / 86400)} days ago`;
+  return fmtDate(ms);
+}
+function dur(sec) {
+  sec = Math.round(sec || 0);
+  if (sec < 60) return `${sec} sec`;
+  const m = Math.round(sec / 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr ${m % 60} min`;
+}
+const place = (r) => [r.city, r.region, r.country && r.country !== 'US' ? r.country : ''].filter(Boolean).join(', ') || 'Unknown';
+const KIND_LABEL = { view: 'Quick View', tab: 'Panel Tab', layer: 'Layer', opacity: 'Opacity', base: 'Base Map', tool: 'Tool',
+  results: 'Results', map: 'Map', download: 'Download', login: 'Signed In', page: 'Opened the Page', time: 'Time', screen: 'Screen' };
+
+const ADMIN_CSS = `
+  :root { color-scheme: light; --o:#e8711a; --ink:#151b22; --mut:#5d6873; --line:#e3e7eb; --bg:#f4f6f8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:Roboto, "Segoe UI", system-ui, Arial, sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  .band { background:#0a0d12; border-bottom:4px solid var(--o); color:#eef1f3; }
+  .band .in { max-width:1180px; margin:0 auto; padding:12px 18px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .band img { height:46px; }
+  .band .k { font:600 11px/1 "Roboto Mono", Consolas, monospace; letter-spacing:.2em; text-transform:uppercase; color:var(--o); }
+  .band .sp { flex:1; }
+  .band a.btn { color:#e6eaee; text-decoration:none; border:1px solid rgba(255,255,255,.22); border-radius:999px; padding:9px 16px; font-size:14px; }
+  .band a.btn:hover { border-color:var(--o); color:var(--o); }
+  main { max-width:1180px; margin:0 auto; padding:22px 18px 60px; }
+  h1 { margin:0 0 4px; font-size:26px; }
+  h2 { margin:30px 0 10px; font-size:17px; }
+  .sub { color:var(--mut); margin:0 0 18px; font-size:14px; }
+  .note { background:#fff6ee; border:1px solid #f6c9a4; border-radius:10px; padding:12px 14px; font-size:14px; margin:0 0 18px; }
+  .ok { background:#eef8f0; border-color:#a8d9b2; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; font:600 11px/1.2 "Roboto Mono", Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--mut);
+    padding:11px 12px; border-bottom:1px solid var(--line); background:#fafbfc; white-space:nowrap; }
+  td { padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:last-child td { border-bottom:0; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .muted { color:var(--mut); font-size:13px; }
+  .pill { display:inline-block; text-decoration:none; border:1px solid #cfd6dd; border-radius:999px; padding:6px 12px; font-size:13px; white-space:nowrap; background:#fff; cursor:pointer; color:var(--ink); }
+  .pill:hover { border-color:var(--o); color:var(--o); }
+  .pill.o { background:var(--o); border-color:var(--o); color:#12161c; font-weight:600; }
+  .pill.o:hover { filter:brightness(1.06); color:#12161c; }
+  .acts { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
+  .tile { background:#fff; border:1px solid var(--line); border-top:3px solid var(--o); border-radius:12px; padding:14px; }
+  .tile b { display:block; font-size:24px; }
+  .tile span { font-size:12px; color:var(--mut); text-transform:uppercase; letter-spacing:.08em; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  details summary { cursor:pointer; list-style:none; }
+  details summary::-webkit-details-marker { display:none; }
+  details[open] summary .chev { transform:rotate(90deg); }
+  .chev { display:inline-block; transition:transform .15s; color:var(--o); margin-right:6px; }
+  .tl { margin:8px 0 2px 18px; padding:0; list-style:none; border-left:2px solid var(--line); }
+  .tl li { padding:3px 0 3px 12px; font-size:13px; }
+  .tl li time { color:var(--mut); font-variant-numeric:tabular-nums; margin-right:8px; }
+  .tl .k { font-weight:600; }
+  .pw { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:14px; }
+  .pw code { font:15px "Roboto Mono", Consolas, monospace; background:#f2f4f6; padding:8px 12px; border-radius:8px; min-width:180px; }
+  form.reset { display:flex; gap:8px; flex-wrap:wrap; padding:0 14px 14px; align-items:center; }
+  form.reset input { min-height:38px; padding:0 12px; border:1px solid #cfd6dd; border-radius:8px; font:15px Roboto, system-ui, sans-serif; min-width:220px; }
+  .bar { height:8px; background:#eef1f4; border-radius:4px; overflow:hidden; min-width:60px; }
+  .bar i { display:block; height:100%; background:var(--o); }
+  @media (max-width: 760px) { .band img { height:36px; } .band a.btn { padding:7px 12px; font-size:13px; } .band .in { gap:8px; } .two { grid-template-columns:1fr; } .hide-s { display:none; } td, th { padding:9px 8px; } .acts { justify-content:flex-start; } }
+`;
+function adminShell(title, body, cookie) {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>${esc(title)} | Novak GS Admin</title><link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
+<style>${ADMIN_CSS}</style></head><body>
+<div class="band"><div class="in"><a href="/clients/admin/"><img src="/logo-dark.png" alt="Novak Geospatial Solutions"></a><span class="k">Admin</span><span class="sp"></span>
+<a class="btn" href="/clients/admin/">All Projects</a><a class="btn" href="/">Website</a><a class="btn" href="/clients/admin/logout">Sign Out</a></div></div>
+<main>${body}</main></body></html>`;
+  return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+    'X-Robots-Tag': 'noindex, nofollow', 'Set-Cookie': cookie } });
+}
+
+async function jobInfo(bucket, job) {
+  const [acc, man, pw] = await Promise.all([`${job}/_access.json`, `${job}/manifest.json`, `${job}/_pw.json`].map(async (k) => {
+    const o = await bucket.get(k);
+    if (!o) return null;
+    try { return { ...(await o.json()), _uploaded: o.uploaded.getTime() }; } catch { return null; }
+  }));
+  return { job, acc, man, pw };
+}
+
+async function adminHome(env, bucket, cookie) {
+  const jobs = await listJobs(bucket);
+  const infos = await Promise.all(jobs.map((j) => jobInfo(bucket, j)));
+  const d = await db(env);
+  const stats = {};
+  if (d) {
+    await purge(d);
+    const r = await d.prepare(`SELECT job, COUNT(DISTINCT CASE WHEN kind = 'page' THEN sid END) AS visits,
+      SUM(kind = 'download') AS dls, MAX(CASE WHEN kind IN ('page','login') THEN ts END) AS last FROM events GROUP BY job`).all();
+    (r.results || []).forEach((x) => { stats[x.job] = x; });
+  }
+  infos.sort((a, b) => ((stats[b.job] || {}).last || b.man?._uploaded || 0) - ((stats[a.job] || {}).last || a.man?._uploaded || 0));
+  const rows = infos.map(({ job, acc, man }) => {
+    const s = stats[job] || {};
+    const site = (man && man.site) || (acc && acc.title) || job;
+    return `<tr><td><b>${esc(site)}</b><div class="muted">${man && man.job ? 'Job ' + esc(man.job) : esc((acc && acc.subtitle) || '')}${man && man.client ? ' · ' + esc(man.client) : ''}</div></td>
+      <td class="hide-s">${man && man.published ? fmtDate(Date.parse(man.published + 'T12:00:00Z')) : fmtDate(man && man._uploaded)}</td>
+      <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
+      <td><div class="acts"><a class="pill o" href="/clients/${job}/">Open</a><a class="pill" href="/clients/admin/${job}/">Activity &amp; Password</a></div></td></tr>`;
+  }).join('');
+  const body = `<h1>Client Projects</h1><p class="sub">${infos.length} project${infos.length === 1 ? '' : 's'} on novakgs.com. Times are Central.</p>
+  ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing), so visits and downloads show as 0.</p>'}
+  <div class="card"><table><thead><tr><th>Project</th><th class="hide-s">Published</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
+  <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'}</tbody></table></div>`;
+  return adminShell('Client Projects', body, cookie);
+}
+
+async function adminJob(env, bucket, job, cookie, flash) {
+  const info = await jobInfo(bucket, job);
+  if (!info.acc && !info.man) return plain(404, 'Not found.');
+  const { acc, man, pw } = info;
+  const site = (man && man.site) || (acc && acc.title) || job;
+  const d = await db(env);
+  let sessions = [], events = [], features = [], downloads = [];
+  if (d) {
+    const since = Date.now() - 180 * 86400e3;
+    [sessions, events, features, downloads] = (await d.batch([
+      d.prepare(`SELECT sid, MIN(ts) AS s, MAX(ts) AS e, MAX(device) AS device, MAX(os) AS os, MAX(browser) AS browser, MAX(city) AS city,
+        MAX(region) AS region, MAX(country) AS country, MAX(iph) AS iph, SUM(kind = 'download') AS dls,
+        SUM(kind IN ('tab','view','base','tool','layer','opacity','results','map')) AS acts,
+        SUM(CASE WHEN kind = 'time' THEN CAST(detail AS INTEGER) ELSE 0 END) AS secs,
+        MAX(CASE WHEN kind = 'screen' THEN detail END) AS scr
+        FROM events WHERE job = ? AND ts > ? AND sid != '' GROUP BY sid ORDER BY s DESC LIMIT 60`).bind(job, since),
+      d.prepare(`SELECT sid, ts, kind, detail FROM events WHERE job = ? AND ts > ? AND kind NOT IN ('time','screen') ORDER BY ts LIMIT 4000`).bind(job, since),
+      d.prepare(`SELECT kind, detail, COUNT(*) AS n, COUNT(DISTINCT sid) AS ss FROM events WHERE job = ?
+        AND kind IN ('tab','view','base','tool','layer','results','map') GROUP BY kind, detail ORDER BY n DESC LIMIT 40`).bind(job),
+      d.prepare(`SELECT detail, COUNT(*) AS n, MAX(ts) AS last, MAX(device) AS device FROM events WHERE job = ? AND kind = 'download'
+        GROUP BY detail ORDER BY n DESC`).bind(job),
+    ])).map((r) => r.results || []);
+  }
+  const bySid = {};
+  events.forEach((e) => { (bySid[e.sid] = bySid[e.sid] || []).push(e); });
+  const devices = new Set(sessions.map((s) => s.iph + s.device + s.browser)).size;
+  const phone = sessions.filter((s) => s.device !== 'Computer').length;
+  const totalDl = downloads.reduce((a, b) => a + b.n, 0);
+  const tiles = `<div class="tiles">
+    <div class="tile"><b>${sessions.length}</b><span>Visits</span></div>
+    <div class="tile"><b>${devices}</b><span>Devices</span></div>
+    <div class="tile"><b>${sessions.length - phone} / ${phone}</b><span>Computer / Phone</span></div>
+    <div class="tile"><b>${totalDl}</b><span>Downloads</span></div>
+    <div class="tile"><b>${sessions[0] ? ago(sessions[0].e) : 'Never'}</b><span>Last Visit</span></div></div>`;
+
+  const sessRows = sessions.map((s) => {
+    const tl = (bySid[s.sid] || []).map((e) => `<li><time>${fmtTime(e.ts, { month: undefined, day: undefined })}</time>
+      <span class="k">${esc(KIND_LABEL[e.kind] || e.kind)}</span>${e.detail ? ' · ' + esc(e.detail) : ''}</li>`).join('');
+    const secs = Math.max(s.secs || 0, (s.e - s.s) / 1000);
+    return `<tr><td><details><summary><span class="chev">›</span><b>${fmtTime(s.s)}</b>
+      <span class="muted"> · ${esc(s.device)}, ${esc(s.os)}, ${esc(s.browser)}${s.scr ? ' · ' + esc(s.scr) : ''}</span></summary>
+      <ul class="tl">${tl || '<li class="muted">Opened the page only.</li>'}</ul></details></td>
+      <td class="hide-s">${esc(place(s))}</td><td class="n">${dur(secs)}</td><td class="n">${s.acts || 0}</td><td class="n">${s.dls || 0}</td></tr>`;
+  }).join('');
+  const maxF = Math.max(1, ...features.map((f) => f.n));
+  const featRows = features.map((f) => `<tr><td><span class="muted">${esc(KIND_LABEL[f.kind] || f.kind)}</span><br>${esc(f.detail)}</td>
+    <td class="n">${f.n}</td><td style="width:30%"><div class="bar"><i style="width:${Math.round((f.n / maxF) * 100)}%"></i></div></td></tr>`).join('');
+  const dlRows = downloads.map((x) => `<tr><td>${esc(x.detail)}</td><td class="n">${x.n}</td><td class="n hide-s">${fmtTime(x.last)}</td></tr>`).join('');
+
+  const pwBlock = `<div class="card"><div class="pw"><span class="muted">Current password</span>
+    ${pw && pw.pw ? `<code id="pwv" data-p="${esc(pw.pw)}">••••••••••</code>
+      <button class="pill" type="button" onclick="const c=document.getElementById('pwv');const s=c.textContent.startsWith('•');c.textContent=s?c.dataset.p:'••••••••••';this.textContent=s?'Hide':'Show'">Show</button>
+      <button class="pill" type="button" onclick="navigator.clipboard.writeText(document.getElementById('pwv').dataset.p);this.textContent='Copied'">Copy</button>
+      <span class="muted">Set ${fmtTime(pw._uploaded)}${pw.by ? ' from ' + esc(pw.by) : ''}</span>`
+    : `<span class="muted">Not on file (set before this page existed). Reset it below to keep it here.</span>`}</div>
+    <form class="reset" method="post" action="/clients/admin/${job}/password">
+      <input name="password" type="text" minlength="8" placeholder="New password (8+ characters)" autocomplete="off" spellcheck="false">
+      <button class="pill o" type="submit">Set Password</button>
+      <button class="pill" type="submit" name="generate" value="1" formnovalidate>Generate One</button>
+      <span class="muted">Takes effect immediately and signs out anyone using the old password.</span></form></div>`;
+
+  const body = `<p class="muted"><a href="/clients/admin/">← All Projects</a></p>
+  <h1>${esc(site)}</h1><p class="sub">${man && man.job ? 'Job ' + esc(man.job) : esc((acc && acc.subtitle) || '')}${man && man.client ? ' · ' + esc(man.client) : ''}
+   · <a href="/clients/${job}/">Open the page</a> · <a href="https://novakgs.com/clients/${job}/">novakgs.com/clients/${job}/</a></p>
+  ${flash ? `<p class="note ok">${flash}</p>` : ''}
+  ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
+  <h2>Password</h2>${pwBlock}
+  <h2>Overview</h2>${tiles}
+  <h2>Visits</h2><p class="sub">Click a visit to see everything they did, in order. Last 180 days. Your own visits are not counted.</p>
+  <div class="card"><table><thead><tr><th>When · Device</th><th class="hide-s">Location</th><th style="text-align:right">Time</th>
+   <th style="text-align:right">Actions</th><th style="text-align:right">Files</th></tr></thead>
+   <tbody>${sessRows || '<tr><td colspan="5" class="muted">No client visits yet.</td></tr>'}</tbody></table></div>
+  <div class="two"><div><h2>What They Use</h2><div class="card"><table><tbody>${featRows || '<tr><td class="muted">Nothing yet.</td></tr>'}</tbody></table></div></div>
+  <div><h2>Downloads</h2><div class="card"><table><thead><tr><th>File</th><th style="text-align:right">Times</th><th class="hide-s" style="text-align:right">Last</th></tr></thead>
+   <tbody>${dlRows || '<tr><td colspan="3" class="muted">No downloads yet.</td></tr>'}</tbody></table></div></div></div>`;
+  return adminShell(site, body, cookie);
+}
+
+const WORDS = ['ridge', 'quarry', 'gravel', 'prairie', 'granite', 'summit', 'harbor', 'timber', 'cedar', 'falcon', 'meadow', 'canyon',
+  'boulder', 'river', 'aspen', 'basin', 'bluff', 'copper', 'delta', 'ember', 'glacier', 'hollow', 'juniper', 'lantern', 'maple', 'orchard',
+  'pine', 'slate', 'spruce', 'willow', 'birch', 'compass', 'harvest', 'marsh', 'oak', 'pebble', 'quartz', 'tundra', 'valley', 'walnut'];
+function generatePassword() {
+  const r = crypto.getRandomValues(new Uint32Array(3));
+  const w = (i) => { const s = WORDS[r[i] % WORDS.length]; return s[0].toUpperCase() + s.slice(1); };
+  return `${w(0)}-${w(1)}-${1000 + (r[2] % 9000)}`;
+}
+async function setPassword(bucket, job, password, by) {
+  const old = await jobInfo(bucket, job);
+  const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+  const now = new Date().toISOString().slice(0, 19);
+  const acc = { title: (old.acc && old.acc.title) || (old.man && old.man.site) || job,
+    subtitle: (old.acc && old.acc.subtitle) || `Job ${(old.man && old.man.job) || job.split('-')[0]}`,
+    salt, iter: 100000, hash: await pbkdf2(password, salt, 100000), updated: now };
+  await bucket.put(`${job}/_access.json`, JSON.stringify(acc), { httpMetadata: { contentType: 'application/json' } });
+  await bucket.put(`${job}/_pw.json`, JSON.stringify({ pw: password, updated: now, by }), { httpMetadata: { contentType: 'application/json' } });
+}
+
+async function adminRoute(request, env, bucket, rest) {
+  if (rest[0] === 'logout') return redirect('/clients/', [clearAdmin]);
+  if (!(await isAdmin(request, env))) return redirect('/clients/', [clearAdmin]);
+  const cookie = await adminCookie(env);
+  const url = new URL(request.url);
+  if (rest.length === 0) return adminHome(env, bucket, cookie);
+  const job = rest[0];
+  if (!SLUG_RE.test(job)) return plain(404, 'Not found.');
+  if (rest[1] === 'password' && request.method === 'POST') {
+    const origin = request.headers.get('Origin');
+    if (origin && origin !== url.origin) return plain(403, 'Not allowed.');
+    if (!(await bucket.head(`${job}/_access.json`)) && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
+    const f = await request.formData();
+    let pw = String(f.get('password') || '').trim();
+    if (f.get('generate') || !pw) pw = generatePassword();
+    if (pw.length < 8) return redirect(`/clients/admin/${job}/?e=short`, [cookie]);
+    await setPassword(bucket, job, pw, 'Admin page');
+    return redirect(`/clients/admin/${job}/?ok=1`, [cookie]);
+  }
+  if (request.method !== 'GET') return plain(405, 'Not allowed.');
+  const flash = url.searchParams.get('ok') ? 'New password is set. Click Show to see it, then send it to the client.'
+    : url.searchParams.get('e') === 'short' ? 'Passwords need at least 8 characters. Nothing was changed.' : '';
+  return adminJob(env, bucket, job, cookie, flash);
+}
+
+// ---------------------------------------------------------------------------------------------- main
+const ADMIN_BAR = (job) => `<style>body{display:flex;flex-direction:column}#app{flex:1;min-height:0;height:auto!important}
+.nv-admin{flex:none;display:flex;align-items:center;gap:12px;padding:6px 14px;background:#0a0d12;color:#e6eaee;font:13px Roboto,Arial,sans-serif;border-bottom:2px solid #e8711a}
+.nv-admin a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px}.nv-admin a:hover{color:#e8711a;border-color:#e8711a}
+.nv-admin b{color:#e8711a;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:11px}</style>
+<div class="nv-admin"><a href="/clients/admin/">← Back to Admin</a><a href="/clients/admin/${job}/">Activity &amp; Password</a><b>Admin view · not tracked</b></div>`;
+
+export async function onRequest({ request, env, params, waitUntil }) {
   const bucket = env.CLIENT_DATA;
   if (!bucket) return plain(503, 'Client pages are not available right now.');
+  waitUntil = waitUntil || ((p) => p);
 
   const parts = (Array.isArray(params.path) ? params.path : [params.path || '']).filter(Boolean);
   const job = parts[0] || '';
-  if (!job) return generalLogin(request, bucket);
-  if (!/^[a-z0-9][a-z0-9-]{2,80}$/.test(job)) return plain(404, 'Not found.');
+  if (!job) return generalLogin(request, env, bucket, waitUntil);
+  if (job === 'admin') return adminRoute(request, env, bucket, parts.slice(1));
+  if (!SLUG_RE.test(job)) return plain(404, 'Not found.');
   const url = new URL(request.url);
   const base = `/clients/${job}/`;
   if (parts.length === 1 && !url.pathname.endsWith('/')) return Response.redirect(url.origin + base, 301);
   const rest = parts.slice(1);
-  if (rest.some((p) => p.startsWith('_') || p.startsWith('.') || p === '..')) return plain(404, 'Not found.');
 
   const accessObj = await bucket.get(`${job}/_access.json`);
   if (!accessObj) return plain(404, 'Not found.');
@@ -185,27 +575,40 @@ export async function onRequest({ request, env, params }) {
   try { access = await accessObj.json(); } catch { return plain(503, 'This page is not available right now.'); }
   if (!access.hash || !access.salt) return plain(503, 'This page is not available right now.');
   const expected = await sessionToken(access, job);
+  const admin = await isAdmin(request, env);
+  const signedIn = admin || safeEqual(readCookie(request, COOKIE), expected);
+  const sid = readCookie(request, 'nv_sid');
+
+  // activity reports from the page (never from the admin)
+  if (rest.length === 1 && rest[0] === '_t') {
+    if (request.method !== 'POST') return plain(405, 'Not allowed.');
+    if (!signedIn || admin) return new Response(null, { status: 204 });
+    let list = [];
+    try { list = await request.json(); } catch {}
+    list = (Array.isArray(list) ? list : []).slice(0, 40)
+      .filter((e) => Array.isArray(e) && UI_KINDS.includes(e[0]))
+      .map(([k, d, ts]) => [k, k === 'time' ? String(Math.min(Math.max(parseInt(d, 10) || 0, 0), 7200)) : String(d || ''),
+        Math.abs((Number(ts) || 0) - Date.now()) < 864e5 ? Number(ts) : Date.now()]);
+    waitUntil(logEvents(env, request, job, sid, list));
+    return new Response(null, { status: 204 });
+  }
+  if (rest.some((p) => p.startsWith('_') || p.startsWith('.') || p === '..')) return plain(404, 'Not found.');
 
   if (request.method === 'POST') {
+    const ip = client(request).ip;
+    if (await lockedOut(env, ip)) return loginPage(base, access, 429, 'locked');
     let given = '';
     try { given = String((await request.formData()).get('password') || ''); } catch { return loginPage(base, access, 400, true); }
     const ok = given && safeEqual(await pbkdf2(given, access.salt, access.iter || 100000), access.hash);
-    if (!ok) return loginPage(base, access, 401, true);
-    return new Response(null, {
-      status: 303,
-      headers: {
-        Location: base,
-        'Set-Cookie': `${COOKIE}=${expected}; Path=${base}; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,
-        'Cache-Control': 'no-store',
-      },
-    });
+    if (!ok) { waitUntil(noteFail(env, ip)); return loginPage(base, access, 401, true); }
+    const s = sid || newSid();
+    waitUntil(logEvents(env, request, job, s, [['login', 'Project link']]));
+    return redirect(base, [`${COOKIE}=${expected}; Path=${base}; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`, sidCookie(s, base)]);
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return plain(405, 'Not allowed.');
 
   const page = rest.length === 0 || (rest.length === 1 && rest[0] === 'index.html');
-  if (!safeEqual(readCookie(request, COOKIE), expected)) {
-    return page ? loginPage(base, access, 401, false) : plain(401, 'Not authorized.');
-  }
+  if (!signedIn) return page ? loginPage(base, access, 401, false) : plain(401, 'Not authorized.');
 
   const key = `${job}/${rest.length ? rest.map(decodeURIComponent).join('/') : 'index.html'}`;
   const ext = (key.split('.').pop() || '').toLowerCase();
@@ -224,6 +627,32 @@ export async function onRequest({ request, env, params }) {
   const range = parseRange(request.headers.get('Range'), size);
   if (range === 'bad') { h.set('Content-Range', `bytes */${size}`); return new Response(null, { status: 416, headers: h }); }
   if (request.method === 'HEAD') { h.set('Content-Length', String(size)); return new Response(null, { status: 200, headers: h }); }
+
+  // the page itself: track the visit (clients) or add the admin bar (Gregg)
+  if (page) {
+    const obj = await bucket.get(key);
+    if (!obj) return plain(404, 'Not found.');
+    h.delete('ETag');
+    h.set('Cache-Control', 'no-store');
+    let rw;
+    if (admin) {
+      h.append('Set-Cookie', await adminCookie(env));
+      rw = new HTMLRewriter().on('body', { element(el) { el.prepend(ADMIN_BAR(job), { html: true }); } });
+    } else {
+      let s = sid;
+      if (!s) { s = newSid(); h.append('Set-Cookie', sidCookie(s, base)); }
+      waitUntil(logEvents(env, request, job, s, [['page', '']]));
+      rw = new HTMLRewriter().on('body', { element(el) { el.append(BEACON, { html: true }); } });
+    }
+    return rw.transform(new Response(obj.body, { status: 200, headers: h }));
+  }
+
+  if (rest[0] === 'downloads' && !admin && (!range || range.offset === 0)) {
+    const m = /filename="([^"]+)"/.exec(h.get('Content-Disposition') || '');
+    waitUntil(logEvents(env, request, job, sid, [['download', m ? m[1] : rest.slice(1).join('/')]]));
+  }
+  if (admin) h.append('Set-Cookie', await adminCookie(env));   // any activity in a project keeps the admin signed in
+
   if (range) {
     const obj = await bucket.get(key, { range });
     if (!obj) return plain(404, 'Not found.');
