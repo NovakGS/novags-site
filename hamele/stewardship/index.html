@@ -493,13 +493,18 @@ body.psplitting iframe,body.psplitting .mapwrap{pointer-events:none}
 @media (max-width:900px){.psplit{display:none}}
 </style>
 <style id="fcap-top">.fview>.fcap{position:static;flex:none;align-self:center;margin:8px 12px 6px;max-width:min(820px,calc(100% - 24px));text-align:center;box-shadow:none;background:#fff}</style>
+<style id="fmsr-css">.ah-tool[disabled]{opacity:.45;cursor:not-allowed}
+.fmsr-svg{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;z-index:4;overflow:visible}
+.fmsr-lb{position:absolute;z-index:6;pointer-events:none;white-space:nowrap;padding:3px 8px;border-radius:5px;background:rgba(18,22,28,.9);color:#fff;font:600 12px/1.3 Roboto,Arial,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.3);transform:translate(10px,-32px)}
+.fmsr-tip{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;padding:6px 12px;border-radius:6px;background:rgba(18,22,28,.9);color:#fff;font:500 12.5px Roboto,Arial,sans-serif;pointer-events:none;white-space:nowrap}
+.fstage.measuring{cursor:crosshair}</style>
 </head>
 <body class="app">
 <nav class="pvnav" aria-label="Proposal pages"><a class="pv-back" href="/hamele/">&larr; Back to Proposal</a><a href="/hamele/essentials/"><i>1</i>Essentials</a><a href="/hamele/map/"><i>2</i>Hunting &amp; Recreation</a><a href="/hamele/due-diligence/"><i>3</i>Due Diligence</a><a href="/hamele/stewardship/" aria-current="page"><i>4</i>Stewardship</a><span class="pv-tag">Preview for Travis</span></nav>
 <header class="ah" role="banner">
 <a class="ah-logo" href="https://www.uchuntingproperties.com/" rel="noopener" aria-label="UC Hunting Properties"><picture><source srcset="/hamele/map/uc/uch-logo-dark.webp" type="image/webp"><img src="/hamele/map/uc/uch-logo-dark.png" alt="UC Hunting Properties, powered by Realtree" width="295" height="87"></picture></a>
 <div class="ah-t"><p class="ah-k">Land Intelligence Report &middot; Stewardship</p><h1 class="ah-h">33-Acre Hunting Property</h1><p class="ah-s">Dane County, Wisconsin &middot; 33.3&plusmn; Acres &middot; Flown Nov 24, 2026</p></div>
-<div class="ah-r"><div class="ah-tools link"><a class="ah-tool" href="/hamele/map/?measure=line" title="Measure a distance on the interactive map">Distance</a><a class="ah-tool" href="/hamele/map/?measure=area" title="Measure an area on the interactive map">Area</a></div><a class="ah-ph" href="tel:+16086973349"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>(608) 697-3349</a><a class="ah-b" href="tel:+16086973349">Call Travis</a></div>
+<div class="ah-r"><div class="ah-tools"><button type="button" class="ah-tool" id="msrLine" title="Measure a distance on the map">Distance</button><button type="button" class="ah-tool" id="msrArea" title="Measure an area on the map">Area</button><button type="button" class="ah-tool" id="msrClear" title="Clear measurements">Clear</button></div><a class="ah-ph" href="tel:+16086973349"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>(608) 697-3349</a><a class="ah-b" href="tel:+16086973349">Call Travis</a></div>
 </header>
 <div class="ab">
 <aside class="side" aria-label="Report details">
@@ -591,6 +596,77 @@ show(0);
   h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
   h.addEventListener('dblclick',function(){set(null);});
   h.addEventListener('keydown',function(e){var w=side.getBoundingClientRect().width;if(e.key==='ArrowLeft'){set(w-24,true);e.preventDefault();}else if(e.key==='ArrowRight'){set(w+24,true);e.preventDefault();}});
+})();
+</script>
+<script id="fmsr-js">
+// Distance and area tools on the report maps. All 1360x1155 maps share one frame at about 1.167 ft per image pixel
+// (from the 200 ft scale bar and the 1,340 x 1,085 ft boundary). Other figures (sections, charts, old topos, the wide context map) can't be measured.
+(function(){
+  var st=document.getElementById('fstage'),im=document.getElementById('fimg');if(!st||!im)return;
+  var FTPX=1.167,NS='http://www.w3.org/2000/svg';
+  var svg=document.createElementNS(NS,'svg');svg.setAttribute('class','fmsr-svg');st.insertBefore(svg,im.nextSibling);
+  var lb=document.createElement('div');lb.className='fmsr-lb';lb.hidden=true;st.appendChild(lb);
+  var tip=document.createElement('div');tip.className='fmsr-tip';tip.hidden=true;st.appendChild(tip);
+  var bL=document.getElementById('msrLine'),bA=document.getElementById('msrArea'),bC=document.getElementById('msrClear');
+  var mode=null,pts=[],shapes=[],down=null;
+  function ok(){return im.naturalWidth===1360&&im.naturalHeight===1155||(+im.getAttribute('width')===1360&&+im.getAttribute('height')===1155);}
+  function sc(){var m=/scale\(([\d.e-]+)\)/.exec(im.style.transform||'');return m?parseFloat(m[1]):1;}
+  function d(a,b){return Math.hypot(b[0]-a[0],b[1]-a[1])*FTPX;}
+  function len(p){var t=0;for(var i=1;i<p.length;i++)t+=d(p[i-1],p[i]);return t;}
+  function area(p){var s=0;for(var i=0;i<p.length;i++){var a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1];}return Math.abs(s)/2*FTPX*FTPX;}
+  function f(n){return Math.round(n).toLocaleString('en-US');}
+  function sync(){
+    var on=ok();[bL,bA,bC].forEach(function(b){if(b){b.disabled=!on;b.title=on?b.title.replace(/ \(not available.*$/,''):'Measuring isn’t available on this figure';}});
+    if(!on&&mode)setMode(null);
+    svg.style.display=on?'':'none';
+    svg.setAttribute('width',im.getAttribute('width')||1360);svg.setAttribute('height',im.getAttribute('height')||1155);
+    svg.setAttribute('viewBox','0 0 '+(im.getAttribute('width')||1360)+' '+(im.getAttribute('height')||1155));
+    svg.style.transform=im.style.transform;draw(on);
+  }
+  function draw(on){
+    if(on===undefined)on=ok();var k=1/sc();svg.innerHTML='';
+    var all=shapes.concat(pts.length?[{mode:mode,pts:pts}]:[]);
+    all.forEach(function(sh){
+      var P=sh.pts.map(function(q){return q[0]+','+q[1];}).join(' ');
+      var el=document.createElementNS(NS,sh.mode==='area'&&sh.pts.length>2?'polygon':'polyline');el.setAttribute('points',P);
+      var halo=el.cloneNode();halo.setAttribute('fill','none');halo.setAttribute('stroke','#fff');halo.setAttribute('stroke-width',4.5*k);svg.appendChild(halo);
+      el.setAttribute('fill',sh.mode==='area'?'rgba(232,113,26,.15)':'none');el.setAttribute('stroke','#e8711a');el.setAttribute('stroke-width',2*k);svg.appendChild(el);
+      sh.pts.forEach(function(q){var r=5*k;[['#fff',3*k],['#12161c',1.2*k]].forEach(function(s2){var h=document.createElementNS(NS,'path');
+        h.setAttribute('d','M'+(q[0]-r)+' '+q[1]+'H'+(q[0]+r)+'M'+q[0]+' '+(q[1]-r)+'V'+(q[1]+r));h.setAttribute('stroke',s2[0]);h.setAttribute('stroke-width',s2[1]);svg.appendChild(h);});});
+    });
+    var cur=pts.length?{mode:mode,pts:pts}:shapes[shapes.length-1];
+    if(!on||!cur){lb.hidden=true;return;}
+    var last=cur.pts[cur.pts.length-1],t;
+    if(cur.mode==='area')t=cur.pts.length>2?f(area(cur.pts))+' sq ft · '+(area(cur.pts)/43560).toFixed(2)+' ac (approx.)':'Click at least 3 points';
+    else t=cur.pts.length>1?f(len(cur.pts))+' ft (approx.)':'Click the next point';
+    var r=im.getBoundingClientRect(),sr=st.getBoundingClientRect(),W=+(im.getAttribute('width')||1360);
+    lb.style.left=(r.left-sr.left+last[0]*r.width/W)+'px';lb.style.top=(r.top-sr.top+last[1]*r.width/W)+'px';lb.textContent=t;lb.hidden=false;
+  }
+  function finish(){if((mode==='line'&&pts.length>1)||(mode==='area'&&pts.length>2))shapes.push({mode:mode,pts:pts.slice()});pts=[];draw();}
+  function setMode(m){
+    if(pts.length)finish();mode=(m&&mode!==m)?m:null;
+    if(bL)bL.classList.toggle('on',mode==='line');if(bA)bA.classList.toggle('on',mode==='area');
+    st.classList.toggle('measuring',!!mode);tip.hidden=!mode;
+    tip.textContent=mode==='area'?'Click points around the area. Double-click to finish.':mode==='line'?'Click points along the line. Double-click to finish.':'';
+    draw();
+  }
+  function at(e){var r=im.getBoundingClientRect(),W=+(im.getAttribute('width')||1360);return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*W/r.width];}
+  st.addEventListener('pointerdown',function(e){down=mode&&e.isPrimary&&!e.target.closest('.zoom')?{x:e.clientX,y:e.clientY}:null;},true);
+  st.addEventListener('pointerup',function(e){
+    if(!mode||!down)return;var dd=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(dd>5)return;
+    var p=at(e),k=1/sc();
+    if(mode==='area'&&pts.length>2&&Math.hypot(p[0]-pts[0][0],p[1]-pts[0][1])<10*k){finish();return;}
+    pts.push(p);draw();
+  },true);
+  st.addEventListener('dblclick',function(e){if(!mode)return;e.preventDefault();e.stopPropagation();
+    if(pts.length>1){var a=pts[pts.length-1],b=pts[pts.length-2];if(Math.hypot(a[0]-b[0],a[1]-b[1])<1)pts.pop();}finish();},true);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&mode)setMode(null);});
+  if(bL)bL.addEventListener('click',function(){setMode('line');});
+  if(bA)bA.addEventListener('click',function(){setMode('area');});
+  if(bC)bC.addEventListener('click',function(){shapes=[];pts=[];draw();});
+  new MutationObserver(sync).observe(im,{attributes:true,attributeFilter:['style','src','width','height']});
+  im.addEventListener('load',sync);addEventListener('resize',function(){setTimeout(sync,50);});
+  sync();
 })();
 </script>
 </body>
