@@ -1,0 +1,534 @@
+{
+ "job": "SAMPLE-01",
+ "site": "Sample Aggregate Quarry",
+ "client": "Sample client (example project)",
+ "published": "2026-08-21",
+ "crs_note": "Sample project: coordinates, orientation and north are fictitious and the real location is withheld. Horizontal: sample local grid, US survey feet. Elevations: sample vertical datum, US survey feet.",
+ "elev_range": [
+  1112.6,
+  1156.4
+ ],
+ "logo": "logo.png",
+ "limits": "https://maps.novakgs.com/samples/volumetrics/limits.geojson",
+ "grid_label_res": 0.21771472116584786,
+ "grid_line_res": 1.524003048160935,
+ "cutfill": {
+  "mode": "survey",
+  "from": "Earlier capture (2026-08-01)",
+  "to": "Later capture (2026-08-08)",
+  "deadband": 0.15,
+  "sigma": 0.04,
+  "spacing_ft": 50,
+  "acres": 29.36,
+  "cut_cy": 1378,
+  "fill_cy": 820,
+  "net_cy": -558,
+  "pm_cut_cy": 129,
+  "pm_fill_cy": 74,
+  "pm_net_cy": 1942,
+  "net_words": "558 CUT",
+  "breaks": [
+   0.15,
+   0.5,
+   1.0,
+   1.5
+  ],
+  "classes": [
+   [
+    -1.5,
+    "#A63603",
+    "Cut > 1.5"
+   ],
+   [
+    -1.0,
+    "#EF6B1A",
+    "Cut 1 - 1.5"
+   ],
+   [
+    -0.5,
+    "#FDAE6B",
+    "Cut 0.50 - 1"
+   ],
+   [
+    -0.15,
+    "#FDD0A2",
+    "Cut 0.15 - 0.50"
+   ],
+   [
+    0.15,
+    "#E4E7EB",
+    "On grade (\u00b10.15)"
+   ],
+   [
+    0.5,
+    "#C6DBEF",
+    "Fill 0.15 - 0.50"
+   ],
+   [
+    1.0,
+    "#6BAED6",
+    "Fill 0.50 - 1"
+   ],
+   [
+    1.5,
+    "#2171B5",
+    "Fill 1 - 1.5"
+   ],
+   [
+    1000000.0,
+    "#08306B",
+    "Fill > 1.5"
+   ]
+  ],
+  "offset": {
+   "ft": -0.202,
+   "sigma": 0.041,
+   "n": 32,
+   "source": "stable points",
+   "dropped": [],
+   "se": 0.01,
+   "net_lo": -640,
+   "net_hi": -476
+  },
+  "excluded": {
+   "acres": 19.46,
+   "areas": 46
+  },
+  "created": "2026-08-21T09:32",
+  "layers": {
+   "depth": "https://maps.novakgs.com/samples/volumetrics/cf_depth.tif",
+   "grid": "https://maps.novakgs.com/samples/volumetrics/cf_takeoff_grid.geojson",
+   "values": "https://maps.novakgs.com/samples/volumetrics/cf_grid_values.geojson",
+   "grade": "https://maps.novakgs.com/samples/volumetrics/cf_grade_line.geojson",
+   "excl": "https://maps.novakgs.com/samples/volumetrics/cf_exclusions.geojson"
+  },
+  "from_date": "2026-08-01",
+  "to_date": "2026-08-08"
+ },
+ "volumes": {
+  "capture": "2026-08-01",
+  "layer": "https://maps.novakgs.com/samples/volumetrics/piles.geojson",
+  "rows": [
+   {
+    "name": "Pile 1",
+    "material": "Sand, coarse (fine gravel to 3/8\")",
+    "vol_cy": 1418,
+    "pm_cy": 42,
+    "tons": 1914
+   },
+   {
+    "name": "Pile 2",
+    "material": "Sand, coarse (fine gravel to 3/8\")",
+    "vol_cy": 5038,
+    "pm_cy": 80,
+    "tons": 6801
+   },
+   {
+    "name": "Pile 3",
+    "material": "Crushed base course, coarse (1-1/2\")",
+    "vol_cy": 1583,
+    "pm_cy": 44,
+    "tons": 2295
+   },
+   {
+    "name": "Pile 4",
+    "material": "Asphalt millings (RAP)",
+    "vol_cy": 680,
+    "pm_cy": 28,
+    "tons": 782
+   },
+   {
+    "name": "Pile 5",
+    "material": "Breaker run, clean (3\"-8\")",
+    "vol_cy": 154,
+    "pm_cy": 9,
+    "tons": 216
+   },
+   {
+    "name": "Pile 6",
+    "material": "Clean stone (3/8\"-3/4\" chips)",
+    "vol_cy": 439,
+    "pm_cy": 15,
+    "tons": 592
+   },
+   {
+    "name": "Pile 7",
+    "material": "Base course (3/4\" dense / Grade 2)",
+    "vol_cy": 3083,
+    "pm_cy": 72,
+    "tons": 4471
+   },
+   {
+    "name": "Pile 8",
+    "material": "Washed stone, rounded (1-1/2\"-3\")",
+    "vol_cy": 2459,
+    "pm_cy": 81,
+    "tons": 3320
+   },
+   {
+    "name": "Pile 9",
+    "material": "Washed stone, rounded (1\")",
+    "vol_cy": 1825,
+    "pm_cy": 68,
+    "tons": 2464
+   },
+   {
+    "name": "Pile 10",
+    "material": "Fine gravel (1/4\"-1/2\") with sand",
+    "vol_cy": 2929,
+    "pm_cy": 68,
+    "tons": 4100
+   },
+   {
+    "name": "Pile 11",
+    "material": "Unscreened rock and fines (limestone to 6\"-8\")",
+    "vol_cy": 2425,
+    "pm_cy": 69,
+    "tons": 3638
+   },
+   {
+    "name": "Pile 12",
+    "material": "Fine gravel (1/4\"-1/2\") with sand",
+    "vol_cy": 569,
+    "pm_cy": 20,
+    "tons": 797
+   },
+   {
+    "name": "Pile 13",
+    "material": "Torpedo sand",
+    "vol_cy": 14017,
+    "pm_cy": 185,
+    "tons": 18923
+   },
+   {
+    "name": "Pile 14a",
+    "material": "Torpedo sand",
+    "vol_cy": 14288,
+    "pm_cy": 165,
+    "tons": 19289
+   },
+   {
+    "name": "Pile 14b",
+    "material": "Torpedo sand",
+    "vol_cy": 7621,
+    "pm_cy": 107,
+    "tons": 10288
+   },
+   {
+    "name": "Pile 15",
+    "material": "Crushed Concrete",
+    "vol_cy": 163,
+    "pm_cy": 11,
+    "tons": 220
+   },
+   {
+    "name": "Pile 16",
+    "material": "Concrete Rubble",
+    "vol_cy": 1633,
+    "pm_cy": 63,
+    "tons": 1878
+   },
+   {
+    "name": "Pile 17",
+    "material": "Broken Asphalt",
+    "vol_cy": 1820,
+    "pm_cy": 54,
+    "tons": 2184
+   },
+   {
+    "name": "Pile 18",
+    "material": "Broken Concrete Rubble",
+    "vol_cy": 63,
+    "pm_cy": 9,
+    "tons": 72
+   },
+   {
+    "name": "Pile 19",
+    "material": "Pit Run",
+    "vol_cy": 923,
+    "pm_cy": 35,
+    "tons": 1385
+   }
+  ],
+  "total_cy": 63130,
+  "total_pm": 1225,
+  "total_tons": 85629
+ },
+ "downloads": [
+  {
+   "title": "Cut / Fill",
+   "items": [
+    {
+     "name": "Cut / Fill Map 11x17 (CF-01)",
+     "type": "PDF",
+     "size": 1649143,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f001.pdf",
+     "file": "05.0 - Cut-Fill 11x17 - SAMPLE.pdf"
+    },
+    {
+     "name": "Cut / Fill Volumes and Grid Squares",
+     "type": "CSV",
+     "size": 14720,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f002.csv",
+     "file": "SAMPLE_CutFill.csv"
+    },
+    {
+     "name": "Cut / Fill Depth Surface",
+     "type": "GeoTIFF",
+     "size": 8447590,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f003.tif",
+     "file": "SAMPLE_CutFill_Depth.tif"
+    },
+    {
+     "name": "Cut / Fill Heatmap Image",
+     "type": "GeoTIFF",
+     "size": 121624,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f004.tif",
+     "file": "SAMPLE_CutFill_Heatmap.tif"
+    },
+    {
+     "name": "Takeoff Grid and Grade Line",
+     "type": "GeoPackage",
+     "size": 442368,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f005.gpkg",
+     "file": "SAMPLE_CutFill_Grid.gpkg"
+    },
+    {
+     "name": "Excluded Areas (Vegetation and Water)",
+     "type": "GeoPackage",
+     "size": 163840,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f006.gpkg",
+     "file": "SAMPLE_CutFill_Exclusions.gpkg"
+    }
+   ]
+  },
+  {
+   "title": "2026-08-01 Capture",
+   "items": [
+    {
+     "name": "START HERE - Read Me",
+     "type": "PDF",
+     "size": 874648,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f007.pdf",
+     "file": "00 - START HERE - Read Me - SAMPLE.pdf"
+    },
+    {
+     "name": "Orthomosaic 11x17",
+     "type": "PDF",
+     "size": 4686468,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f008.pdf",
+     "file": "01.0 - Orthomosaic 11x17 - SAMPLE.pdf"
+    },
+    {
+     "name": "Contours 11x17",
+     "type": "PDF",
+     "size": 1438157,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f009.pdf",
+     "file": "02.0 - Contours 11x17 - SAMPLE.pdf"
+    },
+    {
+     "name": "Elevations 11x17",
+     "type": "PDF",
+     "size": 1471325,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f010.pdf",
+     "file": "03.0 - Elevations 11x17 - SAMPLE.pdf"
+    },
+    {
+     "name": "Orthomosaic for Google Earth",
+     "type": "KMZ",
+     "size": 8473517,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f011.kmz",
+     "file": "01.1 - Ortho Google Earth KMZ - SAMPLE.kmz"
+    },
+    {
+     "name": "Contours for Google Earth",
+     "type": "KMZ",
+     "size": 1578036,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f012.kmz",
+     "file": "02.1 - Contours Google Earth KMZ - SAMPLE.kmz"
+    },
+    {
+     "name": "Orthomosaic",
+     "type": "GeoTIFF",
+     "size": 14849954,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f013.tif",
+     "file": "01.2 - Ortho GeoTIFF - SAMPLE.tif"
+    },
+    {
+     "name": "Contours for CAD",
+     "type": "DXF",
+     "size": 1241316,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f014.dxf",
+     "file": "02.2 - Contours CAD - SAMPLE.dxf"
+    },
+    {
+     "name": "Contours Shapefile",
+     "type": "ZIP",
+     "size": 354962,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f015.zip",
+     "file": "02.3 - Contours Shapefile Zip - SAMPLE.zip"
+    },
+    {
+     "name": "Elevation Model (DEM)",
+     "type": "GeoTIFF",
+     "size": 160985,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f016.tif",
+     "file": "03.1 - DEM GeoTIFF - SAMPLE.tif"
+    },
+    {
+     "name": "Stockpile Volumes 11x17",
+     "type": "PDF",
+     "size": 2099920,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f017.pdf",
+     "file": "04.0 - Volumetrics 11x17 - SAMPLE.pdf"
+    },
+    {
+     "name": "Stockpile Volumes Workbook",
+     "type": "XLSX",
+     "size": 8473,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f018.xlsx",
+     "file": "04.1 - Volumetrics Excel - SAMPLE.xlsx"
+    },
+    {
+     "name": "Stockpile Volumes",
+     "type": "CSV",
+     "size": 1054,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f019.csv",
+     "file": "SAMPLE_Stockpile_Volumes_2026-08-01.csv"
+    }
+   ]
+  },
+  {
+   "title": "2026-08-08 Capture",
+   "items": [
+    {
+     "name": "START HERE - Read Me",
+     "type": "PDF",
+     "size": 874591,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f020.pdf",
+     "file": "00 - START HERE - Read Me - SAMPLE.pdf"
+    },
+    {
+     "name": "Orthomosaic 11x17",
+     "type": "PDF",
+     "size": 4854224,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f021.pdf",
+     "file": "01.0 - Orthomosaic 11x17 - SAMPLE.pdf"
+    },
+    {
+     "name": "Contours 11x17",
+     "type": "PDF",
+     "size": 1513770,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f022.pdf",
+     "file": "02.0 - Contours 11x17 - SAMPLE.pdf"
+    },
+    {
+     "name": "Elevations 11x17",
+     "type": "PDF",
+     "size": 1482922,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f023.pdf",
+     "file": "03.0 - Elevations 11x17 - SAMPLE.pdf"
+    },
+    {
+     "name": "Orthomosaic for Google Earth",
+     "type": "KMZ",
+     "size": 10063086,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f024.kmz",
+     "file": "01.1 - Ortho Google Earth KMZ - SAMPLE.kmz"
+    },
+    {
+     "name": "Contours for Google Earth",
+     "type": "KMZ",
+     "size": 1540198,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f025.kmz",
+     "file": "02.1 - Contours Google Earth KMZ - SAMPLE.kmz"
+    },
+    {
+     "name": "Orthomosaic",
+     "type": "GeoTIFF",
+     "size": 19497113,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f026.tif",
+     "file": "01.2 - Ortho GeoTIFF - SAMPLE.tif"
+    },
+    {
+     "name": "Contours for CAD",
+     "type": "DXF",
+     "size": 1235094,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f027.dxf",
+     "file": "02.2 - Contours CAD - SAMPLE.dxf"
+    },
+    {
+     "name": "Contours Shapefile",
+     "type": "ZIP",
+     "size": 355129,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f028.zip",
+     "file": "02.3 - Contours Shapefile Zip - SAMPLE.zip"
+    },
+    {
+     "name": "Elevation Model (DEM)",
+     "type": "GeoTIFF",
+     "size": 160371,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f029.tif",
+     "file": "03.1 - DEM GeoTIFF - SAMPLE.tif"
+    },
+    {
+     "name": "Stockpile Volumes Workbook",
+     "type": "XLSX",
+     "size": 95536,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f032.xlsx",
+     "file": "SAMPLE_Volumes_2026-08-08.xlsx"
+    },
+    {
+     "name": "Stockpile Volumes",
+     "type": "CSV",
+     "size": 97,
+     "url": "https://maps.novakgs.com/samples/volumetrics/downloads/f033.csv",
+     "file": "SAMPLE_Stockpile_Volumes_2026-08-08.csv"
+    }
+   ]
+  }
+ ],
+ "extent": [
+  2627.6230899216134,
+  2795.7208529536106,
+  3362.3730899216134,
+  3298.2208529536106
+ ],
+ "captures": [
+  {
+   "id": "c1",
+   "date": "2026-08-01",
+   "label": "2026-08-01 Capture",
+   "layers": {
+    "ortho": "https://maps.novakgs.com/samples/volumetrics/c1_ortho.tif",
+    "dem": "https://maps.novakgs.com/samples/volumetrics/c1_dem.tif",
+    "contours": "https://maps.novakgs.com/samples/volumetrics/c1_contours.geojson",
+    "relief": "https://maps.novakgs.com/samples/volumetrics/c1_relief.tif"
+   },
+   "qc": {
+    "gsd": "3.1 cm (1.22 in) per pixel",
+    "photos": "3,095 of 3,112 photos aligned",
+    "flown": "94.05 acres flown at 302.5 ft above ground",
+    "rtk": "Network RTK: 3,100 of 3,112 photos on FIX (99.6%)"
+   },
+   "has_piles": true
+  },
+  {
+   "id": "c2",
+   "date": "2026-08-08",
+   "label": "2026-08-08 Capture",
+   "layers": {
+    "ortho": "https://maps.novakgs.com/samples/volumetrics/c2_ortho.tif",
+    "dem": "https://maps.novakgs.com/samples/volumetrics/c2_dem.tif",
+    "contours": "https://maps.novakgs.com/samples/volumetrics/c2_contours.geojson",
+    "relief": "https://maps.novakgs.com/samples/volumetrics/c2_relief.tif"
+   },
+   "qc": {
+    "gsd": "1.6 cm (0.63 in) per pixel",
+    "photos": "9,480 of 9,480 photos aligned",
+    "flown": "64.93 acres flown at 168.6 ft above ground",
+    "rtk": "Network RTK: 9,324 of 9,480 photos on FIX (98.4%)"
+   }
+  }
+ ]
+}

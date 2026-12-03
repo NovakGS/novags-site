@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Sample Volumetrics Deliverable | Sample Aggregate Quarry | Novak Geospatial Solutions</title>
+<meta name="description" content="Anonymized sample of a Novak Geospatial Solutions volumetrics deliverable: stockpile volumes and cut/fill between two captures at a fictitious quarry. Client, location, orientation, and quantities are altered.">
+<link rel="canonical" href="https://novakgs.com/samples/volumetrics/">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="128x128" href="/favicon-128.png">
+<link rel="apple-touch-icon" href="/favicon-128.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Novak Geospatial Solutions">
+<meta property="og:title" content="Sample Volumetrics Deliverable | Novak Geospatial Solutions">
+<meta property="og:description" content="Anonymized sample volumetrics deliverable: stockpile volumes and cut/fill at a fictitious quarry. Client, location, orientation, and quantities are altered.">
+<meta property="og:url" content="https://novakgs.com/samples/volumetrics/">
+<meta property="og:image" content="https://novakgs.com/og-image.jpg">
+<meta property="og:image:alt" content="Novak Geospatial Solutions">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.7.0/ol.css">
+<style>
+  :root { --navy:#1F3444; --navy2:#17324F; --orange:#EF6B1A; --ink:#1d2733; --muted:#5a6470; --line:#d9dee4;
+          --soft:#f3f5f7; --cut:#A63603; --fill:#08306B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; font-family:Arial, Helvetica, sans-serif; color:var(--ink); background:#fff; }
+  #app { display:grid; grid-template-rows:auto auto 1fr auto; height:100%; }
+  .sample-banner { background:var(--navy); color:#fff; text-align:center; font:700 13.5px/1.35 Arial, Helvetica, sans-serif;
+    padding:8px 18px; border-bottom:3px solid var(--orange); }
+
+  header { display:flex; align-items:center; gap:16px; padding:10px 18px; background:#fff; border-bottom:3px solid var(--navy); }
+  header img { height:38px; }
+  header .t { line-height:1.25; min-width:0; border-left:1px solid var(--line); padding-left:16px; }
+  header .t .k { font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--orange); }
+  header .t b { display:block; font-size:17px; color:var(--navy); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header .t span { font-size:12px; color:var(--muted); }
+  header .tools { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; }
+  button.tb { border:1px solid var(--line); background:#fff; color:var(--navy); font:700 12px Arial; padding:8px 11px; border-radius:4px; cursor:pointer; }
+  button.tb:hover { border-color:var(--navy); }
+  button.tb.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  a.tb.pricebtn { display:inline-flex; align-items:center; gap:6px; text-decoration:none; font:700 12px Arial; padding:8px 13px; border-radius:4px; background:var(--orange); color:#12161c; border:1px solid var(--orange); white-space:nowrap; }
+  a.tb.pricebtn:hover { filter:brightness(1.07); }
+
+  main { position:relative; display:grid; grid-template-columns:360px 1fr; min-height:0; overflow:hidden; }
+  aside { background:#fff; border-right:1px solid var(--line); display:grid; grid-template-rows:auto 1fr; min-height:0; }
+  .tabs { display:grid; grid-template-columns:repeat(4, 1fr); border-bottom:1px solid var(--line); }
+  .tabs button { border:0; background:#fff; padding:12px 4px 10px; font:700 11.5px Arial; color:var(--muted); cursor:pointer; border-bottom:3px solid transparent; }
+  .tabs button.on { color:var(--navy); border-bottom-color:var(--orange); }
+  .panes { position:relative; min-height:0; }
+  .pane { position:absolute; inset:0; overflow:auto; padding:14px 16px 24px; font-size:13px; display:none; }
+  .pane.on { display:block; }
+  h3 { margin:18px 0 8px; font-size:11px; letter-spacing:.07em; text-transform:uppercase; color:var(--orange); }
+  h3:first-child { margin-top:2px; }
+  h4 { margin:0 0 6px; font-size:13.5px; color:var(--navy); }
+
+  /* layer list */
+  .grp { border:1px solid var(--line); border-radius:6px; margin-bottom:10px; overflow:hidden; }
+  .grp > .gh { display:flex; align-items:center; gap:8px; padding:9px 11px; background:var(--soft); font-weight:700; color:var(--navy); font-size:12.5px; }
+  .grp > .gh small { margin-left:auto; font-weight:400; color:var(--muted); font-size:11px; }
+  .row { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 10px; padding:8px 11px; border-top:1px solid #edf0f3; }
+  .row .nm { font-weight:600; color:var(--ink); font-size:12.5px; }
+  .row input[type=range] { grid-column:1 / -1; width:100%; accent-color:var(--navy); height:14px; margin:2px 0 0; }
+  .sw { position:relative; width:34px; height:19px; flex:none; }
+  .sw input { opacity:0; width:0; height:0; }
+  .sw span { position:absolute; inset:0; background:#c9d0d8; border-radius:19px; cursor:pointer; transition:.15s; }
+  .sw span:before { content:''; position:absolute; width:15px; height:15px; left:2px; top:2px; background:#fff; border-radius:50%; transition:.15s; }
+  .sw input:checked + span { background:var(--navy); }
+  .sw input:checked + span:before { transform:translateX(15px); }
+  .swatch { width:12px; height:12px; border-radius:2px; display:inline-block; }
+  .bases { display:flex; gap:6px; }
+  .bases button { flex:1; border:1px solid var(--line); background:#fff; padding:7px 4px; font:600 11.5px Arial; color:var(--navy); border-radius:4px; cursor:pointer; }
+  .bases button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+
+  /* results */
+  .card { border:1px solid var(--line); border-radius:6px; padding:12px; margin-bottom:12px; }
+  .card .sub { color:var(--muted); font-size:11.5px; margin:-2px 0 10px; }
+  .tiles { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+  .tile { border-radius:5px; padding:9px 8px 8px; background:var(--soft); border-top:3px solid var(--navy); }
+  .tile .l { font-size:10px; font-weight:700; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; }
+  .tile .v { font-size:19px; font-weight:700; color:var(--navy); margin-top:2px; white-space:nowrap; }
+  .tile .u { font-size:10.5px; color:var(--muted); }
+  .tile.cut { border-top-color:var(--orange); } .tile.cut .v { color:var(--cut); }
+  .tile.fill { border-top-color:#2171B5; } .tile.fill .v { color:var(--fill); }
+  .rng { margin-top:9px; font-size:12px; color:var(--ink); background:#fff7f1; border-left:3px solid var(--orange); padding:7px 9px; line-height:1.45; }
+  ul.notes { margin:10px 0 0; padding-left:17px; color:var(--muted); font-size:11.5px; line-height:1.5; }
+  table.t { width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
+  table.t th { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; text-align:right; padding:5px 4px; border-bottom:2px solid var(--navy); }
+  table.t td { padding:6px 4px; border-bottom:1px solid #edf0f3; text-align:right; vertical-align:top; }
+  table.t th:first-child, table.t td:first-child { text-align:left; }
+  table.t td .m { display:block; color:var(--muted); font-size:10.5px; margin-top:1px; }
+  table.t tbody tr { cursor:pointer; }
+  table.t tbody tr:hover td { background:#f6f8fa; }
+  table.t tbody tr.sel td { background:#fff2e8; }
+  table.t tfoot td { font-weight:700; border-top:2px solid var(--navy); border-bottom:0; }
+
+  /* downloads */
+  .dl { display:grid; grid-template-columns:auto 1fr auto; gap:9px; align-items:center; padding:9px 2px; border-bottom:1px solid #edf0f3; text-decoration:none; color:var(--ink); }
+  .dl:hover .n { color:var(--orange); }
+  .dl .b { font:700 9.5px Arial; letter-spacing:.04em; color:#fff; background:var(--navy); border-radius:3px; padding:4px 0; width:58px; text-align:center; }
+  .dl .b.PDF { background:#B3261E; } .dl .b.GeoTIFF { background:#2E7D32; } .dl .b.KMZ { background:#1565C0; }
+  .dl .b.DXF { background:#6A1B9A; } .dl .b.CSV, .dl .b.Excel { background:#00796B; } .dl .b.ZIP { background:#5D4037; }
+  .dl .b.GeoPackage { background:#455A64; }
+  .dl .n { font-weight:600; font-size:12.5px; color:var(--navy); }
+  .dl .f { display:block; font-size:10.5px; color:var(--muted); margin-top:2px; word-break:break-all; }
+  .dl .s { font-size:11px; color:var(--muted); white-space:nowrap; }
+
+  .facts { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; font-size:12px; }
+  .facts dt { color:var(--muted); } .facts dd { margin:0; color:var(--ink); }
+  p.small { font-size:11.5px; color:var(--muted); line-height:1.5; margin:6px 0; }
+
+  /* map */
+  #map { position:relative; min-height:0; background:#e9edf1; }
+  .views { position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:3; display:flex; background:#fff;
+           border-radius:6px; box-shadow:0 2px 10px rgba(16,32,48,.22); padding:3px; gap:2px; }
+  .views button { border:0; background:transparent; padding:8px 13px; font:700 12px Arial; color:var(--navy); border-radius:4px; cursor:pointer; white-space:nowrap; }
+  .views button.on { background:var(--navy); color:#fff; }
+  .legend { position:absolute; right:12px; bottom:34px; z-index:3; background:rgba(255,255,255,.96); border-radius:6px;
+            box-shadow:0 2px 10px rgba(16,32,48,.2); padding:10px 12px; font-size:11.5px; min-width:170px; max-width:230px; }
+  .legend b { display:block; color:var(--navy); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; margin:0 0 6px; }
+  .legend .k { display:grid; grid-template-columns:16px 1fr; gap:3px 8px; align-items:center; }
+  .legend .k i { width:16px; height:11px; border:1px solid rgba(0,0,0,.12); }
+  .legend .ramp { height:10px; border-radius:2px; margin:2px 0 3px; }
+  .legend .rl { display:flex; justify-content:space-between; color:var(--muted); font-size:10.5px; }
+  .legend .sep { height:1px; background:var(--line); margin:9px 0; }
+  #readout { position:absolute; left:12px; bottom:34px; z-index:3; background:rgba(255,255,255,.96); border-radius:5px;
+             box-shadow:0 2px 8px rgba(16,32,48,.18); padding:7px 10px; font-size:12px; color:var(--navy); pointer-events:none; display:none; line-height:1.5; }
+  .popup { background:#fff; border-radius:6px; padding:10px 12px; font-size:12px; min-width:200px; box-shadow:0 3px 14px rgba(16,32,48,.3); position:relative; line-height:1.5; }
+  .popup b { color:var(--navy); }
+  .popup .x { position:absolute; right:8px; top:4px; cursor:pointer; color:var(--muted); font-size:15px; }
+  .popup hr { border:0; border-top:1px solid #e6e9ee; margin:6px 0; }
+  .popup:after { content:''; position:absolute; left:50%; bottom:-7px; margin-left:-7px; border:7px solid transparent; border-top-color:#fff; border-bottom:0; }
+  .cut { color:var(--cut); font-weight:700; } .fill { color:var(--fill); font-weight:700; }
+  .mlabel { background:var(--navy); color:#fff; padding:3px 7px; border-radius:3px; font:700 12px Arial; white-space:nowrap; }
+  .ol-scale-line { background:rgba(31,52,68,.85); left:auto; right:12px; bottom:8px; }
+  .ol-zoom { top:12px; left:12px; }
+  #err { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:#f4f6f8; color:var(--navy); font-size:15px; padding:30px; text-align:center; z-index:9; }
+
+  footer { font-size:10.5px; color:var(--muted); background:#fff; border-top:1px solid var(--line); padding:6px 18px; display:flex; gap:14px; justify-content:space-between; flex-wrap:wrap; }
+  footer .tag { color:var(--orange); font-weight:700; }
+  #toggle { display:none; }
+  @media (max-width:860px) {
+    main { grid-template-columns:1fr; }
+    aside { position:absolute; z-index:6; top:0; bottom:0; left:0; width:90%; max-width:370px; transform:translateX(-102%); transition:transform .2s; box-shadow:2px 0 14px rgba(0,0,0,.25); }
+    aside.open { transform:none; }
+    #toggle { display:inline-block; }
+    header .t span, #mLine, #mArea, #mClear { display:none; }
+    header { flex-wrap:wrap; row-gap:8px; } header .t { flex:1; } header .tools { display:contents; }
+    #toggle, #home { order:2; } a.tb.pricebtn { order:3; flex-basis:100%; justify-content:center; padding:10px 13px; font-size:13px; }
+    header img { height:28px; }
+    .views { top:auto; bottom:44px; max-width:96%; overflow-x:auto; }
+    .legend { display:none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="sample-banner" role="note">Sample deliverable — client, location, orientation and quantities altered</div>
+  <header>
+    <img id="logo" src="logo.png" alt="Novak Geospatial Solutions">
+    <div class="t"><div class="k" id="kicker">Site Results</div><b id="title">Site</b><span id="sub"></span></div>
+    <div class="tools">
+      <button class="tb" id="toggle">Panel</button>
+      <button class="tb" id="mLine" title="Measure a distance">Distance</button>
+      <button class="tb" id="mArea" title="Measure an area">Area</button>
+      <button class="tb" id="mClear" title="Clear measurements">Clear</button>
+      <button class="tb" id="home" title="Zoom to the site">Fit Site</button>
+      <a class="tb pricebtn" href="https://maps.novakgs.com/samples/volumetrics/NovakGS_Sample_Volumetrics_Package.zip">Download full sample package (zip, 85 MB)</a>
+    </div>
+  </header>
+  <main>
+    <aside id="panel">
+      <div class="tabs">
+        <button data-p="layers" class="on">Map Layers</button>
+        <button data-p="results">Results</button>
+        <button data-p="downloads">Downloads</button>
+        <button data-p="about">About</button>
+      </div>
+      <div class="panes">
+        <div class="pane on" id="p_layers"></div>
+        <div class="pane" id="p_results"></div>
+        <div class="pane" id="p_downloads"></div>
+        <div class="pane" id="p_about"></div>
+      </div>
+    </aside>
+    <div id="map"><div class="views" id="views"></div><div class="legend" id="legend"></div><div id="readout"></div><div id="err"></div></div>
+  </main>
+  <footer>
+    <span>Planning &amp; visualization product &mdash; not a land survey; not for boundary, legal, or engineering determinations.</span>
+    <span id="foot"></span>
+    <span class="tag">ELEVATED DATA | GROUNDED TRUTH</span>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/ol@10.7.0/dist/ol.js"></script>
+<script type="module">
+const {Map, View, Overlay} = ol;
+const TileLayer = ol.layer.Tile, WebGLTileLayer = ol.layer.WebGLTile, VectorLayer = ol.layer.Vector;
+const XYZ = ol.source.XYZ, GeoTIFF = ol.source.GeoTIFF, VectorSource = ol.source.Vector;
+const GeoJSON = ol.format.GeoJSON, Draw = ol.interaction.Draw, ScaleLine = ol.control.ScaleLine;
+const defaultControls = ol.control.defaults.defaults;
+const {Style, Stroke, Fill, Text, RegularShape, Circle} = ol.style;
+const {getLength, getArea} = ol.sphere;
+
+const FT = 3.280833333;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const num = (v, d = 0) => Number(v).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const size = (b) => b > 1e9 ? `${num(b / 1e9, 1)} GB` : b > 1e6 ? `${num(b / 1e6, 1)} MB` : `${num(Math.max(b / 1e3, 1))} KB`;
+const RAMP = ['#1a9641', '#a6d96a', '#ffffbf', '#fdae61', '#d7191c'];
+
+let M;
+try {
+  const r = await fetch('manifest.json', {cache: 'no-cache'});
+  if (!r.ok) throw new Error(r.status);
+  M = await r.json();
+} catch (e) {
+  $('err').style.display = 'flex';
+  $('err').textContent = 'This page is not available. Please contact Novak Geospatial Solutions (info@novakgs.com).';
+  throw e;
+}
+const caps = M.captures || [];
+const CF = M.cutfill, V = M.volumes;
+const capDates = caps.map((c) => c.date);
+
+document.title = `Sample Volumetrics Deliverable | ${M.site || M.job} | Novak Geospatial Solutions`;
+$('kicker').textContent = CF ? 'Cut / Fill Analysis' : V ? 'Stockpile Volumes' : 'Site Results';
+$('title').textContent = M.site || M.job;
+$('sub').textContent = [M.client, `Project ${M.job}`,
+  capDates.length > 1 ? `Captures ${capDates.slice(0, -1).join(', ')} and ${capDates[capDates.length - 1]}` : capDates[0] ? `Captured ${capDates[0]}` : '']
+  .filter(Boolean).join('  ·  ');
+$('foot').textContent = `© ${new Date().getFullYear()} Novak Geospatial Solutions™, a BUCK2NINETY LLC company  ·  Updated ${M.published}`;
+if (M.logo === null) $('logo').style.display = 'none';
+
+// ---------------------------------------------------------------- layers
+const usgs = (svc) => new TileLayer({visible: false});
+const base = {imagery: usgs(), topo: usgs()};
+// Sample page: no base map, the real location is withheld.
+
+const L = {};               // id -> {layer, on, opacity, name}
+function reg(id, layer, name, opts = {}) {
+  const e = {id, layer, name, on: !!opts.on, opacity: opts.opacity ?? 1, data: !!opts.data};
+  e.set = (on) => { e.on = on; e.layer.setVisible(on); };
+  e.setOpacity = (o) => { e.opacity = o; e.layer.setOpacity(o); };
+  e.layer.setOpacity(e.opacity);
+  e.set(e.on);
+  L[id] = e;
+  return e;
+}
+const rgbCog = (url) => new WebGLTileLayer({source: new GeoTIFF({sources: [{url}], convertToRGB: 'auto', transition: 0}), preload: 1});
+const dataCog = (url, style) => new WebGLTileLayer({
+  source: new GeoTIFF({sources: [{url, nodata: -9999}], normalize: false, interpolate: false, transition: 0}),
+  style: style || {color: [0, 0, 0, 0]}, preload: 0});
+const vec = (url, style, declutter = false) => new VectorLayer({
+  source: new VectorSource({url, format: new GeoJSON({dataProjection: 'EPSG:4326'})}), style, declutter});
+
+const CONT_COL = ['#6E3E1C', '#17324F', '#4A148C', '#1B5E20'];
+function contourStyle(col) {
+  return (f, res) => {
+    const idx = f.get('index') === 1;
+    if (!idx && res > 0.6) return null;
+    const st = [new Style({stroke: new Stroke({color: col + (idx ? 'ff' : 'b0'), width: idx ? 1.6 : 0.8})})];
+    if (idx && res < 0.8 && f.get('elev') != null) st.push(new Style({text: new Text({
+      text: num(f.get('elev')), placement: 'line', font: '700 11px Arial', fill: new Fill({color: col}),
+      stroke: new Stroke({color: '#fff', width: 3})})}));
+    return st;
+  };
+}
+const capOrder = [];         // draw order, oldest capture lowest
+caps.forEach((c, i) => {
+  const ly = c.layers;
+  if (ly.ortho) capOrder.push(reg(`${c.id}_ortho`, rgbCog(ly.ortho), 'Orthomosaic', {on: false}));
+  if (ly.relief) capOrder.push(reg(`${c.id}_relief`, rgbCog(ly.relief), 'Shaded Elevation', {on: false, opacity: i === caps.length - 1 ? 0.3 : 0.7}));
+  if (ly.contours) capOrder.push(reg(`${c.id}_contours`, vec(ly.contours, contourStyle(CONT_COL[i % 4]), true), 'Contours', {on: false}));
+  if (ly.dem) reg(`${c.id}_dem`, dataCog(ly.dem), 'Elevation values', {on: true, data: true});
+});
+
+// cut / fill
+function depthStyle(classes) {
+  const c = ['case', ['==', ['band', 2], 0], [0, 0, 0, 0]];
+  classes.forEach(([up, hex, label], i) => {
+    if (i === classes.length - 1) return;
+    c.push(['<=', ['band', 1], up], label.startsWith('On grade') ? [0, 0, 0, 0] : [...hexRgb(hex), 1]);
+  });
+  c.push([...hexRgb(classes[classes.length - 1][1]), 1]);
+  return {color: c};
+}
+const crossImg = new RegularShape({points: 4, radius: 6, radius2: 0, stroke: new Stroke({color: '#17324F', width: 1.4}), declutterMode: 'none'});
+const crossHalo = new RegularShape({points: 4, radius: 6, radius2: 0, stroke: new Stroke({color: '#fff', width: 3.6}), declutterMode: 'none'});
+const cfOrder = [];
+if (CF) {
+  const db = CF.deadband ?? 0.15;
+  cfOrder.push(reg('cf_depth', dataCog(CF.layers.depth, depthStyle(CF.classes)), 'Cut / Fill Heatmap', {opacity: 0.75, data: true}));
+  if (CF.layers.grid) cfOrder.push(reg('cf_grid', vec(CF.layers.grid, (f, res) => res > (M.grid_line_res || 0.6) ? null :
+    new Style({stroke: new Stroke({color: 'rgba(23,50,79,.55)', width: 0.8})})), 'Takeoff Grid'));
+  if (CF.layers.excl) {
+    const c = document.createElement('canvas'); c.width = c.height = 9;
+    const x = c.getContext('2d'); x.strokeStyle = 'rgba(60,68,78,.9)'; x.lineWidth = 1.3;
+    x.beginPath(); x.moveTo(0, 9); x.lineTo(9, 0); x.moveTo(-3, 3); x.lineTo(3, -3); x.moveTo(6, 12); x.lineTo(12, 6); x.stroke();
+    const pat = x.createPattern(c, 'repeat');
+    cfOrder.push(reg('cf_excl', vec(CF.layers.excl, [new Style({fill: new Fill({color: 'rgba(255,255,255,.35)'})}),
+      new Style({fill: new Fill({color: pat}), stroke: new Stroke({color: 'rgba(60,68,78,.95)', width: 1.4})})]), 'Excluded Areas'));
+  }
+  if (CF.layers.grade) cfOrder.push(reg('cf_grade', vec(CF.layers.grade, new Style({stroke: new Stroke({color: '#000', width: 1.8, lineDash: [7, 5]})})), 'Grade Line'));
+  if (CF.layers.values) cfOrder.push(reg('cf_values', vec(CF.layers.values, (f, res) => {
+    if (res > (M.grid_label_res || 0.3) * 1.3) return null;
+    const cut = Math.round(f.get('cut_cy')), fill = Math.round(f.get('fill_cy')), d = f.get('depth_ft');
+    const t = cut === 0 && fill === 0 ? '0 CY' : `C ${num(cut)}\nF ${num(fill)}`;
+    const col = d < -db ? '#A63603' : d > db ? '#08306B' : '#17324F';
+    return [new Style({image: crossHalo}), new Style({image: crossImg, text: new Text({text: t, font: '700 11px Arial',
+      offsetY: 19, fill: new Fill({color: col}), stroke: new Stroke({color: '#fff', width: 3}), overflow: true})})];
+  }, true), 'Grid Values (CY)'));
+}
+// stockpiles
+const pileOrder = [];
+let selPile = null;
+if (V) {
+  pileOrder.push(reg('piles', vec(V.layer, (f, res) => {
+    const sel = f === selPile;
+    return [new Style({stroke: new Stroke({color: '#fff', width: sel ? 5 : 3.5})}),
+      new Style({stroke: new Stroke({color: sel ? '#EF6B1A' : '#17324F', width: sel ? 2.6 : 1.8}),
+        fill: new Fill({color: sel ? 'rgba(239,107,26,.16)' : 'rgba(239,107,26,.08)'}),
+        text: res > 2.2 ? undefined : new Text({text: res > 0.7 ? (f.get('name') || '').replace('Pile ', '') : `${f.get('name') || ''}\n${num(f.get('vol_cy'))} CY`, font: '700 12px Arial',
+          fill: new Fill({color: '#17324F'}), stroke: new Stroke({color: '#fff', width: 3}), overflow: true})})];
+  }, true), 'Stockpile Outlines'));
+}
+const lim = M.limits ? reg('limits', vec(M.limits, [new Style({stroke: new Stroke({color: '#fff', width: 3.2})}),
+  new Style({stroke: new Stroke({color: '#EF6B1A', width: 1.7, lineDash: [9, 5]})})]), 'Project Limits', {on: true}) : null;
+
+// MSR_SMALL: thin lines and small crosshair points so a measurement lands where you click
+const msrCross = [new Style({image: new RegularShape({points: 4, radius: 7, radius2: 0, angle: 0, stroke: new Stroke({color: '#fff', width: 3})})}),
+  new Style({image: new RegularShape({points: 4, radius: 7, radius2: 0, angle: 0, stroke: new Stroke({color: '#17324F', width: 1.2})})})];
+const msrLine = [new Style({stroke: new Stroke({color: '#fff', width: 3.5}), fill: new Fill({color: 'rgba(239,107,26,.12)'})}),
+  new Style({stroke: new Stroke({color: '#EF6B1A', width: 1.6})})];
+const msrStyle = (f) => (f.getGeometry().getType() === 'Point' ? msrCross : msrLine);
+const msrVerts = new Style({image: new RegularShape({points: 4, radius: 4, radius2: 0, angle: 0, stroke: new Stroke({color: '#17324F', width: 1})}),
+  geometry: (f) => { const g = f.getGeometry(); const t = g.getType();
+    const c = t === 'Polygon' ? g.getCoordinates()[0] : t === 'LineString' ? g.getCoordinates() : null;
+    return c ? new ol.geom.MultiPoint(c) : null; }});
+const measureSrc = new VectorSource();
+const measureLayer = new VectorLayer({source: measureSrc, style: (f) => [...msrLine, msrVerts]});
+
+const dataLayers = Object.values(L).filter((e) => e.id.endsWith('_dem')).map((e) => e.layer);
+const stack = [base.imagery, base.topo, ...dataLayers,
+  ...capOrder.filter((e) => !e.id.endsWith('_contours')).map((e) => e.layer),
+  ...cfOrder.filter((e) => e.id === 'cf_depth').map((e) => e.layer),
+  ...capOrder.filter((e) => e.id.endsWith('_contours')).map((e) => e.layer),
+  ...(lim ? [lim.layer] : []),
+  ...cfOrder.filter((e) => e.id !== 'cf_depth').map((e) => e.layer),
+  ...pileOrder.map((e) => e.layer), measureLayer];
+const map = new Map({target: 'map', layers: stack,
+  controls: defaultControls({attributionOptions: {collapsible: true}}).extend([new ScaleLine({units: 'us'})]),
+  view: new View({maxZoom: 24, constrainResolution: false})});
+const fitSite = () => M.extent && map.getView().fit(M.extent, {padding: [70, 40, 40, 40], maxZoom: 21});
+fitSite();
+$('home').onclick = fitSite;
+
+// ---------------------------------------------------------------- views
+const views = [];
+caps.forEach((c, i) => views.push({id: c.id, label: c.date, set: () => ({[`${c.id}_ortho`]: true, limits: true})}));
+// DEFAULT_VIEW
+if (CF) views.push({id: 'cf', label: 'Cut / Fill', set: () => {
+  const n = caps[caps.length - 1].id;
+  return {[`${n}_ortho`]: true, [`${n}_relief`]: true, [`${n}_contours`]: true, cf_depth: true,
+    cf_grid: true, cf_grade: false, cf_values: true, cf_excl: false, piles: true, limits: true};
+}});
+if (V) views.push({id: 'vol', label: 'Stockpiles', set: () => ({[`${(caps.find((c) => c.has_piles) || caps[0]).id}_ortho`]: true, piles: true})});
+function applyView(v) {
+  const want = v.set();
+  for (const e of Object.values(L)) if (!e.data) e.set(!!want[e.id]);
+  if (L.cf_depth) L.cf_depth.set(!!want.cf_depth);
+  document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v.id));
+  syncPanel();
+  legend();
+}
+for (const v of views) {
+  const b = document.createElement('button');
+  b.textContent = v.label;
+  b.dataset.v = v.id;
+  b.onclick = () => applyView(v);
+  $('views').appendChild(b);
+}
+
+// ---------------------------------------------------------------- panel: layers
+const toggles = {};
+function sw(id) {
+  const lab = document.createElement('label');
+  lab.className = 'sw';
+  lab.innerHTML = `<input type="checkbox"><span></span>`;
+  const inp = lab.querySelector('input');
+  inp.onchange = () => { L[id].set(inp.checked); document.querySelectorAll('#views button').forEach((b) => b.classList.remove('on')); legend(); };
+  toggles[id] = inp;
+  return lab;
+}
+function row(id, opts = {}) {
+  const e = L[id];
+  if (!e) return null;
+  const r = document.createElement('div');
+  r.className = 'row';
+  r.innerHTML = `<span class="nm">${opts.swatch ? `<i class="swatch" style="background:${opts.swatch}"></i> ` : ''}${esc(opts.name || e.name)}</span>`;
+  r.appendChild(sw(id));
+  if (opts.slider) {
+    const s = document.createElement('input');
+    s.type = 'range'; s.min = 0; s.max = 100; s.value = Math.round(e.opacity * 100); s.title = 'Opacity';
+    s.oninput = () => e.setOpacity(s.value / 100);
+    r.appendChild(s);
+  }
+  return r;
+}
+function group(title, note, rows) {
+  const g = document.createElement('div');
+  g.className = 'grp';
+  g.innerHTML = `<div class="gh">${esc(title)}${note ? `<small>${esc(note)}</small>` : ''}</div>`;
+  rows.filter(Boolean).forEach((r) => g.appendChild(r));
+  return g;
+}
+const PL = $('p_layers');
+PL.innerHTML = '<h3>Captures</h3>';
+caps.forEach((c, i) => PL.appendChild(group(c.label, c.qc.gsd ? c.qc.gsd.split(' (')[0] : '', [
+  row(`${c.id}_ortho`), row(`${c.id}_relief`, {slider: true}), row(`${c.id}_contours`, {swatch: CONT_COL[i % 4]})])));
+if (CF) {
+  const h = document.createElement('h3'); h.textContent = 'Cut / Fill'; PL.appendChild(h);
+  PL.appendChild(group(`${CF.from_date} to ${CF.to_date}`, '', [row('cf_depth', {slider: true}), row('cf_grid'), row('cf_values'), row('cf_grade'), row('cf_excl')]));
+}
+if (V) {
+  const h = document.createElement('h3'); h.textContent = 'Stockpiles'; PL.appendChild(h);
+  PL.appendChild(group(`${V.capture} Capture`, `${V.rows.length} piles`, [row('piles')]));
+}
+{
+  const h = document.createElement('h3'); h.textContent = 'Site'; PL.appendChild(h);
+  PL.appendChild(group('Reference', '', [row('limits')]));
+  // No basemap. Empty base layers stay off so the fictitious grid and false north stay unlocated.
+  const p = document.createElement('p'); p.className = 'small';
+  p.textContent = 'Point at the map to read elevations; click for details. Zoom in to see grid values and contour labels.';
+  PL.appendChild(p);
+}
+function syncPanel() { for (const [id, inp] of Object.entries(toggles)) inp.checked = !!L[id].on; }
+
+// ---------------------------------------------------------------- legend
+function legend() {
+  const parts = [];
+  if (L.cf_depth && L.cf_depth.on) {
+    parts.push(`<b>Cut / Fill Depth (ft)</b><div class="k">${CF.classes.slice().reverse().map(([u, c, lab]) =>
+      `<i style="background:${lab.startsWith('On grade') ? 'transparent' : c}"></i><span>${esc(lab)}</span>`).join('')}</div>`);
+  }
+  if (L.cf_excl && L.cf_excl.on) {
+    parts.push(`<div class="k"><i style="background:repeating-linear-gradient(135deg,#3c444e 0 1.5px,#fff 1.5px 5px)"></i><span>Excluded (vegetation / water)</span></div>`);
+  }
+  if (M.elev_range && caps.some((c) => L[`${c.id}_relief`] && L[`${c.id}_relief`].on)) {
+    parts.push(`<b>Elevation (ft, sample datum)</b><div class="ramp" style="background:linear-gradient(90deg,${RAMP.join(',')})"></div>
+      <div class="rl"><span>${num(M.elev_range[0])}</span><span>${num(M.elev_range[1])}</span></div>`);
+  }
+  if (V && L.piles.on) parts.push(`<b>Stockpiles</b><div class="k"><i style="background:rgba(239,107,26,.15);border:2px solid #17324F"></i><span>Pile outline</span></div>`);
+  if (lim && lim.on) parts.push(`<div class="k"><i style="border:0;border-top:2px dashed #EF6B1A;height:2px"></i><span>Project limits</span></div>`);
+  $('legend').innerHTML = parts.join('<div class="sep"></div>');
+  // Empty string lets the mobile stylesheet hide the legend. An inline "block" would override it.
+  $('legend').style.display = parts.length ? '' : 'none';
+}
+
+// ---------------------------------------------------------------- panel: results
+const PR = $('p_results');
+let rh = '';
+if (CF) {
+  const o = CF.offset || {};
+  const net = CF.net_cy;
+  const rngTxt = o.net_lo != null
+    ? `Allowing for the vertical match between the two captures (&plusmn;${num(o.se, 2)} ft), the net is
+       ${num(Math.min(Math.abs(o.net_lo), Math.abs(o.net_hi)))} to ${num(Math.max(Math.abs(o.net_lo), Math.abs(o.net_hi)))} CY
+       ${o.net_lo < 0 ? 'cut' : 'fill'}.` : '';
+  rh += `<h3>Cut / Fill</h3><div class="card"><h4>${esc(CF.from_date)} to ${esc(CF.to_date)}</h4>
+    <div class="sub">Change between the two captures across ${num(CF.acres, 2)} acres${CF.excluded && CF.excluded.acres ? ` (${num(CF.excluded.acres, 1)} ac of vegetation and water excluded)` : ''}</div>
+    <div class="tiles">
+      <div class="tile cut"><div class="l">Cut</div><div class="v">${num(CF.cut_cy)}</div><div class="u">CY removed</div></div>
+      <div class="tile fill"><div class="l">Fill</div><div class="v">${num(CF.fill_cy)}</div><div class="u">CY added</div></div>
+      <div class="tile"><div class="l">Net</div><div class="v">${num(Math.abs(net))}</div><div class="u">CY ${net < 0 ? 'cut' : 'fill'}</div></div>
+    </div>
+    ${rngTxt ? `<div class="rng">${rngTxt}</div>` : ''}
+    <ul class="notes">
+      <li>Orange = cut (ground lower now than in the earlier capture); blue = fill (higher).</li>
+      <li>Changes within &plusmn;${esc(CF.deadband)} ft are not shaded and are left out of the totals.</li>
+      <li>${esc(CF.spacing_ft)} ft grid squares, each labelled with its cut (C) and fill (F) in CY.</li>
+      ${CF.excluded && CF.excluded.acres ? `<li>Hatched areas (${num(CF.excluded.acres, 2)} ac of vegetation or water) are left out of the totals: the drone measures the tops of vegetation and the water surface, not the ground.</li>` : ''}
+      ${o.ft != null ? `<li>Vertical offset removed: ${o.ft > 0 ? '+' : ''}${num(Math.round(o.ft * 100) / 100, 2)} ft (median of ${o.n} stable points).</li>` : ''}
+      <li>Surface-to-surface volumes; no shrink/swell factors applied. Modelled estimates.</li>
+    </ul></div>`;
+}
+if (V) {
+  const tons = V.rows.some((r) => r.tons);
+  rh += `<h3>Stockpile Volumes</h3><div class="card"><h4>${esc(V.capture)} Capture</h4>
+    <div class="sub">${V.rows.length} piles. Click a pile to find it on the map.</div>
+    <div class="tiles">
+      <div class="tile"><div class="l">Piles</div><div class="v">${V.rows.length}</div><div class="u">measured</div></div>
+      <div class="tile"><div class="l">Volume</div><div class="v">${num(V.total_cy)}</div><div class="u">CY (&plusmn; ${num(V.total_pm)})</div></div>
+      <div class="tile"><div class="l">Weight</div><div class="v">${V.total_tons ? num(V.total_tons) : '&ndash;'}</div><div class="u">tons (est.)</div></div>
+    </div>
+    <table class="t"><thead><tr><th>Pile</th><th>CY</th><th>&plusmn;</th>${tons ? '<th>Tons</th>' : ''}</tr></thead><tbody>
+    ${V.rows.map((r) => `<tr data-p="${esc(r.name)}"><td><b>${esc(r.name)}</b>${r.material ? `<span class="m">${esc(r.material)}</span>` : ''}</td>
+      <td>${num(r.vol_cy)}</td><td>${num(r.pm_cy)}</td>${tons ? `<td>${r.tons ? num(r.tons) : ''}</td>` : ''}</tr>`).join('')}
+    </tbody><tfoot><tr><td>Total</td><td>${num(V.total_cy)}</td><td>${num(V.total_pm)}</td>${tons ? `<td>${V.total_tons ? num(V.total_tons) : ''}</td>` : ''}</tr></tfoot></table>
+    <ul class="notes"><li>Volume = material above a base surface under each pile; &plusmn; = 0.15 ft of elevation uncertainty across the footprint.</li>
+    <li>Tons use typical loose densities for each material; scale-house figures will differ.</li></ul></div>`;
+}
+PR.innerHTML = rh || '<p class="small">No results on this page.</p>';
+function findPile(name) {
+  const f = L.piles.layer.getSource().getFeatures().find((x) => x.get('name') === name);
+  if (!f) return;
+  selPile = f;
+  L.piles.layer.changed();
+  if (!L.piles.on) applyView(views.find((v) => v.id === 'vol'));
+  map.getView().fit(ol.extent.buffer(f.getGeometry().getExtent(), 60), {padding: [90, 90, 90, 90], maxZoom: 19, duration: 450});
+  PR.querySelectorAll('tbody tr').forEach((tr) => tr.classList.toggle('sel', tr.dataset.p === name));
+  if (window.innerWidth <= 860) $('panel').classList.remove('open');
+}
+PR.querySelectorAll('tbody tr').forEach((tr) => tr.onclick = () => findPile(tr.dataset.p));
+
+// ---------------------------------------------------------------- panel: downloads
+const PD = $('p_downloads');
+const PKG = 'https://maps.novakgs.com/samples/volumetrics/NovakGS_Sample_Volumetrics_Package.zip';
+let dh = `<a class="dl" href="${PKG}"><span class="b ZIP">ZIP</span><span><span class="n">Download full sample package (zip, 85 MB)</span><span class="f">NovakGS_Sample_Volumetrics_Package.zip</span></span><span class="s">85 MB</span></a>`;
+dh += '<p class="small" style="margin-top:8px">Everything delivered for this job. Click a file to download it.</p>';
+for (const g of M.downloads || []) {
+  const tot = g.items.reduce((a, x) => a + x.size, 0);
+  dh += `<h3>${esc(g.title)} <span style="color:var(--muted);font-weight:400;letter-spacing:0;text-transform:none">&middot; ${g.items.length} file${g.items.length === 1 ? '' : 's'}, ${size(tot)}</span></h3>`;
+  for (const x of g.items) dh += `<a class="dl" href="${esc(x.url)}" download="${esc(x.file)}" target="_blank" rel="noopener">
+    <span class="b ${esc(x.type)}">${esc(x.type === 'GeoPackage' ? 'GPKG' : x.type).toUpperCase()}</span>
+    <span><span class="n">${esc(x.name)}</span><span class="f">${esc(x.file)}</span></span><span class="s">${size(x.size)}</span></a>`;
+}
+PD.innerHTML = dh;
+
+// ---------------------------------------------------------------- panel: about
+const PA = $('p_about');
+let ah = '<h3>About This Data</h3>';
+ah += '<p class="small"><b>Sample deliverable — client, location, orientation and quantities altered.</b></p>';
+for (const c of caps) {
+  const q = c.qc || {};
+  ah += `<div class="card"><h4>${esc(c.label)}</h4><dl class="facts">
+    ${q.gsd ? `<dt>Detail</dt><dd>${esc(q.gsd)}</dd>` : ''}${q.photos ? `<dt>Photos</dt><dd>${esc(q.photos)}</dd>` : ''}
+    ${q.rtk ? `<dt>Positioning</dt><dd>${esc(q.rtk.replace('Network RTK: ', 'Network RTK, '))}</dd>` : ''}
+    ${q.flown ? `<dt>Flight</dt><dd>${esc(q.flown)}</dd>` : ''}</dl></div>`;
+}
+ah += `<h3>Coordinates</h3><p class="small">${esc(M.crs_note)} Distances and areas measured on this page are in US survey feet.</p>
+  <h3>How To Use This Page</h3><p class="small">Use the buttons along the top of the map to switch between each capture, the cut/fill, and the stockpiles.
+  Map Layers turns individual layers on and off; the sliders set how see-through the shading is. Point at the map for elevations from each capture,
+  click for a grid square's or pile's numbers, and use Distance and Area to measure.</p>
+  <h3>Limitations</h3><p class="small">Planning and visualization product, not a land survey; not for boundary, legal, or engineering determinations.
+  Volumes are modelled estimates. Quantities used for payment or in a dispute should be agreed by the parties and, where required, verified by a licensed professional.</p>
+  <h3>Questions</h3><p class="small">Novak Geospatial Solutions™ &middot; <a href="mailto:info@novakgs.com">info@novakgs.com</a> &middot; 608-820-0224 &middot; <a href="https://novakgs.com" target="_blank">novakgs.com</a></p>`;
+PA.innerHTML = ah;
+
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === `p_${b.dataset.p}`));
+});
+$('toggle').onclick = () => $('panel').classList.toggle('open');
+
+// ---------------------------------------------------------------- readout + popup
+function sample(pixel) {
+  const out = {};
+  for (const c of caps) {
+    const e = L[`${c.id}_dem`];
+    if (!e) continue;
+    const v = e.layer.getData(pixel);
+    if (v && v.length > 1 && v[1] > 0 && v[0] > -9000) out[c.id] = v[0];
+  }
+  if (L.cf_depth) {
+    const v = L.cf_depth.layer.getData(pixel);
+    if (v && v.length > 1 && v[1] > 0 && v[0] > -9000) out.depth = v[0];
+  }
+  return out;
+}
+const db = CF ? CF.deadband ?? 0.15 : 0.15;
+const fmtDepth = (d) => d < -db ? `<span class="cut">Cut ${num(-d, 2)} ft</span>` : d > db ? `<span class="fill">Fill ${num(d, 2)} ft</span>` : 'On grade';
+function elevLines(s) {
+  const p = caps.filter((c) => s[c.id] != null).map((c) => `${esc(c.date)}: <b>${num(s[c.id], 2)} ft</b>`);
+  if (s.depth != null && CF) p.push(`Change (after vertical match): ${fmtDepth(s.depth)}`);
+  return p;
+}
+let drawing = false;
+const ro = $('readout');
+map.on('pointermove', (ev) => {
+  if (ev.dragging || drawing) return;
+  const p = elevLines(sample(ev.pixel));
+  ro.innerHTML = p.join('<br>');
+  ro.style.display = p.length ? 'block' : 'none';
+});
+map.getViewport().addEventListener('mouseleave', () => { ro.style.display = 'none'; });
+
+const pop = document.createElement('div');
+pop.className = 'popup';
+const popup = new Overlay({element: pop, positioning: 'bottom-center', offset: [0, -12], autoPan: {animation: {duration: 200}}});
+map.addOverlay(popup);
+map.on('singleclick', (ev) => {
+  if (drawing) return;
+  const rows = [];
+  const el = elevLines(sample(ev.pixel));
+  if (el.length) rows.push(el.join('<br>'));
+  if (V && L.piles.on) {
+    const f = L.piles.layer.getSource().getFeaturesAtCoordinate(ev.coordinate)[0];
+    if (f) {
+      rows.push(`<b>${esc(f.get('name'))}</b>${f.get('material') ? ` &middot; ${esc(f.get('material'))}` : ''}<br>
+        ${num(f.get('vol_cy'))} CY &plusmn; ${num(f.get('pm_cy'))}${f.get('tons') ? ` &middot; ~${num(f.get('tons'))} tons` : ''}<br>
+        ${f.get('area_sf') ? `Footprint ${num(f.get('area_sf'))} sq ft` : ''}${f.get('max_ht_ft') ? ` &middot; ${num(f.get('max_ht_ft'), 1)} ft high` : ''}`);
+      selPile = f; L.piles.layer.changed();
+      PR.querySelectorAll('tbody tr').forEach((tr) => tr.classList.toggle('sel', tr.dataset.p === f.get('name')));
+    }
+  }
+  if (L.cf_grid && (L.cf_grid.on || L.cf_depth.on)) {
+    const f = L.cf_grid.layer.getSource().getFeaturesAtCoordinate(ev.coordinate)[0];
+    if (f) {
+      const n = f.get('net_cy');
+      rows.push(`<b>Square ${esc(f.get('cell'))}</b><br><span class="cut">Cut ${num(f.get('cut_cy'))} CY</span> &nbsp;
+        <span class="fill">Fill ${num(f.get('fill_cy'))} CY</span><br>Net ${n < 0 ? num(-n) + ' CY cut' : n > 0 ? num(n) + ' CY fill' : '0 CY'}`);
+    }
+  }
+  if (!rows.length) { popup.setPosition(undefined); return; }
+  pop.innerHTML = `<span class="x">&times;</span>${rows.join('<hr>')}`;
+  pop.querySelector('.x').onclick = () => popup.setPosition(undefined);
+  popup.setPosition(ev.coordinate);
+});
+
+// ---------------------------------------------------------------- measuring
+let draw = null;
+function measure(type) {
+  if (draw) { map.removeInteraction(draw); draw = null; }
+  $('mLine').classList.toggle('on', type === 'LineString');
+  $('mArea').classList.toggle('on', type === 'Polygon');
+  if (!type) return;
+  popup.setPosition(undefined);
+  draw = new Draw({source: measureSrc, type, style: msrStyle});
+  map.addInteraction(draw);
+  let tip;
+  draw.on('drawstart', (ev) => {
+    drawing = true;
+    const el = document.createElement('div');
+    el.className = 'mlabel';
+    tip = new Overlay({element: el, offset: [0, -12], positioning: 'bottom-center', stopEvent: false});
+    map.addOverlay(tip);
+    ev.feature.getGeometry().on('change', (g) => {
+      const geom = g.target;
+      if (type === 'Polygon') {
+        const sf = getArea(geom) * FT * FT;
+        el.textContent = `${num(sf)} sq ft (${num(sf / 43560, 2)} ac)`;
+        tip.setPosition(geom.getInteriorPoint().getCoordinates());
+      } else {
+        el.textContent = `${num(getLength(geom) * FT, 1)} ft`;
+        tip.setPosition(geom.getLastCoordinate());
+      }
+    });
+  });
+  draw.on('drawend', () => { setTimeout(() => { drawing = false; }, 50); });
+}
+$('mLine').onclick = () => measure($('mLine').classList.contains('on') ? null : 'LineString');
+$('mArea').onclick = () => measure($('mArea').classList.contains('on') ? null : 'Polygon');
+$('mClear').onclick = () => {
+  measure(null);
+  measureSrc.clear();
+  map.getOverlays().getArray().filter((o) => o !== popup).forEach((o) => map.removeOverlay(o));
+};
+
+// open on the cut/fill when there is one, otherwise the newest capture
+applyView(views.find((v) => v.id === 'cf') || views.find((v) => v.id === 'vol') || views[views.length - 1]);
+</script>
+</body>
+</html>
