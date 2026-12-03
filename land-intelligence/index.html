@@ -689,6 +689,7 @@
   for(var i=0;i<btns.length;i++){ btns[i].addEventListener('click',function(){ show(this.getAttribute('data-col')); }); }
   function ph(){ document.documentElement.style.setProperty('--pick-h', pick.offsetHeight+'px'); }
   ph(); window.addEventListener('resize',ph);
+  var row=pick.querySelector('.pk-b'); if(row) row.scrollLeft=row.scrollWidth;
 })();
 </script>
 </body>
