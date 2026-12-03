@@ -472,7 +472,7 @@
     -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: border-color .2s, background-color .2s;
   }
   .need-card .thumb { display: block; position: relative; overflow: hidden; aspect-ratio: 4 / 3; background: #0f141b; border-right: 1px solid var(--edge); }
-  .need-card .thumb img, .need-card .thumb video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+  .need-card .thumb img, .need-card .thumb video { position: absolute; inset: -1px; display: block; width: calc(100% + 2px); height: calc(100% + 2px); object-fit: cover; transition: transform .4s; }
   .need-card:hover .thumb img, .need-card:hover .thumb video { transform: scale(1.04); }
   .need-card .thumb.placeholder { display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 10px;
     background: repeating-linear-gradient(135deg, rgba(255,255,255,.03) 0 10px, transparent 10px 20px), #0f141b;
