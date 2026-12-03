@@ -73,9 +73,10 @@
   .btn-primary svg, .btn-ghost svg { width: 18px; height: 18px; flex: none; }
   .btn-ghost svg { color: var(--orange); }
   .hero-copy .contact { justify-content: flex-start; margin-top: 14px; }
-  .hero-copy .cta-row { flex-wrap: nowrap; }
+  .hero-copy .cta-row { display: grid; grid-template-columns: auto auto; justify-content: start; }
   .hero-copy .cta-row a { font-size: 16px; padding-inline: 22px; white-space: nowrap; }
-  @media (max-width: 1100px) and (min-width: 961px) { .hero-copy .cta-row { flex-wrap: wrap; } }
+  @media (max-width: 1100px) and (min-width: 961px) { .hero-copy .cta-row { grid-template-columns: auto; } }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
   .contact { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
   .contact a { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-size: 17px; padding: 13px 24px; border-radius: 999px; border: 1px solid var(--edge); background: var(--panel); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: border-color .2s, transform .2s; }
@@ -326,6 +327,7 @@
     .hero2 h1 { font-size: 30px; }
     .lede2 { font-size: 16px; }
     .cta-row, .hero-copy .cta-row { width: 100%; flex-wrap: wrap; }
+    .hero-copy .cta-row { grid-template-columns: 1fr; }
     .cta-row .btn-primary, .cta-row .btn-ghost { flex: 1 1 100%; }
     .contact { width: 100%; }
     .contact > a, .contact .split { flex: 1 1 100%; }
@@ -398,6 +400,7 @@
       <p class="lede2">Most drone work for land stops at aerial photos and a short video. A Novak|GS Land Intelligence package measures the property, reads the ground under the trees, puts the public records on the same map, and counts deer at night with thermal, so you can see what the land is and what it can do before you buy, sell, or plan.</p>
       <div class="cta-row">
         <a class="btn-primary" href="/samples/land-intelligence/">Explore the Full Sample <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn-ghost" href="#compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Compare the Packages</a>
         <a class="btn-ghost" href="/land-intelligence/NovakGS_Land-Intel_vs_Regular-Drone.pdf" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Comparison (PDF)</a>
       </div>
       <div class="contact">
