@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Client Projects | Novak GS Admin</title><link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+  :root { color-scheme: light; --o:#e8711a; --ink:#151b22; --mut:#5d6873; --line:#e3e7eb; --bg:#f4f6f8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:Roboto, "Segoe UI", system-ui, Arial, sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  .band { background:#0a0d12; border-bottom:4px solid var(--o); color:#eef1f3; }
+  .band .in { max-width:1180px; margin:0 auto; padding:12px 18px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .band img { height:46px; }
+  .band .k { font:600 11px/1 "Roboto Mono", Consolas, monospace; letter-spacing:.2em; text-transform:uppercase; color:var(--o); }
+  .band .sp { flex:1; }
+  .band a.btn { color:#e6eaee; text-decoration:none; border:1px solid rgba(255,255,255,.22); border-radius:999px; padding:9px 16px; font-size:14px; }
+  .band a.btn:hover { border-color:var(--o); color:var(--o); }
+  main { max-width:1180px; margin:0 auto; padding:22px 18px 60px; }
+  h1 { margin:0 0 4px; font-size:26px; }
+  h2 { margin:30px 0 10px; font-size:17px; }
+  .sub { color:var(--mut); margin:0 0 18px; font-size:14px; }
+  .note { background:#fff6ee; border:1px solid #f6c9a4; border-radius:10px; padding:12px 14px; font-size:14px; margin:0 0 18px; }
+  .ok { background:#eef8f0; border-color:#a8d9b2; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; font:600 11px/1.2 "Roboto Mono", Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--mut);
+    padding:11px 12px; border-bottom:1px solid var(--line); background:#fafbfc; white-space:nowrap; }
+  td { padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:last-child td { border-bottom:0; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .muted { color:var(--mut); font-size:13px; }
+  .pill { display:inline-block; text-decoration:none; border:1px solid #cfd6dd; border-radius:999px; padding:6px 12px; font-size:13px; white-space:nowrap; background:#fff; cursor:pointer; color:var(--ink); }
+  .pill:hover { border-color:var(--o); color:var(--o); }
+  .pill.o { background:var(--o); border-color:var(--o); color:#12161c; font-weight:600; }
+  .pill.o:hover { filter:brightness(1.06); color:#12161c; }
+  .acts { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
+  .tile { background:#fff; border:1px solid var(--line); border-top:3px solid var(--o); border-radius:12px; padding:14px; }
+  .tile b { display:block; font-size:24px; }
+  .tile span { font-size:12px; color:var(--mut); text-transform:uppercase; letter-spacing:.08em; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  details summary { cursor:pointer; list-style:none; }
+  details summary::-webkit-details-marker { display:none; }
+  details[open] summary .chev { transform:rotate(90deg); }
+  .chev { display:inline-block; transition:transform .15s; color:var(--o); margin-right:6px; }
+  .tl { margin:8px 0 2px 18px; padding:0; list-style:none; border-left:2px solid var(--line); }
+  .tl li { padding:3px 0 3px 12px; font-size:13px; }
+  .tl li time { color:var(--mut); font-variant-numeric:tabular-nums; margin-right:8px; }
+  .tl .k { font-weight:600; }
+  .pw { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:14px; }
+  .pw code { font:15px "Roboto Mono", Consolas, monospace; background:#f2f4f6; padding:8px 12px; border-radius:8px; min-width:180px; }
+  form.reset { display:flex; gap:8px; flex-wrap:wrap; padding:0 14px 14px; align-items:center; }
+  form.reset input { min-height:38px; padding:0 12px; border:1px solid #cfd6dd; border-radius:8px; font:15px Roboto, system-ui, sans-serif; min-width:220px; }
+  .bar { height:8px; background:#eef1f4; border-radius:4px; overflow:hidden; min-width:60px; }
+  .bar i { display:block; height:100%; background:var(--o); }
+  .show-s { display:none; }
+  @media (max-width: 760px) { .band img { height:36px; } .band a.btn { padding:7px 12px; font-size:13px; } .band .in { gap:8px; } .two { grid-template-columns:1fr; } .hide-s { display:none; } .show-s { display:inline; } td, th { padding:9px 8px; } .acts { justify-content:flex-start; } }
+</style></head><body>
+<div class="band"><div class="in"><a href="/clients/admin/"><img src="/logo-dark.png" alt="Novak Geospatial Solutions"></a><span class="k">Admin</span><span class="sp"></span>
+<a class="btn" href="/clients/admin/">All Projects</a><a class="btn" href="/">Website</a><a class="btn" href="/clients/admin/logout">Sign Out</a></div></div>
+<main><h1>Client Projects</h1><p class="sub">1 project on novakgs.com. Times are Central.</p>
+  
+  <div class="card"><table><thead><tr><th>Project</th><th class="hide-s">Published</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
+  <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody><tr><td><b>Test Pit</b><div class="muted">Job 26-001 · Acme</div></td>
+      <td class="hide-s">Nov 20, 2026</td>
+      <td>Never</td><td class="n">0</td><td class="n hide-s">0</td>
+      <td><div class="acts"><a class="pill o" href="/clients/job-1/">Open</a><a class="pill" href="/clients/admin/job-1/">Activity &amp; Password</a></div></td></tr></tbody></table></div>
+  <h2>QR Code Scans</h2><p class="sub">Each scan of a printed QR code, with when, where (approximate, from the internet connection) and the device.
+  Click a code to see its scans. Last 180 days. Scans from browsers you marked as yours (novakgs.com/?internal=1) are not counted.</p>
+  
+  <div class="card"><table><thead><tr><th>QR Code</th><th>Last Scan</th><th class="hide-s" style="text-align:right">Last 30 Days</th>
+  <th style="text-align:right">Scans</th></tr></thead><tbody><tr><td><details open><summary><span class="chev">›</span><b>Aggregate Rate Sheet Cover</b><span class="muted"> · Printed cover page, Dec 2026</span></summary>
+      <ul class="tl"><li><time>Dec 3, 2:12 AM</time>
+      <span class="k">Rockford, IL</span> · Computer, Windows, Chrome</li><li><time>Dec 3, 2:12 AM</time>
+      <span class="k">Waunakee, WI</span> · Phone, Android, Chrome</li><li><time>Dec 3, 2:12 AM</time>
+      <span class="k">Madison, WI</span> · Phone, iOS, Safari</li><li><time>Oct 19, 3:12 AM</time>
+      <span class="k">Toronto, ON, CA</span> · Phone, iOS, Safari</li></ul>
+      <div class="muted" style="margin:6px 0 0 18px">Code link novakgs.com/q/agg-cover, opens <a href="/samples/volumetrics/">/samples/volumetrics/</a></div></details></td>
+      <td>Just now</td><td class="n hide-s">3</td><td class="n">4</td></tr></tbody></table></div></main></body></html>
