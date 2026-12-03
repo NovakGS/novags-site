@@ -21,7 +21,8 @@ const PAGES = {
   '/hamele/': 'Presentation',
   '/hamele/map/': 'Hunting & Recreation',
   '/hamele/due-diligence/': 'Buyer Due Diligence',
-  '/hamele/stewardship/': 'Stewardship',
+  '/hamele/complete/': 'Complete Package',
+  '/hamele/stewardship/': 'Complete Package',
   '/hamele/essentials/': 'Essentials',
 };
 
