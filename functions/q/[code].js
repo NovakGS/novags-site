@@ -1,0 +1,85 @@
+// Cloudflare Pages Function: tracked QR codes at /q/<code>.
+//
+// A printed QR code points here instead of straight at its page. Each scan is logged in the D1 database
+// bound as NOVAK_DB (table qr_scans), then the visitor is sent on to the page with a 302, so the redirect
+// is never cached and every scan counts. The admin page (/clients/admin/) lists every code below with
+// its scans, when, the device, and an approximate location.
+//
+// To add a QR code: add an entry to QR_CODES, deploy, then make the QR code for https://novakgs.com/q/<code>.
+// Never remove or repoint an entry that is already printed.
+//
+// Not logged: your own phone or computer (browsers marked with ?internal=1), link-preview bots and crawlers.
+// Scans are kept 180 days, like client page activity. The IP address is stored only as a scrambled hash.
+
+export const QR_CODES = {
+  'agg-cover': {
+    name: 'Aggregate Rate Sheet Cover',
+    where: 'Printed cover page, Dec 2026',
+    to: '/samples/volumetrics/',
+  },
+};
+
+const BOTS = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|skype|discord|slack|curl|wget|python|httpclient|headless|monitor|scan(ner)?\//i;
+
+let schemaReady = false;
+export async function qrDb(env) {
+  const d = env.NOVAK_DB;
+  if (!d) return null;
+  if (!schemaReady) {
+    await d.batch([
+      d.prepare(`CREATE TABLE IF NOT EXISTS qr_scans (id INTEGER PRIMARY KEY, ts INTEGER, code TEXT, device TEXT, os TEXT,
+        browser TEXT, city TEXT, region TEXT, country TEXT, iph TEXT)`),
+      d.prepare('CREATE INDEX IF NOT EXISTS qr_scans_code_ts ON qr_scans (code, ts)'),
+    ]);
+    schemaReady = true;
+  }
+  return d;
+}
+export async function purgeScans(d) {
+  await d.prepare('DELETE FROM qr_scans WHERE ts < ?').bind(Date.now() - 180 * 86400e3).run();
+}
+
+function who(request) {
+  const ua = request.headers.get('User-Agent') || '';
+  const device = /iPad|Tablet/i.test(ua) ? 'Tablet' : /Mobi|iPhone|Android/i.test(ua) ? 'Phone' : 'Computer';
+  const os = /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows'
+    : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : 'Other';
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung'
+    : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Other';
+  const cf = request.cf || {};
+  return { ua, device, os, browser, city: cf.city || '', region: cf.regionCode || cf.region || '', country: cf.country || '',
+    ip: request.headers.get('CF-Connecting-IP') || '' };
+}
+
+async function logScan(env, request, code) {
+  try {
+    const d = await qrDb(env);
+    if (!d) return;
+    const c = who(request);
+    const iph = c.ip ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('novak-ip:' + c.ip)))]
+      .map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 10) : '';
+    if (Math.random() < 0.05) await purgeScans(d);
+    await d.prepare(`INSERT INTO qr_scans (ts, code, device, os, browser, city, region, country, iph) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(Date.now(), code, c.device, c.os, c.browser, c.city, c.region, c.country, iph).run();
+  } catch (e) { /* a scan must always reach its page, logged or not */ }
+}
+
+export async function onRequest({ request, env, params, waitUntil }) {
+  const url = new URL(request.url);
+  const code = String(params.code || '').toLowerCase();
+  const entry = Object.prototype.hasOwnProperty.call(QR_CODES, code) ? QR_CODES[code] : null;
+  const to = new URL(entry ? entry.to : '/', url.origin);
+  if (entry) {
+    to.searchParams.set('utm_source', 'qr');
+    to.searchParams.set('utm_medium', 'print');
+    to.searchParams.set('utm_campaign', code);
+    const internal = /(?:^|;\s*)novak_internal=1(?:;|$)/.test(request.headers.get('Cookie') || '');
+    const ua = request.headers.get('User-Agent') || '';
+    if (request.method === 'GET' && !internal && ua && !BOTS.test(ua)) {
+      const p = logScan(env, request, code);
+      if (waitUntil) waitUntil(p); else await p;
+    }
+  }
+  return new Response(null, { status: 302, headers: { Location: to.toString(), 'Cache-Control': 'no-store',
+    'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' } });
+}

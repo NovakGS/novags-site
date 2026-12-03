@@ -15,6 +15,9 @@
 //                  closes or 15 minutes pass with no activity.
 // /clients/admin/  every project, its activity (visits, devices, features used, downloads) and password reset.
 // Activity is stored in the D1 database bound as NOVAK_DB. Without that binding the pages still work, untracked.
+// The admin home also lists scans of the printed QR codes (functions/q/[code].js).
+
+import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 const COOKIE = 'nv_client';
@@ -376,7 +379,8 @@ const ADMIN_CSS = `
   form.reset input { min-height:38px; padding:0 12px; border:1px solid #cfd6dd; border-radius:8px; font:15px Roboto, system-ui, sans-serif; min-width:220px; }
   .bar { height:8px; background:#eef1f4; border-radius:4px; overflow:hidden; min-width:60px; }
   .bar i { display:block; height:100%; background:var(--o); }
-  @media (max-width: 760px) { .band img { height:36px; } .band a.btn { padding:7px 12px; font-size:13px; } .band .in { gap:8px; } .two { grid-template-columns:1fr; } .hide-s { display:none; } td, th { padding:9px 8px; } .acts { justify-content:flex-start; } }
+  .show-s { display:none; }
+  @media (max-width: 760px) { .band img { height:36px; } .band a.btn { padding:7px 12px; font-size:13px; } .band .in { gap:8px; } .two { grid-template-columns:1fr; } .hide-s { display:none; } .show-s { display:inline; } td, th { padding:9px 8px; } .acts { justify-content:flex-start; } }
 `;
 function adminShell(title, body, cookie) {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -410,6 +414,7 @@ async function adminHome(env, bucket, cookie) {
       SUM(kind = 'download') AS dls, MAX(CASE WHEN kind IN ('page','login') THEN ts END) AS last FROM events GROUP BY job`).all();
     (r.results || []).forEach((x) => { stats[x.job] = x; });
   }
+  const qrBlock = await qrSection(env);
   infos.sort((a, b) => ((stats[b.job] || {}).last || b.man?._uploaded || 0) - ((stats[a.job] || {}).last || a.man?._uploaded || 0));
   const rows = infos.map(({ job, acc, man }) => {
     const s = stats[job] || {};
@@ -422,8 +427,43 @@ async function adminHome(env, bucket, cookie) {
   const body = `<h1>Client Projects</h1><p class="sub">${infos.length} project${infos.length === 1 ? '' : 's'} on novakgs.com. Times are Central.</p>
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing), so visits and downloads show as 0.</p>'}
   <div class="card"><table><thead><tr><th>Project</th><th class="hide-s">Published</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
-  <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'}</tbody></table></div>`;
+  <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'}</tbody></table></div>
+  ${qrBlock}`;
   return adminShell('Client Projects', body, cookie);
+}
+
+// printed QR codes: scans per code, and each scan with when, device and where
+async function qrSection(env) {
+  const codes = Object.keys(QR_CODES);
+  if (!codes.length) return '';
+  let stats = {}, recent = [];
+  let d = null;
+  try {
+    d = await qrDb(env);
+    if (d) {
+      await purgeScans(d);
+      const [a, b] = await d.batch([
+        d.prepare('SELECT code, COUNT(*) AS n, SUM(ts > ?) AS n30, MAX(ts) AS last FROM qr_scans GROUP BY code').bind(Date.now() - 30 * 86400e3),
+        d.prepare('SELECT code, ts, device, os, browser, city, region, country FROM qr_scans ORDER BY ts DESC LIMIT 500'),
+      ]);
+      (a.results || []).forEach((x) => { stats[x.code] = x; });
+      recent = b.results || [];
+    }
+  } catch (e) { d = null; }
+  const rows = codes.map((c) => {
+    const q = QR_CODES[c], s = stats[c] || {};
+    const list = recent.filter((r) => r.code === c).slice(0, 100).map((r) => `<li><time>${fmtTime(r.ts)}</time>
+      <span class="k">${esc(place(r))}</span> · ${esc(r.device)}, ${esc(r.os)}, ${esc(r.browser)}</li>`).join('');
+    return `<tr><td><details><summary><span class="chev">›</span><b>${esc(q.name)}</b><span class="muted"> · ${esc(q.where || '')}</span></summary>
+      <ul class="tl">${list || '<li class="muted">No scans yet.</li>'}</ul>
+      <div class="muted" style="margin:6px 0 0 18px">Code link novakgs.com/q/${esc(c)}, opens <a href="${esc(q.to)}">${esc(q.to)}</a></div></details></td>
+      <td>${ago(s.last)}</td><td class="n hide-s">${s.n30 || 0}</td><td class="n">${s.n || 0}</td></tr>`;
+  }).join('');
+  return `<h2>QR Code Scans</h2><p class="sub">Each scan of a printed QR code, with when, where (approximate, from the internet connection) and the device.
+  Click a code to see its scans. Last 180 days. Scans from browsers you marked as yours (novakgs.com/?internal=1) are not counted.</p>
+  ${d ? '' : '<p class="note">Scan tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
+  <div class="card"><table><thead><tr><th>QR Code</th><th>Last Scan</th><th class="hide-s" style="text-align:right">Last 30 Days</th>
+  <th style="text-align:right">Scans</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 async function adminJob(env, bucket, job, cookie, flash) {
@@ -445,15 +485,15 @@ async function adminJob(env, bucket, job, cookie, flash) {
       d.prepare(`SELECT sid, ts, kind, detail FROM events WHERE job = ? AND ts > ? AND kind NOT IN ('time','screen') ORDER BY ts LIMIT 4000`).bind(job, since),
       d.prepare(`SELECT kind, detail, COUNT(*) AS n, COUNT(DISTINCT sid) AS ss FROM events WHERE job = ?
         AND kind IN ('click','tab','view','base','tool','layer','results','map') GROUP BY kind, detail ORDER BY n DESC LIMIT 40`).bind(job),
-      d.prepare(`SELECT detail, COUNT(*) AS n, MAX(ts) AS last, MAX(device) AS device FROM events WHERE job = ? AND kind = 'download'
-        GROUP BY detail ORDER BY n DESC`).bind(job),
+      d.prepare(`SELECT detail, ts, device, os, browser, city, region, country FROM events WHERE job = ? AND ts > ? AND kind = 'download'
+        ORDER BY ts DESC LIMIT 200`).bind(job, since),
     ])).map((r) => r.results || []);
   }
   const bySid = {};
   events.forEach((e) => { (bySid[e.sid] = bySid[e.sid] || []).push(e); });
   const devices = new Set(sessions.map((s) => s.iph + s.device + s.browser)).size;
   const phone = sessions.filter((s) => s.device !== 'Computer').length;
-  const totalDl = downloads.reduce((a, b) => a + b.n, 0);
+  const totalDl = downloads.length;
   const tiles = `<div class="tiles">
     <div class="tile"><b>${sessions.length}</b><span>Visits</span></div>
     <div class="tile"><b>${devices}</b><span>Devices</span></div>
@@ -466,14 +506,16 @@ async function adminJob(env, bucket, job, cookie, flash) {
       <span class="k">${esc(KIND_LABEL[e.kind] || e.kind)}</span>${e.detail ? ' · ' + esc(e.detail) : ''}</li>`).join('');
     const secs = Math.max(s.secs || 0, (s.e - s.s) / 1000);
     return `<tr><td><details><summary><span class="chev">›</span><b>${fmtTime(s.s)}</b>
-      <span class="muted"> · ${esc(s.device)}, ${esc(s.os)}, ${esc(s.browser)}${s.scr ? ' · ' + esc(s.scr) : ''}</span></summary>
+      <span class="muted"> · ${esc(s.device)}, ${esc(s.os)}, ${esc(s.browser)}${s.scr ? ' · ' + esc(s.scr) : ''}</span>
+      <span class="muted show-s"> · ${esc(place(s))}</span></summary>
       <ul class="tl">${tl || '<li class="muted">Opened the page only.</li>'}</ul></details></td>
       <td class="hide-s">${esc(place(s))}</td><td class="n">${dur(secs)}</td><td class="n">${s.acts || 0}</td><td class="n">${s.dls || 0}</td></tr>`;
   }).join('');
   const maxF = Math.max(1, ...features.map((f) => f.n));
   const featRows = features.map((f) => `<tr><td><span class="muted">${esc(KIND_LABEL[f.kind] || f.kind)}</span><br>${esc(f.detail)}</td>
     <td class="n">${f.n}</td><td style="width:30%"><div class="bar"><i style="width:${Math.round((f.n / maxF) * 100)}%"></i></div></td></tr>`).join('');
-  const dlRows = downloads.map((x) => `<tr><td>${esc(x.detail)}</td><td class="n">${x.n}</td><td class="n hide-s">${fmtTime(x.last)}</td></tr>`).join('');
+  const dlRows = downloads.map((x) => `<tr><td>${esc(x.detail)}<div class="muted">${esc(x.device)}, ${esc(x.os)}</div></td>
+    <td class="n">${fmtTime(x.ts)}</td><td>${esc(place(x))}</td></tr>`).join('');
 
   const pwBlock = `<div class="card"><div class="pw"><span class="muted">Current password</span>
     ${pw && pw.pw ? `<code id="pwv" data-p="${esc(pw.pw)}">••••••••••</code>
@@ -494,12 +536,13 @@ async function adminJob(env, bucket, job, cookie, flash) {
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
   <h2>Password</h2>${pwBlock}
   <h2>Overview</h2>${tiles}
-  <h2>Visits</h2><p class="sub">Click a visit to see everything they did, in order. Last 180 days. Your own visits are not counted.</p>
+  <h2>Visits</h2><p class="sub">Click a visit to see everything they did, in order. Last 180 days. Your own visits are not counted.
+   Locations are approximate, from the visitor's internet connection.</p>
   <div class="card"><table><thead><tr><th>When · Device</th><th class="hide-s">Location</th><th style="text-align:right">Time</th>
    <th style="text-align:right">Actions</th><th style="text-align:right">Files</th></tr></thead>
    <tbody>${sessRows || '<tr><td colspan="5" class="muted">No client visits yet.</td></tr>'}</tbody></table></div>
   <div class="two"><div><h2>What They Use</h2><div class="card"><table><tbody>${featRows || '<tr><td class="muted">Nothing yet.</td></tr>'}</tbody></table></div></div>
-  <div><h2>Downloads</h2><div class="card"><table><thead><tr><th>File</th><th style="text-align:right">Times</th><th class="hide-s" style="text-align:right">Last</th></tr></thead>
+  <div><h2>Downloads</h2><div class="card"><table><thead><tr><th>File</th><th style="text-align:right">When</th><th>From</th></tr></thead>
    <tbody>${dlRows || '<tr><td colspan="3" class="muted">No downloads yet.</td></tr>'}</tbody></table></div></div></div>`;
   return adminShell(site, body, cookie);
 }
