@@ -471,7 +471,7 @@
     border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); text-decoration: none;
     -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: border-color .2s, background-color .2s;
   }
-  .need-card .thumb { display: block; position: relative; overflow: hidden; aspect-ratio: 4 / 3; background: #0f141b; border-right: 1px solid var(--edge); }
+  .need-card .thumb { display: block; position: relative; overflow: hidden; aspect-ratio: 4 / 3; background: #0f141b; background-clip: padding-box; border-right: 1px solid var(--edge); }
   .need-card .thumb img, .need-card .thumb video { position: absolute; inset: -1px; display: block; width: calc(100% + 2px); height: calc(100% + 2px); object-fit: cover; transition: transform .4s; }
   .need-card:hover .thumb img, .need-card:hover .thumb video { transform: scale(1.04); }
   .need-card .thumb.placeholder { display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 10px;
