@@ -16,12 +16,12 @@
     for (var i = 0; i < imgs.length; i++) {
       var im = imgs[i];
       if (im.classList.contains('logo-dark') || im.classList.contains('logo-light') || im.hasAttribute('data-keep-logo')) continue;
-      im.src = light ? '/logo-light-v2.png' : '/logo-dark-v2.png';
+      im.src = light ? '/logo-light-v2.png?v=20261203' : '/logo-dark-v2.png';
     }
     var srcs = document.querySelectorAll('source[srcset*="/logo-dark-v2."], source[srcset*="/logo-light-v2."]');
     for (var j = 0; j < srcs.length; j++) {
       if (srcs[j].hasAttribute('data-keep-logo')) continue;
-      srcs[j].srcset = light ? '/logo-light-v2.webp' : '/logo-dark-v2.webp';
+      srcs[j].srcset = light ? '/logo-light-v2.webp?v=20261203' : '/logo-dark-v2.webp';
     }
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', light ? '#f3f4f6' : '#0a0d12');
