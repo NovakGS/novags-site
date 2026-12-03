@@ -113,7 +113,7 @@ export async function onRequest({ request, env }) {
         if (body.byteLength !== size) throw new Error(`asset size: ${p}`);
         const src = await bucket.head(`${SLUG}/${from}`);
         const md = Object.assign({}, (src && src.httpMetadata) || {});
-        md.contentType = md.contentType || type;
+        md.contentType = type;
         if (md.contentDisposition) md.contentDisposition = md.contentDisposition.replace(/filename="[^"]*"/, `filename="${p.split('/').pop()}"`);
         const o = await bucket.put(`${SLUG}/${p}`, body, { httpMetadata: md });
         done.push([p, o.size, md.contentDisposition || null]);
