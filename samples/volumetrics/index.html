@@ -162,7 +162,7 @@
       <button class="tb" id="mArea" title="Measure an area">Area</button>
       <button class="tb" id="mClear" title="Clear measurements">Clear</button>
       <button class="tb" id="home" title="Zoom to the site">Fit Site</button>
-      <a class="tb pricebtn" href="https://maps.novakgs.com/samples/volumetrics/NovakGS_Sample_Volumetrics_Package.zip">Download full sample package (zip, 85 MB)</a>
+      <a class="tb pricebtn" href="https://maps.novakgs.com/samples/volumetrics/NovakGS_Sample_Volumetrics_Package.zip">Download full sample package (zip, 103 MB)</a>
     </div>
   </header>
   <main>
@@ -515,7 +515,7 @@ PR.querySelectorAll('tbody tr').forEach((tr) => tr.onclick = () => findPile(tr.d
 // ---------------------------------------------------------------- panel: downloads
 const PD = $('p_downloads');
 const PKG = 'https://maps.novakgs.com/samples/volumetrics/NovakGS_Sample_Volumetrics_Package.zip';
-let dh = `<a class="dl" href="${PKG}"><span class="b ZIP">ZIP</span><span><span class="n">Download full sample package (zip, 85 MB)</span><span class="f">NovakGS_Sample_Volumetrics_Package.zip</span></span><span class="s">85 MB</span></a>`;
+let dh = `<a class="dl" href="${PKG}"><span class="b ZIP">ZIP</span><span><span class="n">Download full sample package (zip, 103 MB)</span><span class="f">NovakGS_Sample_Volumetrics_Package.zip</span></span><span class="s">103 MB</span></a>`;
 dh += '<p class="small" style="margin-top:8px">Everything delivered for this job. Click a file to download it.</p>';
 for (const g of M.downloads || []) {
   const tot = g.items.reduce((a, x) => a + x.size, 0);
