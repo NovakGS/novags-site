@@ -15,8 +15,8 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Land Intelligence: Drone Land Data for Land Sales and Large Properties | Novak Geospatial Solutions</title>
-<meta name="description" content="Land Intelligence packages from Novak Geospatial Solutions go beyond aerial photos: measured leaf-off maps, terrain under the trees, public records on one map, and night thermal deer counts, for land brokers, buyers, and owners of large tracts in southern Wisconsin.">
+<title>Land Intelligence: Drone Land Data for Wisconsin Brokers and Landowners | Novak Geospatial Solutions</title>
+<meta name="description" content="Drone land data for Wisconsin brokers, realtors, and landowners: measured leaf-off maps, terrain under the trees, public records, and night thermal deer counts.">
 <link rel="canonical" href="https://novakgs.com/land-intelligence/">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="128x128" href="/favicon-128.png">
@@ -33,6 +33,15 @@
 <meta property="og:image:alt" content="A 33-acre property shown as a plain aerial image and as a Land Intelligence terrain map">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://novakgs.com/land-intelligence/img/og.jpg">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "Service", "name": "Land Intelligence", "serviceType": "Drone land data and mapping packages", "url": "https://novakgs.com/land-intelligence/", "description": "Drone land data packages that build on each other: measured leaf-off maps, terrain under the trees, public records on one map, and night thermal deer counts, for land brokers, realtors, buyers, and owners of large tracts.", "provider": {"@type": "ProfessionalService", "@id": "https://novakgs.com/#business", "name": "Novak Geospatial Solutions", "url": "https://novakgs.com/", "telephone": "+1-608-820-0224", "email": "info@novakgs.com", "image": "https://novakgs.com/og-image.jpg", "logo": "https://novakgs.com/logo-dark-v2.png", "address": {"@type": "PostalAddress", "addressLocality": "Cross Plains", "addressRegion": "WI", "addressCountry": "US"}}, "areaServed": [{"@type": "City", "name": "Madison, WI"}, {"@type": "AdministrativeArea", "name": "Dane County, WI"}, {"@type": "AdministrativeArea", "name": "Southern Wisconsin"}], "audience": {"@type": "Audience", "audienceType": "Land brokers, realtors, buyers, and owners of large tracts"}, "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Land Intelligence Packages", "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Essentials", "description": "What the land is, how it lies, and where the water goes."}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Hunting & Recreation", "description": "The interactive map, the terrain read, and the night thermal deer count."}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Due Diligence", "description": "The records, soils, and screens behind any land decision."}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Stewardship", "description": "Baselines to measure change against over time."}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Complete Land Intelligence Package", "description": "All four packages for one property, with the free 3D fly-thru."}}]}}
+</script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does the land have to be for sale?", "acceptedAnswer": {"@type": "Answer", "text": "No. Brokers and buyers use the packages around a sale, and owners use them to plan, manage, and keep a record of land they intend to keep."}}, {"@type": "Question", "name": "Do I need every package?", "acceptedAnswer": {"@type": "Answer", "text": "No. Because each package includes everything before it, start with the one that answers your questions. Essentials covers the basics of the land and water; Hunting & Recreation adds the terrain read and the night thermal count; Due Diligence adds the records and screens behind a purchase or a plan; Stewardship adds baselines for the years ahead."}}, {"@type": "Question", "name": "What does Hunting & Recreation mean for a property that isn’t hunted?", "acceptedAnswer": {"@type": "Answer", "text": "The same package works as a rural property package. The interactive map, terrain, cover, and buildings layers are useful on any rural land, and the thermal survey shows what wildlife uses the property."}}]}
+</script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://novakgs.com/"}, {"@type": "ListItem", "position": 2, "name": "Land Intelligence", "item": "https://novakgs.com/land-intelligence/"}]}
+</script>
 
 <style>
   :root { --bg: #0a0d12; --ink: #eef1f3; --muted: #bec6ce; --faint: #a4adb6; --orange: #e8711a; --blue: #4677a0;
@@ -138,6 +147,8 @@
   .why .n { font-family: "Roboto Mono", Consolas, monospace; font-size: 12px; letter-spacing: .1em; color: var(--orange); }
   .why h3 { margin: 6px 0 6px; font-size: 17px; font-weight: 600; }
   .why p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+  .why p a { color: inherit; text-decoration: underline; text-decoration-color: var(--orange); text-underline-offset: 2px; }
+  .why p a:hover { color: var(--ink); }
 
   /* who */
   .who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; text-align: left; }
@@ -347,7 +358,7 @@
 </style>
 <script src="/topo.js?v=3" defer></script>
 <link rel="stylesheet" href="/theme.css?v=20261202">
-<script src="/theme.js"></script>
+<script src="/theme.js?v=20261203"></script>
 <script>
   window.origami = window.origami || function () { (origami.q = origami.q || []).push(arguments) };
 </script>
@@ -405,8 +416,8 @@
     </div>
     <figure class="hero-map" id="heroSwipe">
       <div class="hs-stage">
-        <img class="hs-under" src="/land-intelligence/img/hero-intel.webp" alt="The same property with 2-ft contours, ridges, drainage paths, south-facing slopes, and travel hubs drawn on the ground" width="1300" height="1055" fetchpriority="high">
-        <img class="hs-top" src="/land-intelligence/img/hero-aerial.webp" alt="Leaf-off aerial image of the 33-acre sample property" width="1300" height="1055" fetchpriority="high">
+        <img class="hs-under" src="/land-intelligence/img/hero-intel.webp" srcset="/land-intelligence/img/hero-intel-760.webp 760w, /land-intelligence/img/hero-intel.webp 1300w" sizes="(max-width: 960px) calc(100vw - 32px), 530px" alt="The same property with 2-ft contours, ridges, drainage paths, south-facing slopes, and travel hubs drawn on the ground" width="1300" height="1055" fetchpriority="high">
+        <img class="hs-top" src="/land-intelligence/img/hero-aerial.webp" srcset="/land-intelligence/img/hero-aerial-760.webp 760w, /land-intelligence/img/hero-aerial.webp 1300w" sizes="(max-width: 960px) calc(100vw - 32px), 530px" alt="Leaf-off aerial image of the 33-acre sample property" width="1300" height="1055" fetchpriority="high">
         <div class="hs-line" aria-hidden="true"><span class="hs-knob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
         <span class="map-tag l">Aerial Only</span>
         <span class="map-tag r">Land Intelligence</span>
@@ -477,7 +488,7 @@
     <h2 id="why-h">What Sets a Land Intelligence Package Apart</h2>
     <p class="intro">Each package is flown, processed, and built for one property. Six things make it more than aerial photography.</p>
     <div class="why">
-      <div class="card"><span class="n">01</span><h3>Measured, Not Just Pictured</h3><p>The aerial map is stitched from an RTK-positioned leaf-off flight at 1.5-inch pixels, so distances, areas, and acres can be measured right on the map instead of estimated from a photo.</p></div>
+      <div class="card"><span class="n">01</span><h3>Measured, Not Just Pictured</h3><p>The aerial map is stitched from an RTK-positioned leaf-off <a href="/mapping/">mapping flight</a> at 1.5-inch pixels, so distances, areas, and acres can be measured right on the map instead of estimated from a photo.</p></div>
       <div class="card"><span class="n">02</span><h3>The Ground Under the Trees</h3><p>A photo stops at the canopy. Public LiDAR and the drone's own surface model show the ridges, draws, benches, slopes, and drainage hiding under the leaves.</p></div>
       <div class="card"><span class="n">03</span><h3>The Records on One Map</h3><p>Parcels, floodplain, wetlands, zoning, soils, geology, wells, and historical topo maps, pulled from public sources and lined up with the aerial, instead of scattered across a dozen websites.</p></div>
       <div class="card"><span class="n">04</span><h3>What Moves at Night</h3><p>A night thermal flight, aligned to the aerial map, with deer counted as likely and possible groups. It shows where animals were on one night, which a daytime photo never can.</p></div>
@@ -533,7 +544,7 @@
     <p class="intro">The packages stack. Every one starts with the photos, video, and property lines of a typical drone package, and each package includes everything in the packages before it, then adds its own layer. Pick the depth that fits your decision.</p>
     <div class="pkgs">
       <article class="card pkg"><span class="pips" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="pk">Package 1</span><h3>Essentials</h3><p class="tag-line">What the land is, how it lies, and where the water goes.</p><p class="inc"><b>Includes</b> typical aerial photos, video, and property lines</p><ul><li>Leaf-off aerial map, 1.5-in pixels</li><li>Parcels, boundary dimensions, and roads</li><li>Slope classes and 2-ft contours</li><li>Floodplain, wetlands, streams, and ponds</li><li>Report, Google Earth file, and GIS layers</li></ul><p class="count"><span>10 of 38 items in all</span><a href="/samples/land-intelligence/essentials/">In the sample <span aria-hidden="true">&rarr;</span></a></p></article>
-      <article class="card pkg"><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="pk">Package 2</span><h3>Hunting &amp; Recreation<span class="alt">or Rural Property</span></h3><p class="tag-line">The interactive map, the terrain read, and the night thermal deer count.</p><p class="inc"><b>Includes</b> everything in Essentials</p><ul><li>Interactive map with 18 layers</li><li>Night thermal map and deer count</li><li>Ridges, draws, benches, and travel hubs</li><li>Cover types, field edges, and inside corners</li><li>Files for onX, HuntStand, BaseMap, and Gaia GPS</li></ul><p class="count"><span>20 of 38 items in all</span><a href="/samples/land-intelligence/">In the sample <span aria-hidden="true">&rarr;</span></a></p></article>
+      <article class="card pkg"><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="pk">Package 2</span><h3>Hunting &amp; Recreation <span class="alt">or Rural Property</span></h3><p class="tag-line">The interactive map, the terrain read, and the night thermal deer count.</p><p class="inc"><b>Includes</b> everything in Essentials</p><ul><li>Interactive map with 18 layers</li><li>Night thermal map and deer count</li><li>Ridges, draws, benches, and travel hubs</li><li>Cover types, field edges, and inside corners</li><li>Files for onX, HuntStand, BaseMap, and Gaia GPS</li></ul><p class="count"><span>20 of 38 items in all</span><a href="/samples/land-intelligence/">In the sample <span aria-hidden="true">&rarr;</span></a></p></article>
       <article class="card pkg"><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><span class="pk">Package 3</span><h3>Due Diligence</h3><p class="tag-line">The records, soils, and screens behind any land decision.</p><p class="inc"><b>Includes</b> everything in Packages 1 and 2</p><ul><li>Zoning, shoreland, and wetland districts</li><li>Soils, geology, bedrock, and wells</li><li>Candidate build sites and driveway routes</li><li>Pond screening and land use by year</li><li>Historical topo maps back to 1907</li><li>Free 3D fly-thru</li></ul><p class="count"><span>33 of 38 items in all</span><a href="/samples/land-intelligence/due-diligence/">In the sample <span aria-hidden="true">&rarr;</span></a></p></article>
       <article class="card pkg"><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="pk">Package 4</span><h3>Stewardship</h3><p class="tag-line">Baselines to measure change against over time.</p><p class="inc"><b>Includes</b> everything in Packages 1 to 3</p><ul><li>Deer herd baseline, with repeat surveys available</li><li>Cover and canopy baseline</li><li>Erosion watch lines</li><li>Repeat photo points</li><li>Winter roof and wall thermal check, for properties with a home</li></ul><p class="count"><span>38 of 38 items in all</span><a href="/samples/land-intelligence/stewardship/">In the sample <span aria-hidden="true">&rarr;</span></a></p></article>
     </div>
