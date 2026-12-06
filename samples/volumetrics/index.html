@@ -55,6 +55,10 @@
   .grp { border:1px solid var(--line); border-radius:6px; margin-bottom:10px; overflow:hidden; }
   .grp > .gh { display:flex; align-items:center; gap:8px; padding:9px 11px; background:var(--soft); font-weight:700; color:var(--navy); font-size:12.5px; }
   .grp > .gh small { margin-left:auto; font-weight:400; color:var(--muted); font-size:11px; }
+  .grp > .gh .sw { margin-left:auto; }
+  .grp > .gh small + .sw { margin-left:2px; }
+  .row.dis .nm, .row.dis .sw, .row.dis input[type=range] { opacity:.4; }
+  .row.dis .sw span { cursor:not-allowed; }
   .row { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 10px; padding:8px 11px; border-top:1px solid #edf0f3; }
   .row .nm { font-weight:600; color:var(--ink); font-size:12.5px; }
   .row input[type=range] { grid-column:1 / -1; width:100%; accent-color:var(--navy); height:14px; margin:2px 0 0; }
@@ -241,12 +245,24 @@ const base = {imagery: usgs(), topo: usgs()};
 const L = {};               // id -> {layer, on, opacity, name}
 function reg(id, layer, name, opts = {}) {
   const e = {id, layer, name, on: !!opts.on, opacity: opts.opacity ?? 1, data: !!opts.data};
-  e.set = (on) => { e.on = on; e.layer.setVisible(on); };
+  e.set = (on) => { e.on = on; e.layer.setVisible(e.vis()); };
+  e.vis = () => e.on && (!e.grp || e.grp.on);     // drawn only while its card's master switch is on
   e.setOpacity = (o) => { e.opacity = o; e.layer.setOpacity(o); };
   e.layer.setOpacity(e.opacity);
   e.set(e.on);
   L[id] = e;
   return e;
+}
+// MASTER: each capture card and the cut / fill card has a master switch. Off hides the card's layers and makes
+// its switches unavailable (they keep their settings); on shows them again, or firstOn when none were set.
+const G = {};
+function grp(id, members, firstOn) {
+  const g = {id, on: false, members: members.filter(Boolean), firstOn};
+  g.members.forEach((e) => { e.grp = g; });
+  g.set = (on) => { g.on = on; g.members.forEach((e) => e.set(e.on)); };
+  g.set(false);
+  G[id] = g;
+  return g;
 }
 const rgbCog = (url) => new WebGLTileLayer({source: new GeoTIFF({sources: [{url}], convertToRGB: 'auto', transition: 0}), preload: 1});
 const dataCog = (url, style) => new WebGLTileLayer({
@@ -274,6 +290,7 @@ caps.forEach((c, i) => {
   if (ly.relief) capOrder.push(reg(`${c.id}_relief`, rgbCog(ly.relief), 'Shaded Elevation', {on: false, opacity: i === caps.length - 1 ? 0.3 : 0.7}));
   if (ly.contours) capOrder.push(reg(`${c.id}_contours`, vec(ly.contours, contourStyle(CONT_COL[i % 4]), true), 'Contours', {on: false}));
   if (ly.dem) reg(`${c.id}_dem`, dataCog(ly.dem), 'Elevation values', {on: true, data: true});
+  grp(`g_${c.id}`, ['ortho', 'relief', 'contours'].map((k) => L[`${c.id}_${k}`]), [`${c.id}_ortho`]);
 });
 
 // cut / fill
@@ -311,6 +328,7 @@ if (CF) {
     return [new Style({image: crossHalo}), new Style({image: crossImg, text: new Text({text: t, font: '700 11px Arial',
       offsetY: 19, fill: new Fill({color: col}), stroke: new Stroke({color: '#fff', width: 3}), overflow: true})})];
   }, true), 'Grid Values (CY)'));
+  grp('g_cf', cfOrder, ['cf_depth', 'cf_grid', 'cf_values']);
 }
 // stockpiles
 const pileOrder = [];
@@ -501,17 +519,21 @@ $('home').onclick = fitSite;
 
 // ---------------------------------------------------------------- views
 const views = [];
-caps.forEach((c, i) => views.push({id: c.id, label: c.date, set: () => ({[`${c.id}_ortho`]: true, limits: true})}));
+caps.forEach((c, i) => views.push({id: c.id, label: c.date, set: () => ({[`g_${c.id}`]: true, [`${c.id}_ortho`]: true, limits: true})}));
 // DEFAULT_VIEW
 if (CF) views.push({id: 'cf', label: 'Cut / Fill', set: () => {
   const n = caps[caps.length - 1].id;
-  return {[`${n}_ortho`]: true, [`${n}_relief`]: true, [`${n}_contours`]: true, cf_depth: true,
+  return {[`g_${n}`]: true, [`${n}_ortho`]: true, [`${n}_relief`]: true, [`${n}_contours`]: true, g_cf: true, cf_depth: true,
     cf_grid: true, cf_grade: false, cf_values: true, cf_excl: false, limits: true};
 }});
-if (V) views.push({id: 'vol', label: 'Stockpiles', set: () => ({[`${(caps.find((c) => c.has_piles) || caps[0]).id}_ortho`]: true, piles: true, piles_elev: true})});
+if (V) views.push({id: 'vol', label: 'Stockpiles', set: () => {
+  const pc = (caps.find((c) => c.has_piles) || caps[0]).id;
+  return {[`g_${pc}`]: true, [`${pc}_ortho`]: true, piles: true, piles_elev: true};
+}});
 function applyView(v) {
   const want = v.set();
   reliefHeld = [];
+  for (const g of Object.values(G)) g.on = !!want[g.id];
   for (const e of Object.values(L)) if (!e.data) e.set(!!want[e.id]);
   if (L.piles) L.piles.layer.changed();
   if (L.cf_depth) L.cf_depth.set(!!want.cf_depth);
@@ -528,7 +550,7 @@ for (const v of views) {
 }
 
 // ---------------------------------------------------------------- panel: layers
-const toggles = {};
+const toggles = {}, masters = {};
 function sw(id) {
   const lab = document.createElement('label');
   lab.className = 'sw';
@@ -553,20 +575,37 @@ function row(id, opts = {}) {
   }
   return r;
 }
-function group(title, note, rows) {
+function msw(gid) {
+  const g = G[gid];
+  const lab = document.createElement('label');
+  lab.className = 'sw';
+  lab.innerHTML = `<input type="checkbox"><span></span>`;
+  const inp = lab.querySelector('input');
+  inp.onchange = () => {
+    g.set(inp.checked);
+    if (inp.checked && !g.members.some((e) => e.on)) g.firstOn.forEach((id) => L[id] && L[id].set(true));
+    document.querySelectorAll('#views button').forEach((b) => b.classList.remove('on'));
+    syncPanel();
+    legend();
+  };
+  masters[gid] = inp;
+  return lab;
+}
+function group(title, note, rows, gid) {
   const g = document.createElement('div');
   g.className = 'grp';
   g.innerHTML = `<div class="gh">${esc(title)}${note ? `<small>${esc(note)}</small>` : ''}</div>`;
+  if (gid && G[gid]) { const m = msw(gid); m.querySelector('input').setAttribute('aria-label', `Show ${title}`); g.firstChild.appendChild(m); }
   rows.filter(Boolean).forEach((r) => g.appendChild(r));
   return g;
 }
 const PL = $('p_layers');
 PL.innerHTML = '<h3>Captures</h3>';
 caps.forEach((c, i) => PL.appendChild(group(c.label, c.qc.gsd ? c.qc.gsd.split(' (')[0] : '', [
-  row(`${c.id}_ortho`), row(`${c.id}_relief`, {slider: true}), row(`${c.id}_contours`, {swatch: CONT_COL[i % 4]})])));
+  row(`${c.id}_ortho`), row(`${c.id}_relief`, {slider: true}), row(`${c.id}_contours`, {swatch: CONT_COL[i % 4]})], `g_${c.id}`)));
 if (CF) {
   const h = document.createElement('h3'); h.textContent = 'Cut / Fill'; PL.appendChild(h);
-  PL.appendChild(group(`${CF.from_date} to ${CF.to_date}`, '', [row('cf_depth', {slider: true}), row('cf_grid'), row('cf_values'), row('cf_grade'), row('cf_excl')]));
+  PL.appendChild(group(`${CF.from_date} to ${CF.to_date}`, '', [row('cf_depth', {slider: true}), row('cf_grid'), row('cf_values'), row('cf_grade'), row('cf_excl')], 'g_cf'));
 }
 if (V) {
   const h = document.createElement('h3'); h.textContent = 'Stockpiles'; PL.appendChild(h);
@@ -580,19 +619,27 @@ if (V) {
   p.textContent = 'Point at the map to read elevations; click for details. Zoom in to see grid values and contour labels.';
   PL.appendChild(p);
 }
-function syncPanel() { for (const [id, inp] of Object.entries(toggles)) inp.checked = !!L[id].on; }
+function syncPanel() {
+  for (const [id, inp] of Object.entries(toggles)) {
+    const e = L[id], off = !!(e.grp && !e.grp.on), r = inp.closest('.row');
+    inp.checked = !!e.on;
+    r.classList.toggle('dis', off);
+    r.querySelectorAll('input').forEach((x) => { x.disabled = off; });
+  }
+  for (const [gid, inp] of Object.entries(masters)) inp.checked = G[gid].on;
+}
 
 // ---------------------------------------------------------------- legend
 function legend() {
   const parts = [];
-  if (L.cf_depth && L.cf_depth.on) {
+  if (L.cf_depth && L.cf_depth.vis()) {
     parts.push(`<b>Cut / Fill Depth (ft)</b><div class="k">${CF.classes.slice().reverse().map(([u, c, lab]) =>
       `<i style="background:${lab.startsWith('On grade') ? 'transparent' : c}"></i><span>${esc(lab)}</span>`).join('')}</div>`);
   }
-  if (L.cf_excl && L.cf_excl.on) {
+  if (L.cf_excl && L.cf_excl.vis()) {
     parts.push(`<div class="k"><i style="background:repeating-linear-gradient(135deg,#3c444e 0 1.5px,#fff 1.5px 5px)"></i><span>Excluded (vegetation / water)</span></div>`);
   }
-  if (M.elev_range && caps.some((c) => L[`${c.id}_relief`] && L[`${c.id}_relief`].on)) {
+  if (M.elev_range && caps.some((c) => L[`${c.id}_relief`] && L[`${c.id}_relief`].vis())) {
     parts.push(`<b>Elevation (ft, sample datum)</b><div class="ramp" style="background:linear-gradient(90deg,${RAMP.join(',')})"></div>
       <div class="rl"><span>${num(M.elev_range[0])}</span><span>${num(M.elev_range[1])}</span></div>`);
   }
@@ -754,7 +801,7 @@ map.on('singleclick', (ev) => {
       PR.querySelectorAll('tbody tr').forEach((tr) => tr.classList.toggle('sel', tr.dataset.p === f.get('name')));
     }
   }
-  if (L.cf_grid && (L.cf_grid.on || L.cf_depth.on)) {
+  if (L.cf_grid && (L.cf_grid.vis() || L.cf_depth.vis())) {
     const f = L.cf_grid.layer.getSource().getFeaturesAtCoordinate(ev.coordinate)[0];
     if (f) {
       const n = f.get('net_cy');
@@ -807,8 +854,8 @@ $('mClear').onclick = () => {
   map.getOverlays().getArray().filter((o) => o !== popup).forEach((o) => map.removeOverlay(o));
 };
 
-// open on the cut/fill when there is one, otherwise the newest capture
-applyView(views.find((v) => v.id === 'cf') || views.find((v) => v.id === 'vol') || views[views.length - 1]);
+// open on the newest capture's orthomosaic
+applyView(views.find((v) => caps.length && v.id === caps[caps.length - 1].id) || views[0]);
 </script>
 </body>
 </html>
