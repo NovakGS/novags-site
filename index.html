@@ -137,9 +137,9 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 .gr-copy h2{font-size:26px;margin:0}
 .gr-copy p:not(.eyebrow){margin:6px 0 0;color:var(--muted);font-size:16px;line-height:1.55}
 .gr-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border:1px solid var(--edge);border-radius:12px;background:var(--panel-solid);overflow:hidden}
-.gr-stat{display:flex;align-items:center;gap:12px;padding:14px 16px;box-shadow:-1px 0 0 var(--edge)}
+.gr-stat{display:flex;align-items:center;gap:12px;padding:14px 16px;box-shadow:-1px 0 0 var(--edge),0 -1px 0 var(--edge)}
 .gr-score{font-size:40px;font-weight:700;line-height:1;letter-spacing:-.02em}
-.gr-sum-tx{display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--muted)}
+.gr-sum-tx{display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--muted);white-space:nowrap}
 .gr-stars{display:inline-flex;gap:2px;color:var(--orange)}
 .gr-stars svg{width:18px;height:18px;display:block}
 .gr-list{display:flex;flex-direction:column;gap:14px;margin:0;padding:0;list-style:none}
@@ -295,9 +295,9 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
     <p>Shown word for word as posted on Google and Facebook.</p></div>
   <div class="gr-sum">
     <div class="gr-stat"><span class="gr-score">5.0</span>
-      <span class="gr-sum-tx"><span class="gr-stars" role="img" aria-label="Rated 5 out of 5"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg></span><span>1 review on Google</span></span></div>
+      <span class="gr-sum-tx"><span class="gr-stars" role="img" aria-label="Rated 5 out of 5"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg></span><span>1 Google review</span></span></div>
     <div class="gr-stat"><span class="gr-score">3</span>
-      <span class="gr-sum-tx"><span class="gr-rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.5l-2.3 8A2 2 0 0 1 17.5 22H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z"/></svg>Recommended</span><span>3 recommendations on Facebook</span></span></div>
+      <span class="gr-sum-tx"><span class="gr-rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.5l-2.3 8A2 2 0 0 1 17.5 22H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z"/></svg>Recommend</span><span>on Facebook</span></span></div>
   </div>
   <!-- CLIENT REVIEWS: to add a review, copy a Google or Facebook <li class="gr-card"> block below, paste the review exactly as it shows on Google or Facebook, and update the counts above. Someone who reviewed on both sites gets one card. -->
   <ul class="gr-list">
