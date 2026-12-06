@@ -455,15 +455,15 @@ async function qrSection(env) {
     const list = recent.filter((r) => r.code === c).slice(0, 100).map((r) => `<li><time>${fmtTime(r.ts)}</time>
       <span class="k">${esc(place(r))}</span> · ${esc(r.device)}, ${esc(r.os)}, ${esc(r.browser)}</li>`).join('');
     return `<tr><td><details><summary><span class="chev">›</span><b>${esc(q.name)}</b><span class="muted"> · ${esc(q.where || '')}</span></summary>
-      <ul class="tl">${list || '<li class="muted">No scans yet.</li>'}</ul>
+      <ul class="tl">${list || '<li class="muted">No visits yet.</li>'}</ul>
       <div class="muted" style="margin:6px 0 0 18px">Code link novakgs.com/q/${esc(c)}, opens <a href="${esc(q.to)}">${esc(q.to)}</a></div></details></td>
       <td>${ago(s.last)}</td><td class="n hide-s">${s.n30 || 0}</td><td class="n">${s.n || 0}</td></tr>`;
   }).join('');
-  return `<h2>QR Code Scans</h2><p class="sub">Each scan of a printed QR code, with when, where (approximate, from the internet connection) and the device.
-  Click a code to see its scans. Last 180 days. Scans from browsers you marked as yours (novakgs.com/?internal=1) are not counted.</p>
+  return `<h2>QR Codes and Tracked Links</h2><p class="sub">Each scan of a printed QR code or tap on a tracked link, with when, where (approximate, from the internet connection) and the device.
+  Click a code to see its visits. Last 180 days. Scans from browsers you marked as yours (novakgs.com/?internal=1) are not counted.</p>
   ${d ? '' : '<p class="note">Scan tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
-  <div class="card"><table><thead><tr><th>QR Code</th><th>Last Scan</th><th class="hide-s" style="text-align:right">Last 30 Days</th>
-  <th style="text-align:right">Scans</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  <div class="card"><table><thead><tr><th>QR Code or Link</th><th>Last Visit</th><th class="hide-s" style="text-align:right">Last 30 Days</th>
+  <th style="text-align:right">Visits</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 async function adminJob(env, bucket, job, cookie, flash) {
