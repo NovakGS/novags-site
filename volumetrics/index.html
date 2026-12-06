@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Google tag (GTM-5GBK7HP6) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5GBK7HP6"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Drone Stockpile Volumes &amp; Cut/Fill Analysis in Southern Wisconsin | Novak Geospatial Solutions</title>
+<meta name="description" content="Drone stockpile volume reports and cut/fill analysis for quarries, aggregate yards, contractors, and site developers in southern Wisconsin, checked against ground control and independent checkpoints.">
+<link rel="canonical" href="https://novakgs.com/volumetrics/">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="128x128" href="/favicon-128.png">
+<link rel="apple-touch-icon" href="/favicon-128.png">
+<meta name="theme-color" content="#f3f4f6">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Novak Geospatial Solutions">
+<meta property="og:title" content="Drone Stockpile Volumes &amp; Cut/Fill Analysis | Novak Geospatial Solutions">
+<meta property="og:description" content="Stockpile volume reports and cut/fill analysis from drone mapping, delivered as map sheets, spreadsheets, GIS files, and a live web map.">
+<meta property="og:url" content="https://novakgs.com/volumetrics/">
+<meta property="og:image" content="https://novakgs.com/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="628">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://novakgs.com/og-image.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="/pages.css?v=20261125c">
+<link rel="stylesheet" href="/theme.css?v=20261202">
+<script src="/theme.js?v=20261203"></script>
+<script src="/topo.js?v=3" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How Accurate Are Drone Stockpile Volumes?", "acceptedAnswer": {"@type": "Answer", "text": "Every pile is reported with a plus-or-minus range based on the elevation uncertainty over its footprint. Measured jobs are tied to ground control and checked against independent checkpoints, and the full accuracy process is published on the Accuracy page."}}, {"@type": "Question", "name": "How Are Tons Calculated?", "acceptedAnswer": {"@type": "Answer", "text": "Tons are cubic yards multiplied by an assumed density for each material. A client's own densities can be used instead."}}, {"@type": "Question", "name": "Can Cut/Fill Be Run Against a Design Surface?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Cut/fill can compare the ground against a design or target surface provided by the client, or against an earlier flight of the same site."}}, {"@type": "Question", "name": "Is This a Land Survey?", "acceptedAnswer": {"@type": "Answer", "text": "No. Volumes and cut/fill quantities are measured planning and inventory figures. They are not a land survey and not an engineering determination."}}]}</script>
+<script>
+  window.origami = window.origami || function () { (origami.q = origami.q || []).push(arguments) };
+</script>
+<script async src="/_ov/o.js" data-key="og_pk_Su-2C-gMMfibonqqBRnoTw" data-endpoint="/_ov"></script>
+<script src="/contact-qr.js?v=1" defer></script>
+<style>
+  html{scroll-behavior:smooth}
+  .jump{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-family:"Roboto Mono",Consolas,monospace;font-size:14px;color:var(--faint)}
+  .jump a{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--edge);border-radius:999px;background:var(--panel);color:var(--ink);text-decoration:none}
+  .jump a:hover{border-color:var(--orange);color:var(--orange)}
+  .jump svg{width:14px;height:14px}
+  .part{scroll-margin-top:24px;display:flex;flex-direction:column;gap:56px}
+  .part>section{display:flex;flex-direction:column;gap:16px}
+  .part-head{display:flex;flex-direction:column;gap:14px;padding-top:28px;border-top:2px solid var(--orange)}
+  .part-head h2{font-size:36px}
+  .goodfor{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .goodfor .gf-label{font-family:"Roboto Mono",Consolas,monospace;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-right:4px}
+  .goodfor .gf{display:inline-flex;align-items:center;padding:6px 13px;border-radius:999px;border:1px solid rgba(232,113,26,.55);background:rgba(232,113,26,.1);color:var(--ink);font-size:14px;font-weight:500;line-height:1.2}
+  html[data-theme="light"] .goodfor .gf{background:rgba(232,113,26,.08)}
+  .shots{display:grid;grid-template-columns:2fr 1fr;gap:14px;align-items:start}
+  .shots.cf{grid-template-columns:2.4fr 1fr}
+  .shots.even{grid-template-columns:1.5fr 1fr}
+  .shots.even .cards{grid-template-columns:1fr}
+  .shot{margin:0;border:1px solid var(--edge);border-radius:12px;background:var(--panel);overflow:hidden}
+  .shot img{display:block;width:100%;height:auto}
+  .shot figcaption{padding:10px 14px;font-size:14px;line-height:1.45;color:var(--faint);border-top:1px solid var(--edge)}
+  .shot.wide{grid-column:1/-1}
+  .shot.paper img{background:#fff}
+  .sample{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;border:1px solid var(--edge);border-radius:14px;background:var(--panel);padding:22px}
+  .sample .shot{border-radius:10px}
+  .sample-text{display:flex;flex-direction:column;gap:12px}
+  .sample-text p{margin:0;color:var(--muted);font-size:16px;line-height:1.55}
+  .sample-text ul{margin:0;padding-left:20px;color:var(--muted);font-size:16px;line-height:1.6}
+  @media (max-width:900px){.shots,.shots.cf,.shots.even,.sample{grid-template-columns:1fr}.part-head h2{font-size:30px}}
+</style>
+</head>
+<body data-topo="page" data-topo-style="fine">
+<header class="band" data-topo="band" data-topo-style="fine">
+  <div class="band-row">
+    <a class="band-logo" href="/" aria-label="Novak Geospatial Solutions home"><picture><source data-keep-logo srcset="/logo-dark-v2.webp" type="image/webp"><img data-keep-logo src="/logo-dark-v2.png" alt="Novak Geospatial Solutions" width="1200" height="555"></picture></a>
+    <div class="band-nav">
+      <nav aria-label="Main">
+        <a href="/mapping/" aria-current="page">Mapping</a>
+        <a href="/thermal/">Thermal</a>
+        <a href="/case-studies/">Case Studies</a>
+        <a href="/accuracy/">Accuracy</a>
+        <a href="/blog/"><span class="brk" aria-hidden="true">[ </span>field notes<span class="brk" aria-hidden="true"> ]</span></a>
+        <a class="nav-quote" href="/quote/">Request a Quote</a>
+      </nav>
+      <a class="nav-login" href="/clients/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>Client Login</a>
+      <button class="theme-toggle" type="button" aria-label="Switch theme"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="pg">
+
+<a class="back" href="/mapping/">&larr; All Mapping Services</a>
+
+<section class="hero">
+<p class="eyebrow">Mapping &middot; Southern Wisconsin</p>
+<h1>Stockpile Volumes and Cut/Fill Analysis</h1>
+<p class="lede">One drone flight measures every pile in a yard or every foot of grade change across a site. Results come back as per-pile volumes and tonnages, cut/fill quantities by grid square, and a live web map, checked against ground control and independent checkpoints.</p>
+<nav class="jump" aria-label="On this page">
+  <span>Jump To:</span>
+  <a href="#volumes">Stockpile Volumes <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+  <a href="#cut-fill">Cut/Fill Analysis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+  <a href="#sample">Sample Deliverable <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+</nav>
+<div class="btn-row">
+<a class="btn" href="/quote/#path=volumes&amp;src=volumetrics">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn ghost" href="/samples/volumetrics/">View the Sample Deliverable</a>
+</div>
+</section>
+
+<!-- ============ STOCKPILE VOLUMES ============ -->
+<div class="part" id="volumes">
+
+<section class="part-head" aria-labelledby="vol-h">
+<p class="kicker">Part 1</p>
+<h2 id="vol-h">Stockpile Volumes</h2>
+<p class="lede">Every pile outlined, measured from its base, and reported in cubic yards with a plus-or-minus range and estimated tons. No one walks the piles, and the whole yard is counted from the same flight.</p>
+<div class="goodfor" aria-label="Good For"><span class="gf-label">Good For</span><span class="gf">Aggregate Suppliers</span><span class="gf">Quarries &amp; Pits</span><span class="gf">Excavators</span><span class="gf">Asphalt Plants</span><span class="gf">Ready-Mix Plants</span><span class="gf">Recycling Yards</span><span class="gf">Public Works Yards</span></div>
+<div class="shots">
+  <figure class="shot paper"><img src="/img/volumetrics/piles.jpg" alt="Stockpile map sheet detail: piles outlined and shaded by height with one-foot contours, each labeled with its volume in cubic yards" width="800" height="520" loading="lazy"><figcaption>Detail from the Stockpile Volumes 11&times;17 sheet in the sample package.</figcaption></figure>
+  <figure class="shot paper"><img src="/img/volumetrics/table.jpg" alt="Stockpile volume table listing each pile with its material, cubic yards, plus-or-minus cubic yards, and tons, with totals" width="386" height="520" loading="lazy"><figcaption>The volume table printed on every stockpile sheet.</figcaption></figure>
+</div>
+</section>
+
+<section aria-labelledby="vol-who-h">
+<p class="kicker">Who It&rsquo;s For</p>
+<h2 id="vol-who-h">Who Uses Stockpile Volumes</h2>
+<div class="cards three">
+  <div class="card"><strong>Quarries &amp; Aggregate Producers</strong><span>Month-end and year-end inventory of sand, stone, gravel, and base course across a whole pit.</span></div>
+  <div class="card"><strong>Asphalt &amp; Ready-Mix Plants</strong><span>RAP, millings, sand, and stone piles counted on a regular schedule to track what is on hand.</span></div>
+  <div class="card"><strong>Recycling Yards</strong><span>Crushed concrete, broken asphalt, and rubble piles measured as they grow and ship out.</span></div>
+  <div class="card"><strong>Contractors</strong><span>On-site topsoil, spoil, and borrow piles measured before material is hauled in or out.</span></div>
+  <div class="card"><strong>Public Works Yards</strong><span>Salt, sand, and aggregate stockpiles counted before and after the winter season.</span></div>
+  <div class="card"><strong>Finance &amp; Operations Teams</strong><span>A documented, repeatable count to check against sales and production records.</span></div>
+</div>
+</section>
+
+<section aria-labelledby="vol-app-h">
+<p class="kicker">Applications</p>
+<h2 id="vol-app-h">What Stockpile Volumes Are Used For</h2>
+<ul class="checks">
+  <li><b>Inventory counts</b> for month-end, quarter-end, and year-end reporting</li>
+  <li><b>Reconciling</b> measured inventory against sales and production numbers</li>
+  <li><b>Tracking change</b> in each pile between scheduled flights</li>
+  <li><b>Planning crushing, screening, and hauling</b> around what is actually on the ground</li>
+  <li><b>Audit and insurance records</b> with dated maps and a per-pile breakdown</li>
+  <li><b>Material in place</b> before a pile is bought, sold, or moved off site</li>
+</ul>
+</section>
+
+<section aria-labelledby="vol-get-h">
+<p class="kicker">What You Receive</p>
+<h2 id="vol-get-h">Stockpile Deliverables</h2>
+<div class="shots even">
+  <figure class="shot"><img src="/img/volumetrics/map-piles.jpg" alt="Live web map in Stockpiles view with numbered pile outlines and a pop-up showing Pile 10's material, volume, tons, footprint, and height" width="800" height="327" loading="lazy"><figcaption>The live web map: tap any pile for its material, volume, tons, footprint, and height.</figcaption></figure>
+  <div class="cards">
+    <div class="card"><strong>Volume Table</strong><span>Cubic yards, a &plusmn; range, and tons for every pile, as a spreadsheet and CSV.</span></div>
+    <div class="card"><strong>11&times;17 Map Sheet</strong><span>Each pile outlined and labeled over the orthomosaic, with contours and the volume table.</span></div>
+    <div class="card"><strong>Live Web Map</strong><span>Every pile, the imagery, and the elevation layers in a browser, with nothing to install.</span></div>
+  </div>
+</div>
+</section>
+
+</div>
+
+<!-- ============ CUT/FILL ============ -->
+<div class="part" id="cut-fill">
+
+<section class="part-head" aria-labelledby="cf-h">
+<p class="kicker">Part 2</p>
+<h2 id="cf-h">Cut/Fill Analysis</h2>
+<p class="lede">Cut/fill compares the ground surface against a second surface and shows where material came off and where it went on. The second surface can be an <strong>earlier flight</strong> of the same site, to measure what has moved, or a <strong>design or target surface</strong>, to measure what is left to move.</p>
+<div class="goodfor" aria-label="Good For"><span class="gf-label">Good For</span><span class="gf">Excavators</span><span class="gf">Grading Contractors</span><span class="gf">General Contractors</span><span class="gf">Site Developers</span><span class="gf">Aggregate Suppliers</span><span class="gf">Quarries &amp; Pits</span><span class="gf">Engineering Firms</span><span class="gf">Survey Firms</span><span class="gf">Landowners</span></div>
+<div class="shots cf">
+  <figure class="shot paper"><img src="/img/volumetrics/cf-grid.jpg" alt="Cut/fill map detail: orange cut areas and blue fill areas over the orthomosaic, with a grid of squares each labeled with cut and fill in cubic yards" width="800" height="520" loading="lazy"><figcaption>Detail from the Cut/Fill 11&times;17 sheet (CF-01): orange is cut, blue is fill, and each grid square carries its own quantities.</figcaption></figure>
+  <figure class="shot paper"><img src="/img/volumetrics/cf-summary.jpg" alt="Cut/fill summary box showing total cut, total fill, net cut, and notes on method, offset, and excluded areas" width="236" height="386" loading="lazy"><figcaption>The summary printed on every cut/fill sheet.</figcaption></figure>
+</div>
+</section>
+
+<section aria-labelledby="cf-who-h">
+<p class="kicker">Who It&rsquo;s For</p>
+<h2 id="cf-who-h">Who Uses Cut/Fill Analysis</h2>
+<div class="cards three">
+  <div class="card"><strong>Excavation &amp; Grading Contractors</strong><span>Earthwork quantities moved between flights, and what remains against target grade.</span></div>
+  <div class="card"><strong>General Contractors</strong><span>Independent, dated records of site work progress across a project.</span></div>
+  <div class="card"><strong>Site Developers</strong><span>Grading progress on subdivisions, commercial pads, and roads, without sending a crew out.</span></div>
+  <div class="card"><strong>Quarries &amp; Pits</strong><span>Overburden stripping, face advancement, and reclamation fill measured flight to flight.</span></div>
+  <div class="card"><strong>Engineering &amp; Survey Firms</strong><span>Drone surface capture and comparison files as overflow or white-label data, for their own review.</span></div>
+  <div class="card"><strong>Landowners &amp; Owners&rsquo; Reps</strong><span>A neutral check on how much material has actually been moved on a property.</span></div>
+</div>
+</section>
+
+<section aria-labelledby="cf-app-h">
+<p class="kicker">Applications</p>
+<h2 id="cf-app-h">What Cut/Fill Is Used For</h2>
+<ul class="checks">
+  <li><b>Progress tracking</b> on mass grading and site work</li>
+  <li><b>Supporting pay applications</b> with measured quantities between two dates</li>
+  <li><b>Remaining quantities</b> against a design or target surface</li>
+  <li><b>Balancing a site</b> by showing where cut can go to fill</li>
+  <li><b>Pit and quarry advancement</b> measured between scheduled flights</li>
+  <li><b>Before-and-after records</b> of fill placement, ponds, berms, and borrow areas</li>
+</ul>
+</section>
+
+<section aria-labelledby="cf-get-h">
+<p class="kicker">What You Receive</p>
+<h2 id="cf-get-h">Cut/Fill Deliverables</h2>
+<div class="shots even">
+  <figure class="shot"><img src="/img/volumetrics/map-cf.jpg" alt="Live web map in Cut/Fill view showing orange cut and blue fill shading, a takeoff grid, and contours across a quarry" width="800" height="327" loading="lazy"><figcaption>The live web map in Cut/Fill view, with the heatmap, takeoff grid, and both flights&rsquo; layers.</figcaption></figure>
+  <div class="cards">
+    <div class="card"><strong>CF-01 Map Sheet</strong><span>An 11&times;17 heatmap with a takeoff grid, per-square quantities, totals, and a depth key.</span></div>
+    <div class="card"><strong>Quantities by Grid Square</strong><span>Cut, fill, and net for every square, as a CSV.</span></div>
+    <div class="card"><strong>GIS Files</strong><span>Depth surface GeoTIFF, takeoff grid and grade line, and excluded areas as GeoPackages.</span></div>
+  </div>
+</div>
+</section>
+
+</div>
+
+<!-- ============ SAMPLE ============ -->
+<section id="sample" aria-labelledby="sample-h" style="scroll-margin-top:24px">
+<p class="kicker">See It Before You Buy It</p>
+<h2 id="sample-h">Open the Sample Deliverable</h2>
+<div class="sample">
+  <figure class="shot"><a href="/samples/volumetrics/"><img src="/img/volumetrics/sample-page.jpg" alt="The sample volumetrics deliverable page: Sample Aggregate Quarry, with the download button and the live map in Cut/Fill view" width="800" height="520" loading="lazy"></a></figure>
+  <div class="sample-text">
+    <p>The sample is a complete volumetrics deliverable for a working aggregate quarry, with two flights a week apart. Client, location, orientation, and quantities have been altered.</p>
+    <ul>
+      <li>Live web map with Stockpiles and Cut/Fill views</li>
+      <li>Every 11&times;17 map sheet and the Read-Me</li>
+      <li>Spreadsheets, GeoTIFFs, and GeoPackages, plus the full package as one .zip</li>
+    </ul>
+    <div class="btn-row"><a class="btn" href="/samples/volumetrics/">Open the Sample <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  </div>
+</div>
+</section>
+
+<section aria-labelledby="acc-h">
+<p class="kicker">Accuracy</p>
+<h2 id="acc-h">Checked, Not Assumed</h2>
+<p class="lede">Measured jobs are tied to ground control and checked against independent checkpoints, and the accuracy process is published in full. <a href="/accuracy/">See the Accuracy page</a>.</p>
+</section>
+
+<section aria-labelledby="faq-h">
+<p class="kicker">FAQ</p>
+<h2 id="faq-h">Volumes and Cut/Fill Questions</h2>
+<div class="faq">
+<details><summary>How Accurate Are Drone Stockpile Volumes?</summary><p>Every pile is reported with a plus-or-minus range based on the elevation uncertainty over its footprint. Measured jobs are tied to ground control and checked against independent checkpoints, and the full accuracy process is published on the <a href="/accuracy/">Accuracy page</a>.</p></details>
+<details><summary>How Are Tons Calculated?</summary><p>Tons are cubic yards multiplied by an assumed density for each material. A client&rsquo;s own densities can be used instead.</p></details>
+<details><summary>Can Cut/Fill Be Run Against a Design Surface?</summary><p>Yes. Cut/fill can compare the ground against a design or target surface provided by the client, or against an earlier flight of the same site.</p></details>
+<details><summary>Is This a Land Survey?</summary><p>No. Volumes and cut/fill quantities are measured planning and inventory figures. They are not a land survey and not an engineering determination.</p></details>
+</div>
+</section>
+
+<div class="cta"><div><h2>Have a Yard or Site to Measure?</h2><p>Share the address, the piles or area, and how often it needs flying. A reply comes within one business day.</p></div><div class="btn-row">
+<a class="btn" href="/quote/#path=volumes&amp;src=volumetrics-cta">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a class="btn ghost" href="tel:+16088200224">(608) 820-0224</a>
+<a class="btn ghost" href="sms:+16088200224">Text</a>
+<a class="btn ghost" href="mailto:info@novakgs.com">info@novakgs.com</a>
+</div></div>
+
+<footer class="foot">
+  <nav aria-label="Footer"><a href="/mapping/">Mapping</a><a href="/thermal/">Thermal</a><a href="/blog/">Blog</a><a href="/card/">Digital Business Card</a><a href="/privacy/">Privacy</a><a href="/tos/">Terms of Service</a></nav>
+  <p style="margin:0"><span class="tm">Elevated Data | Grounded Truth</span><br>&copy; 2026 Novak Geospatial Solutions&trade;, a BUCK2NINETY LLC company &middot; Cross Plains, Wisconsin &middot; FAA Part 107 Certified</p>
+</footer>
+</div>
+</body>
+</html>
