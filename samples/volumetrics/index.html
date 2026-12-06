@@ -189,6 +189,7 @@
   </footer>
 </div>
 
+<script>/*PEDEBUG*/if(location.search.includes('pedebug')){const box=()=>{let b=document.getElementById('pedbg');if(!b){b=document.createElement('pre');b.id='pedbg';b.style.cssText='position:fixed;left:0;right:0;bottom:0;max-height:30%;overflow:auto;z-index:99;background:#fee;color:#900;font:11px monospace;margin:0;padding:4px';document.body.appendChild(b);}return b;};window.pelog=(m)=>{box().textContent+=m+'\n';};window.addEventListener('error',(e)=>pelog('ERR '+e.message+' '+(e.filename||'')+':'+e.lineno));window.addEventListener('unhandledrejection',(e)=>pelog('REJ '+(e.reason&&e.reason.stack||e.reason)));}</script>
 <script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/ol@10.7.0/dist/ol.js"></script>
 <script type="module">
@@ -213,6 +214,7 @@ try {
   const r = await fetch('manifest.json', {cache: 'no-cache'});
   if (!r.ok) throw new Error(r.status);
   M = await r.json();
+  if (location.search.includes('pedebug')) M = JSON.parse(JSON.stringify(M).split('https://maps.novakgs.com/samples/volumetrics/').join('/_pe/')); /*PEDEBUG*/
 } catch (e) {
   $('err').style.display = 'flex';
   $('err').textContent = 'This page is not available. Please contact Novak Geospatial Solutions (info@novakgs.com).';
@@ -345,7 +347,7 @@ if (pileCap && pileCap.layers.dem) {
 }
 let pileElevJob = null;
 function buildPileElev() {
-  return pileElevJob || (pileElevJob = makePileElev().catch((err) => { console.warn('Pile elevation shading unavailable:', err); if (location.search.includes('pedebug')) $('foot').textContent = 'PILE_ELEV ERROR ' + (err && err.stack || err); }));
+  return pileElevJob || (pileElevJob = makePileElev().catch((err) => { console.warn('Pile elevation shading unavailable:', err); if (window.pelog) pelog('PILE_ELEV ' + (err && err.stack || err)); }));
 }
 async function makePileElev() {
   const src = L.piles.layer.getSource();
@@ -440,6 +442,7 @@ async function makePileElev() {
   pileElev.layer.setExtent(clipView.getExtent());
   pileElev.clip = clipView;
   pileElev.range = [lo, hi];
+  if (window.pelog) pelog(`PILE_ELEV ok proj=${proj.getCode()} code=${code} nd=${nd} W=${W} H=${H} level=${img.getWidth()}/${W0} range=${lo.toFixed(1)}-${hi.toFixed(1)} inside=${inside}`); /*PEDEBUG*/
   legend();
 }
 // Turning Stockpile Outlines on brings the pile shading and sets each capture's Shaded Elevation aside; turning it off
