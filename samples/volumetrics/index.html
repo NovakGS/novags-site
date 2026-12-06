@@ -530,6 +530,17 @@ if (V) views.push({id: 'vol', label: 'Stockpiles', set: () => {
   const pc = (caps.find((c) => c.has_piles) || caps[0]).id;
   return {[`g_${pc}`]: true, [`${pc}_ortho`]: true, piles: true, piles_elev: true};
 }});
+// DEFAULT_LAYOUT: the map opens on the newest capture's orthomosaic and contours, the cut / fill heatmap, takeoff grid
+// and grid values, the stockpile outlines (with their pile shading) and the project limits. Older captures start with
+// their card switched off. No view button is lit, since this layout mixes several.
+const startLayout = {id: 'start', set: () => {
+  const want = {limits: true};
+  const n = caps.length ? caps[caps.length - 1].id : null;
+  if (n) Object.assign(want, {[`g_${n}`]: true, [`${n}_ortho`]: true, [`${n}_contours`]: true});
+  if (CF) Object.assign(want, {g_cf: true, cf_depth: true, cf_grid: true, cf_values: true});
+  if (V) Object.assign(want, {piles: true, piles_elev: true});
+  return want;
+}};
 function applyView(v) {
   const want = v.set();
   reliefHeld = [];
@@ -856,8 +867,7 @@ $('mClear').onclick = () => {
   map.getOverlays().getArray().filter((o) => o !== popup).forEach((o) => map.removeOverlay(o));
 };
 
-// open on the newest capture's orthomosaic
-applyView(views.find((v) => caps.length && v.id === caps[caps.length - 1].id) || views[0]);
+applyView(startLayout);
 </script>
 </body>
 </html>
