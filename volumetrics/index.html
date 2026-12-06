@@ -49,6 +49,10 @@
   .part>section{display:flex;flex-direction:column;gap:16px}
   .part-head{display:flex;flex-direction:column;gap:14px;padding-top:28px;border-top:2px solid var(--orange)}
   .part-head h2{font-size:36px}
+  .goodfor{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .goodfor .gf-label{font-family:"Roboto Mono",Consolas,monospace;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-right:4px}
+  .goodfor .gf{display:inline-flex;align-items:center;padding:6px 13px;border-radius:999px;border:1px solid rgba(232,113,26,.55);background:rgba(232,113,26,.1);color:var(--ink);font-size:14px;font-weight:500;line-height:1.2}
+  html[data-theme="light"] .goodfor .gf{background:rgba(232,113,26,.08)}
   .shots{display:grid;grid-template-columns:2fr 1fr;gap:14px;align-items:start}
   .shots.cf{grid-template-columns:2.4fr 1fr}
   .shots.even{grid-template-columns:1.5fr 1fr}
@@ -111,6 +115,7 @@
 <p class="kicker">Part 1</p>
 <h2 id="vol-h">Stockpile Volumes</h2>
 <p class="lede">Every pile outlined, measured from its base, and reported in cubic yards with a plus-or-minus range and estimated tons. No one walks the piles, and the whole yard is counted from the same flight.</p>
+<div class="goodfor" aria-label="Good For"><span class="gf-label">Good For</span><span class="gf">Aggregate Suppliers</span><span class="gf">Quarries &amp; Pits</span><span class="gf">Excavators</span><span class="gf">Asphalt Plants</span><span class="gf">Ready-Mix Plants</span><span class="gf">Recycling Yards</span><span class="gf">Public Works Yards</span></div>
 <div class="shots">
   <figure class="shot paper"><img src="/img/volumetrics/piles.jpg" alt="Stockpile map sheet detail: piles outlined and shaded by height with one-foot contours, each labeled with its volume in cubic yards" width="800" height="520" loading="lazy"><figcaption>Detail from the Stockpile Volumes 11&times;17 sheet in the sample package.</figcaption></figure>
   <figure class="shot paper"><img src="/img/volumetrics/table.jpg" alt="Stockpile volume table listing each pile with its material, cubic yards, plus-or-minus cubic yards, and tons, with totals" width="386" height="520" loading="lazy"><figcaption>The volume table printed on every stockpile sheet.</figcaption></figure>
@@ -165,6 +170,7 @@
 <p class="kicker">Part 2</p>
 <h2 id="cf-h">Cut/Fill Analysis</h2>
 <p class="lede">Cut/fill compares the ground surface against a second surface and shows where material came off and where it went on. The second surface can be an <strong>earlier flight</strong> of the same site, to measure what has moved, or a <strong>design or target surface</strong>, to measure what is left to move.</p>
+<div class="goodfor" aria-label="Good For"><span class="gf-label">Good For</span><span class="gf">Excavators</span><span class="gf">Grading Contractors</span><span class="gf">General Contractors</span><span class="gf">Site Developers</span><span class="gf">Aggregate Suppliers</span><span class="gf">Quarries &amp; Pits</span><span class="gf">Engineering Firms</span><span class="gf">Survey Firms</span><span class="gf">Landowners</span></div>
 <div class="shots cf">
   <figure class="shot paper"><img src="/img/volumetrics/cf-grid.jpg" alt="Cut/fill map detail: orange cut areas and blue fill areas over the orthomosaic, with a grid of squares each labeled with cut and fill in cubic yards" width="800" height="520" loading="lazy"><figcaption>Detail from the Cut/Fill 11&times;17 sheet (CF-01): orange is cut, blue is fill, and each grid square carries its own quantities.</figcaption></figure>
   <figure class="shot paper"><img src="/img/volumetrics/cf-summary.jpg" alt="Cut/fill summary box showing total cut, total fill, net cut, and notes on method, offset, and excluded areas" width="236" height="386" loading="lazy"><figcaption>The summary printed on every cut/fill sheet.</figcaption></figure>
