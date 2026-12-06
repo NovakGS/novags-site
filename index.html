@@ -150,10 +150,11 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 .gr-by{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;font-weight:600}
 .gr-av{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:rgba(232,113,26,.14);color:var(--orange);font-size:15px;font-weight:700}
 .gr-by small{display:block;font-size:13px;font-weight:400;color:var(--faint)}
-.gr-btns{display:flex;flex-wrap:wrap;gap:10px}
+.gr-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.gr-btns .btn{justify-content:center}
 @media (max-width:960px){.social-row{grid-template-columns:minmax(0,1fr)}.gr-reviews{order:-1}.gr-inner{position:static}}
 @media (max-height:700px){.gr-inner{position:static}}
-@media (max-width:420px){.gr-reviews{padding:22px 14px 18px}.gr-card{padding:16px 14px 14px}.gr-score{font-size:34px}.gr-btns .btn{flex:1 1 100%;justify-content:center}}
+@media (max-width:420px){.gr-reviews{padding:22px 14px 18px}.gr-card{padding:16px 14px 14px}.gr-score{font-size:34px}.gr-btns{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:420px){.who-chip{font-size:14px;gap:9px;padding-right:10px}.who-th{width:38px;height:38px}.who-box{padding:22px 16px 18px}}
 </style>
 <script src="/contact-qr.js?v=1" defer></script>
@@ -309,6 +310,7 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 </section>
 </div>
 <script>
+(function(){var h=document.querySelector('.band');if(!h)return;function t(){document.documentElement.style.setProperty('--gr-top',(h.offsetHeight+20)+'px');}t();window.addEventListener('resize',t);})();
 (function(){var b=document.querySelector('.li-frame');if(!b)return;var f=document.createElement('iframe');f.src='https://www.linkedin.com/embed/feed/update/urn:li:activity:'+b.getAttribute('data-post');f.title='Latest Novak|GS LinkedIn post';f.loading='lazy';f.height=b.getAttribute('data-h')||'900';f.setAttribute('allowfullscreen','');f.setAttribute('frameborder','0');b.appendChild(f);})();
 </script>
 
