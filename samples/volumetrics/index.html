@@ -55,6 +55,10 @@
   .grp { border:1px solid var(--line); border-radius:6px; margin-bottom:10px; overflow:hidden; }
   .grp > .gh { display:flex; align-items:center; gap:8px; padding:9px 11px; background:var(--soft); font-weight:700; color:var(--navy); font-size:12.5px; }
   .grp > .gh small { margin-left:auto; font-weight:400; color:var(--muted); font-size:11px; }
+  .grp > .gh .sw { margin-left:auto; }
+  .grp > .gh small + .sw { margin-left:2px; }
+  .row.dis .nm, .row.dis .sw, .row.dis input[type=range] { opacity:.4; }
+  .row.dis .sw span { cursor:not-allowed; }
   .row { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 10px; padding:8px 11px; border-top:1px solid #edf0f3; }
   .row .nm { font-weight:600; color:var(--ink); font-size:12.5px; }
   .row input[type=range] { grid-column:1 / -1; width:100%; accent-color:var(--navy); height:14px; margin:2px 0 0; }
@@ -193,8 +197,8 @@
 <script src="https://cdn.jsdelivr.net/npm/ol@10.7.0/dist/ol.js"></script>
 <script type="module">
 const {Map, View, Overlay} = ol;
-const TileLayer = ol.layer.Tile, WebGLTileLayer = ol.layer.WebGLTile, VectorLayer = ol.layer.Vector;
-const XYZ = ol.source.XYZ, GeoTIFF = ol.source.GeoTIFF, VectorSource = ol.source.Vector;
+const TileLayer = ol.layer.Tile, WebGLTileLayer = ol.layer.WebGLTile, VectorLayer = ol.layer.Vector, ImageLayer = ol.layer.Image;
+const XYZ = ol.source.XYZ, GeoTIFF = ol.source.GeoTIFF, VectorSource = ol.source.Vector, ImageStatic = ol.source.ImageStatic;
 const GeoJSON = ol.format.GeoJSON, Draw = ol.interaction.Draw, ScaleLine = ol.control.ScaleLine;
 const defaultControls = ol.control.defaults.defaults;
 const {Style, Stroke, Fill, Text, RegularShape, Circle} = ol.style;
@@ -239,12 +243,24 @@ const base = {imagery: usgs(), topo: usgs()};
 const L = {};               // id -> {layer, on, opacity, name}
 function reg(id, layer, name, opts = {}) {
   const e = {id, layer, name, on: !!opts.on, opacity: opts.opacity ?? 1, data: !!opts.data};
-  e.set = (on) => { e.on = on; e.layer.setVisible(on); };
+  e.set = (on) => { e.on = on; e.layer.setVisible(e.vis()); };
+  e.vis = () => e.on && (!e.grp || e.grp.on);     // drawn only while its card's master switch is on
   e.setOpacity = (o) => { e.opacity = o; e.layer.setOpacity(o); };
   e.layer.setOpacity(e.opacity);
   e.set(e.on);
   L[id] = e;
   return e;
+}
+// MASTER: each capture card and the cut / fill card has a master switch. Off hides the card's layers and makes
+// its switches unavailable (they keep their settings); on shows them again, or firstOn when none were set.
+const G = {};
+function grp(id, members, firstOn) {
+  const g = {id, on: false, members: members.filter(Boolean), firstOn};
+  g.members.forEach((e) => { e.grp = g; });
+  g.set = (on) => { g.on = on; g.members.forEach((e) => e.set(e.on)); };
+  g.set(false);
+  G[id] = g;
+  return g;
 }
 const rgbCog = (url) => new WebGLTileLayer({source: new GeoTIFF({sources: [{url}], convertToRGB: 'auto', transition: 0}), preload: 1});
 const dataCog = (url, style) => new WebGLTileLayer({
@@ -272,6 +288,7 @@ caps.forEach((c, i) => {
   if (ly.relief) capOrder.push(reg(`${c.id}_relief`, rgbCog(ly.relief), 'Shaded Elevation', {on: false, opacity: i === caps.length - 1 ? 0.3 : 0.7}));
   if (ly.contours) capOrder.push(reg(`${c.id}_contours`, vec(ly.contours, contourStyle(CONT_COL[i % 4]), true), 'Contours', {on: false}));
   if (ly.dem) reg(`${c.id}_dem`, dataCog(ly.dem), 'Elevation values', {on: true, data: true});
+  grp(`g_${c.id}`, ['ortho', 'relief', 'contours'].map((k) => L[`${c.id}_${k}`]), [`${c.id}_ortho`]);
 });
 
 // cut / fill
@@ -289,7 +306,7 @@ const crossHalo = new RegularShape({points: 4, radius: 6, radius2: 0, stroke: ne
 const cfOrder = [];
 if (CF) {
   const db = CF.deadband ?? 0.15;
-  cfOrder.push(reg('cf_depth', dataCog(CF.layers.depth, depthStyle(CF.classes)), 'Cut / Fill Heatmap', {opacity: 0.75, data: true}));
+  cfOrder.push(reg('cf_depth', dataCog(CF.layers.depth, depthStyle(CF.classes)), 'Cut / Fill Heatmap', {opacity: 0.85, data: true}));
   if (CF.layers.grid) cfOrder.push(reg('cf_grid', vec(CF.layers.grid, (f, res) => res > (M.grid_line_res || 0.6) ? null :
     new Style({stroke: new Stroke({color: 'rgba(23,50,79,.55)', width: 0.8})})), 'Takeoff Grid'));
   if (CF.layers.excl) {
@@ -309,20 +326,163 @@ if (CF) {
     return [new Style({image: crossHalo}), new Style({image: crossImg, text: new Text({text: t, font: '700 11px Arial',
       offsetY: 19, fill: new Fill({color: col}), stroke: new Stroke({color: '#fff', width: 3}), overflow: true})})];
   }, true), 'Grid Values (CY)'));
+  grp('g_cf', cfOrder, ['cf_depth', 'cf_grid', 'cf_values']);
 }
 // stockpiles
 const pileOrder = [];
 let selPile = null;
+let pileElev = null;        // PILE_ELEV: elevation shading on the piles only (built from the DEM on first use)
 if (V) {
   pileOrder.push(reg('piles', vec(V.layer, (f, res) => {
     const sel = f === selPile;
     return [new Style({stroke: new Stroke({color: '#fff', width: sel ? 5 : 3.5})}),
       new Style({stroke: new Stroke({color: sel ? '#EF6B1A' : '#17324F', width: sel ? 2.6 : 1.8}),
-        fill: new Fill({color: sel ? 'rgba(239,107,26,.16)' : 'rgba(239,107,26,.08)'}),
+        fill: new Fill({color: sel ? 'rgba(239,107,26,.16)' : pileElev && pileElev.on ? 'rgba(0,0,0,0)' : 'rgba(239,107,26,.08)'}),
         text: res > 2.2 ? undefined : new Text({text: res > 0.7 ? (f.get('name') || '').replace('Pile ', '') : `${f.get('name') || ''}\n${num(f.get('vol_cy'))} CY`, font: '700 12px Arial',
           fill: new Fill({color: '#17324F'}), stroke: new Stroke({color: '#fff', width: 3}), overflow: true})})];
   }, true), 'Stockpile Outlines'));
 }
+
+// PILE_ELEV: Stockpile Outlines also shades elevation inside the pile outlines, like the VOL-01 sheet, and sets each
+// capture's Shaded Elevation aside while it does. The colours are made once from the pile capture's DEM (one green-to-red
+// ramp across every pile) and drawn clipped to the outlines at screen resolution.
+const pileCap = V ? caps.find((c) => c.has_piles) || caps.find((c) => c.date === V.capture) || caps[caps.length - 1] : null;
+if (pileCap && pileCap.layers.dem) {
+  pileElev = reg('piles_elev', new ImageLayer({className: 'ol-layer nv-pile-elev'}), 'Pile Elevations', {opacity: 0.92});
+  const setLayer = pileElev.set;
+  pileElev.set = (on) => { setLayer(on); if (on) buildPileElev(); };
+  const clipFill = new Style({fill: new Fill({color: '#000'})});
+  pileElev.layer.on('postrender', (ev) => {
+    if (!pileElev.clip) return;
+    const vc = ol.render.getVectorContext(ev);
+    ev.context.globalCompositeOperation = 'destination-in';
+    vc.setStyle(clipFill);
+    vc.drawGeometry(pileElev.clip);       // one multipolygon, one fill: overlapping piles stay whole
+    ev.context.globalCompositeOperation = 'source-over';
+  });
+}
+let pileElevJob = null;
+function buildPileElev() {
+  return pileElevJob || (pileElevJob = makePileElev().catch((err) => { console.warn('Pile elevation shading unavailable:', err); }));
+}
+async function makePileElev() {
+  const src = L.piles.layer.getSource();
+  if (!src.getFeatures().length) await new Promise((ok) => { src.once('featuresloadend', ok); src.once('featuresloaderror', ok); });
+  const polys = [];
+  src.getFeatures().forEach((f) => {
+    const g = f.getGeometry();
+    if (g && g.getType() === 'Polygon') polys.push(g.getCoordinates(true));
+    else if (g && g.getType() === 'MultiPolygon') polys.push(...g.getCoordinates(true));
+  });
+  if (!polys.length) throw new Error('no pile outlines');
+  const viewProj = map.getView().getProjection();
+  const clipView = new ol.geom.MultiPolygon(polys);
+
+  const tiff = await window.GeoTIFF.fromUrl(pileCap.layers.dem);
+  const img0 = await tiff.getImage();
+  const W0 = img0.getWidth(), H0 = img0.getHeight();
+  const [ox, oy] = img0.getOrigin(), [rx, ry] = img0.getResolution();     // ry < 0
+  const gk = img0.getGeoKeys() || {};
+  const code = gk.ProjectedCSTypeGeoKey || gk.GeographicTypeGeoKey;
+  const proj = (code && code !== 32767 && ol.proj.get(`EPSG:${code}`)) || viewProj;
+  const nd = img0.getGDALNoData();
+  const clip = clipView.clone().transform(viewProj, proj);
+  const ext = clip.getExtent();
+  const x0 = Math.max(0, Math.floor((ext[0] - ox) / rx) - 2), x1 = Math.min(W0, Math.ceil((ext[2] - ox) / rx) + 2);
+  const y0 = Math.max(0, Math.floor((ext[3] - oy) / ry) - 2), y1 = Math.min(H0, Math.ceil((ext[1] - oy) / ry) + 2);
+  if (x1 <= x0 || y1 <= y0) throw new Error('pile outlines fall outside the elevation model');
+  // the finest level that keeps the read to about 2,500 px on its long side
+  let img = img0;
+  const n = await tiff.getImageCount();
+  for (let i = 1; i < n && Math.max(x1 - x0, y1 - y0) * img.getWidth() / W0 > 2500; i++) {
+    const im = await tiff.getImage(i);
+    if (!((im.fileDirectory.NewSubfileType || 0) & 4)) img = im;   // skip internal masks
+  }
+  const kx = W0 / img.getWidth(), ky = H0 / img.getHeight();
+  const wx0 = Math.floor(x0 / kx), wx1 = Math.min(img.getWidth(), Math.ceil(x1 / kx));
+  const wy0 = Math.floor(y0 / ky), wy1 = Math.min(img.getHeight(), Math.ceil(y1 / ky));
+  const W = wx1 - wx0, H = wy1 - wy0;
+  const z = await img.readRasters({window: [wx0, wy0, wx1, wy1], samples: [0], interleave: true});
+  const cx = rx * kx, cy = ry * ky;
+  const ie = [ox + wx0 * cx, oy + wy1 * cy, ox + wx1 * cx, oy + wy0 * cy];
+  const ok = (v) => v === v && v > -9000 && v < 1e20 && v !== nd;
+
+  // the colour range: elevations inside the outlines only
+  const mc = document.createElement('canvas');
+  mc.width = W; mc.height = H;
+  const mx = mc.getContext('2d');
+  mx.beginPath();
+  for (const poly of clip.getCoordinates(true)) for (const ring of poly) {
+    ring.forEach(([x, y], j) => { const X = (x - ie[0]) / cx, Y = (y - ie[3]) / cy; j ? mx.lineTo(X, Y) : mx.moveTo(X, Y); });
+    mx.closePath();
+  }
+  mx.fill();
+  const mask = mx.getImageData(0, 0, W, H).data;
+  let inside = 0;
+  for (let i = 0; i < W * H; i++) if (mask[i * 4 + 3] > 127 && ok(z[i])) inside++;
+  if (!inside) throw new Error('no elevations inside the pile outlines');
+  const step = Math.max(1, Math.floor(inside / 300000));
+  const vals = [];
+  for (let i = 0, c = 0; i < W * H; i++) if (mask[i * 4 + 3] > 127 && ok(z[i]) && c++ % step === 0) vals.push(z[i]);
+  vals.sort((a, b) => a - b);
+  const lo = vals[Math.floor(vals.length * 0.005)], hi = Math.max(vals[Math.ceil(vals.length * 0.995) - 1], lo + 1);
+
+  // ramp colour with a soft relief so pile shapes read in 3D
+  const ll = (x, y) => ol.proj.transform([x, y], proj, 'EPSG:4326');
+  const mid = ol.extent.getCenter(ie);
+  const gx = 2 * ol.sphere.getDistance(ll(mid[0], mid[1]), ll(mid[0] + cx, mid[1]));
+  const gy = 2 * ol.sphere.getDistance(ll(mid[0], mid[1]), ll(mid[0], mid[1] + cy));
+  const az = 315 * Math.PI / 180, alt = 45 * Math.PI / 180;
+  const sx = Math.sin(az) * Math.cos(alt), sy = Math.cos(az) * Math.cos(alt), sz = Math.sin(alt);
+  const stops = RAMP.map(hexRgb);
+  const out = document.createElement('canvas');
+  out.width = W; out.height = H;
+  const octx = out.getContext('2d');
+  const px = octx.createImageData(W, H), d = px.data;
+  const at = (c, r, v) => { if (c < 0 || r < 0 || c >= W || r >= H) return v; const w = z[r * W + c]; return ok(w) ? w : v; };
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    const i = r * W + c, v = z[i];
+    if (!ok(v)) continue;
+    const t = Math.min(1, Math.max(0, (v - lo) / (hi - lo))) * (stops.length - 1);
+    const s = Math.min(stops.length - 2, Math.floor(t)), f = t - s;
+    const dzx = (at(c + 1, r, v) - at(c - 1, r, v)) / FT / gx;      // elevations are US survey feet
+    const dzy = (at(c, r - 1, v) - at(c, r + 1, v)) / FT / gy;      // north is up
+    const hs = Math.max(0, (-dzx * sx - dzy * sy + sz) / Math.sqrt(dzx * dzx + dzy * dzy + 1));
+    const k = Math.min(1.15, 0.62 + 0.38 * hs / sz);
+    for (let b = 0; b < 3; b++) d[i * 4 + b] = Math.min(255, (stops[s][b] + (stops[s + 1][b] - stops[s][b]) * f) * k);
+    d[i * 4 + 3] = 255;
+  }
+  octx.putImageData(px, 0, 0);
+  const blob = await new Promise((done) => out.toBlob(done));
+  pileElev.layer.setSource(new ImageStatic({url: URL.createObjectURL(blob), imageExtent: ie, projection: proj}));
+  pileElev.layer.setExtent(clipView.getExtent());
+  pileElev.clip = clipView;
+  pileElev.range = [lo, hi];
+  legend();
+}
+// Turning Stockpile Outlines on brings the pile shading and sets each capture's Shaded Elevation aside; turning it off
+// puts back what it set aside. Turning a capture's Shaded Elevation on yourself turns the pile shading off (outlines stay).
+let reliefHeld = [];
+function pileLink(id, on) {
+  if (!pileElev) return;
+  if (id === 'piles') {
+    if (on) {
+      reliefHeld = caps.map((c) => L[`${c.id}_relief`]).filter((e) => e && e.on);
+      reliefHeld.forEach((e) => e.set(false));
+      pileElev.set(true);
+    } else {
+      pileElev.set(false);
+      reliefHeld.forEach((e) => e.set(true));
+      reliefHeld = [];
+    }
+  } else if (on && id.endsWith('_relief') && pileElev.on) {
+    pileElev.set(false);
+    reliefHeld = [];
+  } else return;
+  L.piles.layer.changed();
+  syncPanel();
+}
+
 const lim = M.limits ? reg('limits', vec(M.limits, [new Style({stroke: new Stroke({color: '#fff', width: 3.2})}),
   new Style({stroke: new Stroke({color: '#EF6B1A', width: 1.7, lineDash: [9, 5]})})]), 'Project Limits', {on: true}) : null;
 
@@ -342,6 +502,7 @@ const measureLayer = new VectorLayer({source: measureSrc, style: (f) => [...msrL
 const dataLayers = Object.values(L).filter((e) => e.id.endsWith('_dem')).map((e) => e.layer);
 const stack = [base.imagery, base.topo, ...dataLayers,
   ...capOrder.filter((e) => !e.id.endsWith('_contours')).map((e) => e.layer),
+  ...(pileElev ? [pileElev.layer] : []),
   ...cfOrder.filter((e) => e.id === 'cf_depth').map((e) => e.layer),
   ...capOrder.filter((e) => e.id.endsWith('_contours')).map((e) => e.layer),
   ...(lim ? [lim.layer] : []),
@@ -356,17 +517,34 @@ $('home').onclick = fitSite;
 
 // ---------------------------------------------------------------- views
 const views = [];
-caps.forEach((c, i) => views.push({id: c.id, label: c.date, set: () => ({[`${c.id}_ortho`]: true, limits: true})}));
+caps.forEach((c, i) => views.push({id: c.id, label: c.date, set: () => ({[`g_${c.id}`]: true, [`${c.id}_ortho`]: true, limits: true})}));
 // DEFAULT_VIEW
 if (CF) views.push({id: 'cf', label: 'Cut / Fill', set: () => {
   const n = caps[caps.length - 1].id;
-  return {[`${n}_ortho`]: true, [`${n}_relief`]: true, [`${n}_contours`]: true, cf_depth: true,
-    cf_grid: true, cf_grade: false, cf_values: true, cf_excl: false, piles: true, limits: true};
+  return {[`g_${n}`]: true, [`${n}_ortho`]: true, [`${n}_relief`]: true, [`${n}_contours`]: true, g_cf: true, cf_depth: true,
+    cf_grid: true, cf_grade: false, cf_values: true, cf_excl: false, limits: true};
 }});
-if (V) views.push({id: 'vol', label: 'Stockpiles', set: () => ({[`${(caps.find((c) => c.has_piles) || caps[0]).id}_ortho`]: true, piles: true})});
+if (V) views.push({id: 'vol', label: 'Stockpiles', set: () => {
+  const pc = (caps.find((c) => c.has_piles) || caps[0]).id;
+  return {[`g_${pc}`]: true, [`${pc}_ortho`]: true, piles: true, piles_elev: true};
+}});
+// DEFAULT_LAYOUT: the map opens on the newest capture's orthomosaic and contours, the cut / fill heatmap, takeoff grid
+// and grid values, the stockpile outlines (with their pile shading) and the project limits. Older captures start with
+// their card switched off. No view button is lit, since this layout mixes several.
+const startLayout = {id: 'start', set: () => {
+  const want = {limits: true};
+  const n = caps.length ? caps[caps.length - 1].id : null;
+  if (n) Object.assign(want, {[`g_${n}`]: true, [`${n}_ortho`]: true, [`${n}_contours`]: true});
+  if (CF) Object.assign(want, {g_cf: true, cf_depth: true, cf_grid: true, cf_values: true});
+  if (V) Object.assign(want, {piles: true, piles_elev: true});
+  return want;
+}};
 function applyView(v) {
   const want = v.set();
+  reliefHeld = [];
+  for (const g of Object.values(G)) g.on = !!want[g.id];
   for (const e of Object.values(L)) if (!e.data) e.set(!!want[e.id]);
+  if (L.piles) L.piles.layer.changed();
   if (L.cf_depth) L.cf_depth.set(!!want.cf_depth);
   document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v.id));
   syncPanel();
@@ -381,13 +559,13 @@ for (const v of views) {
 }
 
 // ---------------------------------------------------------------- panel: layers
-const toggles = {};
+const toggles = {}, masters = {};
 function sw(id) {
   const lab = document.createElement('label');
   lab.className = 'sw';
   lab.innerHTML = `<input type="checkbox"><span></span>`;
   const inp = lab.querySelector('input');
-  inp.onchange = () => { L[id].set(inp.checked); document.querySelectorAll('#views button').forEach((b) => b.classList.remove('on')); legend(); };
+  inp.onchange = () => { L[id].set(inp.checked); pileLink(id, inp.checked); document.querySelectorAll('#views button').forEach((b) => b.classList.remove('on')); legend(); };
   toggles[id] = inp;
   return lab;
 }
@@ -406,20 +584,39 @@ function row(id, opts = {}) {
   }
   return r;
 }
-function group(title, note, rows) {
+function msw(gid) {
+  const g = G[gid];
+  const lab = document.createElement('label');
+  lab.className = 'sw';
+  lab.innerHTML = `<input type="checkbox"><span></span>`;
+  const inp = lab.querySelector('input');
+  inp.onchange = () => {
+    g.set(inp.checked);
+    if (inp.checked && !g.members.some((e) => e.on)) g.firstOn.forEach((id) => L[id] && L[id].set(true));
+    // showing a capture whose Shaded Elevation is on counts as turning that shading on (pile shading steps aside)
+    if (inp.checked) g.members.filter((e) => e.on && e.id.endsWith('_relief')).forEach((e) => pileLink(e.id, true));
+    document.querySelectorAll('#views button').forEach((b) => b.classList.remove('on'));
+    syncPanel();
+    legend();
+  };
+  masters[gid] = inp;
+  return lab;
+}
+function group(title, note, rows, gid) {
   const g = document.createElement('div');
   g.className = 'grp';
   g.innerHTML = `<div class="gh">${esc(title)}${note ? `<small>${esc(note)}</small>` : ''}</div>`;
+  if (gid && G[gid]) { const m = msw(gid); m.querySelector('input').setAttribute('aria-label', `Show ${title}`); g.firstChild.appendChild(m); }
   rows.filter(Boolean).forEach((r) => g.appendChild(r));
   return g;
 }
 const PL = $('p_layers');
 PL.innerHTML = '<h3>Captures</h3>';
 caps.forEach((c, i) => PL.appendChild(group(c.label, c.qc.gsd ? c.qc.gsd.split(' (')[0] : '', [
-  row(`${c.id}_ortho`), row(`${c.id}_relief`, {slider: true}), row(`${c.id}_contours`, {swatch: CONT_COL[i % 4]})])));
+  row(`${c.id}_ortho`), row(`${c.id}_relief`, {slider: true}), row(`${c.id}_contours`, {swatch: CONT_COL[i % 4]})], `g_${c.id}`)));
 if (CF) {
   const h = document.createElement('h3'); h.textContent = 'Cut / Fill'; PL.appendChild(h);
-  PL.appendChild(group(`${CF.from_date} to ${CF.to_date}`, '', [row('cf_depth', {slider: true}), row('cf_grid'), row('cf_values'), row('cf_grade'), row('cf_excl')]));
+  PL.appendChild(group(`${CF.from_date} to ${CF.to_date}`, '', [row('cf_depth', {slider: true}), row('cf_grid'), row('cf_values'), row('cf_grade'), row('cf_excl')], 'g_cf'));
 }
 if (V) {
   const h = document.createElement('h3'); h.textContent = 'Stockpiles'; PL.appendChild(h);
@@ -433,21 +630,33 @@ if (V) {
   p.textContent = 'Point at the map to read elevations; click for details. Zoom in to see grid values and contour labels.';
   PL.appendChild(p);
 }
-function syncPanel() { for (const [id, inp] of Object.entries(toggles)) inp.checked = !!L[id].on; }
+function syncPanel() {
+  for (const [id, inp] of Object.entries(toggles)) {
+    const e = L[id], off = !!(e.grp && !e.grp.on), r = inp.closest('.row');
+    inp.checked = !!e.on;
+    r.classList.toggle('dis', off);
+    r.querySelectorAll('input').forEach((x) => { x.disabled = off; });
+  }
+  for (const [gid, inp] of Object.entries(masters)) inp.checked = G[gid].on;
+}
 
 // ---------------------------------------------------------------- legend
 function legend() {
   const parts = [];
-  if (L.cf_depth && L.cf_depth.on) {
+  if (L.cf_depth && L.cf_depth.vis()) {
     parts.push(`<b>Cut / Fill Depth (ft)</b><div class="k">${CF.classes.slice().reverse().map(([u, c, lab]) =>
       `<i style="background:${lab.startsWith('On grade') ? 'transparent' : c}"></i><span>${esc(lab)}</span>`).join('')}</div>`);
   }
-  if (L.cf_excl && L.cf_excl.on) {
+  if (L.cf_excl && L.cf_excl.vis()) {
     parts.push(`<div class="k"><i style="background:repeating-linear-gradient(135deg,#3c444e 0 1.5px,#fff 1.5px 5px)"></i><span>Excluded (vegetation / water)</span></div>`);
   }
-  if (M.elev_range && caps.some((c) => L[`${c.id}_relief`] && L[`${c.id}_relief`].on)) {
+  if (M.elev_range && caps.some((c) => L[`${c.id}_relief`] && L[`${c.id}_relief`].vis())) {
     parts.push(`<b>Elevation (ft, sample datum)</b><div class="ramp" style="background:linear-gradient(90deg,${RAMP.join(',')})"></div>
       <div class="rl"><span>${num(M.elev_range[0])}</span><span>${num(M.elev_range[1])}</span></div>`);
+  }
+  if (pileElev && pileElev.on && pileElev.range) {
+    parts.push(`<b>Pile Elevation (ft, sample datum)</b><div class="ramp" style="background:linear-gradient(90deg,${RAMP.join(',')})"></div>
+      <div class="rl"><span>${num(pileElev.range[0])}</span><span>${num(pileElev.range[1])}</span></div>`);
   }
   if (V && L.piles.on) parts.push(`<b>Stockpiles</b><div class="k"><i style="background:rgba(239,107,26,.15);border:2px solid #17324F"></i><span>Pile outline</span></div>`);
   if (lim && lim.on) parts.push(`<div class="k"><i style="border:0;border-top:2px dashed #EF6B1A;height:2px"></i><span>Project limits</span></div>`);
@@ -603,7 +812,7 @@ map.on('singleclick', (ev) => {
       PR.querySelectorAll('tbody tr').forEach((tr) => tr.classList.toggle('sel', tr.dataset.p === f.get('name')));
     }
   }
-  if (L.cf_grid && (L.cf_grid.on || L.cf_depth.on)) {
+  if (L.cf_grid && (L.cf_grid.vis() || L.cf_depth.vis())) {
     const f = L.cf_grid.layer.getSource().getFeaturesAtCoordinate(ev.coordinate)[0];
     if (f) {
       const n = f.get('net_cy');
@@ -656,8 +865,7 @@ $('mClear').onclick = () => {
   map.getOverlays().getArray().filter((o) => o !== popup).forEach((o) => map.removeOverlay(o));
 };
 
-// open on the cut/fill when there is one, otherwise the newest capture
-applyView(views.find((v) => v.id === 'cf') || views.find((v) => v.id === 'vol') || views[views.length - 1]);
+applyView(startLayout);
 </script>
 </body>
 </html>
