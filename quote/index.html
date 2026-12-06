@@ -1206,7 +1206,8 @@ html[data-theme="dark"] .callout{background:#1a1410}
     if (path === 'unsure' && !String(form.querySelector('fieldset[data-path=unsure] textarea').value).trim()) missing.push('a short description of the project');
     if (!v('siteLocation')) missing.push('the address');
     if (!v('county')) missing.push('the county');
-    return missing.length ? 'Please add ' + missing.join(', ') + '.' : fileProblem();
+    if (missing.length > 2) missing.push('and ' + missing.pop());
+    return missing.length ? 'Please add ' + missing.join(missing.length > 2 ? ', ' : ' and ') + '.' : fileProblem();
   }
 
   form.addEventListener('submit', function (e) {
