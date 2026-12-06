@@ -510,7 +510,7 @@ const stack = [base.imagery, base.topo, ...dataLayers,
   ...(lim ? [lim.layer] : []),
   ...cfOrder.filter((e) => e.id !== 'cf_depth').map((e) => e.layer),
   ...pileOrder.map((e) => e.layer), measureLayer];
-const map = new Map({target: 'map', layers: stack,
+const map = new Map({target: 'map', layers: location.hostname.endsWith('.pages.dev') && location.search.includes('nogl') ? stack.filter((l) => !(l instanceof WebGLTileLayer)) : stack, // PREVIEW_ONLY: ?nogl for test browsers without WebGL. Remove before merge.
   controls: defaultControls({attributionOptions: {collapsible: true}}).extend([new ScaleLine({units: 'us'})]),
   view: new View({maxZoom: 24, constrainResolution: false})});
 const fitSite = () => M.extent && map.getView().fit(M.extent, {padding: [70, 40, 40, 40], maxZoom: 21});
