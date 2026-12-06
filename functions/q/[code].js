@@ -6,7 +6,9 @@
 // its scans, when, the device, and an approximate location.
 //
 // To add a QR code: add an entry to QR_CODES, deploy, then make the QR code for https://novakgs.com/q/<code>.
-// Never remove or repoint an entry that is already printed.
+// The same links work as tracked links to share online: give the entry a source and medium (for example
+// facebook and social) so Analytics files those visits correctly; printed codes default to qr and print.
+// Never remove or repoint an entry that is already printed or shared.
 //
 // Not logged: your own phone or computer (browsers marked with ?internal=1), link-preview bots and crawlers.
 // Scans are kept 180 days, like client page activity. The IP address is stored only as a scrambled hash.
@@ -16,6 +18,13 @@ export const QR_CODES = {
     name: 'Aggregate Rate Sheet Cover',
     where: 'Printed cover page, Dec 2026',
     to: '/samples/volumetrics/',
+  },
+  'pets-fb': {
+    name: 'Pet Recovery Link on Facebook',
+    where: 'Facebook posts, Dec 2026',
+    to: '/thermal/pet-recovery/',
+    source: 'facebook',
+    medium: 'social',
   },
 };
 
@@ -70,8 +79,8 @@ export async function onRequest({ request, env, params, waitUntil }) {
   const entry = Object.prototype.hasOwnProperty.call(QR_CODES, code) ? QR_CODES[code] : null;
   const to = new URL(entry ? entry.to : '/', url.origin);
   if (entry) {
-    to.searchParams.set('utm_source', 'qr');
-    to.searchParams.set('utm_medium', 'print');
+    to.searchParams.set('utm_source', entry.source || 'qr');
+    to.searchParams.set('utm_medium', entry.medium || 'print');
     to.searchParams.set('utm_campaign', code);
     const internal = /(?:^|;\s*)novak_internal=1(?:;|$)/.test(request.headers.get('Cookie') || '');
     const ua = request.headers.get('User-Agent') || '';
