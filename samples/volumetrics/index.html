@@ -584,6 +584,8 @@ function msw(gid) {
   inp.onchange = () => {
     g.set(inp.checked);
     if (inp.checked && !g.members.some((e) => e.on)) g.firstOn.forEach((id) => L[id] && L[id].set(true));
+    // showing a capture whose Shaded Elevation is on counts as turning that shading on (pile shading steps aside)
+    if (inp.checked) g.members.filter((e) => e.on && e.id.endsWith('_relief')).forEach((e) => pileLink(e.id, true));
     document.querySelectorAll('#views button').forEach((b) => b.classList.remove('on'));
     syncPanel();
     legend();
