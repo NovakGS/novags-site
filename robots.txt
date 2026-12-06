@@ -7,4 +7,19 @@ Disallow: /enchanted-valley/
 Disallow: /proposals/
 Disallow: /q/
 
+# Link previews: Facebook, LinkedIn and X may read the /q/ tracked links so
+# a shared link shows the page's title and image. Their visits are not
+# counted on the admin page (functions/q/[code].js skips bots).
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: LinkedInBot
+User-agent: Twitterbot
+Allow: /
+Allow: /q/
+Disallow: /api/
+Disallow: /cdn-cgi/
+Disallow: /clients/
+Disallow: /enchanted-valley/
+Disallow: /proposals/
+
 Sitemap: https://novakgs.com/sitemap.xml
