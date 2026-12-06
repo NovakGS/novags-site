@@ -136,7 +136,8 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 .gr-inner{display:flex;flex-direction:column;gap:18px;position:sticky;top:calc(var(--band-h,118px) + 20px)}
 .gr-copy h2{font-size:26px;margin:0}
 .gr-copy p:not(.eyebrow){margin:6px 0 0;color:var(--muted);font-size:16px;line-height:1.55}
-.gr-sum{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--edge);border-radius:12px;background:var(--panel-solid)}
+.gr-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border:1px solid var(--edge);border-radius:12px;background:var(--panel-solid);overflow:hidden}
+.gr-stat{display:flex;align-items:center;gap:12px;padding:14px 16px;box-shadow:-1px 0 0 var(--edge)}
 .gr-score{font-size:40px;font-weight:700;line-height:1;letter-spacing:-.02em}
 .gr-sum-tx{display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--muted)}
 .gr-stars{display:inline-flex;gap:2px;color:var(--orange)}
@@ -144,6 +145,8 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 .gr-list{display:flex;flex-direction:column;gap:14px;margin:0;padding:0;list-style:none}
 .gr-card{margin:0;padding:18px 18px 16px;border:1px solid var(--edge);border-radius:12px;background:var(--panel-solid)}
 .gr-card .gr-stars svg{width:15px;height:15px}
+.gr-rec{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--orange)}
+.gr-rec svg{width:16px;height:16px;display:block}
 .gr-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:14px;color:var(--faint)}
 .gr-card blockquote{margin:0;font-size:16px;line-height:1.6;color:var(--ink)}
 .gr-card blockquote p{margin:0}
@@ -154,7 +157,7 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 .gr-btns .btn{justify-content:center}
 @media (max-width:960px){.social-row{grid-template-columns:minmax(0,1fr)}.gr-reviews{order:-1}.gr-inner{position:static}}
 @media (max-height:700px){.gr-inner{position:static}}
-@media (max-width:420px){.gr-reviews{padding:22px 14px 18px}.gr-card{padding:16px 14px 14px}.gr-score{font-size:34px}.gr-btns{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:420px){.gr-reviews{padding:22px 14px 18px}.gr-card{padding:16px 14px 14px}.gr-score{font-size:34px}.gr-stat{padding:12px 14px}.gr-btns{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:420px){.who-chip{font-size:14px;gap:9px;padding-right:10px}.who-th{width:38px;height:38px}.who-box{padding:22px 16px 18px}}
 </style>
 <script src="/contact-qr.js?v=1" defer></script>
@@ -288,29 +291,46 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 <section class="gr-reviews" aria-labelledby="gr-h">
   <div class="gr-inner">
   <div class="gr-copy"><p class="eyebrow">What Clients Say</p>
-    <h2 id="gr-h">Google Reviews</h2>
-    <p>Shown word for word as posted on the Novak|GS Google Business Profile.</p></div>
+    <h2 id="gr-h">Client Reviews</h2>
+    <p>Shown word for word as posted on Google and Facebook.</p></div>
   <div class="gr-sum">
-    <span class="gr-score">5.0</span>
-    <span class="gr-sum-tx"><span class="gr-stars" role="img" aria-label="Rated 5 out of 5"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg></span><span>1 review on Google</span></span>
+    <div class="gr-stat"><span class="gr-score">5.0</span>
+      <span class="gr-sum-tx"><span class="gr-stars" role="img" aria-label="Rated 5 out of 5"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg></span><span>1 review on Google</span></span></div>
+    <div class="gr-stat"><span class="gr-score">3</span>
+      <span class="gr-sum-tx"><span class="gr-rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.5l-2.3 8A2 2 0 0 1 17.5 22H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z"/></svg>Recommended</span><span>3 recommendations on Facebook</span></span></div>
   </div>
-  <!-- GOOGLE REVIEWS: to add a new review, copy one <li class="gr-card"> block below, paste the review exactly as Google shows it, and update the score and review count above. -->
+  <!-- CLIENT REVIEWS: to add a review, copy a Google or Facebook <li class="gr-card"> block below, paste the review exactly as it shows on Google or Facebook, and update the counts above. Someone who reviewed on both sites gets one card. -->
   <ul class="gr-list">
+    <li class="gr-card">
+      <div class="gr-meta"><span class="gr-rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.5l-2.3 8A2 2 0 0 1 17.5 22H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z"/></svg>Recommends</span><time datetime="2026-11-07">Nov 7, 2026</time></div>
+      <blockquote><p>We were blown away. Fantastic quality, great service and we couldn’t be happier with the end result! Incredibly impressed with how this turned out. Recommend 10/10 ⭐️</p></blockquote>
+      <div class="gr-by"><span class="gr-av" aria-hidden="true">M</span><span>Matthew Ryan<small>Facebook recommendation</small></span></div>
+    </li>
     <li class="gr-card">
       <div class="gr-meta"><span class="gr-stars" role="img" aria-label="5 out of 5 stars"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg></span><time datetime="2026-11-30">Nov 30, 2026</time></div>
       <blockquote><p>Amazing deer recovery service! My husband and son shot a nice buck on the last day of gun hunt. After hours of following a blood trail that dried up, they called in Gregg. Gregg was able to use his thermal imaging drone to locate the deer in just a few minutes. This would've likely taken all day (if the deer was recovered at all) without Novak Geospatial Solutions! Great service and communication. If you need any drone work, highly recommend!</p></blockquote>
       <div class="gr-by"><span class="gr-av" aria-hidden="true">K</span><span>Kelly Endres<small>Google review</small></span></div>
     </li>
+    <li class="gr-card">
+      <div class="gr-meta"><span class="gr-rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.5l-2.3 8A2 2 0 0 1 17.5 22H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z"/></svg>Recommends</span><time datetime="2026-11-29">Nov 29, 2026</time></div>
+      <blockquote><p>Gregg did an amazing job locating my buck I shot, but it was still alive.  He offered to come back later that night to check on it again and it had expired.  Without Greggs professional deer recovery service I don’t feel I would have found this buck.  I would highly recommend Gregg and I will be using him again if I need a drone to recover a deer!</p></blockquote>
+      <div class="gr-by"><span class="gr-av" aria-hidden="true">M</span><span>Mike Endres<small>Facebook recommendation</small></span></div>
+    </li>
   </ul>
   <div class="gr-btns">
     <a class="btn ghost" href="https://www.google.com/maps?cid=632534467185211772" target="_blank" rel="noopener">See Reviews on Google <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-    <a class="btn ghost" href="https://g.page/r/CXz5wyC_NscIEBM/review" target="_blank" rel="noopener">Leave a Review <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    <a class="btn ghost" href="https://www.facebook.com/profile.php?id=61595848542145&amp;sk=reviews" target="_blank" rel="noopener">See Reviews on Facebook <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    <a class="btn ghost" href="https://g.page/r/CXz5wyC_NscIEBM/review" target="_blank" rel="noopener">Leave a Google Review <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
   </div>
   </div>
 </section>
 </div>
 <script>
 (function(){var b=document.querySelector('.li-frame');if(!b)return;var f=document.createElement('iframe');f.src='https://www.linkedin.com/embed/feed/update/urn:li:activity:'+b.getAttribute('data-post');f.title='Latest Novak|GS LinkedIn post';f.loading='lazy';f.height=b.getAttribute('data-h')||'900';f.setAttribute('allowfullscreen','');f.setAttribute('frameborder','0');b.appendChild(f);})();
+</script>
+<script>
+/* Keep the reviews panel pinned under the header while the LinkedIn post scrolls by. When the panel is taller than the screen, pin it by its bottom edge instead, so every review can still be read. */
+(function(){var g=document.querySelector('.gr-inner');if(!g)return;function fit(){var cs=getComputedStyle(g);if(cs.position!=='sticky'){g.style.top='';return;}var b=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--band-h'))||118,t=b+20,h=g.offsetHeight,v=window.innerHeight;g.style.top=(h+t+20>v?Math.round(v-h-20):t)+'px';}fit();window.addEventListener('resize',fit);window.addEventListener('load',fit);if(window.ResizeObserver){new ResizeObserver(fit).observe(g);}})();
 </script>
 
 <div class="cta"><div><h2>Have a Project in Mind?</h2><p>Share the site and what you need from it. A reply comes within one business day.</p></div><div class="btn-row">
