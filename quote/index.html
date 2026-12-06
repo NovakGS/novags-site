@@ -1082,6 +1082,7 @@ html[data-theme="dark"] .callout{background:#1a1410}
       var target = groupsEl.querySelector('.group[data-group="' + k + '"]');
       if (target) groupsEl.insertBefore(target, groupsEl.firstElementChild);
     });
+    groupsEl.querySelectorAll('.group h3 .num').forEach(function (n, i) { n.textContent = (i < 9 ? '0' : '') + (i + 1); });
   }
   form.querySelectorAll('.cards input[name=clientType]').forEach(function (r) {
     r.addEventListener('change', function () {
