@@ -308,7 +308,7 @@ const crossHalo = new RegularShape({points: 4, radius: 6, radius2: 0, stroke: ne
 const cfOrder = [];
 if (CF) {
   const db = CF.deadband ?? 0.15;
-  cfOrder.push(reg('cf_depth', dataCog(CF.layers.depth, depthStyle(CF.classes)), 'Cut / Fill Heatmap', {opacity: 0.75, data: true}));
+  cfOrder.push(reg('cf_depth', dataCog(CF.layers.depth, depthStyle(CF.classes)), 'Cut / Fill Heatmap', {opacity: 0.85, data: true}));
   if (CF.layers.grid) cfOrder.push(reg('cf_grid', vec(CF.layers.grid, (f, res) => res > (M.grid_line_res || 0.6) ? null :
     new Style({stroke: new Stroke({color: 'rgba(23,50,79,.55)', width: 0.8})})), 'Takeoff Grid'));
   if (CF.layers.excl) {
