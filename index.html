@@ -133,7 +133,7 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 .social-row{display:grid;grid-template-columns:minmax(0,552px) minmax(0,1fr);gap:20px;align-items:stretch}
 .social-row>.li-latest{min-width:0}
 .gr-reviews{min-width:0;border:1px solid var(--edge);border-radius:14px;background:var(--panel);padding:26px 24px}
-.gr-inner{display:flex;flex-direction:column;gap:18px;position:sticky;top:var(--gr-top,124px)}
+.gr-inner{display:flex;flex-direction:column;gap:18px;position:sticky;top:calc(var(--band-h,118px) + 20px)}
 .gr-copy h2{font-size:26px;margin:0}
 .gr-copy p:not(.eyebrow){margin:6px 0 0;color:var(--muted);font-size:16px;line-height:1.55}
 .gr-sum{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--edge);border-radius:12px;background:var(--panel-solid)}
@@ -310,7 +310,6 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 </section>
 </div>
 <script>
-(function(){var h=document.querySelector('.band');if(!h)return;function t(){document.documentElement.style.setProperty('--gr-top',(h.offsetHeight+20)+'px');}t();window.addEventListener('resize',t);})();
 (function(){var b=document.querySelector('.li-frame');if(!b)return;var f=document.createElement('iframe');f.src='https://www.linkedin.com/embed/feed/update/urn:li:activity:'+b.getAttribute('data-post');f.title='Latest Novak|GS LinkedIn post';f.loading='lazy';f.height=b.getAttribute('data-h')||'900';f.setAttribute('allowfullscreen','');f.setAttribute('frameborder','0');b.appendChild(f);})();
 </script>
 
