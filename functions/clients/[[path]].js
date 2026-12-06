@@ -456,7 +456,7 @@ async function qrSection(env) {
       <span class="k">${esc(place(r))}</span> · ${esc(r.device)}, ${esc(r.os)}, ${esc(r.browser)}</li>`).join('');
     return `<tr><td><details><summary><span class="chev">›</span><b>${esc(q.name)}</b><span class="muted"> · ${esc(q.where || '')}</span></summary>
       <ul class="tl">${list || '<li class="muted">No visits yet.</li>'}</ul>
-      <div class="muted" style="margin:6px 0 0 18px">Code link novakgs.com/q/${esc(c)}, opens <a href="${esc(q.to)}">${esc(q.to)}</a></div></details></td>
+      <div class="muted" style="margin:6px 0 0 18px">Code link novakgs.com/${q.link === 'go' ? 'go' : 'q'}/${esc(c)}, opens <a href="${esc(q.to)}">${esc(q.to)}</a></div></details></td>
       <td>${ago(s.last)}</td><td class="n hide-s">${s.n30 || 0}</td><td class="n">${s.n || 0}</td></tr>`;
   }).join('');
   return `<h2>QR Codes and Tracked Links</h2><p class="sub">Each scan of a printed QR code or tap on a tracked link, with when, where (approximate, from the internet connection) and the device.

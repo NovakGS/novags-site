@@ -9,6 +9,8 @@
 // The same links work as tracked links to share online: give the entry a source and medium (for example
 // facebook and social) so Analytics files those visits correctly; printed codes default to qr and print.
 // Never remove or repoint an entry that is already printed or shared.
+// Links shared online use https://novakgs.com/go/<code> (functions/go/[code].js, same handler), so give
+// those entries link: 'go' and the admin page shows that address.
 //
 // Not logged: your own phone or computer (browsers marked with ?internal=1), link-preview bots and crawlers.
 // Scans are kept 180 days, like client page activity. The IP address is stored only as a scrambled hash.
@@ -25,6 +27,7 @@ export const QR_CODES = {
     to: '/thermal/pet-recovery/',
     source: 'facebook',
     medium: 'social',
+    link: 'go',
   },
 };
 
