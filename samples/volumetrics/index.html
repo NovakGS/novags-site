@@ -493,7 +493,7 @@ const stack = [base.imagery, base.topo, ...dataLayers,
   ...(lim ? [lim.layer] : []),
   ...cfOrder.filter((e) => e.id !== 'cf_depth').map((e) => e.layer),
   ...pileOrder.map((e) => e.layer), measureLayer];
-const map = new Map({target: 'map', layers: stack,
+const map = new Map({target: 'map', layers: location.search.includes('nogl') ? stack.filter((l) => !(l instanceof WebGLTileLayer)) : stack, /*PEDEBUG*/
   controls: defaultControls({attributionOptions: {collapsible: true}}).extend([new ScaleLine({units: 'us'})]),
   view: new View({maxZoom: 24, constrainResolution: false})});
 const fitSite = () => M.extent && map.getView().fit(M.extent, {padding: [70, 40, 40, 40], maxZoom: 21});
@@ -507,7 +507,7 @@ caps.forEach((c, i) => views.push({id: c.id, label: c.date, set: () => ({[`${c.i
 if (CF) views.push({id: 'cf', label: 'Cut / Fill', set: () => {
   const n = caps[caps.length - 1].id;
   return {[`${n}_ortho`]: true, [`${n}_relief`]: true, [`${n}_contours`]: true, cf_depth: true,
-    cf_grid: true, cf_grade: false, cf_values: true, cf_excl: false, piles: true, limits: true};
+    cf_grid: true, cf_grade: false, cf_values: true, cf_excl: false, limits: true};
 }});
 if (V) views.push({id: 'vol', label: 'Stockpiles', set: () => ({[`${(caps.find((c) => c.has_piles) || caps[0]).id}_ortho`]: true, piles: true, piles_elev: true})});
 function applyView(v) {
