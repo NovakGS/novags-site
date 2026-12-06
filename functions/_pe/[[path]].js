@@ -1,10 +1,11 @@
-// TEMPORARY test proxy for the pile-elevation-shading preview only. Removed before merge.
+// PREVIEW_ONLY: lets the pile-elevation-shading branch preview read the public sample files. Remove before merge.
 // Read-only GET/HEAD of the public sample files under maps.novakgs.com/samples/volumetrics/.
 export async function onRequest({ request }) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405 });
   const url = new URL(request.url);
+  if (!url.hostname.endsWith('.pages.dev')) return new Response(null, { status: 404 });
   const path = url.pathname.slice('/_pe/'.length);
-  if (!/^[A-Za-z0-9_.-]+$/.test(path)) return new Response(null, { status: 404 });
+  if (!/^(downloads\/)?[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(path)) return new Response(null, { status: 404 });
   const h = new Headers();
   const range = request.headers.get('Range');
   if (range) h.set('Range', range);
