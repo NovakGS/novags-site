@@ -17,7 +17,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Request a Quote | Novak Geospatial Solutions</title>
   <link rel="canonical" href="https://novakgs.com/quote/">
-<meta name="description" content="Request a quote for drone mapping, stockpile volumes, progress monitoring, listing imagery, crop scouting, and thermal inspections across southern and central Wisconsin.">
+<meta name="description" content="Request a quote for drone mapping, Land Intelligence packages, construction progress photos, stockpile volumes, listing imagery, 3D models, and thermal inspections across southern and central Wisconsin.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   :root {
@@ -163,6 +163,15 @@
   details.more summary::before { content: "+"; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 18px; width: 18px; color: var(--orange-ink); }
   details.more[open] summary::before { content: "\2212"; }
   details.more[open] { padding-bottom: 16px; }
+  .paths.lines { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pkgs .path small { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--orange-ink); }
+  .q .qlink { margin-left: 12px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .callout { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--line); border-left: 4px solid var(--orange); border-radius: 10px; background: #fff8f2; }
+  .callout p { margin: 0; font-size: 15px; }
+  .callout-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .callout-links .btn { display: inline-flex; align-items: center; text-decoration: none; }
+  .linkbtn { font: inherit; font-weight: 500; background: none; border: 0; padding: 0; color: var(--steel); text-decoration: underline; cursor: pointer; }
+  .group .note { margin-top: 10px; }
   footer { text-align: center; font-size: 13px; color: var(--muted); padding: 0 16px 32px; }
   @media (max-width: 640px) {
     header { padding-bottom: 84px; }
@@ -171,6 +180,7 @@
     .grid { grid-template-columns: minmax(0, 1fr); }
     .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .paths { grid-template-columns: minmax(0, 1fr); }
+    .paths.lines { grid-template-columns: minmax(0, 1fr); }
     #map { height: 260px; }
   }
 
@@ -184,6 +194,7 @@ html[data-theme="dark"] .card input:checked + span,html[data-theme="dark"] .chip
 html[data-theme="dark"] .chip input:checked + span::before{box-shadow:inset 0 0 0 3px #0d1117}
 html[data-theme="dark"] .group.mine{background:#121c27}
 html[data-theme="dark"] .done .check{background:#10261a}
+html[data-theme="dark"] .callout{background:#1a1410}
 </style>
 <script src="/topo.js?v=3" defer></script>
 <link rel="stylesheet" href="/theme.css?v=20261202">
@@ -213,8 +224,8 @@ html[data-theme="dark"] .done .check{background:#10261a}
   </div>
 </div>
 <header data-topo="band" data-topo-style="fine">
-  <h1>Request a quote</h1>
-  <p>Mapping, aerial imagery, or thermal work. Simple requests take about a minute.</p>
+  <h1>Request a Quote</h1>
+  <p>Mapping, Land Intelligence, aerial imagery, or thermal work. Simple requests take about a minute.</p>
 </header>
 
 <main>
@@ -223,47 +234,57 @@ html[data-theme="dark"] .done .check{background:#10261a}
   <input type="hidden" name="source" id="source">
   <input type="hidden" name="lat" id="lat">
   <input type="hidden" name="lng" id="lng">
+  <input type="hidden" name="clientLabel" id="clientLabel">
   <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
   <fieldset class="step-path">
-    <legend><span class="num">01</span> What do you need?</legend>
+    <legend><span class="num">01</span> What Do You Need?</legend>
     <div class="paths lines" role="radiogroup" aria-label="Type of work">
       <label class="path"><input type="radio" name="line" value="mapping"><span>
         <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
         <strong>Mapping &amp; Imagery</strong>
-        <em>Maps, elevations, volumes, progress tracking, real estate, and aerial photos or video.</em></span></label>
+        <em>Maps, volumes, construction progress, listings, 3D models, and aerial photos or video.</em></span></label>
+      <label class="path"><input type="radio" name="line" value="land"><span>
+        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/></svg>
+        <strong>Land Intelligence</strong>
+        <em>Terrain, records, and a night thermal deer count for land you&rsquo;re selling, buying, or managing.</em></span></label>
       <label class="path"><input type="radio" name="line" value="thermal"><span>
         <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V4.5a2 2 0 0 0-4 0v10.3a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg>
         <strong>Thermal</strong>
-        <em>Roof moisture, solar panels, heat loss, drainage tile, and other heat-based scans.</em></span></label>
+        <em>Building envelopes, roofs, solar, drainage tile, livestock, wildlife, and industrial checks.</em></span></label>
     </div>
     <input type="radio" name="path" value="thermal" id="thermalPath" hidden tabindex="-1" aria-hidden="true">
+    <input type="radio" name="path" value="land" id="landPath" hidden tabindex="-1" aria-hidden="true">
     <div id="mapPaths" hidden>
-    <div class="q sub-q" id="mp-label">What kind of mapping or imagery?</div>
+    <div class="q sub-q" id="mp-label">What Kind of Mapping or Imagery?</div>
     <div class="paths" role="radiogroup" aria-labelledby="mp-label">
-      <label class="path wide"><input type="radio" name="path" value="listing"><span>
-        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>
-        <strong>Real estate listing</strong>
-        <em>A 3D fly-through, listing aerials, and parcel-overlay photos for acreage, waterfront, and luxury listings.</em></span></label>
-      <label class="path"><input type="radio" name="path" value="photos"><span>
-        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-        <strong>Aerial photos or video</strong>
-        <em>A home, farm, land, or event, shot from above.</em></span></label>
-      <label class="path"><input type="radio" name="path" value="map"><span>
-        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
-        <strong>A map of my property</strong>
-        <em>One sharp, straight-down image of the whole property to print or share.</em></span></label>
+      <label class="path"><input type="radio" name="path" value="progress"><span>
+        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4h2l11 4H8"/><path d="M17 8v3.5"/><rect x="15" y="11.5" width="4" height="3"/><path d="M3 21h9"/><path d="M6 8h2M6 12h2M6 16h2"/></svg>
+        <strong>Construction Progress</strong>
+        <em>Progress photos from the same points every visit, progress maps, and milestone fly-thrus.</em></span></label>
       <label class="path"><input type="radio" name="path" value="volumes"><span>
         <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19l5-8 3 4 3-6 9 10z"/><path d="M2 19h20"/><path d="M15 5h5M17.5 2.5v5"/></svg>
-        <strong>Volumes &amp; cut/fill</strong>
-        <em>Stockpile inventory, grain and silage piles, or earthwork quantities against a design.</em></span></label>
+        <strong>Stockpile Volumes &amp; Cut/Fill</strong>
+        <em>Year-end counts, stockpile volumes, cut/fill, and overflow flights for your own team.</em></span></label>
+      <label class="path"><input type="radio" name="path" value="listing"><span>
+        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>
+        <strong>Real Estate Listing</strong>
+        <em>A 3D fly-thru, listing aerials, and parcel-overlay photos for homes, acreage, and farms.</em></span></label>
+      <label class="path"><input type="radio" name="path" value="photos"><span>
+        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <strong>Aerial Photos or Video</strong>
+        <em>A home, farm, land, business, or event, shot from above.</em></span></label>
+      <label class="path"><input type="radio" name="path" value="map"><span>
+        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
+        <strong>A Map of My Property</strong>
+        <em>One sharp, straight-down image of the whole property to print or share.</em></span></label>
       <label class="path"><input type="radio" name="path" value="tech"><span>
         <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-9 4 5 3-4 5 8z"/><path d="M3 20h18"/></svg>
-        <strong>Other mapping &amp; data</strong>
-        <em>Progress tracking, site and field maps, crop scouting, RTK data, and CAD or GIS files.</em></span></label>
+        <strong>Other Mapping &amp; Data</strong>
+        <em>Maps and contours, 3D models, visual inspections, tree and crop counts, the Farm Productivity Panel, and white-label RTK.</em></span></label>
       <label class="path wide"><input type="radio" name="path" value="unsure"><span>
         <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5"/><path d="M12 17h.01"/></svg>
-        <strong>Not sure yet</strong>
+        <strong>Not Sure Yet</strong>
         <em>Describe the project and the right option will be recommended.</em></span></label>
     </div>
     </div>
@@ -273,257 +294,447 @@ html[data-theme="dark"] .done .check{background:#10261a}
 
   <!-- Simple path: photos, video, property map -->
   <fieldset data-path="photos map" class="pathset">
-    <legend><span class="num">02</span> What you'd like</legend>
-    <div class="q req" id="simple-label">Choose any that apply</div>
+    <legend><span class="num">02</span> What You&rsquo;d Like</legend>
+    <div class="q req" id="simple-label">Choose Any That Apply</div>
     <div class="chips" role="group" aria-labelledby="simple-label">
-      <label class="chip"><input type="checkbox" name="services" value="Property overview imagery" data-pre="photos"><span>Aerial photos</span></label>
-      <label class="chip"><input type="checkbox" name="services" value="Time-lapse &amp; marketing media"><span>Aerial video</span></label>
-      <label class="chip"><input type="checkbox" name="services" value="High-resolution aerial maps" data-pre="map"><span>Property map</span></label>
+      <label class="chip"><input type="checkbox" name="services" value="Property overview imagery" data-pre="photos"><span>Aerial Photos</span></label>
+      <label class="chip"><input type="checkbox" name="services" value="Time-lapse &amp; marketing media"><span>Aerial Video</span></label>
+      <label class="chip"><input type="checkbox" name="services" value="High-resolution aerial maps" data-pre="map"><span>Property Map</span></label>
+      <label class="chip"><input type="checkbox" name="services" value="Event coverage"><span>Event Coverage</span></label>
     </div>
-    <div class="q req" id="who-label">Who's it for?</div>
+    <div class="q req" id="who-label">Who&rsquo;s It For?</div>
     <div class="chips" role="radiogroup" aria-labelledby="who-label">
-      <label class="chip radio"><input type="radio" name="clientType" value="Realtor or landowner"><span>My home or land</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Realtor or landowner"><span>A property I'm listing</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Farm or ag"><span>A farm</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Other"><span>A business or event</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Realtor or landowner" data-label="My home or land"><span>My Home or Land</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Realtor or landowner" data-label="A property I'm listing"><span>A Property I&rsquo;m Listing</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Farm or ag" data-label="A farm"><span>A Farm</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Other" data-label="A business or event"><span>A Business or Event</span></label>
     </div>
     <p class="note">Delivered as a download link: full-resolution files ready to print, post, or share. No special software needed.</p>
   </fieldset>
 
   <!-- Real estate listing path -->
   <fieldset data-path="listing" class="pathset">
-    <legend><span class="num">02</span> The listing</legend>
+    <legend><span class="num">02</span> The Listing</legend>
     <input type="radio" name="clientType" value="Realtor or landowner" id="listingClient" hidden tabindex="-1" aria-hidden="true">
-    <div class="q req" id="lpkg-label">Package</div>
+    <div class="q req" id="lpkg-label">What You&rsquo;d Like</div>
     <div class="chips" role="group" aria-labelledby="lpkg-label">
-      <label class="chip"><input type="checkbox" name="services" value="3D fly-through listing package" data-pre="listing"><span>3D fly-through + listing aerials</span></label>
-      <label class="chip"><input type="checkbox" name="services" value="High-resolution aerial maps"><span>Add a property map</span></label>
+      <label class="chip"><input type="checkbox" name="services" value="3D fly-thru listing package" data-pre="listing"><span>3D Fly-Thru + Listing Aerials</span></label>
+      <label class="chip"><input type="checkbox" name="services" value="Parcel-overlay photos"><span>Parcel-Overlay Photos</span></label>
+      <label class="chip"><input type="checkbox" name="services" value="High-resolution aerial maps"><span>Property Map</span></label>
+      <label class="chip"><input type="checkbox" name="services" value="Farm Productivity Panel" data-svc="fpp"><span>Farm Productivity Panel</span></label>
     </div>
-    <div class="q req" id="role-label">You are</div>
+    <div class="callout">
+      <p><strong>Listing Hunting, Recreational, or Rural Land?</strong> Land Intelligence packages add the terrain, the public records, and a night thermal deer count to the listing.</p>
+      <div class="callout-links"><button type="button" class="btn" data-goto="land">Switch to Land Intelligence</button></div>
+    </div>
+    <div class="q req" id="role-label">You Are</div>
     <div class="chips" role="radiogroup" aria-labelledby="role-label">
-      <label class="chip radio"><input type="radio" name="listingRole" value="Listing agent"><span>The listing agent</span></label>
-      <label class="chip radio"><input type="radio" name="listingRole" value="Owner selling"><span>The owner</span></label>
-      <label class="chip radio"><input type="radio" name="listingRole" value="Builder or developer"><span>A builder or developer</span></label>
+      <label class="chip radio"><input type="radio" name="listingRole" value="Listing agent"><span>The Listing Agent</span></label>
+      <label class="chip radio"><input type="radio" name="listingRole" value="Owner selling"><span>The Owner</span></label>
+      <label class="chip radio"><input type="radio" name="listingRole" value="Builder or developer"><span>A Builder or Developer</span></label>
     </div>
     <div class="grid">
-      <label class="f"><span>Listing status</span>
-        <select name="listingStatus"><option value="">Choose</option><option>Not listed yet</option><option>Coming soon</option><option>Active</option></select>
+      <label class="f"><span>Property Type</span>
+        <select name="listingType"><option value="">Choose</option><option value="Home on a lot">Home on a Lot</option><option value="Acreage or rural home">Acreage or Rural Home</option><option value="Tillable or farmland">Tillable or Farmland</option><option value="Hunting or recreational land">Hunting or Recreational Land</option><option value="Commercial">Commercial</option></select>
       </label>
-      <label class="f"><span>Target listing date</span><input type="date" name="listingDate"></label>
-      <label class="f"><span>List price</span>
-        <select name="listPrice"><option value="">Choose</option><option>Under $750K</option><option>$750K–$1M</option><option>$1M–$2M</option><option>$2M+</option><option>Prefer not to say</option></select>
+      <label class="f"><span>Listing Status</span>
+        <select name="listingStatus"><option value="">Choose</option><option value="Not listed yet">Not Listed Yet</option><option value="Coming soon">Coming Soon</option><option value="Active">Active</option></select>
       </label>
-      <label class="f"><span>Listing link <span class="hint">(optional)</span></span><input type="text" name="listingLink" inputmode="url" autocomplete="url" placeholder="Zillow, MLS or brokerage page"></label>
-      <label class="f full"><span>What makes it stand out? <span class="hint">(optional)</span></span><input type="text" name="listingFeatures" maxlength="300" placeholder="e.g. ponds, woods and trails, outbuildings, waterfront, views"></label>
+      <label class="f"><span>Target Listing Date</span><input type="date" name="listingDate"></label>
+      <label class="f"><span>List Price</span>
+        <select name="listPrice"><option value="">Choose</option><option>Under $750K</option><option>$750K–$1M</option><option>$1M–$2M</option><option>$2M+</option><option value="Prefer not to say">Prefer Not to Say</option></select>
+      </label>
+      <label class="f full"><span>Listing Link <span class="hint">(optional)</span></span><input type="text" name="listingLink" inputmode="url" autocomplete="url" placeholder="Zillow, MLS or brokerage page"></label>
+      <label class="f full"><span>What Makes It Stand Out? <span class="hint">(optional)</span></span><input type="text" name="listingFeatures" maxlength="300" placeholder="e.g. ponds, woods and trails, outbuildings, waterfront, views"></label>
     </div>
     <p class="note">Exterior aerial work only. Parcel lines are drawn from county records for illustration and don't establish property lines. See an <a href="/case-studies/real-estate/residential/">example listing package</a>.</p>
   </fieldset>
 
-  <!-- Volumes and cut/fill path -->
-  <fieldset data-path="volumes" class="pathset">
-    <legend><span class="num">02</span> What you're measuring</legend>
-    <div class="q req" id="vol-label">Choose any that apply</div>
-    <div class="chips" role="group" aria-labelledby="vol-label">
-      <label class="chip"><input type="checkbox" name="services" value="Stockpile volume reports"><span>Stockpile volumes</span></label>
-      <label class="chip"><input type="checkbox" name="services" value="Grain &amp; silage pile volumes"><span>Grain &amp; silage piles</span></label>
-      <label class="chip"><input type="checkbox" name="services" value="Cut/fill analysis"><span>Cut/fill</span></label>
+  <!-- Land Intelligence path -->
+  <fieldset data-path="land" class="pathset">
+    <legend><span class="num">02</span> The Land &amp; the Package</legend>
+    <div class="q" id="li-label"><span class="req">Package</span> <a class="qlink" href="/land-intelligence/#compare" target="_blank" rel="noopener">Compare the Packages</a></div>
+    <div class="paths pkgs" role="radiogroup" aria-labelledby="li-label">
+      <label class="path"><input type="radio" name="services" value="Land Intelligence: Essentials" data-svc="li-essentials"><span>
+        <small>Package 1</small>
+        <strong>Essentials</strong>
+        <em>What the land is, how it lies, and where the water goes: the aerial map, parcels, slope, contours, floodplain, wetlands, and the report.</em></span></label>
+      <label class="path"><input type="radio" name="services" value="Land Intelligence: Hunting &amp; Recreation or Rural Property" data-svc="li-hunting"><span>
+        <small>Package 2</small>
+        <strong>Hunting &amp; Recreation or Rural Property</strong>
+        <em>Adds the interactive map, the terrain read, the night thermal deer count, and hunting-app files.</em></span></label>
+      <label class="path"><input type="radio" name="services" value="Land Intelligence: Due Diligence" data-svc="li-dd"><span>
+        <small>Package 3</small>
+        <strong>Due Diligence</strong>
+        <em>Adds zoning, soils, geology, wells, build sites, pond screening, land use by year, and a 3D fly-thru.</em></span></label>
+      <label class="path"><input type="radio" name="services" value="Land Intelligence: Complete Package" data-svc="li-complete"><span>
+        <small>Complete</small>
+        <strong>Complete Land Intelligence Package</strong>
+        <em>Everything, plus deer, cover, canopy, and erosion baselines and repeat photo points to measure change against.</em></span></label>
+      <label class="path wide"><input type="radio" name="services" value="Land Intelligence: Help me choose" data-svc="li-unsure"><span>
+        <strong>Not Sure Which Package</strong>
+        <em>Describe the decision you&rsquo;re making, and the right package will be recommended with the quote.</em></span></label>
     </div>
-    <div class="q req" id="who3-label">Who's it for?</div>
-    <div class="chips" role="radiogroup" aria-labelledby="who3-label">
-      <label class="chip radio"><input type="radio" name="clientType" value="Contractor or aggregate"><span>Quarry, pit, or contractor</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Developer or builder"><span>Developer or builder</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Farm or ag"><span>Farm</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Surveyor or engineer"><span>Surveyor or engineer</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Other"><span>Other</span></label>
+    <p class="note">The packages stack: each one includes everything in the packages before it, starting with aerial photos, video, and property lines.</p>
+    <div class="q req" id="liwho-label">Who&rsquo;s It For?</div>
+    <div class="chips" role="radiogroup" aria-labelledby="liwho-label">
+      <label class="chip radio"><input type="radio" name="clientType" value="Realtor or landowner" data-label="Land broker or realtor"><span>Land Broker or Realtor</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Realtor or landowner" data-label="Buyer"><span>Buyer</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Realtor or landowner" data-label="Landowner"><span>Landowner</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Realtor or landowner" data-label="Hunting club or land manager"><span>Hunting Club or Land Manager</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Farm or ag" data-label="Farm"><span>Farm</span></label>
     </div>
-    <div class="followup" data-when="Stockpile volume reports|Grain &amp; silage pile volumes" hidden>
-      <h4>Piles</h4>
+    <div class="grid">
+      <label class="f"><span>Approximate Acres</span><input type="number" name="liAcres" min="1" inputmode="numeric" placeholder="e.g. 120"></label>
+      <label class="f"><span>Where Things Stand</span>
+        <select name="liStatus"><option value="">Choose</option><option value="Listing it or getting ready to">Listing It or Getting Ready To</option><option value="Buying or under contract">Buying or Under Contract</option><option value="Own it">Own It</option><option value="Manage or lease it">Manage or Lease It</option><option value="Other">Other</option></select>
+      </label>
+      <label class="f"><span>Home or Buildings on It?</span>
+        <select name="liBuildings"><option value="">Choose</option><option value="Yes, a home">Yes, a Home</option><option value="Outbuildings only">Outbuildings Only</option><option value="No buildings">No Buildings</option><option value="Not sure">Not Sure</option></select>
+      </label>
+      <label class="f"><span>Listing or Parcel Link <span class="hint">(optional)</span></span><input type="text" name="liLink" inputmode="url" placeholder="Listing page or county parcel map"></label>
+    </div>
+    <div class="q" id="liadd-label">Add-On <span class="hint">(optional)</span></div>
+    <div class="chips" role="group" aria-labelledby="liadd-label">
+      <label class="chip"><input type="checkbox" name="services" value="Farm Productivity Panel" data-svc="fpp"><span>Farm Productivity Panel, for Tillable Acres</span></label>
+    </div>
+    <p class="note">Novak|GS deliverables are informational. They are not a land survey and do not establish property boundaries. See the <a href="/samples/land-intelligence/" target="_blank" rel="noopener">full sample package</a>.</p>
+  </fieldset>
+
+  <!-- Construction progress path -->
+  <fieldset data-path="progress" class="pathset">
+    <legend><span class="num">02</span> The Build</legend>
+    <div class="q req" id="prog-label">Choose Any That Apply</div>
+    <div class="chips" role="group" aria-labelledby="prog-label">
+      <label class="chip"><input type="checkbox" name="services" value="Progress photos" data-pre="progress"><span>Progress Photos</span></label>
+      <label class="chip"><input type="checkbox" name="services" value="Progress photos plus map"><span>Progress Photos Plus Map</span></label>
+      <label class="chip"><input type="checkbox" name="services" value="Milestone fly-thru video"><span>Milestone Fly-Thru Video</span></label>
+      <label class="chip"><input type="checkbox" name="services" value="Before-and-after records"><span>Before-and-After Records</span></label>
+      <label class="chip"><input type="checkbox" name="services" value="Cut/fill analysis"><span>Earthwork Quantities (Cut/Fill)</span></label>
+    </div>
+    <div class="q req" id="progwho-label">Who&rsquo;s It For?</div>
+    <div class="chips" role="radiogroup" aria-labelledby="progwho-label">
+      <label class="chip radio"><input type="radio" name="clientType" value="Contractor or aggregate" data-label="General contractor"><span>General Contractor</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Developer or builder" data-label="Developer, builder, or owner"><span>Developer, Builder, or Owner</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Surveyor or engineer" data-label="Engineer or surveyor"><span>Engineer or Surveyor</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Other" data-label="Municipality or public works"><span>Municipality or Public Works</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Other" data-label="Other"><span>Other</span></label>
+    </div>
+    <div class="followup" data-when="Progress photos|Progress photos plus map|Milestone fly-thru video|Before-and-after records" hidden>
+      <h4>Visits</h4>
       <div class="grid">
-        <label class="f"><span>Number of piles</span><input type="number" name="pileCount" min="1" inputmode="numeric"></label>
-        <label class="f"><span>Material</span><input type="text" name="material" placeholder="e.g. gravel, topsoil, corn silage"></label>
-        <label class="f full"><span>How often</span>
-          <select name="volumeFreq"><option value="">Choose</option><option>One-time</option><option>Monthly</option><option>Quarterly</option><option>Other</option></select>
+        <label class="f"><span>How Often</span>
+          <select name="progressFreq"><option value="">Choose</option><option value="Single visit">Single Visit</option><option value="Weekly">Weekly</option><option value="Every 2 weeks">Every 2 Weeks</option><option value="Monthly">Monthly</option><option value="At milestones">At Milestones</option></select>
         </label>
+        <label class="f"><span>Project Length</span><input type="text" name="projectLength" placeholder="e.g. 8 months"></label>
+        <label class="f"><span>First Visit Needed</span><input type="date" name="progressStart"></label>
       </div>
     </div>
     <div class="followup" data-when="Cut/fill analysis" hidden>
-      <h4>Cut/fill</h4>
+      <h4>Cut/Fill</h4>
       <div class="grid">
-        <label class="f"><span>Compare against</span>
-          <select name="cutfillBase"><option value="">Choose</option><option>Design grade (CAD or LandXML)</option><option>An earlier flight</option><option>Original ground, not yet flown</option><option>Not sure</option></select>
+        <label class="f"><span>Compare Against</span>
+          <select name="cutfillBase"><option value="">Choose</option><option value="Design grade (CAD or LandXML)">Design Grade (CAD or LandXML)</option><option value="An earlier flight">An Earlier Flight</option><option value="Original ground, not yet flown">Original Ground, Not Yet Flown</option><option value="Not sure">Not Sure</option></select>
         </label>
-        <label class="f"><span>Design files available?</span>
-          <select name="designFiles"><option value="">Choose</option><option>Yes, I can send them</option><option>Not yet</option><option>No</option></select>
+        <label class="f"><span>Design Files Available?</span>
+          <select name="designFiles"><option value="">Choose</option><option value="Yes, I can send them">Yes, I Can Send Them</option><option value="Not yet">Not Yet</option><option value="No">No</option></select>
         </label>
       </div>
     </div>
-    <details class="followup acc">
-      <summary><h4>Accuracy requirements <span class="hint">(optional)</span></h4><span class="acc-sub">For engineering, survey, and earthwork projects. Skip it if you&rsquo;re not sure; a recommendation comes with the quote.</span></summary>
+    <p class="note">Every visit is flown from the same saved points, so each photo lines up with the last one from the same spot and angle. See <a href="/construction-progress/">Construction Progress</a>.</p>
+  </fieldset>
+
+  <!-- Volumes and cut/fill path -->
+  <fieldset data-path="volumes" class="pathset">
+    <legend><span class="num">02</span> What You&rsquo;re Measuring</legend>
+    <div class="q req">Choose Any That Apply</div>
+    <div class="group">
+      <h3><span class="num">01</span>Counts &amp; Volumes</h3>
+      <div class="chips">
+        <label class="chip"><input type="checkbox" name="services" value="Year-end stockpile count" data-svc="yearend"><span>Year-End Stockpile Count</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Stockpile volume reports" data-svc="stockpile"><span>Stockpile Volumes</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Grain &amp; silage pile volumes"><span>Grain &amp; Silage Piles</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Third-party verification" data-svc="verify"><span>Third-Party Verification</span></label>
+      </div>
+    </div>
+    <div class="group">
+      <h3><span class="num">02</span>Earthwork</h3>
+      <div class="chips">
+        <label class="chip"><input type="checkbox" name="services" value="Cut/fill analysis" data-svc="cutfill"><span>Cut/Fill Comparison</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Cut/fill from earlier flights"><span>Cut/Fill From Earlier Flights</span></label>
+      </div>
+    </div>
+    <div class="group">
+      <h3><span class="num">03</span>Overflow for Your Own Drone Team</h3>
+      <div class="chips">
+        <label class="chip"><input type="checkbox" name="services" value="Overflow: capture only" data-svc="overflow"><span>Overflow: Capture Only</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Overflow: flown and processed"><span>Overflow: Flown and Processed</span></label>
+      </div>
+    </div>
+    <div class="q req" id="who3-label">Who&rsquo;s It For?</div>
+    <div class="chips" role="radiogroup" aria-labelledby="who3-label">
+      <label class="chip radio"><input type="radio" name="clientType" value="Contractor or aggregate" data-label="Quarry, pit, or aggregate yard"><span>Quarry, Pit, or Aggregate Yard</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Contractor or aggregate" data-label="Contractor"><span>Contractor</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Developer or builder" data-label="Developer or builder"><span>Developer or Builder</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Farm or ag" data-label="Farm"><span>Farm</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Surveyor or engineer" data-label="Surveyor or engineer"><span>Surveyor or Engineer</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Other" data-label="Other"><span>Other</span></label>
+    </div>
+    <div class="followup" data-when="Stockpile volume reports|Grain &amp; silage pile volumes|Year-end stockpile count|Third-party verification" hidden>
+      <h4>Piles</h4>
       <div class="grid">
-        <label class="f"><span>What the data will be used for</span>
-          <select name="accUse"><option value="">Choose</option><option>Design or engineering</option><option>Earthwork or volume quantities</option><option>Construction progress or documentation</option><option>Planning or reference</option><option>Marketing or visuals</option><option>Other</option></select>
+        <label class="f"><span>Number of Piles</span><input type="number" name="pileCount" min="1" inputmode="numeric"></label>
+        <label class="f"><span>Material</span><input type="text" name="material" placeholder="e.g. gravel, topsoil, corn silage"></label>
+        <label class="f full"><span>How Often</span>
+          <select name="volumeFreq"><option value="">Choose</option><option value="One-time">One Time</option><option value="Monthly">Monthly</option><option value="Quarterly">Quarterly</option><option value="Year-end">Year-End</option><option value="Other">Other</option></select>
         </label>
-        <label class="f"><span>Accuracy requirement</span>
-          <select name="accLevel"><option value="">Choose</option><option>Not sure, recommend one</option><option>Routine project verification (checkpoints reported)</option><option>Specific RMSE targets (below)</option><option>Formal ASPRS accuracy assessment</option><option>No accuracy requirement</option></select>
+      </div>
+    </div>
+    <div class="followup" data-when="Year-end stockpile count|Third-party verification" hidden>
+      <h4>Count Date &amp; Your Numbers</h4>
+      <div class="grid">
+        <label class="f"><span>Count Date Needed</span><input type="date" name="countDate"></label>
+        <label class="f"><span>Numbers to Check Against</span>
+          <select name="ownCount"><option value="">Choose</option><option value="Our own drone or survey numbers">Our Own Drone or Survey Numbers</option><option value="Book or scale-house inventory">Book or Scale-House Inventory</option><option value="None">None</option></select>
         </label>
-        <label class="f"><span>Horizontal target (RMSE)</span><input type="text" name="accH" placeholder="e.g. 0.16 ft"></label>
-        <label class="f"><span>Vertical target (RMSE)</span><input type="text" name="accV" placeholder="e.g. 0.20 ft"></label>
-        <label class="f"><span>Largest single checkpoint error</span><input type="text" name="accMax" placeholder="e.g. 0.30 ft, if it matters"></label>
-        <label class="f"><span>Coordinate system &amp; datum</span><input type="text" name="coordSystem" placeholder="e.g. WISCRS Dane, US ft / NAVD88"></label>
-        <label class="f full"><span>Ground control</span>
-          <select name="accControl"><option value="">Choose</option><option>Novak|GS sets and surveys the control</option><option>Use our surveyor&rsquo;s control points</option><option>Both</option><option>Not sure</option></select>
+      </div>
+    </div>
+    <div class="followup" data-when="Cut/fill analysis|Cut/fill from earlier flights" hidden>
+      <h4>Cut/Fill</h4>
+      <div class="grid">
+        <label class="f"><span>Compare Against</span>
+          <select name="cutfillBase"><option value="">Choose</option><option value="Design grade (CAD or LandXML)">Design Grade (CAD or LandXML)</option><option value="An earlier flight">An Earlier Flight</option><option value="Original ground, not yet flown">Original Ground, Not Yet Flown</option><option value="Not sure">Not Sure</option></select>
+        </label>
+        <label class="f"><span>Design Files Available?</span>
+          <select name="designFiles"><option value="">Choose</option><option value="Yes, I can send them">Yes, I Can Send Them</option><option value="Not yet">Not Yet</option><option value="No">No</option></select>
+        </label>
+      </div>
+    </div>
+    <div class="followup" data-when="Overflow: capture only|Overflow: flown and processed|White-label RTK data capture" hidden>
+      <h4>Overflow &amp; White-Label</h4>
+      <div class="grid">
+        <label class="f"><span>How Much Work</span>
+          <select name="overflowNeed"><option value="">Choose</option><option value="One flight">One Flight</option><option value="A few this season">A Few This Season</option><option value="Ongoing overflow">Ongoing Overflow</option></select>
+        </label>
+        <label class="f"><span>Your Processing Software</span><input type="text" name="overflowSoftware" placeholder="e.g. Propeller, DroneDeploy, Pix4D"></label>
+      </div>
+      <p class="note">Data is delivered unbranded, in your formats and coordinate system, with a checkpoint report.</p>
+    </div>
+    <details class="followup acc">
+      <summary><h4>Accuracy Requirements <span class="hint">(optional)</span></h4><span class="acc-sub">For engineering, survey, and earthwork projects. Skip it if you&rsquo;re not sure; a recommendation comes with the quote.</span></summary>
+      <div class="grid">
+        <label class="f"><span>What the Data Will Be Used For</span>
+          <select name="accUse"><option value="">Choose</option><option value="Design or engineering">Design or Engineering</option><option value="Earthwork or volume quantities">Earthwork or Volume Quantities</option><option value="Construction progress or documentation">Construction Progress or Documentation</option><option value="Planning or reference">Planning or Reference</option><option value="Marketing or visuals">Marketing or Visuals</option><option value="Other">Other</option></select>
+        </label>
+        <label class="f"><span>Accuracy Requirement</span>
+          <select name="accLevel"><option value="">Choose</option><option value="Not sure, recommend one">Not Sure, Recommend One</option><option value="Routine project verification (checkpoints reported)">Routine Project Verification (Checkpoints Reported)</option><option value="Specific RMSE targets (below)">Specific RMSE Targets (Below)</option><option value="Formal ASPRS accuracy assessment">Formal ASPRS Accuracy Assessment</option><option value="No accuracy requirement">No Accuracy Requirement</option></select>
+        </label>
+        <label class="f"><span>Horizontal Target (RMSE)</span><input type="text" name="accH" placeholder="e.g. 0.16 ft"></label>
+        <label class="f"><span>Vertical Target (RMSE)</span><input type="text" name="accV" placeholder="e.g. 0.20 ft"></label>
+        <label class="f"><span>Largest Single Checkpoint Error</span><input type="text" name="accMax" placeholder="e.g. 0.30 ft, if it matters"></label>
+        <label class="f"><span>Coordinate System &amp; Datum</span><input type="text" name="coordSystem" placeholder="e.g. WISCRS Dane, US ft / NAVD88"></label>
+        <label class="f full"><span>Ground Control</span>
+          <select name="accControl"><option value="">Choose</option><option value="Novak|GS sets and surveys the control">Novak|GS Sets and Surveys the Control</option><option value="Use our surveyor&rsquo;s control points">Use Our Surveyor&rsquo;s Control Points</option><option value="Both">Both</option><option value="Not sure">Not Sure</option></select>
         </label>
       </div>
       <p class="note">Measured projects get at least 5 independent checkpoints, plus 5 ground control points where elevations matter. <a href="/accuracy/">How accuracy is tested</a></p>
     </details>
-    <p class="note">Volume and cut/fill results are always accuracy-verified with ground control and independent checkpoints, and a checkpoint report comes with the data.</p>
+    <p class="note">Volume and cut/fill results are always accuracy-verified with ground control and independent checkpoints, and a checkpoint report comes with the data. See the <a href="/samples/volumetrics/" target="_blank" rel="noopener">sample volumes map</a>.</p>
   </fieldset>
 
   <!-- Technical path -->
   <fieldset data-path="tech" class="pathset">
-    <legend><span class="num">02</span> Your project</legend>
-    <div class="q req" id="ct-label">I'm a…</div>
+    <legend><span class="num">02</span> Your Project</legend>
+    <div class="q req" id="ct-label">I&rsquo;m a&hellip;</div>
     <div class="cards" role="radiogroup" aria-labelledby="ct-label">
-      <label class="card"><input type="radio" name="clientType" value="Developer or builder" data-group="dev"><span>Developer or builder</span></label>
-      <label class="card"><input type="radio" name="clientType" value="Contractor or aggregate" data-group="con"><span>Contractor or aggregate</span></label>
-      <label class="card"><input type="radio" name="clientType" value="Realtor or landowner" data-group="land"><span>Realtor or landowner</span></label>
-      <label class="card"><input type="radio" name="clientType" value="Farm or ag" data-group="farm"><span>Farm or ag</span></label>
-      <label class="card"><input type="radio" name="clientType" value="Surveyor or engineer" data-group="pro"><span>Surveyor or engineer</span></label>
-      <label class="card"><input type="radio" name="clientType" value="Other" data-group=""><span>Other</span></label>
+      <label class="card"><input type="radio" name="clientType" value="Developer or builder" data-label="Developer or builder" data-lines="build maps 3d"><span>Developer or Builder</span></label>
+      <label class="card"><input type="radio" name="clientType" value="Contractor or aggregate" data-label="Contractor" data-lines="build maps wl"><span>Contractor</span></label>
+      <label class="card"><input type="radio" name="clientType" value="Contractor or aggregate" data-label="Aggregate or quarry" data-lines="build wl maps"><span>Aggregate or Quarry</span></label>
+      <label class="card"><input type="radio" name="clientType" value="Surveyor or engineer" data-label="Surveyor or engineer" data-lines="wl maps 3d"><span>Surveyor or Engineer</span></label>
+      <label class="card"><input type="radio" name="clientType" value="Other" data-label="Municipality" data-lines="build maps insp"><span>Municipality</span></label>
+      <label class="card"><input type="radio" name="clientType" value="Other" data-label="Property or facility manager" data-lines="insp 3d"><span>Property or Facility Manager</span></label>
+      <label class="card"><input type="radio" name="clientType" value="Realtor or landowner" data-label="Realtor or landowner" data-lines="farm 3d maps"><span>Realtor or Landowner</span></label>
+      <label class="card"><input type="radio" name="clientType" value="Farm or ag" data-label="Farm or ag" data-lines="farm maps"><span>Farm or Ag</span></label>
+      <label class="card"><input type="radio" name="clientType" value="Other" data-label="Other" data-lines=""><span>Other</span></label>
     </div>
 
     <div class="q req">Services <span class="hint">Check everything that applies.</span></div>
     <div id="groups">
-      <div class="group" data-group="dev">
-        <h3><span class="num">01</span>Developers &amp; builders <span class="tag" hidden>Your line</span></h3>
+      <div class="group" data-group="build">
+        <h3><span class="num">01</span>Construction, Volumes &amp; Earthwork <span class="tag" hidden>Your Line</span></h3>
         <div class="chips">
-          <label class="chip"><input type="checkbox" name="services" value="Pre-development assessment"><span>Pre-development assessment</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Build progress monitoring"><span>Build progress monitoring</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Time-lapse &amp; marketing media"><span>Time-lapse &amp; marketing media</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Progress photos"><span>Progress Photos</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Progress photos plus map"><span>Progress Photos Plus Map</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Milestone fly-thru video"><span>Milestone Fly-Thru Video</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Before-and-after records"><span>Before-and-After Records</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Time-lapse &amp; marketing media"><span>Time-Lapse &amp; Marketing Video</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Stockpile volume reports"><span>Stockpile Volumes</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Year-end stockpile count"><span>Year-End Stockpile Count</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Cut/fill analysis"><span>Cut/Fill Comparison</span></label>
         </div>
       </div>
-      <div class="group" data-group="con">
-        <h3><span class="num">02</span>Contractors &amp; aggregate <span class="tag" hidden>Your line</span></h3>
+      <div class="group" data-group="maps">
+        <h3><span class="num">02</span>Maps, Elevation &amp; Contours <span class="tag" hidden>Your Line</span></h3>
         <div class="chips">
-          <label class="chip"><input type="checkbox" name="services" value="Stockpile volume reports"><span>Stockpile volume reports</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Cut/fill analysis"><span>Cut/fill analysis</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Orthomosaic site maps"><span>Orthomosaic site maps</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Progress documentation"><span>Progress documentation</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Orthomosaic site maps" data-svc="ortho"><span>Orthomosaic Site Maps</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Elevation models (DSM &amp; DTM)"><span>Elevation Models (DSM &amp; DTM)</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Contour maps" data-svc="contours"><span>Contour Maps</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Drainage &amp; water flow maps"><span>Drainage &amp; Water Flow Maps</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Pre-development assessment"><span>Pre-Development Assessment</span></label>
         </div>
       </div>
-      <div class="group" data-group="land">
-        <h3><span class="num">03</span>Realtors &amp; landowners <span class="tag" hidden>Your line</span></h3>
+      <div class="group" data-group="3d">
+        <h3><span class="num">03</span>3D Models &amp; Fly-Thrus <span class="tag" hidden>Your Line</span></h3>
         <div class="chips">
-          <label class="chip"><input type="checkbox" name="services" value="Acreage listing package"><span>Acreage listing package</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="High-resolution aerial maps"><span>High-resolution aerial maps</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Property overview imagery"><span>Property overview imagery</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Measured 3D model" data-svc="3dmodel"><span>Measured 3D Model</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="3D fly-thru video" data-svc="flythru"><span>3D Fly-Thru Video</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Structure model"><span>Structure Model</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Point cloud &amp; mesh"><span>Point Cloud &amp; Mesh</span></label>
+        </div>
+      </div>
+      <div class="group" data-group="insp">
+        <h3><span class="num">04</span>Visual Inspections <span class="tag" hidden>Your Line</span></h3>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" name="services" value="Roof condition photos" data-svc="roofphotos"><span>Roof Condition Photos</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Building exteriors"><span>Building Exteriors</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Towers &amp; tall structures"><span>Towers &amp; Tall Structures</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Storm damage records"><span>Storm Damage Records</span></label>
         </div>
       </div>
       <div class="group" data-group="farm">
-        <h3><span class="num">04</span>Farms &amp; agriculture <span class="tag" hidden>Your line</span></h3>
+        <h3><span class="num">05</span>Farm &amp; Land <span class="tag" hidden>Your Line</span></h3>
         <div class="chips">
-          <label class="chip"><input type="checkbox" name="services" value="Field &amp; farmstead maps"><span>Field &amp; farmstead maps</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Grain &amp; silage pile volumes"><span>Grain &amp; silage pile volumes</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Visual crop scouting maps"><span>Visual crop scouting maps</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Field drainage maps"><span>Field drainage maps</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Farm Productivity Panel" data-svc="fpp"><span>Farm Productivity Panel</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Field &amp; farmstead maps"><span>Field &amp; Farmstead Maps</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Tree counts &amp; sizing" data-svc="trees"><span>Tree Counts &amp; Sizing</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Crop stand counts" data-svc="stand"><span>Crop Stand Counts</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Visual crop scouting maps"><span>Visual Crop Scouting Maps</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Field drainage maps"><span>Field Drainage Maps</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Grain &amp; silage pile volumes"><span>Grain &amp; Silage Pile Volumes</span></label>
         </div>
+        <p class="note">Hunting, recreational, or rural land you&rsquo;re selling, buying, or managing? <button type="button" class="linkbtn" data-goto="land">See Land Intelligence</button></p>
       </div>
-      <div class="group" data-group="pro">
-        <h3><span class="num">05</span>Surveyors &amp; engineers <span class="tag" hidden>Your line</span></h3>
+      <div class="group" data-group="wl">
+        <h3><span class="num">06</span>White-Label RTK &amp; Overflow <span class="tag" hidden>Your Line</span></h3>
         <div class="chips">
-          <label class="chip"><input type="checkbox" name="services" value="White-label RTK data capture"><span>White-label RTK data capture</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="White-label RTK data capture" data-svc="rtk"><span>White-Label RTK Data Capture</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Overflow: capture only"><span>Overflow: Capture Only</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Overflow: flown and processed"><span>Overflow: Flown and Processed</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Third-party verification"><span>Third-Party Verification</span></label>
         </div>
       </div>
     </div>
 
-    <div class="followup" data-when="Stockpile volume reports|Grain &amp; silage pile volumes" hidden>
-      <h4>Volumes</h4>
+    <div class="followup" data-when="Stockpile volume reports|Grain &amp; silage pile volumes|Year-end stockpile count|Third-party verification" hidden>
+      <h4>Piles</h4>
       <div class="grid">
-        <label class="f"><span>Number of piles</span><input type="number" name="pileCount" min="1" inputmode="numeric"></label>
+        <label class="f"><span>Number of Piles</span><input type="number" name="pileCount" min="1" inputmode="numeric"></label>
         <label class="f"><span>Material</span><input type="text" name="material" placeholder="e.g. gravel, topsoil, corn silage"></label>
-        <label class="f full"><span>How often</span>
-          <select name="volumeFreq"><option value="">Choose</option><option>One-time</option><option>Monthly</option><option>Quarterly</option><option>Other</option></select>
+        <label class="f full"><span>How Often</span>
+          <select name="volumeFreq"><option value="">Choose</option><option value="One-time">One Time</option><option value="Monthly">Monthly</option><option value="Quarterly">Quarterly</option><option value="Year-end">Year-End</option><option value="Other">Other</option></select>
         </label>
       </div>
     </div>
-    <div class="followup" data-when="Cut/fill analysis" hidden>
-      <h4>Cut/fill</h4>
+    <div class="followup" data-when="Year-end stockpile count|Third-party verification" hidden>
+      <h4>Count Date &amp; Your Numbers</h4>
       <div class="grid">
-        <label class="f"><span>Compare against</span>
-          <select name="cutfillBase"><option value="">Choose</option><option>Design grade (CAD or LandXML)</option><option>An earlier flight</option><option>Original ground, not yet flown</option><option>Not sure</option></select>
-        </label>
-        <label class="f"><span>Design files available?</span>
-          <select name="designFiles"><option value="">Choose</option><option>Yes, I can send them</option><option>Not yet</option><option>No</option></select>
+        <label class="f"><span>Count Date Needed</span><input type="date" name="countDate"></label>
+        <label class="f"><span>Numbers to Check Against</span>
+          <select name="ownCount"><option value="">Choose</option><option value="Our own drone or survey numbers">Our Own Drone or Survey Numbers</option><option value="Book or scale-house inventory">Book or Scale-House Inventory</option><option value="None">None</option></select>
         </label>
       </div>
     </div>
-    <div class="followup" data-when="Build progress monitoring|Progress documentation" hidden>
-      <h4>Progress flights</h4>
+    <div class="followup" data-when="Cut/fill analysis|Cut/fill from earlier flights" hidden>
+      <h4>Cut/Fill</h4>
       <div class="grid">
-        <label class="f"><span>How often</span>
-          <select name="progressFreq"><option value="">Choose</option><option>Weekly</option><option>Every 2 weeks</option><option>Monthly</option><option>At milestones</option></select>
+        <label class="f"><span>Compare Against</span>
+          <select name="cutfillBase"><option value="">Choose</option><option value="Design grade (CAD or LandXML)">Design Grade (CAD or LandXML)</option><option value="An earlier flight">An Earlier Flight</option><option value="Original ground, not yet flown">Original Ground, Not Yet Flown</option><option value="Not sure">Not Sure</option></select>
         </label>
-        <label class="f"><span>Project length</span><input type="text" name="projectLength" placeholder="e.g. 8 months"></label>
+        <label class="f"><span>Design Files Available?</span>
+          <select name="designFiles"><option value="">Choose</option><option value="Yes, I can send them">Yes, I Can Send Them</option><option value="Not yet">Not Yet</option><option value="No">No</option></select>
+        </label>
       </div>
     </div>
-    <div class="followup" data-when="Acreage listing package|Property overview imagery" hidden>
-      <h4>Listing</h4>
+    <div class="followup" data-when="Progress photos|Progress photos plus map|Milestone fly-thru video|Before-and-after records|Build progress monitoring|Progress documentation" hidden>
+      <h4>Progress Visits</h4>
       <div class="grid">
-        <label class="f"><span>Target listing date</span><input type="date" name="listingDate"></label>
+        <label class="f"><span>How Often</span>
+          <select name="progressFreq"><option value="">Choose</option><option value="Single visit">Single Visit</option><option value="Weekly">Weekly</option><option value="Every 2 weeks">Every 2 Weeks</option><option value="Monthly">Monthly</option><option value="At milestones">At Milestones</option></select>
+        </label>
+        <label class="f"><span>Project Length</span><input type="text" name="projectLength" placeholder="e.g. 8 months"></label>
       </div>
     </div>
-    <div class="followup" data-when="Visual crop scouting maps" hidden>
-      <h4>Crop scouting</h4>
+    <div class="followup" data-when="Visual crop scouting maps|Crop stand counts" hidden>
+      <h4>Crop</h4>
       <div class="grid">
         <label class="f"><span>Crop</span><input type="text" name="cropType" placeholder="e.g. corn, soybeans, alfalfa"></label>
-        <label class="f"><span>Growth stage</span><input type="text" name="growthStage" placeholder="e.g. V6, R1, first cutting"></label>
+        <label class="f"><span>Growth Stage</span><input type="text" name="growthStage" placeholder="e.g. V6, R1, first cutting"></label>
       </div>
     </div>
-
-    <details class="followup acc">
-      <summary><h4>Accuracy requirements <span class="hint">(optional)</span></h4><span class="acc-sub">For engineering, survey, and earthwork projects. Skip it if you&rsquo;re not sure; a recommendation comes with the quote.</span></summary>
+    <div class="followup" data-when="Tree counts &amp; sizing" hidden>
+      <h4>Trees</h4>
       <div class="grid">
-        <label class="f"><span>What the data will be used for</span>
-          <select name="accUse"><option value="">Choose</option><option>Design or engineering</option><option>Earthwork or volume quantities</option><option>Construction progress or documentation</option><option>Planning or reference</option><option>Marketing or visuals</option><option>Other</option></select>
+        <label class="f full"><span>What Kind of Trees, and Roughly How Many?</span><input type="text" name="treeInfo" maxlength="200" placeholder="e.g. orchard, Christmas trees, nursery stock, timber stand"></label>
+      </div>
+    </div>
+    <div class="followup" data-when="Overflow: capture only|Overflow: flown and processed|White-label RTK data capture" hidden>
+      <h4>Overflow &amp; White-Label</h4>
+      <div class="grid">
+        <label class="f"><span>How Much Work</span>
+          <select name="overflowNeed"><option value="">Choose</option><option value="One flight">One Flight</option><option value="A few this season">A Few This Season</option><option value="Ongoing overflow">Ongoing Overflow</option></select>
         </label>
-        <label class="f"><span>Accuracy requirement</span>
-          <select name="accLevel"><option value="">Choose</option><option>Not sure, recommend one</option><option>Routine project verification (checkpoints reported)</option><option>Specific RMSE targets (below)</option><option>Formal ASPRS accuracy assessment</option><option>No accuracy requirement</option></select>
+        <label class="f"><span>Your Processing Software</span><input type="text" name="overflowSoftware" placeholder="e.g. Propeller, DroneDeploy, Pix4D"></label>
+      </div>
+      <p class="note">Data is delivered unbranded, in your formats and coordinate system, with a checkpoint report.</p>
+    </div>
+    <details class="followup acc">
+      <summary><h4>Accuracy Requirements <span class="hint">(optional)</span></h4><span class="acc-sub">For engineering, survey, and earthwork projects. Skip it if you&rsquo;re not sure; a recommendation comes with the quote.</span></summary>
+      <div class="grid">
+        <label class="f"><span>What the Data Will Be Used For</span>
+          <select name="accUse"><option value="">Choose</option><option value="Design or engineering">Design or Engineering</option><option value="Earthwork or volume quantities">Earthwork or Volume Quantities</option><option value="Construction progress or documentation">Construction Progress or Documentation</option><option value="Planning or reference">Planning or Reference</option><option value="Marketing or visuals">Marketing or Visuals</option><option value="Other">Other</option></select>
         </label>
-        <label class="f"><span>Horizontal target (RMSE)</span><input type="text" name="accH" placeholder="e.g. 0.16 ft"></label>
-        <label class="f"><span>Vertical target (RMSE)</span><input type="text" name="accV" placeholder="e.g. 0.20 ft"></label>
-        <label class="f"><span>Largest single checkpoint error</span><input type="text" name="accMax" placeholder="e.g. 0.30 ft, if it matters"></label>
-        <label class="f"><span>Coordinate system &amp; datum</span><input type="text" name="coordSystem" placeholder="e.g. WISCRS Dane, US ft / NAVD88"></label>
-        <label class="f full"><span>Ground control</span>
-          <select name="accControl"><option value="">Choose</option><option>Novak|GS sets and surveys the control</option><option>Use our surveyor&rsquo;s control points</option><option>Both</option><option>Not sure</option></select>
+        <label class="f"><span>Accuracy Requirement</span>
+          <select name="accLevel"><option value="">Choose</option><option value="Not sure, recommend one">Not Sure, Recommend One</option><option value="Routine project verification (checkpoints reported)">Routine Project Verification (Checkpoints Reported)</option><option value="Specific RMSE targets (below)">Specific RMSE Targets (Below)</option><option value="Formal ASPRS accuracy assessment">Formal ASPRS Accuracy Assessment</option><option value="No accuracy requirement">No Accuracy Requirement</option></select>
+        </label>
+        <label class="f"><span>Horizontal Target (RMSE)</span><input type="text" name="accH" placeholder="e.g. 0.16 ft"></label>
+        <label class="f"><span>Vertical Target (RMSE)</span><input type="text" name="accV" placeholder="e.g. 0.20 ft"></label>
+        <label class="f"><span>Largest Single Checkpoint Error</span><input type="text" name="accMax" placeholder="e.g. 0.30 ft, if it matters"></label>
+        <label class="f"><span>Coordinate System &amp; Datum</span><input type="text" name="coordSystem" placeholder="e.g. WISCRS Dane, US ft / NAVD88"></label>
+        <label class="f full"><span>Ground Control</span>
+          <select name="accControl"><option value="">Choose</option><option value="Novak|GS sets and surveys the control">Novak|GS Sets and Surveys the Control</option><option value="Use our surveyor&rsquo;s control points">Use Our Surveyor&rsquo;s Control Points</option><option value="Both">Both</option><option value="Not sure">Not Sure</option></select>
         </label>
       </div>
       <p class="note">Measured projects get at least 5 independent checkpoints, plus 5 ground control points where elevations matter. <a href="/accuracy/">How accuracy is tested</a></p>
     </details>
 
-    <div class="q" id="fm-label">File formats you need <span class="hint">(optional)</span></div>
+    <div class="q" id="fm-label">File Formats You Need <span class="hint">(optional)</span></div>
     <div class="chips" role="group" aria-labelledby="fm-label">
-      <label class="chip"><input type="checkbox" name="formats" value="PDF report"><span>PDF report</span></label>
+      <label class="chip"><input type="checkbox" name="formats" value="PDF report"><span>PDF Report</span></label>
       <label class="chip"><input type="checkbox" name="formats" value="Images"><span>Images</span></label>
       <label class="chip"><input type="checkbox" name="formats" value="GeoTIFF"><span>GeoTIFF</span></label>
       <label class="chip"><input type="checkbox" name="formats" value="KMZ"><span>KMZ</span></label>
       <label class="chip"><input type="checkbox" name="formats" value="CAD (DXF)"><span>CAD (DXF)</span></label>
-      <label class="chip"><input type="checkbox" name="formats" value="Point cloud (LAS)"><span>Point cloud (LAS)</span></label>
-      <label class="chip"><input type="checkbox" name="formats" value="Not sure"><span>Not sure</span></label>
+      <label class="chip"><input type="checkbox" name="formats" value="Point cloud (LAS)"><span>Point Cloud (LAS)</span></label>
+      <label class="chip"><input type="checkbox" name="formats" value="Not sure"><span>Not Sure</span></label>
     </div>
-    <p class="note">Novak|GS provides aerial mapping and imagery; it doesn't establish property lines.</p>
+    <p class="note">Novak|GS provides aerial mapping and imagery; it doesn&rsquo;t establish property lines.</p>
   </fieldset>
 
   <!-- Thermal path -->
   <fieldset data-path="thermal" class="pathset">
-    <legend><span class="num">02</span> The thermal job</legend>
+    <legend><span class="num">02</span> The Thermal Job</legend>
     <input type="hidden" name="thermalClient" id="thermalClient">
-    <div class="q req">What needs scanning? <span class="hint">Check everything that applies.</span></div>
+    <div class="callout">
+      <p><strong>Deer or Pet Recovery?</strong> Those have their own quick request, built for a same-night search.</p>
+      <div class="callout-links"><a class="btn" href="/thermal/deer-recovery/">Deer Recovery</a><a class="btn" href="/thermal/pet-recovery/">Pet Recovery</a></div>
+    </div>
+    <div class="q req">What Needs Scanning? <span class="hint">Check everything that applies.</span></div>
       <div class="group th">
         <h3><span class="num">01</span>Buildings &amp; Energy</h3>
         <div class="chips">
-          <label class="chip"><input type="checkbox" name="services" value="Thermal: Roof moisture scan"><span>Roof Moisture Scans</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Thermal: Solar panel scan"><span>Solar Panel Scans</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Thermal: Heat loss survey"><span>Heat Loss Surveys</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Thermal: Building envelope inspection" data-svc="envelope"><span>Building Envelope Inspections (Heat Loss)</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Thermal: Roof moisture scan" data-svc="roof"><span>Roof Moisture Scans</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Thermal: Solar panel scan" data-svc="solar"><span>Solar Panel Scans</span></label>
           <label class="chip"><input type="checkbox" name="services" value="Thermal: Rooftop HVAC check"><span>Rooftop HVAC Checks</span></label>
           <label class="chip"><input type="checkbox" name="services" value="Thermal: Ice dam &amp; roof heat loss"><span>Ice Dam &amp; Roof Heat Loss</span></label>
           <label class="chip"><input type="checkbox" name="services" value="Thermal: Snowmelt system check"><span>Snowmelt System Checks</span></label>
@@ -532,17 +743,24 @@ html[data-theme="dark"] .done .check{background:#10261a}
       <div class="group th">
         <h3><span class="num">02</span>Farm &amp; Land</h3>
         <div class="chips">
-          <label class="chip"><input type="checkbox" name="services" value="Thermal: Drainage tile locating"><span>Drainage Tile Locating</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Thermal: Drainage tile locating" data-svc="tile"><span>Drainage Tile Locating</span></label>
           <label class="chip"><input type="checkbox" name="services" value="Thermal: Irrigation leak check"><span>Irrigation Leak Checks</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Thermal: Livestock check"><span>Livestock Checks</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Thermal: Lost pet search"><span>Lost Pet Search</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Thermal: Deer herd count"><span>Deer Herd Counts</span></label>
-          <label class="chip"><input type="checkbox" name="services" value="Thermal: Hunting land scouting"><span>Hunting Land Thermal Scouting</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Thermal: Livestock count" data-svc="livestock"><span>Livestock Counts</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Thermal: Livestock recovery"><span>Livestock Recovery</span></label>
           <label class="chip"><input type="checkbox" name="services" value="Thermal: Compost &amp; silage hot spots"><span>Compost &amp; Silage Hot Spots</span></label>
         </div>
       </div>
       <div class="group th">
-        <h3><span class="num">03</span>Industrial</h3>
+        <h3><span class="num">03</span>Wildlife</h3>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" name="services" value="Thermal: Deer herd count" data-svc="deer"><span>Deer Herd Counts</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Thermal: Wildlife survey" data-svc="wildlife"><span>Wildlife Surveys</span></label>
+          <label class="chip"><input type="checkbox" name="services" value="Thermal: Hunting land scouting"><span>Hunting Land Thermal Scouting</span></label>
+        </div>
+        <p class="note">Selling, buying, or managing hunting land? The Hunting &amp; Recreation Land Intelligence package includes the night deer count. <button type="button" class="linkbtn" data-goto="land">See Land Intelligence</button></p>
+      </div>
+      <div class="group th">
+        <h3><span class="num">04</span>Industrial</h3>
         <div class="chips">
           <label class="chip"><input type="checkbox" name="services" value="Thermal: Stockpile hot spots"><span>Stockpile Hot Spots</span></label>
           <label class="chip"><input type="checkbox" name="services" value="Thermal: Tank level check"><span>Tank Level Checks</span></label>
@@ -550,123 +768,135 @@ html[data-theme="dark"] .done .check{background:#10261a}
         </div>
       </div>
       <div class="group th">
-        <h3><span class="num">04</span>Something Else</h3>
+        <h3><span class="num">05</span>Something Else</h3>
         <div class="chips">
           <label class="chip"><input type="checkbox" name="services" value="Thermal: Something else"><span>Something Else (Describe Below)</span></label>
         </div>
       </div>
-    <div class="q req" id="tcl-label">Who's it for?</div>
+    <div class="q req" id="tcl-label">Who&rsquo;s It For?</div>
     <div class="chips" role="radiogroup" aria-labelledby="tcl-label">
-      <label class="chip radio"><input type="radio" name="clientType" value="Other" data-label="Property owner or manager"><span>Property owner or manager</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Contractor or aggregate" data-label="Roofer or contractor"><span>Roofer or contractor</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Other" data-label="Solar owner or installer"><span>Solar owner or installer</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Other" data-label="Facility or industrial site"><span>Facility or industrial site</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Surveyor or engineer" data-label="Engineer or energy auditor"><span>Engineer or energy auditor</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Other" data-label="Homeowner"><span>Homeowner</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Other" data-label="Property owner or manager"><span>Property Owner or Manager</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Contractor or aggregate" data-label="Roofer or contractor"><span>Roofer or Contractor</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Other" data-label="Solar owner or installer"><span>Solar Owner or Installer</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Other" data-label="Facility or industrial site"><span>Facility or Industrial Site</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Surveyor or engineer" data-label="Engineer or energy auditor"><span>Engineer or Energy Auditor</span></label>
       <label class="chip radio"><input type="radio" name="clientType" value="Farm or ag" data-label="Farm"><span>Farm</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Realtor or landowner" data-label="Landowner or hunting land"><span>Landowner or hunting land</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Realtor or landowner" data-label="Landowner or hunting land"><span>Landowner or Hunting Land</span></label>
       <label class="chip radio"><input type="radio" name="clientType" value="Other" data-label="Other"><span>Other</span></label>
     </div>
-    <div class="followup" data-when="Thermal: Roof moisture scan|Thermal: Solar panel scan|Thermal: Heat loss survey|Thermal: Rooftop HVAC check|Thermal: Ice dam &amp; roof heat loss|Thermal: Snowmelt system check|Thermal: Drainage tile locating|Thermal: Irrigation leak check|Thermal: Livestock check|Thermal: Lost pet search|Thermal: Deer herd count|Thermal: Hunting land scouting|Thermal: Compost &amp; silage hot spots|Thermal: Stockpile hot spots|Thermal: Tank level check|Thermal: Steam &amp; buried pipe leaks|Thermal: Something else" hidden>
-      <h4>Sites &amp; scheduling</h4>
+    <div class="followup" data-when="Thermal:*" hidden>
+      <h4>Sites &amp; Scheduling</h4>
       <div class="grid">
-        <label class="f"><span>Number of sites</span><input type="number" name="thermalSites" min="1" inputmode="numeric"></label>
-        <label class="f"><span>How often</span>
-          <select name="thermalFreq"><option value="">Choose</option><option>One-time</option><option>Seasonal</option><option>Quarterly</option><option>Ongoing contract</option><option>Not sure</option></select>
+        <label class="f"><span>Number of Sites</span><input type="number" name="thermalSites" min="1" inputmode="numeric"></label>
+        <label class="f"><span>How Often</span>
+          <select name="thermalFreq"><option value="">Choose</option><option value="One-time">One Time</option><option value="Seasonal">Seasonal</option><option value="Quarterly">Quarterly</option><option value="Ongoing contract">Ongoing Contract</option><option value="Not sure">Not Sure</option></select>
         </label>
-        <label class="f full"><span>Site access during the flight</span>
-          <select name="thermalAccess"><option value="">Choose</option><option>Someone can be on site</option><option>Fly with no one present (written consent)</option><option>Not sure</option></select>
+        <label class="f full"><span>Site Access During the Flight</span>
+          <select name="thermalAccess"><option value="">Choose</option><option value="Someone can be on site">Someone Can Be on Site</option><option value="Fly with no one present (written consent)">Fly With No One Present (Written Consent)</option><option value="Not sure">Not Sure</option></select>
         </label>
       </div>
     </div>
-    <div class="followup" data-when="Thermal: Roof moisture scan|Thermal: Rooftop HVAC check|Thermal: Ice dam &amp; roof heat loss" hidden>
-      <h4>Roof</h4>
+    <div class="followup" data-when="Thermal: Building envelope inspection|Thermal: Roof moisture scan|Thermal: Rooftop HVAC check|Thermal: Ice dam &amp; roof heat loss" hidden>
+      <h4>Building</h4>
       <div class="grid">
-        <label class="f"><span>Roof type</span>
-          <select name="roofType"><option value="">Choose</option><option>Flat or low-slope</option><option>Pitched</option><option>Both</option><option>Not sure</option></select>
+        <label class="f"><span>Building Type</span>
+          <select name="bldgType"><option value="">Choose</option><option value="Home">Home</option><option value="Commercial or office">Commercial or Office</option><option value="Industrial or warehouse">Industrial or Warehouse</option><option value="School or institution">School or Institution</option><option value="Farm building">Farm Building</option><option value="Other">Other</option></select>
         </label>
-        <label class="f"><span>Approximate roof area</span><input type="text" name="roofArea" placeholder="e.g. 40,000 sq ft"></label>
+        <label class="f"><span>Roof Type</span>
+          <select name="roofType"><option value="">Choose</option><option value="Flat or low-slope">Flat or Low-Slope</option><option value="Pitched">Pitched</option><option value="Both">Both</option><option value="Not sure">Not Sure</option></select>
+        </label>
+        <label class="f full"><span>Approximate Roof or Floor Area</span><input type="text" name="roofArea" placeholder="e.g. 40,000 sq ft"></label>
       </div>
+      <p class="note">Envelope and heat loss scans are flown on a cold night with the heat on inside, so the building shows where it leaks.</p>
     </div>
     <div class="followup" data-when="Thermal: Solar panel scan" hidden>
-      <h4>Solar array</h4>
+      <h4>Solar Array</h4>
       <div class="grid">
-        <label class="f"><span>Array type</span>
-          <select name="arrayType"><option value="">Choose</option><option>Rooftop</option><option>Ground mount</option><option>Carport</option><option>Not sure</option></select>
+        <label class="f"><span>Array Type</span>
+          <select name="arrayType"><option value="">Choose</option><option value="Rooftop">Rooftop</option><option value="Ground mount">Ground Mount</option><option value="Carport">Carport</option><option value="Not sure">Not Sure</option></select>
         </label>
-        <label class="f"><span>System size</span><input type="text" name="arraySize" placeholder="e.g. 250 kW or 600 panels"></label>
+        <label class="f"><span>System Size</span><input type="text" name="arraySize" placeholder="e.g. 250 kW or 600 panels"></label>
       </div>
     </div>
     <div class="followup" data-when="Thermal: Drainage tile locating" hidden>
-      <h4>Drainage tile</h4>
+      <h4>Drainage Tile</h4>
       <div class="grid">
-        <label class="f"><span>Field condition right now</span>
-          <select name="fieldCondition"><option value="">Choose</option><option>Bare soil</option><option>Crop residue</option><option>Growing crop</option><option>Pasture or hay</option><option>Not sure</option></select>
+        <label class="f"><span>Field Condition Right Now</span>
+          <select name="fieldCondition"><option value="">Choose</option><option value="Bare soil">Bare Soil</option><option value="Crop residue">Crop Residue</option><option value="Growing crop">Growing Crop</option><option value="Pasture or hay">Pasture or Hay</option><option value="Not sure">Not Sure</option></select>
         </label>
-        <label class="f"><span>Existing tile maps or records?</span>
-          <select name="tileRecords"><option value="">Choose</option><option>Yes, I can send them</option><option>Partial</option><option>No</option></select>
+        <label class="f"><span>Existing Tile Maps or Records?</span>
+          <select name="tileRecords"><option value="">Choose</option><option value="Yes, I can send them">Yes, I Can Send Them</option><option value="Partial">Partial</option><option value="No">No</option></select>
         </label>
       </div>
     </div>
-    <div class="followup" data-when="Thermal: Lost pet search|Thermal: Livestock check" hidden>
-      <h4>Animal search</h4>
+    <div class="followup" data-when="Thermal: Livestock count|Thermal: Deer herd count|Thermal: Wildlife survey|Thermal: Hunting land scouting" hidden>
+      <h4>Area &amp; Animals</h4>
       <div class="grid">
-        <label class="f full"><span>What animal, and when was it last seen?</span><input type="text" name="animalInfo" maxlength="200" placeholder="e.g. black lab, last seen 7 PM near the north woods"></label>
+        <label class="f"><span>Approximate Acres to Cover</span><input type="number" name="surveyAcres" min="1" inputmode="numeric" placeholder="e.g. 160"></label>
+        <label class="f"><span>What You&rsquo;re Counting</span><input type="text" name="surveyAnimals" maxlength="120" placeholder="e.g. deer, cattle, turkeys"></label>
       </div>
-      <p class="note">Urgent search? After sending, text <a href="sms:+16088200224">608-820-0224</a> so it's seen right away.</p>
+    </div>
+    <div class="followup" data-when="Thermal: Livestock recovery" hidden>
+      <h4>Animal Search</h4>
+      <div class="grid">
+        <label class="f full"><span>What Animal, and When Was It Last Seen?</span><input type="text" name="animalInfo" maxlength="200" placeholder="e.g. black heifer, last seen 7 PM near the north woods"></label>
+      </div>
+      <p class="note">Urgent search? After sending, text <a href="sms:+16088200224">608-820-0224</a> so it&rsquo;s seen right away.</p>
     </div>
     <div class="grid">
-      <label class="f full"><span id="thNotesLabel">What needs finding? <span class="hint">(optional)</span></span><textarea name="notes" maxlength="4000" placeholder="e.g. Leak suspected over the east wing after the last storm."></textarea></label>
+      <label class="f full"><span id="thNotesLabel">What Needs Finding? <span class="hint">(optional)</span></span><textarea name="notes" maxlength="4000" placeholder="e.g. Leak suspected over the east wing after the last storm."></textarea></label>
     </div>
-    <p class="note">Discounts for several sites in one day and for quarterly or contract work. Deer recovery is requested on the <a href="/thermal/deer-recovery/">thermal drone deer recovery page</a>.</p>
+    <p class="note">Discounts for several sites in one day and for quarterly or contract work.</p>
   </fieldset>
 
   <!-- Not sure path -->
   <fieldset data-path="unsure" class="pathset">
-    <legend><span class="num">02</span> Tell us about it</legend>
+    <legend><span class="num">02</span> Tell Us About It</legend>
     <input type="hidden" name="services" value="Not sure — help me choose">
-    <div class="q req" id="who2-label">Who's it for?</div>
+    <div class="q req" id="who2-label">Who&rsquo;s It For?</div>
     <div class="chips" role="radiogroup" aria-labelledby="who2-label">
-      <label class="chip radio"><input type="radio" name="clientType" value="Realtor or landowner"><span>My home or land</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Farm or ag"><span>A farm</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Developer or builder"><span>A building project</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Contractor or aggregate"><span>A contractor or quarry</span></label>
-      <label class="chip radio"><input type="radio" name="clientType" value="Other"><span>Something else</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Realtor or landowner" data-label="My home or land"><span>My Home or Land</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Farm or ag" data-label="A farm"><span>A Farm</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Developer or builder" data-label="A building project"><span>A Building Project</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Contractor or aggregate" data-label="A contractor or quarry"><span>A Contractor or Quarry</span></label>
+      <label class="chip radio"><input type="radio" name="clientType" value="Other" data-label="Something else"><span>Something Else</span></label>
     </div>
     <div class="grid">
-      <label class="f full"><span class="req">What are you hoping to see or measure?</span><textarea name="notes" maxlength="4000" placeholder="e.g. I'd like to see the whole farm from above and know how big the pond is."></textarea></label>
+      <label class="f full"><span class="req">What Are You Hoping to See or Measure?</span><textarea name="notes" maxlength="4000" placeholder="e.g. I'd like to see the whole farm from above and know how big the pond is."></textarea></label>
     </div>
   </fieldset>
 
   <fieldset>
     <legend><span class="num">03</span> Where</legend>
     <div class="grid">
-      <label class="f full"><span class="req">Address or nearest intersection</span><input type="text" name="siteLocation" id="siteLocation" autocomplete="street-address" required></label>
+      <label class="f full"><span class="req">Address or Nearest Intersection</span><input type="text" name="siteLocation" id="siteLocation" autocomplete="street-address" required></label>
       <label class="f"><span class="req">County</span>
         <select name="county" required>
-          <option value="">Choose a county</option>
-          <optgroup label="Dane &amp; neighboring">
+          <option value="">Choose a County</option>
+          <optgroup label="Dane &amp; Neighboring">
             <option>Dane</option><option>Columbia</option><option>Dodge</option><option>Green</option>
             <option>Iowa</option><option>Jefferson</option><option>Rock</option><option>Sauk</option>
           </optgroup>
           <optgroup label="Southwest"><option>Grant</option></optgroup>
-          <optgroup label="Milwaukee area"><option>Milwaukee</option><option>Waukesha</option></optgroup>
+          <optgroup label="Milwaukee Area"><option>Milwaukee</option><option>Waukesha</option></optgroup>
           <optgroup label="Fox Valley"><option>Calumet</option><option>Outagamie</option><option>Winnebago</option></optgroup>
           <optgroup label="Central"><option value="Marathon">Marathon (Wausau)</option><option value="Portage">Portage (Stevens Point)</option></optgroup>
           <option>Other</option>
         </select>
       </label>
-      <label class="f"><span>Approximate size <span class="hint">(optional)</span></span>
+      <label class="f"><span>Approximate Size <span class="hint">(optional)</span></span>
         <select name="siteSize">
-          <option value="">Choose a size</option>
-          <option>Under 5 acres</option><option>5–20 acres</option><option>20–80 acres</option><option>80+ acres</option><option>Not sure</option>
+          <option value="">Choose a Size</option>
+          <option value="Under 5 acres">Under 5 Acres</option><option value="5–20 acres">5–20 Acres</option><option value="20–80 acres">20–80 Acres</option><option value="80+ acres">80+ Acres</option><option value="Not sure">Not Sure</option>
         </select>
       </label>
     </div>
     <details class="more" id="pinBox">
-      <summary>Drop a pin on the map <span class="hint">(optional, helps plan the flight)</span></summary>
+      <summary>Drop a Pin on the Map <span class="hint">(optional, helps plan the flight)</span></summary>
       <div class="maprow">
-        <button type="button" class="btn" id="findAddr">Find the address on the map</button>
-        <button type="button" class="btn" id="myLoc">Use my location</button>
+        <button type="button" class="btn" id="findAddr">Find the Address on the Map</button>
+        <button type="button" class="btn" id="myLoc">Use My Location</button>
         <span class="coords" id="coords" aria-live="polite">Tap the map to place a pin</span>
       </div>
       <div id="map" role="application" aria-label="Map: tap to mark the site location"></div>
@@ -677,25 +907,25 @@ html[data-theme="dark"] .done .check{background:#10261a}
     <legend><span class="num">04</span> When</legend>
     <div class="chips" role="radiogroup" aria-label="When do you need it?" style="margin-top:14px">
       <label class="chip radio"><input type="radio" name="timing" value="ASAP"><span>ASAP</span></label>
-      <label class="chip radio"><input type="radio" name="timing" value="Within 2 weeks"><span>Within 2 weeks</span></label>
-      <label class="chip radio"><input type="radio" name="timing" value="Within a month"><span>Within a month</span></label>
+      <label class="chip radio"><input type="radio" name="timing" value="Within 2 weeks"><span>Within 2 Weeks</span></label>
+      <label class="chip radio"><input type="radio" name="timing" value="Within a month"><span>Within a Month</span></label>
       <label class="chip radio"><input type="radio" name="timing" value="Flexible"><span>Flexible</span></label>
-      <label class="chip radio"><input type="radio" name="timing" value="By a specific date"><span>By a specific date</span></label>
+      <label class="chip radio"><input type="radio" name="timing" value="By a specific date"><span>By a Specific Date</span></label>
     </div>
     <div class="grid" id="dateRow" hidden>
-      <label class="f"><span>Needed by</span><input type="date" name="targetDate"></label>
+      <label class="f"><span>Needed By</span><input type="date" name="targetDate"></label>
     </div>
   </fieldset>
 
   <fieldset>
-    <legend><span class="num">05</span> How to reach you</legend>
+    <legend><span class="num">05</span> How to Reach You</legend>
     <div class="grid">
       <label class="f"><span class="req">Name</span><input type="text" name="name" autocomplete="name" required></label>
       <label class="f"><span>Company <span class="hint">(optional)</span></span><input type="text" name="company" autocomplete="organization"></label>
       <label class="f"><span class="req">Email</span><input type="email" name="email" autocomplete="email" required></label>
       <label class="f"><span class="req">Phone</span><input type="tel" name="phone" autocomplete="tel" required></label>
     </div>
-    <div class="q req" id="pc-label">Best way to reach you</div>
+    <div class="q req" id="pc-label">Best Way to Reach You</div>
     <div class="chips" role="radiogroup" aria-labelledby="pc-label">
       <label class="chip radio"><input type="radio" name="preferredContact" value="Call" required><span>Call</span></label>
       <label class="chip radio"><input type="radio" name="preferredContact" value="Text"><span>Text</span></label>
@@ -704,22 +934,22 @@ html[data-theme="dark"] .done .check{background:#10261a}
     </div>
 
     <details class="more" id="extras">
-      <summary>Add files or notes <span class="hint">(optional)</span></summary>
+      <summary>Add Files or Notes <span class="hint">(optional)</span></summary>
       <div class="grid">
         <label class="f full"><span>Attachments <span class="hint">: site plan, parcel map, or photos. Up to 5 files, 10 MB each.</span></span>
           <input type="file" name="files" id="files" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.tif,.tiff,.dxf,.dwg,.kml,.kmz,.zip">
         </label>
       </div>
       <ul class="files" id="fileList"></ul>
-      <fieldset class="bare" data-path="photos map volumes tech listing" id="notesSet">
+      <fieldset class="bare" data-path="photos map volumes tech listing land progress" id="notesSet">
         <div class="grid">
-          <label class="f full"><span>Anything else?</span><textarea name="notes" maxlength="4000" placeholder="Access, deadlines, what you'll use it for…"></textarea></label>
+          <label class="f full"><span>Anything Else?</span><textarea name="notes" maxlength="4000" placeholder="Access, deadlines, what you'll use it for…"></textarea></label>
         </div>
       </fieldset>
       <div class="grid">
-        <label class="f"><span>How did you hear about us?</span>
+        <label class="f"><span>How Did You Hear About Us?</span>
           <select name="hearAbout" id="hearAbout">
-            <option value="">Choose</option><option>Business card</option><option>Search</option><option>Referral</option><option>Social media</option><option>Other</option>
+            <option value="">Choose</option><option value="Business card">Business Card</option><option value="Search">Search</option><option value="Referral">Referral</option><option value="Social media">Social Media</option><option value="Other">Other</option>
           </select>
         </label>
       </div>
@@ -728,7 +958,7 @@ html[data-theme="dark"] .done .check{background:#10261a}
 
   <p class="error" id="err" role="alert" hidden></p>
   <div class="submit">
-    <button type="submit" class="btn primary" id="send">Send request</button>
+    <button type="submit" class="btn primary" id="send">Send Request</button>
     <p>Free, no obligation. A reply comes within one business day.</p>
   </div>
 
@@ -737,11 +967,11 @@ html[data-theme="dark"] .done .check{background:#10261a}
 
 <div class="done" id="done" hidden tabindex="-1">
   <div class="check" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1f7a4d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div>
-  <h2>Request received</h2>
-  <p>Thanks — we'll review the site and get back to you within one business day. If it's urgent, call or text <a href="tel:+16088200224">608-820-0224</a>.</p>
+  <h2>Request Received</h2>
+  <p>Thanks. The site will be reviewed and you&rsquo;ll hear back within one business day. If it&rsquo;s urgent, call or text <a href="tel:+16088200224">608-820-0224</a>.</p>
 </div>
 </main>
-<footer>© 2026 Novak Geospatial Solutions™ · <a href="/">novakgs.com</a> · <a href="/privacy/">Privacy</a> · <a href="/tos/">Terms</a></footer>
+<footer>&copy; 2026 Novak Geospatial Solutions&trade;, a BUCK2NINETY LLC company &middot; <a href="/">novakgs.com</a> &middot; <a href="/privacy/">Privacy</a> &middot; <a href="/tos/">Terms</a></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -761,7 +991,8 @@ html[data-theme="dark"] .done .check{background:#10261a}
   document.getElementById('source').value = src;
   if (src === 'card') document.getElementById('hearAbout').value = 'Business card';
 
-  // Choose a path: simple (photos, map), technical, or not sure.
+  // Choose a path. Land Intelligence and thermal are their own lines;
+  // everything else sits under mapping & imagery.
   var rest = document.getElementById('rest');
   var pinBox = document.getElementById('pinBox');
   var extras = document.getElementById('extras');
@@ -779,78 +1010,94 @@ html[data-theme="dark"] .done .check{background:#10261a}
       if (c.dataset.pre === p) c.checked = true;
     });
     if (p === 'listing') document.getElementById('listingClient').checked = true;
-    var technical = p === 'tech' || p === 'volumes';
-    pinBox.open = technical || p === 'thermal';
+    var technical = p === 'tech' || p === 'volumes' || p === 'progress';
+    pinBox.open = technical || p === 'thermal' || p === 'land';
     extras.open = technical;
-    if (technical) initMap();
+    if (pinBox.open) initMap();
     syncFollowups();
   }
   form.querySelectorAll('input[name=path]').forEach(function (r) {
     r.addEventListener('change', function () { if (r.checked) setPath(r.value); });
   });
-  // First choice: mapping & imagery, or thermal.
+  // First choice: mapping & imagery, Land Intelligence, or thermal.
   var mapPaths = document.getElementById('mapPaths');
-  var thermalPath = document.getElementById('thermalPath');
+  var ownLines = { thermal: document.getElementById('thermalPath'), land: document.getElementById('landPath') };
   function setLine(line) {
     var l = form.querySelector('input[name=line][value="' + line + '"]');
     if (l) l.checked = true;
-    if (line === 'thermal') {
+    Object.keys(ownLines).forEach(function (k) { ownLines[k].checked = k === line; });
+    if (ownLines[line]) {
       mapPaths.hidden = true;
-      thermalPath.checked = true;
-      setPath('thermal');
+      setPath(line);
     } else {
       mapPaths.hidden = false;
-      thermalPath.checked = false;
-      if (path === 'thermal') { path = ''; rest.hidden = true; }
+      if (ownLines[path]) { path = ''; rest.hidden = true; }
     }
   }
   form.querySelectorAll('input[name=line]').forEach(function (r) {
     r.addEventListener('change', function () { if (r.checked) setLine(r.value); });
   });
-  // Keep the exact thermal client label alongside the shared client type.
-  form.querySelectorAll('fieldset[data-path=thermal] input[name=clientType]').forEach(function (r) {
-    r.addEventListener('change', function () { if (r.checked) document.getElementById('thermalClient').value = r.dataset.label; });
+  function goTo(p) {
+    if (ownLines[p]) { setLine(p); }
+    else {
+      var r = form.querySelector('input[name=path][value="' + p + '"]');
+      if (!r) return;
+      setLine('mapping'); r.checked = true; setPath(p);
+    }
+    form.querySelector('.step-path').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  form.querySelectorAll('[data-goto]').forEach(function (b) {
+    b.addEventListener('click', function () { goTo(b.dataset.goto); });
   });
   pinBox.addEventListener('toggle', function () { if (pinBox.open) initMap(); });
-  // Arriving from a homepage card: /quote/#path=volumes (or the older /quote/?path=volumes)
+
+  // Arriving from another page: /quote/#path=volumes (or the older /quote/?path=volumes),
+  // with optional &svc= to preselect a service and &grp= to lead with a service group.
   var startPath = (params.get('path') || '').replace(/[^a-z]/g, '');
   var startRadio = startPath && form.querySelector('input[name=path][value="' + startPath + '"]');
-  if (startPath === 'thermal') {
-    setTimeout(function () { setLine('thermal'); }, 0);
+  if (ownLines[startPath]) {
+    setTimeout(function () { setLine(startPath); }, 0);
   } else if (startRadio) {
     startRadio.checked = true;
     setTimeout(function () { setLine('mapping'); setPath(startPath); }, 0);
   }
-  // Preselect a thermal service: /quote/#path=thermal&svc=tile
-  var svcMap = { tile: 'Thermal: Drainage tile locating', roof: 'Thermal: Roof moisture scan', solar: 'Thermal: Solar panel scan' };
-  var startSvc = svcMap[params.get('svc') || ''];
+  var startSvc = (params.get('svc') || '').replace(/[^a-z0-9-]/g, '');
   if (startSvc) setTimeout(function () {
-    var c = form.querySelector('input[name=services][value="' + startSvc + '"]');
+    var c = form.querySelector('input[name=services][data-svc="' + startSvc + '"]:not(:disabled)');
     if (c) { c.checked = true; syncFollowups(); }
   }, 0);
+  var startGrp = (params.get('grp') || '').replace(/[^a-z0-9]/g, '');
+  if (startGrp) setTimeout(function () { leadWith([startGrp], false); }, 0);
 
-  // Put the client's own service group first and mark it.
+  // Put the client's own service groups first and mark them.
   var groupsEl = document.getElementById('groups');
+  function leadWith(keys, mark) {
+    groupsEl.querySelectorAll('.group').forEach(function (g) {
+      var mine = mark && keys.indexOf(g.dataset.group) !== -1;
+      g.classList.toggle('mine', mine);
+      var tag = g.querySelector('.tag');
+      if (tag) tag.hidden = !mine;
+    });
+    keys.slice().reverse().forEach(function (k) {
+      var target = groupsEl.querySelector('.group[data-group="' + k + '"]');
+      if (target) groupsEl.insertBefore(target, groupsEl.firstElementChild);
+    });
+  }
   form.querySelectorAll('.cards input[name=clientType]').forEach(function (r) {
     r.addEventListener('change', function () {
-      var key = r.dataset.group;
-      groupsEl.querySelectorAll('.group').forEach(function (g) {
-        var mine = key && g.dataset.group === key;
-        g.classList.toggle('mine', !!mine);
-        var tag = g.querySelector('.tag');
-        if (tag) tag.hidden = !mine;
-      });
-      var target = key && groupsEl.querySelector('.group[data-group="' + key + '"]');
-      if (target) groupsEl.insertBefore(target, groupsEl.firstElementChild);
+      if (r.checked) leadWith((r.dataset.lines || '').split(' ').filter(Boolean), true);
     });
   });
 
-  // Follow-up questions for the services that need them.
+  // Follow-up questions for the services that need them. "Thermal:*" matches any thermal service.
   function syncFollowups() {
     var picked = Array.prototype.map.call(form.querySelectorAll('input[name=services]:checked:not(:disabled)'), function (c) { return c.value; });
     form.querySelectorAll('.followup[data-when]').forEach(function (f) {
       var wants = f.dataset.when.split('|');
-      f.hidden = !wants.some(function (w) { return picked.indexOf(w) !== -1; });
+      f.hidden = !wants.some(function (w) {
+        if (w.slice(-1) === '*') return picked.some(function (p) { return p.indexOf(w.slice(0, -1)) === 0; });
+        return picked.indexOf(w) !== -1;
+      });
     });
   }
   form.querySelectorAll('input[name=services]').forEach(function (c) { c.addEventListener('change', syncFollowups); });
@@ -875,7 +1122,7 @@ html[data-theme="dark"] .done .check{background:#10261a}
     if (map) { setTimeout(function () { map.invalidateSize(); }, 50); return; }
     if (!window.L) {
       document.getElementById('map').hidden = true;
-      coordsEl.textContent = 'Map unavailable — the address is enough.';
+      coordsEl.textContent = 'Map unavailable. The address is enough.';
       return;
     }
     map = L.map('map', { scrollWheelZoom: false }).setView([43.35, -89.4], 7);
@@ -893,16 +1140,16 @@ html[data-theme="dark"] .done .check{background:#10261a}
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && d[0]) setPin(parseFloat(d[0].lat), parseFloat(d[0].lon), 16);
-        else coordsEl.textContent = 'Not found — tap the map instead.';
+        else coordsEl.textContent = 'Not found. Tap the map instead.';
       })
-      .catch(function () { coordsEl.textContent = 'Search unavailable — tap the map instead.'; });
+      .catch(function () { coordsEl.textContent = 'Search unavailable. Tap the map instead.'; });
   });
   document.getElementById('myLoc').addEventListener('click', function () {
-    if (!navigator.geolocation) { coordsEl.textContent = 'Location unavailable — tap the map instead.'; return; }
+    if (!navigator.geolocation) { coordsEl.textContent = 'Location unavailable. Tap the map instead.'; return; }
     coordsEl.textContent = 'Locating…';
     navigator.geolocation.getCurrentPosition(
       function (p) { setPin(p.coords.latitude, p.coords.longitude, 16); },
-      function () { coordsEl.textContent = 'Location blocked — tap the map instead.'; },
+      function () { coordsEl.textContent = 'Location blocked. Tap the map instead.'; },
       { enableHighAccuracy: true, timeout: 10000 }
     );
   });
@@ -925,7 +1172,7 @@ html[data-theme="dark"] .done .check{background:#10261a}
     list.innerHTML = '';
     Array.prototype.forEach.call(filesEl.files, function (f) {
       var li = document.createElement('li');
-      li.textContent = f.name + ' — ' + (f.size / 1048576).toFixed(1) + ' MB';
+      li.textContent = f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)';
       list.appendChild(li);
     });
     var p = fileProblem();
@@ -935,6 +1182,10 @@ html[data-theme="dark"] .done .check{background:#10261a}
   var errEl = document.getElementById('err');
   function showErr(msg) { errEl.textContent = msg; errEl.hidden = !msg; if (msg) errEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 
+  var needs = {
+    tech: 'at least one service', volumes: 'what you are measuring', listing: 'what you would like for the listing',
+    thermal: 'what needs scanning', land: 'a Land Intelligence package', progress: 'what you need for the build'
+  };
   function validate() {
     var missing = [];
     var v = function (n) { var el = form.elements[n]; return el ? String(el.value || '').trim() : ''; };
@@ -943,7 +1194,11 @@ html[data-theme="dark"] .done .check{background:#10261a}
     if (v('phone').replace(/\D/g, '').length < 10) missing.push('a phone number');
     if (!form.querySelector('input[name=preferredContact]:checked')) missing.push('how to reach you');
     if (!path) missing.push(form.querySelector('input[name=line]:checked') ? 'what kind of mapping or imagery' : 'what you need');
-    if (path && path !== 'unsure' && !form.querySelector('input[name=services]:checked:not(:disabled)')) missing.push(path === 'tech' ? 'at least one service' : path === 'volumes' ? 'what you are measuring' : path === 'listing' ? 'a package' : path === 'thermal' ? 'what needs scanning' : 'what you would like');
+    if (path === 'land') {
+      if (!form.querySelector('fieldset[data-path=land] input[type=radio][name=services]:checked')) missing.push(needs.land);
+    } else if (path && path !== 'unsure' && !form.querySelector('input[name=services]:checked:not(:disabled)')) {
+      missing.push(needs[path] || 'what you would like');
+    }
     if (path === 'thermal' && form.querySelector('input[name=services][value="Thermal: Something else"]:checked') && !String(form.querySelector('fieldset[data-path=thermal] textarea').value).trim()) missing.push('a short description of what needs finding');
     if (path === 'listing' && !form.querySelector('input[name=listingRole]:checked')) missing.push("whether you're the agent, owner or builder");
     if (path && !form.querySelector('input[name=clientType]:checked:not(:disabled)')) missing.push(path === 'tech' ? 'what type of client you are' : "who it's for");
@@ -958,13 +1213,19 @@ html[data-theme="dark"] .done .check{background:#10261a}
     var problem = validate();
     if (problem) { showErr(problem); return; }
     showErr('');
+    // Keep the exact "who it's for" wording alongside the shared client type.
+    var client = form.querySelector('input[name=clientType]:checked:not(:disabled)');
+    var clientText = client && client.parentNode.querySelector('span');
+    var label = client ? (client.dataset.label || (clientText && clientText.textContent) || '') : '';
+    document.getElementById('clientLabel').value = label;
+    if (path === 'thermal') document.getElementById('thermalClient').value = label;
     var btn = document.getElementById('send');
     btn.disabled = true; btn.textContent = 'Sending…';
     fetch('/api/quote', { method: 'POST', body: new FormData(form) })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
       .then(function (d) {
         if (d && d.ok) {
-                    // GA4 key event (sent through Cloudflare Zaraz) so leads show up by channel.
+          // GA4 key event (sent through Cloudflare Zaraz) so leads show up by channel.
           try {
             var chosen = form.querySelector('[name=path]:checked');
             if (window.zaraz && zaraz.track) zaraz.track('generate_lead', { form: 'quote', quote_path: (chosen && chosen.value) || '' });
@@ -977,8 +1238,8 @@ html[data-theme="dark"] .done .check{background:#10261a}
           showErr((d && d.error) || 'Something went wrong. Please call or text 608-820-0224.');
         }
       })
-      .catch(function () { showErr('Could not send — check your connection, or call or text 608-820-0224.'); })
-      .finally(function () { btn.disabled = false; btn.textContent = 'Send request'; });
+      .catch(function () { showErr('Could not send. Check your connection, or call or text 608-820-0224.'); })
+      .finally(function () { btn.disabled = false; btn.textContent = 'Send Request'; });
   });
 })();
 </script>

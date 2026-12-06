@@ -27,18 +27,31 @@ const CHOICES = {
 };
 
 const SERVICES = [
-  'Pre-development assessment', 'Build progress monitoring', 'Time-lapse & marketing media',
-  'Stockpile volume reports', 'Cut/fill analysis', 'Orthomosaic site maps', 'Progress documentation',
-  'Acreage listing package', 'High-resolution aerial maps', 'Property overview imagery',
-  'Field & farmstead maps', 'Grain & silage pile volumes', 'Visual crop scouting maps', 'Field drainage maps',
-  'White-label RTK data capture', '3D fly-through listing package', 'Not sure — help me choose',
-  // Thermal (deer recovery has its own request flow)
-  'Thermal: Roof moisture scan', 'Thermal: Solar panel scan', 'Thermal: Heat loss survey', 'Thermal: Rooftop HVAC check',
+  // Current form (Dec 2026)
+  'Land Intelligence: Essentials', 'Land Intelligence: Hunting & Recreation or Rural Property',
+  'Land Intelligence: Due Diligence', 'Land Intelligence: Complete Package', 'Land Intelligence: Help me choose',
+  'Progress photos', 'Progress photos plus map', 'Milestone fly-thru video', 'Before-and-after records',
+  'Year-end stockpile count', 'Stockpile volume reports', 'Grain & silage pile volumes', 'Third-party verification',
+  'Cut/fill analysis', 'Cut/fill from earlier flights', 'Overflow: capture only', 'Overflow: flown and processed',
+  '3D fly-thru listing package', 'Parcel-overlay photos', 'High-resolution aerial maps', 'Farm Productivity Panel',
+  'Property overview imagery', 'Time-lapse & marketing media', 'Event coverage',
+  'Orthomosaic site maps', 'Elevation models (DSM & DTM)', 'Contour maps', 'Drainage & water flow maps', 'Pre-development assessment',
+  'Measured 3D model', '3D fly-thru video', 'Structure model', 'Point cloud & mesh',
+  'Roof condition photos', 'Building exteriors', 'Towers & tall structures', 'Storm damage records',
+  'Field & farmstead maps', 'Tree counts & sizing', 'Crop stand counts', 'Visual crop scouting maps', 'Field drainage maps',
+  'White-label RTK data capture', 'Not sure — help me choose',
+  // Older form values, still accepted from pages cached before the update
+  'Build progress monitoring', 'Progress documentation', 'Acreage listing package', '3D fly-through listing package',
+  // Thermal (deer and pet recovery have their own request flow)
+  'Thermal: Building envelope inspection', 'Thermal: Roof moisture scan', 'Thermal: Solar panel scan', 'Thermal: Rooftop HVAC check',
   'Thermal: Ice dam & roof heat loss', 'Thermal: Snowmelt system check',
-  'Thermal: Drainage tile locating', 'Thermal: Irrigation leak check', 'Thermal: Livestock check', 'Thermal: Lost pet search',
-  'Thermal: Deer herd count', 'Thermal: Hunting land scouting', 'Thermal: Compost & silage hot spots',
+  'Thermal: Drainage tile locating', 'Thermal: Irrigation leak check', 'Thermal: Livestock count', 'Thermal: Livestock recovery',
+  'Thermal: Compost & silage hot spots',
+  'Thermal: Deer herd count', 'Thermal: Wildlife survey', 'Thermal: Hunting land scouting',
   'Thermal: Stockpile hot spots', 'Thermal: Tank level check', 'Thermal: Steam & buried pipe leaks',
   'Thermal: Something else',
+  // Older thermal values
+  'Thermal: Heat loss survey', 'Thermal: Livestock check', 'Thermal: Lost pet search',
 ];
 const FORMATS = ['PDF report', 'Images', 'GeoTIFF', 'KMZ', 'CAD (DXF)', 'Point cloud (LAS)', 'Not sure'];
 
@@ -174,38 +187,66 @@ async function verifyTurnstile(env, fd, ip) {
 function buildDetails(fd, services) {
   const lines = [];
   const has = (...names) => names.some((n) => services.includes(n));
-  if (has('Stockpile volume reports', 'Grain & silage pile volumes')) {
-    lines.push(`Volumes — piles: ${str(fd, 'pileCount', 20) || '?'}; material: ${str(fd, 'material', 120) || '?'}; frequency: ${str(fd, 'volumeFreq', 40) || '?'}`);
+  const opt = (n, max) => str(fd, n, max) || '?';
+  const who = str(fd, 'clientLabel', 80);
+  if (who) lines.push(`Who it's for: ${who}`);
+  const li = services.find((x) => x.startsWith('Land Intelligence: '));
+  if (li) {
+    lines.push(`Land Intelligence — package: ${li.slice(19)}; acres: ${opt('liAcres', 20)}; status: ${opt('liStatus', 60)}; buildings: ${opt('liBuildings', 40)}`);
+    const link = str(fd, 'liLink', 400);
+    if (link) lines.push(`Land link: ${link}`);
   }
-  if (has('Cut/fill analysis')) {
-    lines.push(`Cut/fill — compare against: ${str(fd, 'cutfillBase', 80) || '?'}; design files: ${str(fd, 'designFiles', 80) || '?'}`);
+  if (has('Stockpile volume reports', 'Grain & silage pile volumes', 'Year-end stockpile count', 'Third-party verification')) {
+    lines.push(`Volumes — piles: ${opt('pileCount', 20)}; material: ${opt('material', 120)}; frequency: ${opt('volumeFreq', 40)}`);
   }
-  if (has('Build progress monitoring', 'Progress documentation')) {
-    lines.push(`Progress — frequency: ${str(fd, 'progressFreq', 40) || '?'}; project length: ${str(fd, 'projectLength', 80) || '?'}`);
+  if (has('Year-end stockpile count', 'Third-party verification')) {
+    lines.push(`Count — date needed: ${opt('countDate', 20)}; numbers to check against: ${opt('ownCount', 60)}`);
   }
-  if (has('Acreage listing package', 'Property overview imagery')) {
-    lines.push(`Listing — target listing date: ${str(fd, 'listingDate', 20) || '?'}`);
+  if (has('Cut/fill analysis', 'Cut/fill from earlier flights')) {
+    lines.push(`Cut/fill — compare against: ${opt('cutfillBase', 80)}; design files: ${opt('designFiles', 80)}`);
   }
-  if (has('3D fly-through listing package')) {
-    const opt = (n, max) => str(fd, n, max) || '?';
-    lines.push(`Listing (3D) — role: ${opt('listingRole', 40)}; status: ${opt('listingStatus', 40)}; target date: ${opt('listingDate', 20)}; list price: ${opt('listPrice', 40)}`);
+  if (has('Progress photos', 'Progress photos plus map', 'Milestone fly-thru video', 'Before-and-after records',
+    'Build progress monitoring', 'Progress documentation')) {
+    const start = str(fd, 'progressStart', 20);
+    lines.push(`Progress — frequency: ${opt('progressFreq', 40)}; project length: ${opt('projectLength', 80)}${start ? `; first visit: ${start}` : ''}`);
+  }
+  if (has('Overflow: capture only', 'Overflow: flown and processed', 'White-label RTK data capture')) {
+    const need = str(fd, 'overflowNeed', 60);
+    const sw = str(fd, 'overflowSoftware', 120);
+    if (need || sw) lines.push(`Overflow/white-label — amount: ${need || '?'}; software: ${sw || '?'}`);
+  }
+  if (has('Acreage listing package', 'Property overview imagery') && !has('3D fly-thru listing package', '3D fly-through listing package')) {
+    const date = str(fd, 'listingDate', 20);
+    if (date) lines.push(`Listing — target listing date: ${date}`);
+  }
+  if (has('3D fly-thru listing package', '3D fly-through listing package', 'Parcel-overlay photos') || str(fd, 'listingRole', 40)) {
+    lines.push(`Listing — role: ${opt('listingRole', 40)}; property: ${opt('listingType', 60)}; status: ${opt('listingStatus', 40)}; target date: ${opt('listingDate', 20)}; list price: ${opt('listPrice', 40)}`);
     const link = str(fd, 'listingLink', 400);
     const feats = str(fd, 'listingFeatures', 300);
     if (link) lines.push(`Listing link: ${link}`);
     if (feats) lines.push(`Stands out: ${feats}`);
   }
-  if (has('Visual crop scouting maps')) {
-    lines.push(`Crop scouting — crop: ${str(fd, 'cropType', 80) || '?'}; growth stage: ${str(fd, 'growthStage', 80) || '?'}`);
+  if (has('Visual crop scouting maps', 'Crop stand counts')) {
+    lines.push(`Crop — crop: ${opt('cropType', 80)}; growth stage: ${opt('growthStage', 80)}`);
+  }
+  if (has('Tree counts & sizing')) {
+    const trees = str(fd, 'treeInfo', 200);
+    if (trees) lines.push(`Trees — ${trees}`);
   }
   if (services.some((x) => x.startsWith('Thermal: '))) {
-    const opt = (n, max) => str(fd, n, max) || '?';
-    lines.push(`Thermal — client: ${opt('thermalClient', 60)}; sites: ${opt('thermalSites', 20)}; frequency: ${opt('thermalFreq', 40)}; access: ${opt('thermalAccess', 60)}`);
-    if (has('Thermal: Roof moisture scan', 'Thermal: Rooftop HVAC check', 'Thermal: Ice dam & roof heat loss')) {
-      lines.push(`Roof — type: ${opt('roofType', 40)}; area: ${opt('roofArea', 60)}`);
+    lines.push(`Thermal — client: ${str(fd, 'thermalClient', 60) || who || '?'}; sites: ${opt('thermalSites', 20)}; frequency: ${opt('thermalFreq', 40)}; access: ${opt('thermalAccess', 60)}`);
+    if (has('Thermal: Building envelope inspection', 'Thermal: Heat loss survey', 'Thermal: Roof moisture scan', 'Thermal: Rooftop HVAC check', 'Thermal: Ice dam & roof heat loss')) {
+      const bldg = str(fd, 'bldgType', 40);
+      lines.push(`Building — ${bldg ? `type: ${bldg}; ` : ''}roof: ${opt('roofType', 40)}; area: ${opt('roofArea', 60)}`);
     }
     if (has('Thermal: Solar panel scan')) lines.push(`Solar — array: ${opt('arrayType', 40)}; size: ${opt('arraySize', 60)}`);
     if (has('Thermal: Drainage tile locating')) lines.push(`Drainage tile — field: ${opt('fieldCondition', 40)}; tile records: ${opt('tileRecords', 40)}`);
-    if (has('Thermal: Lost pet search', 'Thermal: Livestock check')) lines.push(`Animal — ${opt('animalInfo', 200)}`);
+    if (has('Thermal: Livestock count', 'Thermal: Deer herd count', 'Thermal: Wildlife survey', 'Thermal: Hunting land scouting')) {
+      const acres = str(fd, 'surveyAcres', 20);
+      const animals = str(fd, 'surveyAnimals', 120);
+      if (acres || animals) lines.push(`Survey — acres: ${acres || '?'}; animals: ${animals || '?'}`);
+    }
+    if (has('Thermal: Livestock recovery', 'Thermal: Lost pet search', 'Thermal: Livestock check')) lines.push(`Animal — ${opt('animalInfo', 200)}`);
   }
   const acc = [
     ['use', str(fd, 'accUse', 80)],
