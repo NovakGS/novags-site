@@ -217,8 +217,6 @@ try {
   const r = await fetch('manifest.json', {cache: 'no-cache'});
   if (!r.ok) throw new Error(r.status);
   M = await r.json();
-  // PREVIEW_ONLY: branch previews on *.pages.dev can't read maps.novakgs.com (CORS), so they read it through /_pe/. Remove before merge.
-  if (location.hostname.endsWith('.pages.dev')) M = JSON.parse(JSON.stringify(M).split('https://maps.novakgs.com/samples/volumetrics/').join('/_pe/'));
 } catch (e) {
   $('err').style.display = 'flex';
   $('err').textContent = 'This page is not available. Please contact Novak Geospatial Solutions (info@novakgs.com).';
@@ -510,7 +508,7 @@ const stack = [base.imagery, base.topo, ...dataLayers,
   ...(lim ? [lim.layer] : []),
   ...cfOrder.filter((e) => e.id !== 'cf_depth').map((e) => e.layer),
   ...pileOrder.map((e) => e.layer), measureLayer];
-const map = new Map({target: 'map', layers: location.hostname.endsWith('.pages.dev') && location.search.includes('nogl') ? stack.filter((l) => !(l instanceof WebGLTileLayer)) : stack, // PREVIEW_ONLY: ?nogl for test browsers without WebGL. Remove before merge.
+const map = new Map({target: 'map', layers: stack,
   controls: defaultControls({attributionOptions: {collapsible: true}}).extend([new ScaleLine({units: 'us'})]),
   view: new View({maxZoom: 24, constrainResolution: false})});
 const fitSite = () => M.extent && map.getView().fit(M.extent, {padding: [70, 40, 40, 40], maxZoom: 21});
