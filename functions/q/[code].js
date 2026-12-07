@@ -53,6 +53,8 @@ export const QR_CODES = {
   'con-cullen': { name: 'J.P. Cullen', where: 'Construction drop-off sheet, Dec 2026', to: '/' },
   'con-parisi': { name: 'Parisi Construction', where: 'Construction drop-off sheet, Dec 2026', to: '/' },
   'con-findorff': { name: 'Findorff', where: 'Construction drop-off sheet, Dec 2026', to: '/' },
+  'con-lennar': { name: 'Lennar Homes of Wisconsin', where: 'Construction drop-off sheet, Dec 2026', to: '/' },
+  'con-veridian': { name: 'Veridian Homes', where: 'Construction drop-off sheet, Dec 2026', to: '/' },
 };
 
 const BOTS = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|skype|discord|slack|curl|wget|python|httpclient|headless|monitor|scan(ner)?\//i;
