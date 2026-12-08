@@ -83,6 +83,7 @@ function loginPage(base, access, status, error) {
 <title>${title} | Novak Geospatial Solutions</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 ${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
+<script src="/track.js?v=20261208"></script>
 <script src="/topo-fine.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
