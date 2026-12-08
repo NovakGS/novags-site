@@ -3,6 +3,7 @@
 <head>
 <!-- Google tag (GTM-5GBK7HP6) -->
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5GBK7HP6"></script>
+<script src="/track.js?v=20261208"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -965,10 +966,16 @@ html[data-theme="dark"] .done .check{background:#10261a}
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
       .then(function (d) {
         if (d && d.ok) {
-                    // GA4 key event (sent through Cloudflare Zaraz) so leads show up by channel.
+          // Fire only after the server accepts the request. The form uses fetch,
+          // so a tag-manager form-submit trigger never runs.
           try {
             var chosen = form.querySelector('[name=path]:checked');
-            if (window.zaraz && zaraz.track) zaraz.track('generate_lead', { form: 'quote', quote_path: (chosen && chosen.value) || '' });
+            var lead = { form: 'quote', quote_path: (chosen && chosen.value) || '', method: 'form' };
+            if (window.novakTrack) window.novakTrack('generate_lead', lead);
+            else {
+              window.dataLayer = window.dataLayer || [];
+              window.dataLayer.push({ event: 'generate_lead', form: lead.form, quote_path: lead.quote_path, method: lead.method });
+            }
           } catch (err) {}
           form.hidden = true;
           var done = document.getElementById('done');
