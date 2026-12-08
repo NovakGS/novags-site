@@ -9,7 +9,7 @@
 // The same links work as tracked links to share online: give the entry a source and medium (for example
 // facebook and social) so Analytics files those visits correctly; printed codes default to qr and print.
 // Never remove or repoint an entry that is already printed or shared.
-// Links shared online use https://novakgs.com/go/<code> (functions/go/[code].js, same handler), so give
+// Links shared online use https://novakgs.com/go/<code> (functions/go/[[path]].js calls this handler), so give
 // those entries link: 'go' and the admin page shows that address.
 //
 // Not logged: your own phone or computer (browsers marked with ?internal=1), link-preview bots and crawlers.

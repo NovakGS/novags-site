@@ -129,6 +129,7 @@ mark.confirm{background:#fff1b8;color:#5c4400;border:1px dashed #c9a400;border-r
   "Organization",
   "ProfessionalService"
  ],
+ "@id": "https://novakgs.com/#organization",
  "name": "Novak Geospatial Solutions",
  "legalName": "BUCK2NINETY LLC",
  "alternateName": "Novak|GS",
@@ -154,6 +155,7 @@ mark.confirm{background:#fff1b8;color:#5c4400;border:1px dashed #c9a400;border-r
  ],
  "founder": {
   "@type": "Person",
+  "@id": "https://novakgs.com/about/#gregg",
   "name": "Gregg",
   "jobTitle": "Owner and Operator",
   "url": "https://novakgs.com/about/",
@@ -342,11 +344,36 @@ mark.confirm{background:#fff1b8;color:#5c4400;border:1px dashed #c9a400;border-r
  }
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "AboutPage",
+ "@id": "https://novakgs.com/about/#webpage",
+ "url": "https://novakgs.com/about/",
+ "name": "About Novak Geospatial Solutions",
+ "description": "Drone mapping, photogrammetry, Land Intelligence, thermal imaging, and real estate aerials from Cross Plains, serving Madison and southern Wisconsin.",
+ "mainEntity": { "@id": "https://novakgs.com/#organization" },
+ "about": {
+  "@type": "Person",
+  "@id": "https://novakgs.com/about/#gregg",
+  "name": "Gregg",
+  "jobTitle": "Owner and Operator",
+  "worksFor": { "@id": "https://novakgs.com/#organization" }
+ },
+ "publisher": { "@id": "https://novakgs.com/#organization" },
+ "isPartOf": {
+  "@type": "WebSite",
+  "@id": "https://novakgs.com/#website",
+  "name": "Novak Geospatial Solutions",
+  "url": "https://novakgs.com/"
+ }
+}
+</script>
 </head>
 <body data-topo="page" data-topo-style="fine">
 <header class="band" data-topo="band" data-topo-style="fine">
   <div class="band-row">
-    <a class="band-logo" href="/" aria-label="Novak Geospatial Solutions home"><picture><source data-keep-logo srcset="/logo-dark-v2.webp" type="image/webp"><img data-keep-logo src="/logo-dark-v2.png" alt="Novak Geospatial Solutions" width="1200" height="555"></picture></a>
+    <a class="band-logo" href="/" aria-label="Novak Geospatial Solutions home"><picture><source data-keep-logo srcset="/logo-header.webp" type="image/webp"><img data-keep-logo src="/logo-header.png" alt="Novak Geospatial Solutions" width="376" height="174"></picture></a>
     <div class="band-nav">
       <nav aria-label="Main">
         <a href="/mapping/">Mapping</a>
@@ -393,7 +420,7 @@ mark.confirm{background:#fff1b8;color:#5c4400;border:1px dashed #c9a400;border-r
     <p class="li-n">Gregg</p>
     <p class="li-h">Founder &amp; Principal, Novak Geospatial Solutions&trade;</p>
    </div>
-   <a class="btn li-btn" href="https://www.linkedin.com/in/greggsosoka/" target="_blank" rel="noopener">View Profile</a>
+   <a class="btn li-btn" href="/go/linkedin" target="_blank" rel="noopener">View Profile</a>
   </div>
   <div class="gregg">
    <figure class="photo">
