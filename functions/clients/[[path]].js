@@ -12,8 +12,8 @@
 // new password signs everyone out. Map imagery is served with byte ranges (needed for the GeoTIFF layers).
 //
 // /clients/        one login box for everyone. A client's password opens their project; Gregg's admin password
-//                  (Cloudflare secret ADMIN_PASSWORD) opens /clients/admin/. Admin sign-in lasts until the browser
-//                  closes or 15 minutes pass with no activity.
+//                  (Cloudflare secret ADMIN_PASSWORD) opens /clients/admin/. Admin sign-in lasts 24 hours from the
+//                  moment you sign in, in that browser, even if it is closed and reopened (Sign Out ends it sooner).
 // /clients/admin/  every project, its activity (visits, devices, features used, downloads) and password reset.
 // Activity is stored in the D1 database bound as NOVAK_DB. Without that binding the pages still work, untracked.
 // The admin home also lists scans of the printed QR codes (functions/q/[code].js)
@@ -155,7 +155,7 @@ function parseRange(header, size) {
 
 // ---------------------------------------------------------------------------------------------- admin session
 const ADMIN_COOKIE = 'nv_admin';
-const ADMIN_IDLE = 15 * 60;                 // seconds of no activity before the admin is signed out
+const ADMIN_TTL = 24 * 60 * 60;            // seconds an admin sign-in lasts, counted from sign-in
 const TZ = 'America/Chicago';
 // Public sample pages tracked like client projects (functions/samples/<name>/_middleware.js logs them).
 // Visits are stored in the same events table under these pseudo job names.
@@ -177,10 +177,14 @@ async function isAdmin(request, env) {
   if (!exp || !sig || Number(exp) < Date.now() / 1000) return false;
   return safeEqual(sig, await adminSig(env, exp));
 }
-// No Max-Age: the cookie ends when the browser closes. The signed expiry slides forward on every admin request.
-async function adminCookie(env) {
-  const exp = Math.floor(Date.now() / 1000) + ADMIN_IDLE;
-  return `${ADMIN_COOKIE}=${exp}.${await adminSig(env, exp)}; Path=/clients/; HttpOnly; Secure; SameSite=Lax`;
+// The cookie is kept by the browser (Max-Age) until the signed expiry, so one sign-in per browser lasts 24 hours,
+// across browser restarts. Pass the request of an already verified admin to re-send the cookie with the same
+// expiry; without it (a fresh password sign-in) a new 24-hour window starts. Activity never extends the window.
+async function adminCookie(env, request) {
+  const now = Math.floor(Date.now() / 1000);
+  let exp = request ? Number(readCookie(request, ADMIN_COOKIE).split('.')[0]) : 0;
+  if (!(exp > now) || exp > now + ADMIN_TTL) exp = now + ADMIN_TTL;
+  return `${ADMIN_COOKIE}=${exp}.${await adminSig(env, exp)}; Path=/clients/; Max-Age=${exp - now}; HttpOnly; Secure; SameSite=Lax`;
 }
 const clearAdmin = `${ADMIN_COOKIE}=; Path=/clients/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
 
@@ -280,7 +284,7 @@ const MAX_JOBS = 40;
 async function generalLogin(request, env, bucket, waitUntil) {
   const page = { general: true, title: 'Project Login' };
   if (request.method === 'GET' || request.method === 'HEAD') {
-    if (await isAdmin(request, env)) return redirect('/clients/admin/', [await adminCookie(env)]);
+    if (await isAdmin(request, env)) return redirect('/clients/admin/', [await adminCookie(env, request)]);
     return loginPage('/clients/', page, 200, false);
   }
   if (request.method !== 'POST') return plain(405, 'Not allowed.');
@@ -672,7 +676,7 @@ async function setPassword(bucket, job, password, by) {
 async function adminRoute(request, env, bucket, rest) {
   if (rest[0] === 'logout') return redirect('/clients/', [clearAdmin]);
   if (!(await isAdmin(request, env))) return redirect('/clients/', [clearAdmin]);
-  const cookie = await adminCookie(env);
+  const cookie = await adminCookie(env, request);
   const url = new URL(request.url);
   if (rest.length === 0) return adminHome(env, bucket, cookie);
   const job = rest[0];
@@ -718,7 +722,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
   const rest = parts.slice(1);
 
   const accessObj = await bucket.get(`${job}/_access.json`);
-  if (!accessObj) return (await isAdmin(request, env)) ? redirect(`/clients/admin/${job}/?e=nopw`, [await adminCookie(env)]) : plain(404, 'Not found.');
+  if (!accessObj) return (await isAdmin(request, env)) ? redirect(`/clients/admin/${job}/?e=nopw`, [await adminCookie(env, request)]) : plain(404, 'Not found.');
   let access;
   try { access = await accessObj.json(); } catch { return plain(503, 'This page is not available right now.'); }
   if (!access.hash || !access.salt) return plain(503, 'This page is not available right now.');
@@ -786,7 +790,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     h.set('Cache-Control', 'no-store');
     let rw;
     if (admin) {
-      h.append('Set-Cookie', await adminCookie(env));
+      h.append('Set-Cookie', await adminCookie(env, request));
       rw = new HTMLRewriter().on('body', { element(el) { el.prepend(ADMIN_BAR(job), { html: true }); } });
     } else {
       let s = sid;
@@ -802,7 +806,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const m = /filename="([^"]+)"/.exec(h.get('Content-Disposition') || '');
     waitUntil(logEvents(env, request, job, sid, [['download', m ? m[1] : decodeURIComponent(last)]]));
   }
-  if (admin) h.append('Set-Cookie', await adminCookie(env));   // any activity in a project keeps the admin signed in
+  if (admin) h.append('Set-Cookie', await adminCookie(env, request));   // re-send with the same 24-hour expiry
 
   if (range) {
     const obj = await bucket.get(key, { range });
