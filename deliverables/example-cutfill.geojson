@@ -1,0 +1,34 @@
+{
+  "type": "FeatureCollection",
+  "_note": "PLACEHOLDER cut and fill polygons for the layout preview. Not a measured surface.",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "class": "cut", "placeholder": true },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-77.03585, 38.88955],
+          [-77.03525, 38.88955],
+          [-77.03525, 38.88995],
+          [-77.03585, 38.88995],
+          [-77.03585, 38.88955]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "class": "fill", "placeholder": true },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-77.03690, 38.88880],
+          [-77.03615, 38.88880],
+          [-77.03615, 38.88910],
+          [-77.03690, 38.88910],
+          [-77.03690, 38.88880]
+        ]]
+      }
+    }
+  ]
+}

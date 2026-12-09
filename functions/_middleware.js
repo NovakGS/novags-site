@@ -18,6 +18,12 @@ export async function onRequest({ request, next }) {
     url.pathname = trimmed.endsWith('/') ? trimmed : trimmed + '/';
     return Response.redirect(url.toString(), 301);
   }
+  // /d/<slug>/ -> /d/<slug>. The deliverables function matches one path segment.
+  const deliverables = url.pathname.match(/^\/d\/([a-z0-9-]{6,80})\/+$/);
+  if (deliverables) {
+    url.pathname = '/d/' + deliverables[1];
+    return Response.redirect(url.toString(), 301);
+  }
   const flag = url.searchParams.get('internal');
   if (flag === '1' || flag === '0') {
     url.searchParams.delete('internal');
