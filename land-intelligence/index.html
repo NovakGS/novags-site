@@ -63,6 +63,24 @@
   /* hero */
   .hero2 { width: 100%; max-width: 1080px; display: grid; grid-template-columns: 1fr 1.05fr; gap: 44px; align-items: center; text-align: left; margin-top: 36px; }
   .eyebrow { margin: 0; font-family: "Roboto Mono", Consolas, monospace; font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--orange); }
+  .pdf-card { display: flex; align-items: center; gap: 14px; margin-top: 14px; padding: 10px 14px 10px 10px; max-width: 460px; border: 1px solid var(--edge, rgba(255,255,255,.14)); border-radius: 14px; background: var(--panel, rgba(255,255,255,.04)); text-decoration: none; color: inherit; transition: border-color .2s, transform .2s; }
+  .pdf-card:hover { border-color: var(--orange, #e8711a); transform: translateY(-1px); }
+  .pdf-card img { flex: none; width: 74px; height: auto; border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.28); background: #fff; }
+  .pdf-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .pdf-tx b { font-size: 15px; line-height: 1.3; color: var(--ink); }
+  .pdf-tx span { font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+  .pdf-tx em { font-style: normal; font-size: 13.5px; font-weight: 600; color: var(--orange, #e8711a); display: inline-flex; align-items: center; gap: 5px; }
+  .pdf-tx em svg { width: 14px; height: 14px; }
+  .pdf-lb { width: min(1000px, 94vw); height: 92vh; max-height: 92vh; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #1b1f25; }
+  .pdf-lb[open] { display: flex; flex-direction: column; }
+  .pdf-lb::backdrop { background: rgba(5,7,10,.78); }
+  .pdf-lb-bar { display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 18px; color: #e6eaee; font-size: 14px; }
+  .pdf-lb-bar b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pdf-lb-bar a { color: #e8711a; font-weight: 600; text-decoration: none; }
+  .pdf-lb-bar button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: transparent; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
+  .pdf-lb-page { flex: 1; overflow: auto; background: #2a2f36; padding: 12px; }
+  .pdf-lb-page img { display: block; width: 100%; max-width: 1100px; height: auto; margin: 0 auto; background: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+  @media (max-width: 760px) { .pdf-lb { width: 100vw; height: 100dvh; max-height: 100dvh; max-width: 100vw; border-radius: 0; } .pdf-lb-page { padding: 6px; } .pdf-lb-bar b { font-size: 13px; } }
   .hero2 h1 { margin: 12px 0 16px; font-size: 42px; line-height: 1.12; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
   .hero2 h1 .h1-pre { display: block; font-size: 24px; font-weight: 600; line-height: 1.25; color: var(--muted); margin-bottom: 6px; letter-spacing: 0; }
   .hero2 h1 .h1-main { display: block; font-size: 50px; font-weight: 800; line-height: 1.08; padding-bottom: .22em; }
@@ -425,7 +443,22 @@
           <span class="em-short">Email</span><span class="em-full">info@novakgs.com</span>
         </a>
       </div>
+      <a class="pdf-card" href="/land-intelligence/NovakGS_Land-Intel_vs_Regular-Drone.pdf" target="_blank" rel="noopener" data-pdf-view>
+        <img src="/land-intelligence/comparison-thumb.webp" width="360" height="466" alt="Page preview: Regular Drone Photos vs. Novak|GS Land Intelligence comparison chart" loading="lazy" decoding="async">
+        <span class="pdf-tx"><b>Regular Drone Photos vs. Land Intelligence</b><span>One-page chart of what each package includes</span><em>View full size <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14L21 3M21 14v7H3V3h7"/></svg></em></span>
+      </a>
     </div>
+    <dialog class="pdf-lb" id="pdfLb" aria-label="Comparison chart">
+      <div class="pdf-lb-bar"><b>Regular Drone Photos vs. Land Intelligence</b><a href="/land-intelligence/NovakGS_Land-Intel_vs_Regular-Drone.pdf" target="_blank" rel="noopener">Open PDF</a><a href="/land-intelligence/NovakGS_Land-Intel_vs_Regular-Drone.pdf" download>Download</a><button type="button" data-pdf-close aria-label="Close">&times;</button></div>
+      <div class="pdf-lb-page"><img alt="Regular Drone Photos vs. Novak|GS Land Intelligence comparison chart, full page" width="1700" height="2200" data-src="/land-intelligence/comparison-full.webp"></div>
+    </dialog>
+    <script>
+    (function(){var lb=document.getElementById('pdfLb');if(!lb||!lb.showModal)return;var fr=lb.querySelector('.pdf-lb-page img');
+    document.querySelectorAll('[data-pdf-view]').forEach(function(a){a.addEventListener('click',function(e){
+      e.preventDefault();if(!fr.getAttribute('src'))fr.src=fr.dataset.src;lb.showModal();lb.querySelector('.pdf-lb-page').scrollTop=0;});});
+    lb.querySelector('[data-pdf-close]').addEventListener('click',function(){lb.close();});
+    lb.addEventListener('click',function(e){if(e.target===lb||e.target.classList.contains('pdf-lb-page'))lb.close();});})();
+    </script>
     <figure class="hero-map" id="heroSwipe">
       <div class="hs-stage">
         <img class="hs-under" src="/land-intelligence/img/hero-intel.webp" srcset="/land-intelligence/img/hero-intel-760.webp 760w, /land-intelligence/img/hero-intel.webp 1300w" sizes="(max-width: 960px) calc(100vw - 32px), 530px" alt="The same property with 2-ft contours, ridges, drainage paths, south-facing slopes, and travel hubs drawn on the ground" width="1300" height="1055" fetchpriority="high">
