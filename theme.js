@@ -77,6 +77,106 @@
   }
   topOnArrival();
 
-  function start() { init(); bandHeight(); }
+  /* Pinned Text / Quote / Call bar. Hidden on client portals and full-screen tools,
+     and while a form field is focused so it does not cover what someone is typing.
+     If a cookie banner (or anything else) is already fixed to the bottom, the bar
+     sits above it instead of covering those controls. */
+  function skipSticky() {
+    var p = location.pathname || '/';
+    return p === '/clients' || p.indexOf('/clients/') === 0
+      || p === '/view' || p.indexOf('/view/') === 0
+      || p.indexOf('/viewer3d') === 0
+      || p.indexOf('/samples/volumetrics') === 0;
+  }
+
+  function ensureContactQR() {
+    if (document.querySelector('script[src*="/contact-qr.js"]')) return;
+    var s = document.createElement('script');
+    s.src = '/contact-qr.js?v=1';
+    s.defer = true;
+    document.head.appendChild(s);
+  }
+
+  function fitViewport() {
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (!vp) return;
+    if ((vp.getAttribute('content') || '').indexOf('viewport-fit') === -1) {
+      vp.setAttribute('content', vp.getAttribute('content') + ', viewport-fit=cover');
+    }
+  }
+
+  function stickyBar() {
+    if (skipSticky() || document.querySelector('.sticky-cta')) return;
+    fitViewport();
+    ensureContactQR();
+    var bar = document.createElement('nav');
+    bar.className = 'sticky-cta';
+    bar.setAttribute('aria-label', 'Contact');
+    bar.innerHTML =
+      '<a data-cta="sticky" href="sms:+16088200224">Text us</a>' +
+      '<a class="sticky-quote" data-cta="sticky" href="/quote/">Request a Quote</a>' +
+      '<a data-cta="sticky" href="tel:+16088200224">Call</a>';
+    document.body.appendChild(bar);
+    root.classList.add('has-sticky-cta');
+
+    function bannerLift() {
+      var extra = 0;
+      var nodes = document.body.children;
+      var viewH = window.innerHeight || 0;
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if (n === bar || n.hidden) continue;
+        var cs;
+        try { cs = getComputedStyle(n); } catch (e) { continue; }
+        if (cs.position !== 'fixed' && cs.position !== 'sticky') continue;
+        if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+        var r = n.getBoundingClientRect();
+        if (r.height < 24 || r.height > 240 || r.width < 80) continue;
+        if (r.bottom >= viewH - 6 && r.top > viewH * 0.45) extra = Math.max(extra, Math.round(r.height));
+      }
+      return extra;
+    }
+
+    function place() {
+      if (bar.hidden) return;
+      var lift = bannerLift();
+      bar.style.bottom = lift ? lift + 'px' : '';
+      var h = Math.round(bar.getBoundingClientRect().height + lift);
+      root.style.setProperty('--sticky-h', h + 'px');
+    }
+
+    function typing(el) {
+      if (!el || !el.tagName) return false;
+      var tag = el.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+    }
+
+    document.addEventListener('focusin', function (e) {
+      if (!typing(e.target)) return;
+      bar.hidden = true;
+      root.classList.remove('has-sticky-cta');
+    });
+    document.addEventListener('focusout', function () {
+      setTimeout(function () {
+        if (typing(document.activeElement)) return;
+        bar.hidden = false;
+        root.classList.add('has-sticky-cta');
+        place();
+      }, 120);
+    });
+
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('load', place);
+    if (window.ResizeObserver) new ResizeObserver(place).observe(bar);
+    // Cookie banners are often injected just after load. Watch briefly, then stop.
+    var obs = new MutationObserver(function () { place(); });
+    obs.observe(document.body, { childList: true });
+    setTimeout(place, 600);
+    setTimeout(place, 2500);
+    setTimeout(function () { obs.disconnect(); }, 8000);
+  }
+
+  function start() { init(); bandHeight(); stickyBar(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

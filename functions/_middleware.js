@@ -29,5 +29,49 @@ export async function onRequest({ request, next }) {
       headers: { Location: url.toString(), 'Set-Cookie': cookie, 'Cache-Control': 'no-store' },
     });
   }
-  return next();
+  const response = await next();
+  return injectStickyBar(url.pathname, response);
+}
+
+// Pages that load theme.js get the bar from there. This covers the rest
+// (sample reports, proposals) and skips client portals and full-screen tools,
+// where a bottom bar would cover the viewer controls.
+const STICKY_CSS = '.sticky-cta{position:fixed;left:0;right:0;bottom:0;z-index:35;display:flex;align-items:stretch;gap:8px;box-sizing:border-box;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));padding-left:calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px));background:rgba(10,13,18,.96);border-top:3px solid #e8711a;box-shadow:0 -8px 24px rgba(0,0,0,.28);font-family:Roboto,"Segoe UI",system-ui,-apple-system,Arial,sans-serif}'
+  + '.sticky-cta a{flex:1 1 0;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;min-width:0;padding:8px 8px;border-radius:999px;font-size:14px;font-weight:600;line-height:1.15;text-decoration:none;white-space:nowrap;color:#eef1f3;border:1px solid rgba(255,255,255,.28);background:transparent}'
+  + '.sticky-cta a.sticky-quote{flex:1.35 1 0;background:#e8711a;border-color:#e8711a;color:#12161c}'
+  + '.sticky-cta a:focus-visible{outline:2px solid #e8711a;outline-offset:2px}'
+  + 'body:has(.sticky-cta){padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}';
+
+const STICKY_HTML = '<nav class="sticky-cta" aria-label="Contact">'
+  + '<a data-cta="sticky" href="sms:+16088200224">Text us</a>'
+  + '<a class="sticky-quote" data-cta="sticky" href="/quote/">Request a Quote</a>'
+  + '<a data-cta="sticky" href="tel:+16088200224">Call</a>'
+  + '</nav>';
+
+export function skipStickyBar(pathname) {
+  return pathname === '/clients' || pathname.startsWith('/clients/')
+    || pathname === '/view' || pathname.startsWith('/view/')
+    || pathname.startsWith('/viewer3d')
+    || pathname.startsWith('/samples/volumetrics');
+}
+
+function injectStickyBar(pathname, response) {
+  if (skipStickyBar(pathname)) return response;
+  const type = response.headers.get('content-type') || '';
+  if (!type.includes('text/html') || !response.body) return response;
+  let hasTheme = false;
+  return new HTMLRewriter()
+    .on('script', {
+      element(el) {
+        const src = el.getAttribute('src') || '';
+        if (src.includes('/theme.js')) hasTheme = true;
+      },
+    })
+    .on('body', {
+      end(el) {
+        if (hasTheme) return;
+        el.append(`<style>${STICKY_CSS}</style>${STICKY_HTML}`, { html: true });
+      },
+    })
+    .transform(response);
 }
