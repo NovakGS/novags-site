@@ -31,7 +31,7 @@ export const QR_CODES = {
   },
   // Drop-off sheets, Dec 7 2026: one code per business, so each scan shows which sheet it came from.
   // Personal links, Dec 2026: one code per person, sent by email.
-  'rgh-nelson': {
+  '9vzqbf': {
     name: 'Nelson Schrock, R.G. Huston',
     where: 'Personal link, Dec 2026',
     to: '/samples/volumetrics/',
