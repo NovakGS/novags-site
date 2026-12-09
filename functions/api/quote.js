@@ -69,6 +69,7 @@ function configStatus(env) {
     SP_SITE_ID: !!env.SP_SITE_ID,
     GRAPH_CLIENT_SECRET: !!env.GRAPH_CLIENT_SECRET,
     TURNSTILE_SECRET: !!env.TURNSTILE_SECRET,
+    QUOTE_ALERT_TO: env.QUOTE_ALERT_TO ? String(env.QUOTE_ALERT_TO).toLowerCase() !== 'off' : 'default',
   };
 }
 
@@ -403,6 +404,7 @@ async function createLegacy(env, fd) {
   const fields = leadFields(fd, { name, email, phone, preferred, clientType, siteLocation, county, services, timing, files: await storeFiles(env, token, name, files) });
   const item = await graph(token, 'POST', `${site(env)}/lists/${list.id}/items`, { fields });
   if (!item.ok) throw new Error(`Item create failed (${item.status}): ${JSON.stringify(item.data)}`);
+  await sendLeadAlert(env, token, list, { name, company: str(fd, 'company', 160), email, phone, need: services.join(', '), siteLocation, county });
   return { ok: true };
 }
 
@@ -443,6 +445,34 @@ function leadFields(fd, lead) {
   return fields;
 }
 
+// Email alert for each new lead, sent through Graph as the alert mailbox.
+// Needs the Mail.Send application permission on the app registration.
+// QUOTE_ALERT_FROM / QUOTE_ALERT_TO override the mailbox (default info@novakgs.com); QUOTE_ALERT_TO=off disables.
+const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function sendLeadAlert(env, token, list, lead) {
+  const to = String(env.QUOTE_ALERT_TO || 'info@novakgs.com').trim();
+  if (!to || to.toLowerCase() === 'off') return;
+  const from = String(env.QUOTE_ALERT_FROM || 'info@novakgs.com').trim();
+  try {
+    const rows = [
+      ['Name', lead.name], ['Company', lead.company], ['Email', lead.email], ['Phone', lead.phone],
+      ['Need', lead.need], ['Site', lead.siteLocation], ['County', lead.county],
+    ].filter(([, v]) => v);
+    const link = list && list.webUrl ? `<p><a href="${escHtml(list.webUrl)}">Open the quote list in SharePoint</a></p>` : '';
+    const html = `<p>New quote request on novakgs.com.</p><table cellpadding="4">${rows.map(([k, v]) => `<tr><td><b>${escHtml(k)}</b></td><td>${escHtml(v)}</td></tr>`).join('')}</table>${link}`;
+    const message = {
+      subject: `New quote request: ${lead.name}${lead.need ? ' · ' + lead.need : ''}`,
+      body: { contentType: 'HTML', content: html },
+      toRecipients: to.split(/[,;]\s*/).filter(Boolean).map((address) => ({ emailAddress: { address } })),
+    };
+    if (EMAIL_OK.test(lead.email || '')) message.replyTo = [{ emailAddress: { address: lead.email, name: lead.name || lead.email } }];
+    const res = await graph(token, 'POST', `/users/${encodeURIComponent(from)}/sendMail`, { message, saveToSentItems: false });
+    if (!res.ok) console.error('quote alert failed:', res.status, JSON.stringify(res.data));
+  } catch (err) {
+    console.error('quote alert failed:', err && err.message ? err.message : err);
+  }
+}
+
 // Step 1 is a complete lead: same SharePoint list item a full submission creates.
 // County is filled in from the location text when we can, and is never required.
 async function createStep1(env, fd) {
@@ -476,6 +506,7 @@ async function createStep1(env, fd) {
   if (!item.ok) throw new Error(`Item create failed (${item.status}): ${JSON.stringify(item.data)}`);
   const id = String(item.data?.id || '');
   if (!id) throw new Error('Item create returned no id');
+  await sendLeadAlert(env, token, list, { name, company: str(fd, 'company', 160), email, phone, need: need.label, siteLocation, county });
   return { ok: true, id, token: await leadToken(env, id) };
 }
 
