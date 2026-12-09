@@ -108,11 +108,29 @@
   a.slot.open:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; }
   .slot.top, .tl.top { margin-top: 4px; }
   @media (max-width: 640px) {
-    header { padding-bottom: 84px; }
-    header h1 { font-size: 26px; }
-    form, .done { padding: 4px 18px 22px; }
-    .needs { grid-template-columns: minmax(0, 1fr); }
-    .need.wide { grid-column: auto; }
+    header { padding: 16px 16px 64px; }
+    header .rather { margin-top: 8px; }
+    header h1 { font-size: 24px; margin: 8px 0 4px; }
+    header p { font-size: 15px; }
+    main { margin-top: -48px; }
+    form, .done { padding: 4px 14px 18px; }
+    fieldset { padding-top: 14px; }
+    .needs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .need.wide { grid-column: 1 / -1; }
+    .need span { min-height: 48px; padding: 8px 8px; font-size: 14px; }
+  }
+  /* A 568px-tall phone spends most of the screen on the sticky header. On the quote
+     page the header button repeats this form, so that short height drops it and
+     tightens the intro. The five choices then sit above the bottom bar. */
+  @media (max-height: 700px) {
+    body .band .band-nav nav a.nav-quote { display: none; }
+    header { padding: 8px 12px 36px; }
+    header .rather { margin-top: 0; font-size: 15px; }
+    header h1 { font-size: 22px; margin: 4px 0 0; }
+    header p:not(.rather) { display: none; }
+    main { margin-top: -28px; }
+    fieldset { padding-top: 10px; }
+    .need span { min-height: 44px; padding: 6px 6px; }
   }
   html[data-theme="dark"] { --ink:#e6eaee; --muted:#a9b3bd; --line:rgba(255,255,255,.16); --soft:#0a0d12; --navy:#8fb4d6; --steel:#8fb4d6; --orange-ink:#f08a3e; --danger:#ff8a80; --ok:#5cc28a; color-scheme: dark; }
   html[data-theme="dark"] form, html[data-theme="dark"] .done { background:#10151c; }
@@ -128,7 +146,7 @@
 </style>
 <script src="/topo.js?v=3" defer></script>
 <link rel="stylesheet" href="/theme.css?v=20261209a">
-<script src="/theme.js?v=20261209b"></script>
+<script src="/theme.js?v=20261209c"></script>
 <script>
   window.origami = window.origami || function () { (origami.q = origami.q || []).push(arguments) };
 </script>
@@ -199,7 +217,7 @@
 
   <p class="error" id="err" role="alert" hidden></p>
   <div class="submit">
-    <button type="submit" class="btn primary" id="send">Send my request.</button>
+    <button type="submit" class="btn primary" id="send">Send my request</button>
     <p>Free, no obligation. We reply within one business day.</p>
   </div>
 </form>
@@ -404,7 +422,6 @@
     formStarted = true;
     track('quote_form_start', { form: 'quote' });
   }
-  quote.addEventListener('focusin', markStart);
   quote.addEventListener('input', markStart);
   quote.addEventListener('change', markStart);
 
@@ -485,7 +502,6 @@
 
   quote.addEventListener('submit', function (e) {
     e.preventDefault();
-    markStart();
     var bad = fieldProblems();
     if (bad.length) {
       bad.forEach(function (field) { track('quote_validation_error', { form: 'quote', field: field }); });
@@ -511,18 +527,18 @@
         quote.hidden = true;
         var done = document.getElementById('done');
         done.hidden = false;
+        track('quote_step1_submit', { form: 'quote', quote_path: path });
+        var leadKey = d.id ? ('novak_quote_lead_' + d.id) : 'novak_quote_lead_anon';
+        var seenLead = false;
+        try {
+          seenLead = sessionStorage.getItem(leadKey) === '1';
+          if (!seenLead) sessionStorage.setItem(leadKey, '1');
+        } catch (err) {
+          seenLead = window.__novakLeadSent === true;
+          if (!seenLead) window.__novakLeadSent = true;
+        }
+        if (!seenLead) track('generate_lead', { form: 'quote', quote_path: path, method: 'form' });
         if (d.id && d.token) {
-          try {
-            var once = 'novak_quote_lead_' + d.id;
-            if (!sessionStorage.getItem(once)) {
-              sessionStorage.setItem(once, '1');
-              track('quote_step1_submit', { form: 'quote', quote_path: path });
-              track('generate_lead', { form: 'quote', quote_path: path, method: 'form' });
-            }
-          } catch (err) {
-            track('quote_step1_submit', { form: 'quote', quote_path: path });
-            track('generate_lead', { form: 'quote', quote_path: path, method: 'form' });
-          }
           document.getElementById('d-id').value = d.id;
           document.getElementById('d-token').value = d.token;
           document.getElementById('d-need').value = path;
@@ -547,7 +563,7 @@
         errEl.textContent = 'Could not send — check your connection, or call or text 608-820-0224.';
         errEl.hidden = false;
       })
-      .then(function () { btn.disabled = false; btn.textContent = 'Send my request.'; });
+      .then(function () { btn.disabled = false; btn.textContent = 'Send my request'; });
   });
 
   details.addEventListener('submit', function (e) {
