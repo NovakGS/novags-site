@@ -453,9 +453,9 @@ async function createStep1(env, fd) {
   const need = needOf(fd);
   if (!need) throw new UserError('Please tell us what you need.');
   if (!name) throw new UserError('Please add your name.');
-  if (phone.replace(/\D/g, '').length < 10) throw new UserError('Please add a phone number.');
+  if (!EMAIL_OK.test(email)) throw new UserError('Please add a valid email.');
+  if (phone && phone.replace(/\D/g, '').length < 10) throw new UserError('Please add a full phone number, or leave it blank.');
   if (!siteLocation) throw new UserError('Please add the site location.');
-  if (email && !EMAIL_OK.test(email)) throw new UserError('Please add a valid email, or leave it blank.');
 
   const county = oneOf(str(fd, 'county'), CHOICES.County) || await deriveCounty(siteLocation);
   const token = await getToken(env);
