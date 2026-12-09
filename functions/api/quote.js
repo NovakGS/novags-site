@@ -36,7 +36,8 @@ const SERVICES = [
   'Thermal: Roof moisture scan', 'Thermal: Solar panel scan', 'Thermal: Heat loss survey', 'Thermal: Rooftop HVAC check',
   'Thermal: Ice dam & roof heat loss', 'Thermal: Snowmelt system check',
   'Thermal: Drainage tile locating', 'Thermal: Irrigation leak check', 'Thermal: Livestock check', 'Thermal: Lost pet search',
-  'Thermal: Deer herd count', 'Thermal: Hunting land scouting', 'Thermal: Compost & silage hot spots',
+  'Thermal: Deer count', 'Thermal: Hunting land scouting',
+  'Thermal: Deer herd count', // old label, still accepted from pages cached before the rename 'Thermal: Compost & silage hot spots',
   'Thermal: Stockpile hot spots', 'Thermal: Tank level check', 'Thermal: Steam & buried pipe leaks',
   'Thermal: Something else',
 ];
