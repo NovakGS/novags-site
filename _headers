@@ -9,3 +9,7 @@
 
 /proposals/*
   X-Robots-Tag: noindex, nofollow
+
+/view/*
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: same-origin
