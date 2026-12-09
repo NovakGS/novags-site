@@ -3,6 +3,7 @@
 <head>
 <!-- Google tag (GTM-5GBK7HP6) -->
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5GBK7HP6"></script>
+<script src="/track.js?v=20261208"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -35,7 +36,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
 <link rel="stylesheet" href="/pages.css?v=20261125c">
-<link rel="stylesheet" href="/theme.css?v=20261202">
+<link rel="stylesheet" href="/theme.css?v=20261207">
 <script src="/theme.js?v=20261203"></script>
 <script src="/topo.js?v=3" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What Does a Thermal Inspection Show?", "acceptedAnswer": {"@type": "Answer", "text": "Differences in surface temperature. Wet roof insulation holds heat longer than dry insulation, a failing solar cell runs hotter than its neighbors, and warm air leaking from a building shows against a cold wall. Each finding is delivered as a thermal image paired with a visible-light photo of the same spot."}}, {"@type": "Question", "name": "When Is the Best Time to Fly?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on the target. Flat roofs are scanned after sunset following a sunny day. Solar arrays are scanned in full sun while producing. Building envelopes are scanned in cold weather with the heat on. The flight is scheduled for the right window."}}, {"@type": "Question", "name": "Can a Drone Find Leaks in a Flat Roof?", "acceptedAnswer": {"@type": "Answer", "text": "It can find the wet insulation a leak leaves behind. Water under the membrane holds heat after sunset and shows as a warm area on the thermal image. The scan shows where the roof is wet, which is not always where the water got in, so a roofer traces the entry point from there."}}, {"@type": "Question", "name": "What Conditions Does a Thermal Roof Scan Need?", "acceptedAnswer": {"@type": "Answer", "text": "A sunny day to warm the roof, then a clear, calm evening after sunset. The roof surface should be dry, with no snow or ponded water. If the weather doesn't line up, the flight is moved to the next good window."}}, {"@type": "Question", "name": "Which Roofs Work Best for a Thermal Moisture Scan?", "acceptedAnswer": {"@type": "Answer", "text": "Flat and low-slope membrane roofs, such as EPDM, TPO, PVC, modified bitumen, and built-up roofs, over insulation that absorbs water. Ballasted stone roofs and closed-cell foam insulation show weaker contrast. Steep shingle roofs are better suited to a cold-weather heat-loss scan."}}, {"@type": "Question", "name": "Does Someone Need to Be on Site?", "acceptedAnswer": {"@type": "Answer", "text": "No. With written consent, a site can be flown with nobody from the client present."}}, {"@type": "Question", "name": "How Fast Is Delivery?", "acceptedAnswer": {"@type": "Answer", "text": "Four days or less from quote request to delivered data, weather permitting."}}, {"@type": "Question", "name": "Is This a Roof or Electrical Inspection Report?", "acceptedAnswer": {"@type": "Answer", "text": "No. Thermal imaging shows where to look. Findings are indications for a roofer, electrician, engineer, or solar technician to verify, not a diagnosis or a code inspection."}}]}</script>
@@ -46,17 +47,23 @@
 </script>
 <script async src="/_ov/o.js" data-key="og_pk_Su-2C-gMMfibonqqBRnoTw" data-endpoint="/_ov"></script>
 <script src="/contact-qr.js?v=1" defer></script>
+<style>
+.shot{margin:0;border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--panel)}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{margin:0;padding:12px 16px;border-top:1px solid var(--edge);font-size:14.5px;line-height:1.45;color:var(--faint)}
+</style>
 </head>
 <body data-topo="page" data-topo-style="fine">
 <header class="band" data-topo="band" data-topo-style="fine">
   <div class="band-row">
-    <a class="band-logo" href="/" aria-label="Novak Geospatial Solutions home"><picture><source data-keep-logo srcset="/logo-dark-v2.webp" type="image/webp"><img data-keep-logo src="/logo-dark-v2.png" alt="Novak Geospatial Solutions" width="1200" height="555"></picture></a>
+    <a class="band-logo" href="/" aria-label="Novak Geospatial Solutions home"><picture><source data-keep-logo srcset="/logo-header.webp" type="image/webp"><img data-keep-logo src="/logo-header.png" alt="Novak Geospatial Solutions" width="376" height="174"></picture></a>
     <div class="band-nav">
       <nav aria-label="Main">
         <a href="/mapping/">Mapping</a>
         <a href="/thermal/" aria-current="page">Thermal</a>
         <a href="/case-studies/">Case Studies</a>
         <a href="/accuracy/">Accuracy</a>
+        <a href="/about/">About</a>
         <a href="/blog/"><span class="brk" aria-hidden="true">[ </span>field notes<span class="brk" aria-hidden="true"> ]</span></a>
         <a class="nav-quote" href="/quote/">Request a Quote</a>
       </nav>
@@ -94,22 +101,25 @@
 </div>
 </section>
 
-<section id="roof" aria-labelledby="roof-h">
-<p class="kicker">Flat Roof Moisture Scans</p>
-<h2 id="roof-h">Thermal Roof Inspections for Flat and Commercial Roofs</h2>
-<p class="lede">When water gets under the membrane of a flat or low-slope roof, it soaks into the insulation. Wet insulation holds the day's heat longer than dry insulation, so after sunset it shows as a warm area on the thermal image. A drone covers the whole roof in one flight and outlines those areas, so a roofer can confirm them and target repairs instead of guessing where the roof is wet.</p>
+<section id="roof" aria-labelledby="flat-h">
+<p class="kicker">Flat Roofs</p>
+<h2 id="flat-h">Flat-Roof Thermal Scans</h2>
+<p class="lede">A thermal roof inspection for a flat roof is flown as a flat roof thermal scan: after sunset, on a dry roof, following a sunny day. Insulation that stayed wet holds the day's heat longer than the dry roof around it. The warm areas are marked for a roofer to check. They show where to look, not how wet the insulation is.</p>
 <ol class="steps">
-  <li><strong>Timed for the Roof</strong><span>Flown after sunset following a sunny day, with a dry roof surface and light wind. If rain, snow, or ponded water would hide the result, the flight moves to the next good window.</span></li>
-  <li><strong>Whole Roof From Above</strong><span>The full roof is flown in one pass, so nobody walks the membrane and no lift is needed.</span></li>
-  <li><strong>Suspect Areas Outlined</strong><span>Warm areas are marked on an overhead image of the roof, each with a thermal image and a visible-light photo of the same spot.</span></li>
-  <li><strong>Confirmed by a Roofer</strong><span>Findings are indications. A roofer confirms them with core samples or a moisture meter before any repair.</span></li>
+  <li><strong>Sunny day, then after sunset</strong><span>The scan is at night, after the sun is down, while a roof that spent the day in the sun is still giving that heat up.</span></li>
+  <li><strong>Dry roof</strong><span>The membrane needs to be dry. Standing water hides the pattern the flight is there to see.</span></li>
+  <li><strong>Drone thermal pass</strong><span>A drone covers the roof with a thermal camera and a visible-light camera, with no one walking the membrane.</span></li>
+  <li><strong>Analysis</strong><span>The frames are reviewed, and the warm areas that fit wet insulation are marked for a roofer to verify.</span></li>
 </ol>
 <div class="cards">
-  <div class="card"><strong>Best Results</strong><span>Low-slope membrane roofs, such as EPDM, TPO, PVC, modified bitumen, and built-up roofs, over insulation that absorbs water.</span></div>
-  <div class="card"><strong>Harder to Read</strong><span>Ballasted roofs covered in stone, and closed-cell foam insulation that takes on less water, show weaker contrast.</span></div>
-  <div class="card"><strong>Steep Shingle Roofs</strong><span>Moisture scans are built for flat roofs. On a pitched roof, a cold-weather flight can still show heat loss and likely ice dam areas.</span></div>
+  <div class="card"><strong>Annotated image pairs</strong><span>Each suspected area as an annotated thermal image next to the visual photo of the same spot.</span></div>
+  <div class="card"><strong>Marked roof plan</strong><span>Suspected wet-insulation areas marked on a roof plan so a crew can walk straight to them.</span></div>
+  <div class="card"><strong>Short PDF report</strong><span>A short PDF with the flight conditions, the marked areas, and what the scan cannot show.</span></div>
 </div>
-<p class="note">Deliverables are the paired images, located findings, and summary PDF listed under What You Receive.</p>
+<figure class="shot">
+  <img src="/img/home/th-building.webp" alt="Illustration of a warm area on a flat roof, drawn in thermal colors. Not a client site." width="1200" height="900" loading="lazy" decoding="async">
+  <figcaption>Sample illustration of a warm area on a roof for a flat roof thermal scan. Not a client site, and not a finished thermal roof inspection.</figcaption>
+</figure>
 </section>
 
 <section aria-labelledby="get-h">
@@ -163,7 +173,7 @@
 </div></div>
 
 <footer class="foot">
-  <nav aria-label="Footer"><a href="/mapping/">Mapping</a><a href="/thermal/">Thermal</a><a href="/blog/">Blog</a><a href="/card/">Digital Business Card</a><a href="/privacy/">Privacy</a><a href="/tos/">Terms of Service</a></nav>
+  <nav aria-label="Footer"><a href="/mapping/">Mapping</a><a href="/thermal/">Thermal</a><a href="/about/">About</a><a href="/blog/">Blog</a><a href="/card/">Digital Business Card</a><a href="/privacy/">Privacy</a><a href="/tos/">Terms of Service</a></nav>
   <p style="margin:0"><span class="tm">Elevated Data | Grounded Truth</span><br>&copy; 2026 Novak Geospatial Solutions&trade;, a BUCK2NINETY LLC company &middot; Cross Plains, Wisconsin &middot; FAA Part 107 Certified</p>
 </footer>
 </div>

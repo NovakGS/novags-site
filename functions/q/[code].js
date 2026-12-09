@@ -9,7 +9,7 @@
 // The same links work as tracked links to share online: give the entry a source and medium (for example
 // facebook and social) so Analytics files those visits correctly; printed codes default to qr and print.
 // Never remove or repoint an entry that is already printed or shared.
-// Links shared online use https://novakgs.com/go/<code> (functions/go/[code].js, same handler), so give
+// Links shared online use https://novakgs.com/go/<code> (functions/go/[[path]].js calls this handler), so give
 // those entries link: 'go' and the admin page shows that address.
 //
 // Not logged: your own phone or computer (browsers marked with ?internal=1), link-preview bots and crawlers.
@@ -53,6 +53,8 @@ export const QR_CODES = {
   'con-cullen': { name: 'J.P. Cullen', where: 'Construction drop-off sheet, Dec 2026', to: '/' },
   'con-parisi': { name: 'Parisi Construction', where: 'Construction drop-off sheet, Dec 2026', to: '/' },
   'con-findorff': { name: 'Findorff', where: 'Construction drop-off sheet, Dec 2026', to: '/' },
+  'con-lennar': { name: 'Lennar Homes of Wisconsin', where: 'Construction drop-off sheet, Dec 2026', to: '/' },
+  'con-veridian': { name: 'Veridian Homes', where: 'Construction drop-off sheet, Dec 2026', to: '/' },
 };
 
 const BOTS = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|skype|discord|slack|curl|wget|python|httpclient|headless|monitor|scan(ner)?\//i;

@@ -2,6 +2,7 @@
 //
 // Everything for a job lives in the private R2 bucket bound as CLIENT_DATA (Pages > Settings > Bindings):
 //   <job>/index.html, manifest.json, map layers ...   the interactive page (built by the Novak GS QGIS plugin)
+//   <job>/index.html, manifest.json, model/ ...         a 3D model page (Make 3D Client Page tool; viewer at /viewer3d/v1/)
 //   <job>/downloads/<file>                            the deliverable files
 //   <job>/_access.json                                the password check (salted PBKDF2 hash), never served
 // The plugin's "Client Page" button uploads all of it; no website change is needed per job.
@@ -15,9 +16,11 @@
 //                  closes or 15 minutes pass with no activity.
 // /clients/admin/  every project, its activity (visits, devices, features used, downloads) and password reset.
 // Activity is stored in the D1 database bound as NOVAK_DB. Without that binding the pages still work, untracked.
-// The admin home also lists scans of the printed QR codes (functions/q/[code].js).
+// The admin home also lists scans of the printed QR codes (functions/q/[code].js)
+// and visits to the short links (functions/go/[[path]].js, table go_clicks).
 
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
+import { destinationNote, goCatalog, goDb, purgeGo } from '../_lib/go-links.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 const COOKIE = 'nv_client';
@@ -28,6 +31,11 @@ const TYPES = {
   zip: 'application/zip', dxf: 'application/dxf', gpkg: 'application/geopackage+sqlite3',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', las: 'application/octet-stream',
   laz: 'application/octet-stream',
+  // 3D models (DJI Terra 3D Tiles and model downloads) and fly-thru video
+  b3dm: 'application/octet-stream', i3dm: 'application/octet-stream', pnts: 'application/octet-stream',
+  cmpt: 'application/octet-stream', subtree: 'application/octet-stream', glb: 'model/gltf-binary',
+  gltf: 'model/gltf+json', bin: 'application/octet-stream', ktx2: 'image/ktx2', obj: 'text/plain; charset=utf-8',
+  mtl: 'text/plain; charset=utf-8', mp4: 'video/mp4', mov: 'video/quicktime',
 };
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -81,6 +89,7 @@ function loginPage(base, access, status, error) {
 <title>${title} | Novak Geospatial Solutions</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 ${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
+<script src="/track.js?v=20261208"></script>
 <script src="/topo-fine.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
@@ -428,8 +437,68 @@ async function adminHome(env, bucket, cookie) {
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing), so visits and downloads show as 0.</p>'}
   <div class="card"><table><thead><tr><th>Project</th><th class="hide-s">Published</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
   <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'}</tbody></table></div>
-  ${qrBlock}`;
+  ${qrBlock}
+  ${await goSection(env)}`;
   return adminShell('Client Projects', body, cookie);
+}
+
+// short links: /go/<slug> clicks from functions/_lib/go-links.js, split by QR vs link
+async function goSection(env) {
+  const catalog = goCatalog();
+  const stats = {};
+  let recent = [];
+  let d = null;
+  try {
+    d = await goDb(env);
+    if (d) {
+      await purgeGo(d);
+      const since7 = Date.now() - 7 * 86400e3;
+      const since30 = Date.now() - 30 * 86400e3;
+      const [counts, latest] = await d.batch([
+        d.prepare(`SELECT slug, COUNT(*) AS n, SUM(ts > ?) AS n7, SUM(ts > ?) AS n30,
+          SUM(src = 'qr') AS qr, SUM(device = 'mobile') AS mobile, SUM(device = 'desktop') AS desktop,
+          MAX(ts) AS last FROM go_clicks GROUP BY slug`).bind(since7, since30),
+        d.prepare(`SELECT slug, ts, src, referrer, device, country, city FROM go_clicks ORDER BY ts DESC LIMIT 12`),
+      ]);
+      (counts.results || []).forEach((row) => { stats[row.slug] = row; });
+      recent = latest.results || [];
+    }
+  } catch (e) { d = null; }
+  const slugs = catalog.map((item) => item.slug);
+  Object.keys(stats).forEach((slug) => { if (!slugs.includes(slug)) slugs.push(slug); });
+  const num = (v) => Number(v) || 0;
+  const bySlug = {};
+  catalog.forEach((item) => { bySlug[item.slug] = item; });
+  const rows = slugs.map((slug) => {
+    const s = stats[slug] || {};
+    const item = bySlug[slug];
+    const total = num(s.n);
+    const qr = num(s.qr);
+    const note = destinationNote(item);
+    const dest = note || (item && item.target ? `Opens <a href="${esc(item.target)}">${esc(item.target)}</a>` : '');
+    return `<tr><td><b>${esc(slug)}</b><div class="muted">novakgs.com/go/${esc(slug)} · QR ?src=qr</div><div class="muted">${dest}</div></td>
+      <td class="n">${total}</td><td class="n hide-s">${num(s.n7)}</td><td class="n">${num(s.n30)}</td>
+      <td class="n">${qr} / ${total - qr}</td><td class="n hide-s">${num(s.mobile)} / ${num(s.desktop)}</td>
+      <td>${ago(s.last)}</td></tr>`;
+  }).join('');
+  const srcLabel = (src) => src === 'qr' ? 'QR' : src === 'link' ? 'Link' : esc(src || 'Link');
+  const devLabel = (device) => device === 'mobile' ? 'Mobile' : device === 'desktop' ? 'Desktop' : esc(device || '—');
+  const where = (row) => [row.city, row.country].filter(Boolean).map(esc).join(', ') || '—';
+  const recentRows = recent.map((row) => `<tr><td>${fmtTime(row.ts)}</td><td>${esc(row.slug)}</td><td>${srcLabel(row.src)}</td>
+    <td>${devLabel(row.device)}</td><td>${where(row)}</td><td class="hide-s">${esc(row.referrer || '—')}</td></tr>`).join('');
+  return `<h2>Link &amp; QR tracking</h2>
+  <p class="sub">Each visit to a novakgs.com/go/ short link in the slug list, then the redirect. QR / Link splits ?src=qr from every other visit.
+  Mobile / Desktop is the device. Bots are not counted, and neither is a browser marked as yours (novakgs.com/?internal=1).
+  Kept 180 days. Times are Central. Printed codes that open a page on this site are in the table above.</p>
+  ${d ? '' : '<p class="note">Link tracking is not connected yet (the NOVAK_DB database binding is missing), so these counts stay at 0. The short links still redirect.</p>'}
+  <div class="card"><table><thead><tr><th>Short link</th><th style="text-align:right">Total</th>
+    <th class="hide-s" style="text-align:right">7 days</th><th style="text-align:right">30 days</th>
+    <th style="text-align:right">QR / Link</th><th class="hide-s" style="text-align:right">Mobile / Desktop</th><th>Last</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="7" class="muted">No short links yet.</td></tr>'}</tbody></table></div>
+  <p class="sub" style="margin-top:16px">Latest visits</p>
+  <div class="card"><table><thead><tr><th>When</th><th>Link</th><th>Source</th><th>Device</th><th>Where</th>
+    <th class="hide-s">From</th></tr></thead>
+    <tbody>${recentRows || '<tr><td colspan="6" class="muted">No visits yet.</td></tr>'}</tbody></table></div>`;
 }
 
 // printed QR codes: scans per code, and each scan with when, device and where

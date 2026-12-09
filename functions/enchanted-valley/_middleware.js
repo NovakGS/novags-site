@@ -44,6 +44,7 @@ function loginPage(status, error) {
 <meta name="robots" content="noindex, nofollow">
 <title>Enchanted Valley Acres | Novak Geospatial Solutions</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
+<script src="/track.js?v=20261208"></script>
 <script src="/topo-fine.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
