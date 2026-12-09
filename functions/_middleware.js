@@ -60,6 +60,7 @@ function injectStickyBar(pathname, response) {
   const type = response.headers.get('content-type') || '';
   if (!type.includes('text/html') || !response.body) return response;
   let hasTheme = false;
+  let hasHeaderQuote = false;
   return new HTMLRewriter()
     .on('script', {
       element(el) {
@@ -67,9 +68,12 @@ function injectStickyBar(pathname, response) {
         if (src.includes('/theme.js')) hasTheme = true;
       },
     })
+    .on('a.nav-quote', {
+      element() { hasHeaderQuote = true; },
+    })
     .on('body', {
       end(el) {
-        if (hasTheme) return;
+        if (hasTheme || hasHeaderQuote) return;
         el.append(`<style>${STICKY_CSS}</style>${STICKY_HTML}`, { html: true });
       },
     })

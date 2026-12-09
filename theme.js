@@ -106,7 +106,8 @@
   }
 
   function stickyBar() {
-    if (skipSticky() || document.querySelector('.sticky-cta')) return;
+    // The sticky header already carries a Request a Quote button, so pages with it get no bottom bar.
+    if (skipSticky() || document.querySelector('.sticky-cta') || document.querySelector('.nav-quote')) return;
     fitViewport();
     ensureContactQR();
     var bar = document.createElement('nav');
