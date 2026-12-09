@@ -18,9 +18,10 @@
 // Activity is stored in the D1 database bound as NOVAK_DB. Without that binding the pages still work, untracked.
 // The admin home also lists scans of the printed QR codes (functions/q/[code].js)
 // and visits to the short links (functions/go/[[path]].js, table go_clicks).
+// Saved file links (table go_links) are added from this admin page. The label stays here.
 
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
-import { destinationNote, goCatalog, goDb, purgeGo } from '../_lib/go-links.js';
+import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 const COOKIE = 'nv_client';
@@ -386,6 +387,12 @@ const ADMIN_CSS = `
   .pw code { font:15px "Roboto Mono", Consolas, monospace; background:#f2f4f6; padding:8px 12px; border-radius:8px; min-width:180px; }
   form.reset { display:flex; gap:8px; flex-wrap:wrap; padding:0 14px 14px; align-items:center; }
   form.reset input { min-height:38px; padding:0 12px; border:1px solid #cfd6dd; border-radius:8px; font:15px Roboto, system-ui, sans-serif; min-width:220px; }
+  form.golink { display:flex; gap:8px; flex-wrap:wrap; padding:14px; align-items:center; }
+  form.golink input { min-height:38px; padding:0 12px; border:1px solid #cfd6dd; border-radius:8px; font:15px Roboto, system-ui, sans-serif; }
+  form.golink input[name="slug"] { width:160px; font-family:"Roboto Mono", Consolas, monospace; }
+  form.golink input[name="target_url"] { flex:1; min-width:220px; }
+  form.golink input[name="label"] { width:220px; }
+  td form.toggle { margin-top:8px; }
   .bar { height:8px; background:#eef1f4; border-radius:4px; overflow:hidden; min-width:60px; }
   .bar i { display:block; height:100%; background:var(--o); }
   .show-s { display:none; }
@@ -412,7 +419,7 @@ async function jobInfo(bucket, job) {
   return { job, acc, man, pw };
 }
 
-async function adminHome(env, bucket, cookie) {
+async function adminHome(env, bucket, cookie, linkNote) {
   const jobs = await listJobs(bucket);
   const infos = await Promise.all(jobs.map((j) => jobInfo(bucket, j)));
   const d = await db(env);
@@ -438,15 +445,34 @@ async function adminHome(env, bucket, cookie) {
   <div class="card"><table><thead><tr><th>Project</th><th class="hide-s">Published</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
   <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'}</tbody></table></div>
   ${qrBlock}
-  ${await goSection(env)}`;
+  ${await goSection(env, linkNote)}`;
   return adminShell('Client Projects', body, cookie);
 }
 
-// short links: /go/<slug> clicks from functions/_lib/go-links.js, split by QR vs link
-async function goSection(env) {
+function savedLinkNote(saved) {
+  const bits = [];
+  if (saved.label) bits.push(esc(saved.label));
+  if (!saved.storedActive) bits.push('Off. Opens the homepage.');
+  if (saved.target) bits.push(`Opens <a href="${esc(saved.target)}">${esc(saved.target)}</a>`);
+  else bits.push('The saved address is not an https link, so this opens the homepage.');
+  return bits.join(' · ');
+}
+
+function savedLinkToggle(saved) {
+  const on = saved.storedActive;
+  return `<form class="toggle" method="post" action="/clients/admin/go-links">
+    <input type="hidden" name="action" value="${on ? 'deactivate' : 'activate'}">
+    <input type="hidden" name="slug" value="${esc(saved.slug)}">
+    <button class="pill" type="submit">${on ? 'Turn off' : 'Turn on'}</button></form>`;
+}
+
+// short links: /go/<slug> clicks from functions/_lib/go-links.js, split by QR vs link.
+// Saved file links (go_links) are included with their admin-only label.
+async function goSection(env, linkNote) {
   const catalog = goCatalog();
   const stats = {};
   let recent = [];
+  let saved = [];
   let d = null;
   try {
     d = await goDb(env);
@@ -462,9 +488,13 @@ async function goSection(env) {
       ]);
       (counts.results || []).forEach((row) => { stats[row.slug] = row; });
       recent = latest.results || [];
+      saved = await listGoLinks(d);
     }
-  } catch (e) { d = null; }
+  } catch (e) { d = null; saved = []; }
+  const savedBySlug = {};
+  saved.forEach((item) => { savedBySlug[item.slug] = item; });
   const slugs = catalog.map((item) => item.slug);
+  saved.forEach((item) => { if (item.slug && !slugs.includes(item.slug)) slugs.push(item.slug); });
   Object.keys(stats).forEach((slug) => { if (!slugs.includes(slug)) slugs.push(slug); });
   const num = (v) => Number(v) || 0;
   const bySlug = {};
@@ -472,11 +502,13 @@ async function goSection(env) {
   const rows = slugs.map((slug) => {
     const s = stats[slug] || {};
     const item = bySlug[slug];
+    const file = !item && savedBySlug[slug];
     const total = num(s.n);
     const qr = num(s.qr);
     const note = destinationNote(item);
-    const dest = note || (item && item.target ? `Opens <a href="${esc(item.target)}">${esc(item.target)}</a>` : '');
-    return `<tr><td><b>${esc(slug)}</b><div class="muted">novakgs.com/go/${esc(slug)} · QR ?src=qr</div><div class="muted">${dest}</div></td>
+    const dest = file ? savedLinkNote(file) : (note || (item && item.target ? `Opens <a href="${esc(item.target)}">${esc(item.target)}</a>` : ''));
+    const toggle = file ? savedLinkToggle(file) : '';
+    return `<tr><td><b>${esc(slug)}</b><div class="muted">novakgs.com/go/${esc(slug)} · QR ?src=qr</div><div class="muted">${dest}</div>${toggle}</td>
       <td class="n">${total}</td><td class="n hide-s">${num(s.n7)}</td><td class="n">${num(s.n30)}</td>
       <td class="n">${qr} / ${total - qr}</td><td class="n hide-s">${num(s.mobile)} / ${num(s.desktop)}</td>
       <td>${ago(s.last)}</td></tr>`;
@@ -484,13 +516,26 @@ async function goSection(env) {
   const srcLabel = (src) => src === 'qr' ? 'QR' : src === 'link' ? 'Link' : esc(src || 'Link');
   const devLabel = (device) => device === 'mobile' ? 'Mobile' : device === 'desktop' ? 'Desktop' : esc(device || '—');
   const where = (row) => [row.city, row.country].filter(Boolean).map(esc).join(', ') || '—';
-  const recentRows = recent.map((row) => `<tr><td>${fmtTime(row.ts)}</td><td>${esc(row.slug)}</td><td>${srcLabel(row.src)}</td>
-    <td>${devLabel(row.device)}</td><td>${where(row)}</td><td class="hide-s">${esc(row.referrer || '—')}</td></tr>`).join('');
+  const recentRows = recent.map((row) => {
+    const file = savedBySlug[row.slug];
+    const label = file && file.label ? ` <span class="muted">${esc(file.label)}</span>` : '';
+    return `<tr><td>${fmtTime(row.ts)}</td><td>${esc(row.slug)}${label}</td><td>${srcLabel(row.src)}</td>
+    <td>${devLabel(row.device)}</td><td>${where(row)}</td><td class="hide-s">${esc(row.referrer || '—')}</td></tr>`;
+  }).join('');
+  const form = `<div class="card" style="margin-bottom:16px"><form class="golink" method="post" action="/clients/admin/go-links">
+    <input type="hidden" name="action" value="add">
+    <input name="slug" required maxlength="41" pattern="[A-Za-z0-9][A-Za-z0-9-]{0,40}" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="slug" aria-label="Slug">
+    <input name="target_url" required type="url" maxlength="2000" inputmode="url" autocomplete="off" placeholder="https://" aria-label="https address">
+    <input name="label" required maxlength="160" autocomplete="off" placeholder="Label for this page" aria-label="Label">
+    <button class="pill o" type="submit">Add short link</button></form></div>`;
   return `<h2>Link &amp; QR tracking</h2>
   <p class="sub">Each visit to a novakgs.com/go/ short link in the slug list, then the redirect. QR / Link splits ?src=qr from every other visit.
   Mobile / Desktop is the device. Bots are not counted, and neither is a browser marked as yours (novakgs.com/?internal=1).
-  Kept 180 days. Times are Central. Printed codes that open a page on this site are in the table above.</p>
-  ${d ? '' : '<p class="note">Link tracking is not connected yet (the NOVAK_DB database binding is missing), so these counts stay at 0. The short links still redirect.</p>'}
+  Kept 180 days. Times are Central. Printed codes that open a page on this site are in the table above.
+  A saved file link shows its label here only. Visitors are redirected, and a link that is off opens the homepage.</p>
+  ${linkNote || ''}
+  ${d ? '' : '<p class="note">Link tracking is not connected yet (the NOVAK_DB database binding is missing), so these counts stay at 0. Built-in short links still redirect. Saving a file link needs that database too.</p>'}
+  ${form}
   <div class="card"><table><thead><tr><th>Short link</th><th style="text-align:right">Total</th>
     <th class="hide-s" style="text-align:right">7 days</th><th style="text-align:right">30 days</th>
     <th style="text-align:right">QR / Link</th><th class="hide-s" style="text-align:right">Mobile / Desktop</th><th>Last</th></tr></thead>
@@ -635,12 +680,66 @@ async function setPassword(bucket, job, password, by) {
   await bucket.put(`${job}/_pw.json`, JSON.stringify({ pw: password, updated: now, by }), { httpMetadata: { contentType: 'application/json' } });
 }
 
+function reservedGoSlug(slug) {
+  const key = String(slug || '').trim().toLowerCase();
+  if (lookupGo(key)) return true;
+  return Object.prototype.hasOwnProperty.call(QR_CODES, key);
+}
+
+function goLinkFlash(url) {
+  const code = url.searchParams.get('links') || '';
+  if (!code) return '';
+  const slugRaw = String(url.searchParams.get('slug') || '').trim().toLowerCase();
+  const slug = isGoSlug(slugRaw) ? slugRaw : '';
+  const ok = code === 'added' || code === 'off' || code === 'on';
+  const text = {
+    added: slug ? `Saved. novakgs.com/go/${slug} is on.` : 'Saved.',
+    off: 'That short link is off. It opens the homepage now.',
+    on: 'That short link is on again.',
+    bad: 'Not saved. Use a slug of letters, numbers, and hyphens, an https address, and a short label.',
+    taken: 'That slug is already used by a short link on this site. Pick another.',
+    exists: 'That slug is already saved. Turn it off below, or pick another.',
+    missing: 'No saved link with that slug.',
+    nodb: 'Link storage is not connected yet (the NOVAK_DB database binding is missing). Nothing was saved.',
+  }[code];
+  if (!text) return '';
+  return `<p class="note${ok ? ' ok' : ''}">${esc(text)}</p>`;
+}
+
+async function adminGoLinks(request, env, cookie) {
+  const url = new URL(request.url);
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== url.origin) return plain(403, 'Not allowed.');
+  let code = 'bad';
+  let slug = '';
+  try {
+    const f = await request.formData();
+    const action = String(f.get('action') || 'add');
+    if (action === 'deactivate' || action === 'activate') {
+      const result = await setGoLinkActive(env, f.get('slug'), action === 'activate');
+      code = result.ok ? (action === 'activate' ? 'on' : 'off') : (result.error || 'bad');
+    } else if (reservedGoSlug(f.get('slug'))) {
+      code = 'taken';
+    } else {
+      const result = await addGoLink(env, { slug: f.get('slug'), targetUrl: f.get('target_url'), label: f.get('label') });
+      code = result.ok ? 'added' : (result.error || 'bad');
+      if (result.ok) slug = result.slug;
+    }
+  } catch { code = 'bad'; }
+  const q = slug ? `&slug=${encodeURIComponent(slug)}` : '';
+  return redirect(`/clients/admin/?links=${code}${q}`, [cookie]);
+}
+
 async function adminRoute(request, env, bucket, rest) {
   if (rest[0] === 'logout') return redirect('/clients/', [clearAdmin]);
   if (!(await isAdmin(request, env))) return redirect('/clients/', [clearAdmin]);
   const cookie = await adminCookie(env);
   const url = new URL(request.url);
-  if (rest.length === 0) return adminHome(env, bucket, cookie);
+  if (rest[0] === 'go-links') {
+    if (rest.length !== 1 || request.method !== 'POST') return plain(405, 'Not allowed.');
+    return adminGoLinks(request, env, cookie);
+  }
+  if (rest.length === 0) return adminHome(env, bucket, cookie, goLinkFlash(url));
   const job = rest[0];
   if (!SLUG_RE.test(job)) return plain(404, 'Not found.');
   if (rest[1] === 'password' && request.method === 'POST') {
