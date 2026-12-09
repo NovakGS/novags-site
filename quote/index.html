@@ -186,12 +186,15 @@
   <label class="f"><span class="req">Name</span>
     <input type="text" name="name" id="name" autocomplete="name" required>
   </label>
-  <label class="f"><span class="req">Phone</span>
-    <span class="hint">So we can text or call you back.</span>
-    <input type="tel" name="phone" id="phone" autocomplete="tel" inputmode="tel" required>
+  <label class="f"><span>Company / business <span class="hint">(optional)</span></span>
+    <input type="text" name="company" id="company" autocomplete="organization">
   </label>
-  <label class="f"><span>Email <span class="hint">(optional)</span></span>
-    <input type="email" name="email" id="email" autocomplete="email" inputmode="email">
+  <label class="f"><span class="req">Email</span>
+    <input type="email" name="email" id="email" autocomplete="email" inputmode="email" required>
+  </label>
+  <label class="f"><span>Phone <span class="hint">(optional)</span></span>
+    <span class="hint">Add it if you'd like a text or call back.</span>
+    <input type="tel" name="phone" id="phone" autocomplete="tel" inputmode="tel">
   </label>
 
   <p class="error" id="err" role="alert" hidden></p>
@@ -471,13 +474,14 @@
     if (!NEED_LABEL[needEl.value]) bad.push('need');
     if (!document.getElementById('siteLocation').value.trim()) bad.push('siteLocation');
     if (!document.getElementById('name').value.trim()) bad.push('name');
-    if (document.getElementById('phone').value.replace(/\D/g, '').length < 10) bad.push('phone');
     var email = document.getElementById('email').value.trim();
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) bad.push('email');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) bad.push('email');
+    var phone = document.getElementById('phone').value.replace(/\D/g, '');
+    if (phone && phone.length < 10) bad.push('phone');
     return bad;
   }
   var errEl = document.getElementById('err');
-  var words = { need: 'what you need', siteLocation: 'the site location', name: 'your name', phone: 'a phone number', email: 'a valid email, or clear the email' };
+  var words = { need: 'what you need', siteLocation: 'the site location', name: 'your name', email: 'a valid email', phone: 'a full phone number, or clear the phone' };
 
   quote.addEventListener('submit', function (e) {
     e.preventDefault();
