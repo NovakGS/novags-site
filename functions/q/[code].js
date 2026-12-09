@@ -39,7 +39,7 @@ export const QR_CODES = {
     medium: 'email',
     link: 'go',
   },
-  'fkphvz': {
+  '4p5auv': {
     name: 'Nelson Schrock, R.G. Huston: Stockpile Overflow PDF',
     where: 'Personal link, Dec 2026',
     to: 'https://drive.google.com/file/d/1eyL5kkvAFyDgCqrcpK66OasiRQuPbOsQ/view',
