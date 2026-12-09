@@ -64,6 +64,12 @@
   .hero2 { width: 100%; max-width: 1080px; display: grid; grid-template-columns: 1fr 1.05fr; gap: 44px; align-items: center; text-align: left; margin-top: 36px; }
   .eyebrow { margin: 0; font-family: "Roboto Mono", Consolas, monospace; font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--orange); }
   .hero2 h1 { margin: 12px 0 16px; font-size: 42px; line-height: 1.12; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+  .hero2 h1 .h1-pre { display: block; font-size: 24px; font-weight: 600; line-height: 1.25; color: var(--muted); margin-bottom: 6px; letter-spacing: 0; }
+  .hero2 h1 .h1-main { display: block; font-size: 50px; font-weight: 800; line-height: 1.08; padding-bottom: .22em; }
+  .hero2 h1 .scribble { position: relative; display: inline-block; white-space: nowrap; }
+  .hero2 h1 .scribble svg { position: absolute; left: -2%; bottom: -.32em; width: 104%; height: .42em; overflow: visible; pointer-events: none; }
+  .hero2 h1 .scribble path { fill: none; stroke: var(--orange, #e8711a); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .hero2 h1 .scribble path + path { stroke-width: 3; opacity: .85; }
   .lede2 { margin: 0 0 24px; font-size: 18px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
   .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
   .btn-primary, .btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 13px 24px; border-radius: 999px; font-size: 17px; font-weight: 600; text-decoration: none; transition: background .2s, border-color .2s, transform .2s; }
@@ -326,6 +332,8 @@
     .section { margin-top: 60px; }
     .section > h2 { font-size: 24px; }
     .hero2 h1 { font-size: 30px; }
+    .hero2 h1 .h1-pre { font-size: 18px; }
+    .hero2 h1 .h1-main { font-size: 34px; }
     .lede2 { font-size: 16px; }
     .cta-row, .hero-copy .cta-row { width: 100%; flex-wrap: wrap; }
     .hero-copy .cta-row { grid-template-columns: 1fr; }
@@ -396,7 +404,7 @@
   <header class="hero2">
     <div class="hero-copy">
       <p class="eyebrow">Land Intelligence &middot; Southern Wisconsin</p>
-      <h1>Photos Show the Land. Land Intelligence Explains It.</h1>
+      <h1><span class="h1-pre">Photos Show the Land.</span> <span class="h1-main">Land Intelligence <span class="scribble">Explains It.<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 60 8, 120 6, 180 9 S 270 14, 296 8"/><path d="M18 20 C 90 14, 170 13, 286 15"/></svg></span></span></h1>
       <p class="lede2">Most drone work for land stops at aerial photos and a short video. A Novak|GS Land Intelligence package measures the property, reads the ground under the trees, puts the public records on the same map, and counts deer at night with thermal, so you can see what the land is and what it can do before you buy, sell, or plan.</p>
       <div class="cta-row">
         <a class="btn-primary" href="/samples/land-intelligence/">Explore the Full Sample <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
