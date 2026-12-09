@@ -52,8 +52,11 @@
   }
   header a.home { display: inline-block; }
   header img { width: 260px; max-width: 70%; height: auto; display: block; }
-  header h1 { font-size: 30px; line-height: 1.2; margin: 22px 0 6px; font-weight: 600; letter-spacing: -0.01em; }
+  header h1 { font-size: 30px; line-height: 1.2; margin: 14px 0 6px; font-weight: 600; letter-spacing: -0.01em; }
   header p { margin: 0 auto; max-width: 560px; color: #c9d0d7; font-size: 17px; }
+  header .rather { margin: 18px auto 0; color: #eef1f3; }
+  header .rather a { color: #ffb27a; font-weight: 700; text-underline-offset: 3px; }
+  header .rather a:hover { color: #fff; }
   main { position: relative; z-index: 2; max-width: 760px; margin: -68px auto 0; padding: 0 16px 48px; }
   form, .done {
     background: #fff;
@@ -187,8 +190,8 @@ html[data-theme="dark"] .group.mine{background:#121c27}
 html[data-theme="dark"] .done .check{background:#10261a}
 </style>
 <script src="/topo.js?v=3" defer></script>
-<link rel="stylesheet" href="/theme.css?v=20261207">
-<script src="/theme.js?v=20261203"></script>
+<link rel="stylesheet" href="/theme.css?v=20261209a">
+<script src="/theme.js?v=20261209a"></script>
 <script>
   window.origami = window.origami || function () { (origami.q = origami.q || []).push(arguments) };
 </script>
@@ -215,6 +218,7 @@ html[data-theme="dark"] .done .check{background:#10261a}
   </div>
 </div>
 <header data-topo="band" data-topo-style="fine">
+  <p class="rather">Rather text? <a data-cta="quote" href="sms:+16088200224">Text us.</a></p>
   <h1>Request a quote</h1>
   <p>Mapping, aerial imagery, or thermal work. Simple requests take about a minute.</p>
 </header>
