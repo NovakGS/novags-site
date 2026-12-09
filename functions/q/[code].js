@@ -30,6 +30,15 @@ export const QR_CODES = {
     link: 'go',
   },
   // Drop-off sheets, Dec 7 2026: one code per business, so each scan shows which sheet it came from.
+  // Personal links, Dec 2026: one code per person, sent by email.
+  'rgh-nelson': {
+    name: 'Nelson Schrock, R.G. Huston',
+    where: 'Personal link, Dec 2026',
+    to: '/samples/volumetrics/',
+    source: 'email',
+    medium: 'email',
+    link: 'go',
+  },
   'agg-capitol': { name: 'Capitol Sand & Gravel', where: 'Aggregate drop-off sheet, Dec 2026', to: '/samples/volumetrics/' },
   'agg-rg-huston': { name: 'R.G. Huston, Camel Hill Quarry', where: 'Aggregate drop-off sheet, Dec 2026', to: '/samples/volumetrics/' },
   'agg-wk': { name: 'W K Construction', where: 'Aggregate drop-off sheet, Dec 2026', to: '/samples/volumetrics/' },
