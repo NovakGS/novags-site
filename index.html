@@ -118,21 +118,21 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 .who-else{display:flex;justify-content:center;margin-top:4px}
 .who-else .who-chip{padding-right:20px}
 @media (max-width:900px){.who-cols{grid-template-columns:1fr}}
-.wc-stack{display:flex;flex-direction:column;gap:10px;margin-top:8px}
-.wc{border-radius:14px;overflow:hidden;border:1px solid var(--edge);background:var(--panel-solid)}
-.wc summary{position:relative;display:flex;align-items:center;gap:14px;min-height:84px;padding:16px 20px;cursor:pointer;list-style:none;color:#fff;background:#0f141b;isolation:isolate;overflow:hidden}
+.wc-stack{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.wc{border-radius:10px;overflow:hidden;border:1px solid var(--edge);background:var(--panel-solid)}
+.wc summary{position:relative;display:flex;align-items:center;gap:14px;min-height:0;padding:6px 8px 6px 16px;cursor:pointer;list-style:none;color:#fff;background:#0f141b;isolation:isolate;overflow:hidden}
 .wc summary::-webkit-details-marker{display:none}
 .wc summary::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--wc-img) var(--wc-pos,50% 50%)/cover no-repeat;transition:transform .4s ease}
 .wc summary::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,11,15,.9) 0%,rgba(8,11,15,.72) 45%,rgba(8,11,15,.3) 100%)}
 .wc summary:hover::before{transform:scale(1.04)}
 .wc summary:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
-.wc-t{display:flex;flex-direction:column;gap:3px;min-width:0}
-.wc-t b{font-size:20px;font-weight:700;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.5)}
-.wc-t span{font-size:15px;color:#d7dde3;line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,.5)}
-.wc-ch{flex:none;width:26px;height:26px;margin-left:auto;padding:4px;border-radius:50%;background:rgba(232,113,26,.95);fill:none;stroke:#12161c;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.wc-t{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px;min-width:0}
+.wc-t b{font-size:16px;font-weight:700;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.wc-t span{font-size:13.5px;color:#d7dde3;line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.wc-ch{flex:none;width:22px;height:22px;margin-left:auto;padding:3px;border-radius:50%;background:rgba(232,113,26,.95);fill:none;stroke:#12161c;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 .wc[open]{border-color:var(--orange)}
 .wc[open] .wc-ch{transform:rotate(180deg)}
-.wc[open] summary{border-bottom:3px solid var(--orange)}
+.wc[open] summary{border-bottom:2px solid var(--orange)}
 .wc-b{padding:18px 20px 20px}
 .wc-items{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 22px}
 .wc-items dt{margin:0 0 4px;font-weight:700;font-size:16px}
@@ -147,7 +147,7 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 .wc-more:hover{text-decoration:underline}
 .wm-else{margin:12px 0 0;color:var(--muted);font-size:15px}
 .wm-else a{color:var(--orange);font-weight:600}
-@media (max-width:600px){.wc summary{min-height:76px;padding:14px 14px}.wc-t b{font-size:18px}.wc-t span{font-size:14px}.wc-b{padding:16px 14px 18px}}
+@media (max-width:600px){.wc summary{padding:7px 8px 7px 12px}.wc-t b{font-size:15px}.wc:not([open]) .wc-t span{display:none}.wc-b{padding:16px 14px 18px}}
 @media (prefers-reduced-motion:reduce){.wc summary::before,.wc-ch{transition:none}}
 .who-panel{margin-top:6px;padding:18px 20px;border:1px solid var(--orange);border-radius:12px;background:var(--panel-solid)}
 .who-panel h3{margin:0;font-size:20px;font-weight:600}
@@ -355,6 +355,17 @@ html[data-theme="light"] .ms-stage{box-shadow:3px 3px 0 -1px var(--panel-solid),
 <h2 id="who-h">What We Deliver, and Who It&rsquo;s For</h2>
 <p class="who-sub">Open a service to see what each deliverable is and who uses it.</p>
 <div class="wc-stack">
+<details class="wc"><summary style="--wc-img:url(/img/home/map-li-intel-720.webp);--wc-pos:50% 50%"><span class="wc-t"><b>Land Intelligence</b><span>See What Your Land Is Hiding, Day and Night</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
+<dl class="wc-items">
+<div><dt><a href="/land-intelligence/">Terrain Read</a></dt><dd>The ground under the trees, read from LiDAR and drone mapping: ridges, drainages, slopes, and travel routes.</dd></div>
+<div><dt><a href="/land-intelligence/">Public Records on One Map</a></dt><dd>Parcels, soils, wetlands, and floodplain layered on the same map as the flight.</dd></div>
+<div><dt><a href="/thermal/deer-counts/">Night Deer Count</a></dt><dd>A thermal flight after dark with each deer marked, so you see how the land is being used.</dd></div>
+</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
+<a class="wc-chip" href="/quote/#path=photos&amp;src=home-realestate">Real Estate Agents</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-land">Land Managers</a>
+<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-hunters">Hunters</a>
+</div><a class="wc-more" href="/land-intelligence/">See Land Intelligence &rarr;</a></div></details>
 <details class="wc"><summary style="--wc-img:url(/img/home/map-elev-720.webp);--wc-pos:50% 60%"><span class="wc-t"><b>Photogrammetry</b><span>Measurable Maps, Contours, and Elevations</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
 <dl class="wc-items">
 <div><dt><a href="/maps-elevation-contours/">Orthomosaic</a></dt><dd>One sharp overhead photo of the whole site, stitched from hundreds of images and true to scale, so you can measure on it.</dd></div>
@@ -369,7 +380,7 @@ html[data-theme="light"] .ms-stage{box-shadow:3px 3px 0 -1px var(--panel-solid),
 <a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
 <a class="wc-chip" href="/quote/#path=map&amp;src=home-land">Land Managers</a>
 </div><a class="wc-more" href="/maps-elevation-contours/">See Maps &amp; Contours &rarr;</a></div></details>
-<details class="wc"><summary style="--wc-img:url(/img/home/map-piles-720.webp);--wc-pos:50% 50%"><span class="wc-t"><b>Volumes &amp; Cut/Fill</b><span>Measured Quantities, Not Estimates</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
+<details class="wc"><summary style="--wc-img:url(/img/home/map-piles-720.webp);--wc-pos:50% 50%"><span class="wc-t"><b>Stockpile Volumes &amp; Cut/Fill</b><span>Measured Quantities, Not Estimates</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
 <dl class="wc-items">
 <div><dt><a href="/volumetrics/#volumes">Stockpile Volumes</a></dt><dd>Every pile outlined and measured from its base in cubic yards, with a plus-or-minus range and estimated tons.</dd></div>
 <div><dt><a href="/volumetrics/#cut-fill">Cut/Fill Analysis</a></dt><dd>The ground compared to an earlier flight or a design surface, showing what has moved and what is left to move.</dd></div>
@@ -380,6 +391,27 @@ html[data-theme="light"] .ms-stage{box-shadow:3px 3px 0 -1px var(--panel-solid),
 <a class="wc-chip" href="/quote/#path=tech&amp;src=home-municipal">Municipalities</a>
 <a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
 </div><a class="wc-more" href="/volumetrics/">See Volumes &amp; Cut/Fill &rarr;</a></div></details>
+<details class="wc"><summary style="--wc-img:url(/img/home/th-building-720.webp);--wc-pos:50% 50%"><span class="wc-t"><b>Thermal Inspections</b><span>Heat Where It Shouldn&rsquo;t Be</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
+<dl class="wc-items">
+<div><dt><a href="/thermal/inspections/">Roof, Solar &amp; Building</a></dt><dd>Wet roof insulation, air leaks, and solar panel faults found from the air, with a matching visible photo of each.</dd></div>
+<div><dt><a href="/thermal/industrial/">Industrial</a></dt><dd>Tank levels, steam and buried pipe leaks, and hot spots in stockpiles, compost, and silage.</dd></div>
+<div><dt><a href="/thermal/drainage-tile/">Drainage Tile</a></dt><dd>Buried tile lines traced across a field from how the soil dries after rain, then put on a map.</dd></div>
+</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
+<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-facilities">Property &amp; Facility Managers</a>
+<a class="wc-chip" href="/quote/#path=tech&amp;src=home-municipal">Municipalities</a>
+<a class="wc-chip" href="/quote/#path=volumes&amp;src=home-aggregate">Aggregate &amp; Quarries</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
+</div><a class="wc-more" href="/thermal/">See Thermal Services &rarr;</a></div></details>
+<details class="wc"><summary style="--wc-img:url(/img/home/th-deer-thermal-720.webp);--wc-pos:50% 45%"><span class="wc-t"><b>Pet, Deer, and Livestock Recovery and Counts</b><span>Thermal After Dark</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
+<dl class="wc-items">
+<div><dt><a href="/thermal/deer-counts/">Deer Counts</a></dt><dd>A night thermal flight over a property with each deer mapped. A dated snapshot of what was using the land.</dd></div>
+<div><dt><a href="/thermal/deer-recovery/">Deer, Pet &amp; Livestock Recovery</a></dt><dd>A thermal search from the air for a downed deer, a lost pet, or livestock through a fence. Deer searches are recovery only, under Wisconsin DNR policy.</dd></div>
+</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
+<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-hunters">Hunters</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-land">Land Managers</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
+<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-pets">Pet Owners</a>
+</div><a class="wc-more" href="/thermal/deer-recovery/">See Thermal Recovery &rarr;</a></div></details>
 <details class="wc"><summary style="--wc-img:url(/img/home/map-progress-720.webp);--wc-pos:50% 40%"><span class="wc-t"><b>Construction Progress</b><span>Same Angles, Every Visit</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
 <dl class="wc-items">
 <div><dt><a href="/construction-progress/">Progress Photos</a></dt><dd>Shot from the same points and angles each visit, so every phase of a build lines up side by side.</dd></div>
@@ -400,38 +432,6 @@ html[data-theme="light"] .ms-stage{box-shadow:3px 3px 0 -1px var(--panel-solid),
 <a class="wc-chip" href="/quote/#path=thermal&amp;src=home-facilities">Property &amp; Facility Managers</a>
 <a class="wc-chip" href="/quote/#path=map&amp;src=home-land">Land Managers</a>
 </div><a class="wc-more" href="/3d-models/">See 3D Models &rarr;</a></div></details>
-<details class="wc"><summary style="--wc-img:url(/img/home/map-li-intel-720.webp);--wc-pos:50% 50%"><span class="wc-t"><b>Land Intelligence</b><span>Read the Land Before You Buy, Sell, or Plan</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
-<dl class="wc-items">
-<div><dt><a href="/land-intelligence/">Terrain Read</a></dt><dd>The ground under the trees, read from LiDAR and drone mapping: ridges, drainages, slopes, and travel routes.</dd></div>
-<div><dt><a href="/land-intelligence/">Public Records on One Map</a></dt><dd>Parcels, soils, wetlands, and floodplain layered on the same map as the flight.</dd></div>
-<div><dt><a href="/thermal/deer-counts/">Night Deer Count</a></dt><dd>A thermal flight after dark with each deer marked, so you see how the land is being used.</dd></div>
-</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
-<a class="wc-chip" href="/quote/#path=photos&amp;src=home-realestate">Real Estate Agents</a>
-<a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
-<a class="wc-chip" href="/quote/#path=map&amp;src=home-land">Land Managers</a>
-<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-hunters">Hunters</a>
-</div><a class="wc-more" href="/land-intelligence/">See Land Intelligence &rarr;</a></div></details>
-<details class="wc"><summary style="--wc-img:url(/img/home/th-building-720.webp);--wc-pos:50% 50%"><span class="wc-t"><b>Thermal Inspection</b><span>Heat Where It Shouldn&rsquo;t Be</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
-<dl class="wc-items">
-<div><dt><a href="/thermal/inspections/">Roof, Solar &amp; Building</a></dt><dd>Wet roof insulation, air leaks, and solar panel faults found from the air, with a matching visible photo of each.</dd></div>
-<div><dt><a href="/thermal/industrial/">Industrial</a></dt><dd>Tank levels, steam and buried pipe leaks, and hot spots in stockpiles, compost, and silage.</dd></div>
-<div><dt><a href="/thermal/drainage-tile/">Drainage Tile</a></dt><dd>Buried tile lines traced across a field from how the soil dries after rain, then put on a map.</dd></div>
-</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
-<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-facilities">Property &amp; Facility Managers</a>
-<a class="wc-chip" href="/quote/#path=tech&amp;src=home-municipal">Municipalities</a>
-<a class="wc-chip" href="/quote/#path=volumes&amp;src=home-aggregate">Aggregate &amp; Quarries</a>
-<a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
-</div><a class="wc-more" href="/thermal/">See Thermal Services &rarr;</a></div></details>
-<details class="wc"><summary style="--wc-img:url(/img/home/th-deer-thermal-720.webp);--wc-pos:50% 45%"><span class="wc-t"><b>Deer Counts &amp; Recovery</b><span>Thermal After Dark</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
-<dl class="wc-items">
-<div><dt><a href="/thermal/deer-counts/">Deer Counts</a></dt><dd>A night thermal flight over a property with each deer mapped. A dated snapshot of what was using the land.</dd></div>
-<div><dt><a href="/thermal/deer-recovery/">Deer, Pet &amp; Livestock Recovery</a></dt><dd>A thermal search from the air for a downed deer, a lost pet, or livestock through a fence. Deer searches are recovery only, under Wisconsin DNR policy.</dd></div>
-</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
-<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-hunters">Hunters</a>
-<a class="wc-chip" href="/quote/#path=map&amp;src=home-land">Land Managers</a>
-<a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
-<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-pets">Pet Owners</a>
-</div><a class="wc-more" href="/thermal/deer-recovery/">See Thermal Recovery &rarr;</a></div></details>
 </div>
 <p class="wm-else">Not sure what fits? <a href="/quote/#path=unsure&amp;src=home-other">Describe the project</a> and the right service will be recommended.</p>
 </section>
