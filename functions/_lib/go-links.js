@@ -1,14 +1,20 @@
 // Short links served by /go/<slug>.
 //
-// Add a slug by adding one line to GO_LINKS, then deploy. Nothing else has to change.
+// Built-in slugs live in GO_LINKS. Add one by adding a line, then deploy.
 //   sign: 'https://novakgs.com/some-page/',
 //   card: 'https://novakgs.com/card/',
+// Private file links are rows in NOVAK_DB table go_links (slug, target_url, label,
+// created_at, active). The address and the label stay in that database, not in this
+// repo. migrations/0001_go_links.sql is the same CREATE TABLE this file runs on first
+// use. Only https addresses are accepted. An unknown slug, an off slug, or an address
+// that is not https opens the homepage and returns nothing else.
 // A printed QR code should point at https://novakgs.com/go/<slug>?src=qr
 // A normal link is https://novakgs.com/go/<slug> (counted as src=link).
 //
 // Visits are stored in the existing D1 database bound as NOVAK_DB (table go_clicks),
 // the same database as client-page activity and /q/ scans. If that binding is missing,
-// the redirect still works and the visit is not counted. The IP address is not stored.
+// a built-in redirect still works and the visit is not counted. The IP address is not
+// stored. Click rows store the slug only, never the address or the label.
 //
 // The LinkedIn address below is a server-side redirect target only. Do not copy it into
 // HTML, schema, alt text, or any file outside functions/. The public site links to /go/linkedin.
@@ -30,6 +36,20 @@ export function safeTarget(raw) {
   return url.href;
 }
 
+const MAX_TARGET = 2000;
+const MAX_LABEL = 160;
+
+// Database targets are https only. A site path is fine for a built-in slug, not for a saved file link.
+export function httpsTarget(raw) {
+  const target = safeTarget(raw);
+  if (!target || target.startsWith('/') || target.length > MAX_TARGET) return '';
+  return target;
+}
+
+export function isGoSlug(slug) {
+  return SLUG_RE.test(String(slug || '').trim().toLowerCase());
+}
+
 // Normalized config, in the order written above. Invalid slugs are kept so the admin page can show them.
 export function goCatalog() {
   const out = [];
@@ -48,6 +68,78 @@ export function lookupGo(slug) {
   if (!SLUG_RE.test(key)) return null;
   const entry = goCatalog().find((item) => item.slug === key && item.ok && item.target);
   return entry ? { slug: entry.slug, target: entry.target } : null;
+}
+
+// Active database slug with an https address. Returns null for anything else, including
+// an off slug or a bad address, and never includes the label. Built-in slugs win.
+export async function lookupGoLink(env, slug) {
+  const key = String(slug || '').trim().toLowerCase();
+  if (!SLUG_RE.test(key) || lookupGo(key)) return null;
+  try {
+    const d = await goDb(env);
+    if (!d) return null;
+    const row = await d.prepare('SELECT target_url, active FROM go_links WHERE slug = ?').bind(key).first();
+    if (!row || Number(row.active) !== 1) return null;
+    const target = httpsTarget(row.target_url);
+    if (!target) return null;
+    return { slug: key, target };
+  } catch {
+    return null;
+  }
+}
+
+export async function listGoLinks(d) {
+  const r = await d.prepare(
+    'SELECT slug, target_url, label, created_at, active FROM go_links ORDER BY created_at DESC, slug ASC'
+  ).all();
+  return (r.results || []).map((row) => ({
+    slug: String(row.slug || ''),
+    label: String(row.label || ''),
+    target: httpsTarget(row.target_url),
+    createdAt: Number(row.created_at) || 0,
+    storedActive: Number(row.active) === 1,
+  }));
+}
+
+function cleanLabel(raw) {
+  return String(raw || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, MAX_LABEL);
+}
+
+export async function addGoLink(env, input) {
+  const key = String(input && input.slug || '').trim().toLowerCase();
+  const target = httpsTarget(input && input.targetUrl);
+  const label = cleanLabel(input && input.label);
+  if (!SLUG_RE.test(key) || !target || !label) return { ok: false, error: 'bad' };
+  if (lookupGo(key)) return { ok: false, error: 'taken' };
+  let d;
+  try { d = await goDb(env); } catch { return { ok: false, error: 'nodb' }; }
+  if (!d) return { ok: false, error: 'nodb' };
+  try {
+    const existing = await d.prepare('SELECT slug FROM go_links WHERE slug = ?').bind(key).first();
+    if (existing) return { ok: false, error: 'exists' };
+    await d.prepare(
+      'INSERT INTO go_links (slug, target_url, label, created_at, active) VALUES (?, ?, ?, ?, 1)'
+    ).bind(key, target, label, Date.now()).run();
+  } catch {
+    return { ok: false, error: 'exists' };
+  }
+  return { ok: true, slug: key };
+}
+
+export async function setGoLinkActive(env, slug, active) {
+  const key = String(slug || '').trim().toLowerCase();
+  if (!SLUG_RE.test(key)) return { ok: false, error: 'bad' };
+  let d;
+  try { d = await goDb(env); } catch { return { ok: false, error: 'nodb' }; }
+  if (!d) return { ok: false, error: 'nodb' };
+  try {
+    const existing = await d.prepare('SELECT active FROM go_links WHERE slug = ?').bind(key).first();
+    if (!existing) return { ok: false, error: 'missing' };
+    await d.prepare('UPDATE go_links SET active = ? WHERE slug = ?').bind(active ? 1 : 0, key).run();
+  } catch {
+    return { ok: false, error: 'nodb' };
+  }
+  return { ok: true, slug: key };
 }
 
 export function isHomepageTarget(target) {
@@ -84,6 +176,13 @@ export async function goDb(env) {
         city TEXT NOT NULL
       )`),
       d.prepare('CREATE INDEX IF NOT EXISTS go_clicks_slug_ts ON go_clicks (slug, ts)'),
+      d.prepare(`CREATE TABLE IF NOT EXISTS go_links (
+        slug TEXT PRIMARY KEY,
+        target_url TEXT NOT NULL,
+        label TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        active INTEGER NOT NULL DEFAULT 1
+      )`),
     ]);
     schemaReady = true;
   }
