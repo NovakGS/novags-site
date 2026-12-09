@@ -105,9 +105,16 @@
     }
   }
 
+  function onQuotePage() {
+    var p = location.pathname || '/';
+    return p === '/quote' || p.indexOf('/quote/') === 0;
+  }
+
   function stickyBar() {
-    // The sticky header already carries a Request a Quote button, so pages with it get no bottom bar.
-    if (skipSticky() || document.querySelector('.sticky-cta') || document.querySelector('.nav-quote')) return;
+    // Other pages whose header already has Request a Quote skip the bottom bar.
+    // The quote page keeps it, with the choices laid out so they sit above the bar.
+    if (skipSticky() || document.querySelector('.sticky-cta')) return;
+    if (!onQuotePage() && document.querySelector('.nav-quote')) return;
     fitViewport();
     ensureContactQR();
     var bar = document.createElement('nav');
@@ -148,20 +155,20 @@
 
     function typing(el) {
       if (!el || !el.tagName) return false;
-      var tag = el.tagName;
-      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+      if (el.tagName === 'TEXTAREA') return true;
+      if (el.tagName !== 'INPUT') return false;
+      var type = (el.getAttribute('type') || 'text').toLowerCase();
+      return type === 'text' || type === 'tel' || type === 'email';
     }
 
     document.addEventListener('focusin', function (e) {
       if (!typing(e.target)) return;
       bar.hidden = true;
-      root.classList.remove('has-sticky-cta');
     });
     document.addEventListener('focusout', function () {
       setTimeout(function () {
         if (typing(document.activeElement)) return;
         bar.hidden = false;
-        root.classList.add('has-sticky-cta');
         place();
       }, 120);
     });

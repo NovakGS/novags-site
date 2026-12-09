@@ -14,6 +14,9 @@ const MAX_FILES = 5;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 const MIN_FILL_MS = 3000;
+const STEP1_MIN_MS = 2000;
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_MAX = 6;
 
 const CHOICES = {
   PreferredContact: ['Call', 'Text', 'WhatsApp', 'Email'],
@@ -479,7 +482,59 @@ async function createStep1(env, fd) {
   return { ok: true, id, token: await leadToken(env, id) };
 }
 
+let quoteSchemaReady = false;
+async function quoteDb(env) {
+  const db = env.NOVAK_DB;
+  if (!db) return null;
+  if (!quoteSchemaReady) {
+    await db.batch([
+      db.prepare(`CREATE TABLE IF NOT EXISTS quote_hits (
+        ip TEXT NOT NULL,
+        ts INTEGER NOT NULL
+      )`),
+      db.prepare('CREATE INDEX IF NOT EXISTS quote_hits_ip_ts ON quote_hits (ip, ts)'),
+    ]);
+    quoteSchemaReady = true;
+  }
+  return db;
+}
+
+// Step 1 keeps a lead that arrives a little fast. Too soon, or too many from one
+// connection, comes back as a message the visitor can act on. Nothing is discarded quietly.
+async function assertStep1Pace(env, request, fd) {
+  const started = Number(fd.get('startedAt') || 0);
+  const elapsed = started ? Date.now() - started : 0;
+  if (!started || elapsed < STEP1_MIN_MS) {
+    throw new UserError('That was quick. Please wait a moment and send it again.');
+  }
+  const ip = request.headers.get('cf-connecting-ip') || '';
+  if (!ip) return;
+  let db;
+  try {
+    db = await quoteDb(env);
+  } catch (err) {
+    console.error('quote rate limit unavailable:', err && err.message ? err.message : err);
+    return;
+  }
+  if (!db) return;
+  const now = Date.now();
+  try {
+    const row = await db.prepare('SELECT COUNT(*) AS n FROM quote_hits WHERE ip = ? AND ts > ?').bind(ip, now - RATE_WINDOW_MS).first();
+    if (Number(row && row.n) >= RATE_MAX) {
+      throw new UserError('We just received a few requests from this connection. Please wait a few minutes and send it again.');
+    }
+    await db.batch([
+      db.prepare('INSERT INTO quote_hits (ip, ts) VALUES (?, ?)').bind(ip, now),
+      db.prepare('DELETE FROM quote_hits WHERE ts < ?').bind(now - 60 * 60 * 1000),
+    ]);
+  } catch (err) {
+    if (err instanceof UserError) throw err;
+    console.error('quote rate limit failed:', err && err.message ? err.message : err);
+  }
+}
+
 // Optional project details update the same list item. A bad token does not create a second lead.
+// Blank fields are left off the update, so a second submit does not wipe what we already saved.
 async function updateLead(env, fd) {
   const id = str(fd, 'leadId', 80);
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) {
@@ -490,23 +545,27 @@ async function updateLead(env, fd) {
     throw new UserError('We could not attach those details. Your request is already saved — call or text 608-820-0224.');
   }
   const need = needOf(fd);
-  const services = [...new Set([...(need ? [need.label] : []), ...checkedServices(fd)])];
+  const checked = checkedServices(fd);
+  const extra = checked.filter((service) => !need || service !== need.label);
+  const services = [...new Set([...(need ? [need.label] : []), ...extra])];
   const files = collectFiles(fd);
-  const token = await getToken(env);
-  const list = await ensureList(env, token);
-  const name = str(fd, 'name', 120);
+  const detail = [buildDetails(fd, services), listingExtra(fd, services)].filter(Boolean).join('\n');
   const fields = omitEmpty({
     ClientType: clientTypeOf(fd),
-    Services: services.join('\n'),
-    ServiceDetails: [buildDetails(fd, services), listingExtra(fd, services)].filter(Boolean).join('\n'),
+    ServiceDetails: detail,
     Formats: fd.getAll('formats').map(String).filter((s) => FORMATS.includes(s)).join(', '),
     Notes: str(fd, 'notes', 4000),
     Timing: oneOf(str(fd, 'timing'), CHOICES.Timing),
-    AttachmentsLink: await storeFiles(env, token, name, files),
   });
+  if (extra.length) fields.Services = services.join('\n');
   const targetDate = str(fd, 'targetDate', 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) fields.TargetDate = `${targetDate}T12:00:00Z`;
-  if (!Object.keys(fields).length) return { ok: true, id };
+  if (!files.length && !Object.keys(fields).length) return { ok: true, id };
+  const token = await getToken(env);
+  const list = await ensureList(env, token);
+  const name = str(fd, 'name', 120);
+  const attachments = await storeFiles(env, token, name, files);
+  if (attachments) fields.AttachmentsLink = attachments;
   const item = await graph(token, 'PATCH', `${site(env)}/lists/${list.id}/items/${id}/fields`, fields);
   if (item.status === 404) {
     throw new UserError('We could not attach those details. Your request is already saved — call or text 608-820-0224.');
@@ -533,7 +592,10 @@ export async function onRequestPost({ request, env }) {
       throw new UserError('Please complete the verification check and try again.');
     }
 
-    if (step === '1') return json(await createStep1(env, fd));
+    if (step === '1') {
+      await assertStep1Pace(env, request, fd);
+      return json(await createStep1(env, fd));
+    }
     if (step === 'details') return json(await updateLead(env, fd));
     return json(await createLegacy(env, fd));
   } catch (err) {
