@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>3D Viewer | Novak|GS</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.147.0/Build/Cesium/Widgets/widgets.css">
+<link rel="stylesheet" href="/view/viewer.css">
+<script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.147.0/Build/Cesium/';</script>
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.147.0/Build/Cesium/Cesium.js"></script>
+<script src="/topo.js?v=3" defer></script>
+</head>
+<body>
+<header class="bar" data-topo="band" data-topo-style="fine">
+  <a class="brand" href="https://novakgs.com/" target="_blank" rel="noopener"><picture><source srcset="/img/novakgs-logo-dark-bg.webp" type="image/webp"><img alt="Novak Geospatial Solutions" src="/img/novakgs-logo-dark-bg.png" width="800" height="391"></picture></a>
+  <div class="titles"><div id="title">Loading&hellip;</div><div id="sub"></div></div>
+  <nav class="tools">
+    <button id="btnBase" title="Switch basemap">Map</button>
+    <button id="btnPhotos" class="on" title="Show or hide photo pins">Photos</button>
+    <button id="btnMeasure" title="Click two points to measure">Measure</button>
+    <button id="btnHelp" title="How to move" aria-label="How to move">?</button>
+  </nav>
+</header>
+<div class="views-wrap" data-topo="band" data-topo-style="fine">
+  <nav id="views" class="views" aria-label="Preset views"></nav>
+</div>
+<div id="stage">
+  <div id="cesium"></div>
+  <div id="hint" class="hint" hidden></div>
+  <div id="status" class="status" data-topo="band" data-topo-style="fine"><span id="statusText">Loading 3D model&hellip;</span></div>
+  <div id="help" class="help" hidden>
+    <div class="help-bg" data-topo="band" data-topo-style="fine" aria-hidden="true"></div>
+    <div class="help-inner">
+      <button id="helpClose" class="x" aria-label="Close">&times;</button>
+      <h2>Move around</h2>
+      <p class="kicker">Mouse</p>
+      <ul>
+        <li><b>Left-drag</b> pan</li>
+        <li><b>Right-drag</b> or <b>scroll</b> zoom</li>
+        <li><b>Middle-drag</b> or <b>Ctrl+drag</b> tilt and rotate</li>
+      </ul>
+      <p class="kicker">Touch</p>
+      <ul>
+        <li><b>One finger</b> pan</li>
+        <li><b>Pinch</b> zoom</li>
+        <li><b>Two fingers</b> tilt and rotate</li>
+      </ul>
+      <button id="helpDismiss" type="button">Got it</button>
+    </div>
+  </div>
+</div>
+<div id="stripWrap" class="strip-wrap" hidden data-topo="band" data-topo-style="fine">
+  <aside id="strip" class="strip" aria-label="Aerial photos"></aside>
+</div>
+<div id="lightbox" class="lightbox" hidden>
+  <div class="lightbox-bg" data-topo="band" data-topo-style="fine" aria-hidden="true"></div>
+  <figure>
+    <img id="lbImg" alt="">
+    <figcaption><span id="lbCap"></span> <a id="lbOpen" target="_blank" rel="noopener">Open full size</a></figcaption>
+  </figure>
+  <button id="lbClose" class="close" aria-label="Close">&times;</button>
+  <button id="lbPrev" class="nav prev" aria-label="Previous">&#8249;</button>
+  <button id="lbNext" class="nav next" aria-label="Next">&#8250;</button>
+</div>
+<script src="/view/viewer.js"></script>
+</body>
+</html>
