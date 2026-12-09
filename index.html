@@ -118,6 +118,7 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 .who-else{display:flex;justify-content:center;margin-top:4px}
 .who-else .who-chip{padding-right:20px}
 @media (max-width:900px){.who-cols{grid-template-columns:1fr}}
+.wc-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:12px 24px;align-items:start}.wc-head>div:first-child{display:flex;flex-direction:column;gap:10px}.wc-head .kicker{margin:0}.wc-site{display:flex;gap:12px;padding:14px 16px;border:1px solid rgba(232,113,26,.55);border-radius:12px;background:rgba(232,113,26,.07)}.wc-site svg{flex:none;width:28px;height:28px;fill:none;stroke:#e8711a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.wc-site div{display:flex;flex-direction:column;gap:4px}.wc-site b{font-size:15px;line-height:1.3;color:var(--ink)}.wc-site span{font-size:14px;line-height:1.45;color:var(--muted)}.wc-site a{font-size:14px;font-weight:600;color:#e8711a;text-decoration:none}.wc-site a:hover{text-decoration:underline}@media (max-width:760px){.wc-head{grid-template-columns:1fr}}
 .wc-stack{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .wc{border-radius:10px;overflow:hidden;border:1px solid var(--edge);background:var(--panel-solid)}
 .wc summary{position:relative;display:flex;align-items:center;gap:14px;min-height:0;padding:6px 8px 6px 16px;cursor:pointer;list-style:none;color:#fff;background:#0f141b;isolation:isolate;overflow:hidden}
@@ -351,9 +352,13 @@ html[data-theme="light"] .ms-stage{box-shadow:3px 3px 0 -1px var(--panel-solid),
 </section>
 
 <section class="who-box" aria-labelledby="who-h">
+<div class="wc-head"><div>
 <p class="kicker">Start Here</p>
 <h2 id="who-h">What We Deliver, and Who It&rsquo;s For</h2>
 <p class="who-sub">Open a service to see what each deliverable is and who uses it.</p>
+</div>
+<aside class="wc-site" aria-label="Included with every deliverable"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8M12 18v3"/></svg><div><b>Every Deliverable Includes a Hosted, Interactive Site</b><span>Explore it in any browser, share one link, and download every file in full.</span><a href="/samples/land-intelligence/">See a sample site &rarr;</a></div></aside>
+</div>
 <div class="wc-stack">
 <details class="wc"><summary style="--wc-img:url(/img/home/map-li-intel-720.webp);--wc-pos:50% 50%"><span class="wc-t"><b>Land Intelligence</b><span>Comprehensive Insights into What That Land Is Hiding</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
 <dl class="wc-items">
