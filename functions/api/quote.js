@@ -32,16 +32,30 @@ const SERVICES = [
   'Acreage listing package', 'High-resolution aerial maps', 'Property overview imagery',
   'Field & farmstead maps', 'Grain & silage pile volumes', 'Visual crop scouting maps', 'Field drainage maps',
   'White-label RTK data capture', '3D fly-through listing package', 'Not sure — help me choose',
+  // Short labels from the first step of the quote form.
+  'Mapping & photos', 'Volumes & cut-fill', 'Thermal', 'Real estate listing', 'Other mapping & data',
   // Thermal (deer recovery has its own request flow)
-  'Thermal: Roof moisture scan', 'Thermal: Solar panel scan', 'Thermal: Heat loss survey', 'Thermal: Rooftop HVAC check',
+  'Thermal: Roof moisture scan', 'Thermal: Solar panel scan', 'Thermal: Heat loss check', 'Thermal: Heat loss survey', 'Thermal: Rooftop HVAC check',
   'Thermal: Ice dam & roof heat loss', 'Thermal: Snowmelt system check',
   'Thermal: Drainage tile locating', 'Thermal: Irrigation leak check', 'Thermal: Livestock check', 'Thermal: Lost pet search',
   'Thermal: Deer count', 'Thermal: Hunting land scouting',
-  'Thermal: Deer herd count', // old label, still accepted from pages cached before the rename 'Thermal: Compost & silage hot spots',
+  'Thermal: Deer herd count', // old label, still accepted from pages cached before the rename
+  'Thermal: Compost & silage hot spots',
   'Thermal: Stockpile hot spots', 'Thermal: Tank level check', 'Thermal: Steam & buried pipe leaks',
   'Thermal: Something else',
 ];
 const FORMATS = ['PDF report', 'Images', 'GeoTIFF', 'KMZ', 'CAD (DXF)', 'Point cloud (LAS)', 'Not sure'];
+
+// First-step choice. Deep links still send the older path names (photos, map, tech).
+const NEED_LABEL = {
+  map: 'Mapping & photos',
+  photos: 'Mapping & photos',
+  volumes: 'Volumes & cut-fill',
+  thermal: 'Thermal',
+  listing: 'Real estate listing',
+  unsure: 'Not sure — help me choose',
+  tech: 'Other mapping & data',
+};
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -160,6 +174,130 @@ function safeName(s) {
 const str = (fd, k, max = 255) => String(fd.get(k) ?? '').trim().slice(0, max);
 const oneOf = (v, list) => (list.includes(v) ? v : '');
 
+const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const COUNTY_NAMES = CHOICES.County.filter((name) => name !== 'Other');
+
+function clientTypeOf(fd) {
+  const raw = str(fd, 'clientType', 80);
+  // The form says "Engineer". The list column still uses its original choice.
+  if (raw === 'engineer') return CHOICES.ClientType.find((c) => /engineer/i.test(c) && c !== 'Other') || '';
+  return oneOf(raw, CHOICES.ClientType);
+}
+
+function needOf(fd) {
+  const key = str(fd, 'need', 20).toLowerCase();
+  const label = NEED_LABEL[key];
+  return label ? { key, label } : null;
+}
+
+function countyFromText(location) {
+  const text = ` ${String(location).toLowerCase()} `;
+  for (const name of COUNTY_NAMES) {
+    if (text.includes(` ${name.toLowerCase()} county `) || text.includes(` ${name.toLowerCase()} `)) return name;
+  }
+  return '';
+}
+
+async function deriveCounty(location) {
+  const direct = countyFromText(location);
+  if (direct) return direct;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2500);
+  try {
+    const hint = /\b(wi|wisconsin)\b/i.test(location) ? location : `${location}, Wisconsin`;
+    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=us&q=' + encodeURIComponent(hint);
+    const res = await fetch(url, {
+      headers: { 'user-agent': 'NovakGS-Quote/1.0 (info@novakgs.com)', 'accept-language': 'en' },
+      signal: ctrl.signal,
+    });
+    if (!res.ok) return '';
+    const row = (await res.json())?.[0];
+    const cleaned = String(row?.address?.county || '').replace(/\s+county$/i, '').trim();
+    if (!cleaned) return '';
+    return COUNTY_NAMES.find((name) => name.toLowerCase() === cleaned.toLowerCase()) || 'Other';
+  } catch {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function collectFiles(fd) {
+  const files = fd.getAll('files').filter((f) => f && typeof f === 'object' && f.size > 0);
+  if (files.length > MAX_FILES) throw new UserError(`Please attach no more than ${MAX_FILES} files.`);
+  let total = 0;
+  for (const f of files) {
+    if (f.size > MAX_FILE_BYTES) throw new UserError(`"${f.name}" is over 10 MB. Please send a smaller file.`);
+    total += f.size;
+  }
+  if (total > MAX_TOTAL_BYTES) throw new UserError('Attachments are over 25 MB in total. Please send fewer or smaller files.');
+  return files;
+}
+
+async function storeFiles(env, token, name, files) {
+  if (!files.length) return '';
+  const stamp = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+  const folder = `${QUOTE_FOLDER}/${stamp} ${safeName(name) || 'Quote request'}`;
+  for (const f of files) await uploadFile(env, token, folder, f);
+  const info = await graph(token, 'GET', `${site(env)}/drive/root:/${encPath(folder)}?$select=webUrl`);
+  return info.ok ? info.data.webUrl : folder;
+}
+
+function safeEqual(a, b) {
+  const aa = String(a);
+  const bb = String(b);
+  const len = Math.max(aa.length, bb.length);
+  let diff = aa.length === bb.length ? 0 : 1;
+  for (let i = 0; i < len; i++) diff |= (aa.charCodeAt(i) || 0) ^ (bb.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
+async function leadToken(env, id) {
+  const secret = env.GRAPH_CLIENT_SECRET || '';
+  if (!secret) throw new Error('Missing signing secret');
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`quote:${id}`)));
+  let bin = '';
+  for (const byte of sig) bin += String.fromCharCode(byte);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function checkedServices(fd) {
+  return [...new Set(fd.getAll('services').map(String).filter((s) => SERVICES.includes(s)))];
+}
+
+function listingExtra(fd, services) {
+  if (services.includes('3D fly-through listing package') || services.includes('Acreage listing package') || services.includes('Property overview imagery')) return '';
+  const role = str(fd, 'listingRole', 40);
+  const status = str(fd, 'listingStatus', 40);
+  const date = str(fd, 'listingDate', 20);
+  const price = str(fd, 'listPrice', 40);
+  const link = str(fd, 'listingLink', 400);
+  const feats = str(fd, 'listingFeatures', 300);
+  const lines = [];
+  if (role || status || date || price) {
+    lines.push(`Listing — role: ${role || '?'}; status: ${status || '?'}; target date: ${date || '?'}; list price: ${price || '?'}`);
+  }
+  if (link) lines.push(`Listing link: ${link}`);
+  if (feats) lines.push(`Stands out: ${feats}`);
+  return lines.join('\n');
+}
+
+function omitEmpty(fields) {
+  const out = {};
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === '' || value == null) continue;
+    out[key] = value;
+  }
+  return out;
+}
+
 async function verifyTurnstile(env, fd, ip) {
   if (!env.TURNSTILE_SECRET) return true;
   const tokenValue = str(fd, 'cf-turnstile-response', 4096);
@@ -237,6 +375,146 @@ export async function onRequestGet({ request, env }) {
   }
 }
 
+async function createLegacy(env, fd) {
+  const name = str(fd, 'name', 120);
+  const email = str(fd, 'email', 160);
+  const phone = str(fd, 'phone', 40);
+  const preferred = oneOf(str(fd, 'preferredContact'), CHOICES.PreferredContact);
+  const clientType = clientTypeOf(fd);
+  const siteLocation = str(fd, 'siteLocation', 255);
+  const county = oneOf(str(fd, 'county'), CHOICES.County);
+  const services = checkedServices(fd);
+  const timing = oneOf(str(fd, 'timing'), CHOICES.Timing);
+
+  const missing = [];
+  if (!name) missing.push('name');
+  if (!EMAIL_OK.test(email)) missing.push('a valid email');
+  if (phone.replace(/\D/g, '').length < 10) missing.push('a phone number');
+  if (!preferred) missing.push('how to reach you');
+  if (!clientType) missing.push('what type of client you are');
+  if (!siteLocation) missing.push('the site location');
+  if (!county) missing.push('the county');
+  if (!services.length) missing.push('at least one service');
+  if (missing.length) throw new UserError(`Please add ${missing.join(', ')}.`);
+
+  const files = collectFiles(fd);
+  const token = await getToken(env);
+  const list = await ensureList(env, token);
+  const fields = leadFields(fd, { name, email, phone, preferred, clientType, siteLocation, county, services, timing, files: await storeFiles(env, token, name, files) });
+  const item = await graph(token, 'POST', `${site(env)}/lists/${list.id}/items`, { fields });
+  if (!item.ok) throw new Error(`Item create failed (${item.status}): ${JSON.stringify(item.data)}`);
+  return { ok: true };
+}
+
+function leadFields(fd, lead) {
+  const targetDate = str(fd, 'targetDate', 10);
+  const formats = fd.getAll('formats').map(String).filter((s) => FORMATS.includes(s));
+  const source = str(fd, 'source', 40);
+  let hearAbout = oneOf(str(fd, 'hearAbout'), CHOICES.HearAbout);
+  if (!hearAbout && source === 'card') hearAbout = 'Business card';
+  const lat = Number(fd.get('lat'));
+  const lng = Number(fd.get('lng'));
+  const fields = omitEmpty({
+    Title: lead.name,
+    Company: str(fd, 'company', 160),
+    Email: lead.email,
+    Phone: lead.phone,
+    PreferredContact: lead.preferred,
+    ClientType: lead.clientType,
+    SiteLocation: lead.siteLocation,
+    County: lead.county,
+    SiteSize: oneOf(str(fd, 'siteSize'), CHOICES.SiteSize) || 'Not sure',
+    Services: lead.services.join('\n'),
+    ServiceDetails: [buildDetails(fd, lead.services), listingExtra(fd, lead.services)].filter(Boolean).join('\n'),
+    Formats: formats.join(', '),
+    Notes: str(fd, 'notes', 4000),
+    Source: source,
+    AttachmentsLink: lead.files,
+    Status: 'New',
+    SubmittedAt: new Date().toISOString(),
+    Timing: lead.timing,
+    HearAbout: hearAbout,
+  });
+  if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
+    fields.Latitude = Math.round(lat * 1e6) / 1e6;
+    fields.Longitude = Math.round(lng * 1e6) / 1e6;
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) fields.TargetDate = `${targetDate}T12:00:00Z`;
+  return fields;
+}
+
+// Step 1 is a complete lead: same SharePoint list item a full submission creates.
+// County is filled in from the location text when we can, and is never required.
+async function createStep1(env, fd) {
+  const name = str(fd, 'name', 120);
+  const email = str(fd, 'email', 160);
+  const phone = str(fd, 'phone', 40);
+  const siteLocation = str(fd, 'siteLocation', 255);
+  const need = needOf(fd);
+  if (!need) throw new UserError('Please tell us what you need.');
+  if (!name) throw new UserError('Please add your name.');
+  if (phone.replace(/\D/g, '').length < 10) throw new UserError('Please add a phone number.');
+  if (!siteLocation) throw new UserError('Please add the site location.');
+  if (email && !EMAIL_OK.test(email)) throw new UserError('Please add a valid email, or leave it blank.');
+
+  const county = oneOf(str(fd, 'county'), CHOICES.County) || await deriveCounty(siteLocation);
+  const token = await getToken(env);
+  const list = await ensureList(env, token);
+  const fields = leadFields(fd, {
+    name,
+    email,
+    phone,
+    preferred: '',
+    clientType: '',
+    siteLocation,
+    county,
+    services: [need.label],
+    timing: '',
+    files: '',
+  });
+  const item = await graph(token, 'POST', `${site(env)}/lists/${list.id}/items`, { fields });
+  if (!item.ok) throw new Error(`Item create failed (${item.status}): ${JSON.stringify(item.data)}`);
+  const id = String(item.data?.id || '');
+  if (!id) throw new Error('Item create returned no id');
+  return { ok: true, id, token: await leadToken(env, id) };
+}
+
+// Optional project details update the same list item. A bad token does not create a second lead.
+async function updateLead(env, fd) {
+  const id = str(fd, 'leadId', 80);
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) {
+    throw new UserError('We could not attach those details. Your request is already saved — call or text 608-820-0224.');
+  }
+  const expected = await leadToken(env, id);
+  if (!safeEqual(expected, str(fd, 'leadToken', 200))) {
+    throw new UserError('We could not attach those details. Your request is already saved — call or text 608-820-0224.');
+  }
+  const need = needOf(fd);
+  const services = [...new Set([...(need ? [need.label] : []), ...checkedServices(fd)])];
+  const files = collectFiles(fd);
+  const token = await getToken(env);
+  const list = await ensureList(env, token);
+  const name = str(fd, 'name', 120);
+  const fields = omitEmpty({
+    ClientType: clientTypeOf(fd),
+    Services: services.join('\n'),
+    ServiceDetails: [buildDetails(fd, services), listingExtra(fd, services)].filter(Boolean).join('\n'),
+    Formats: fd.getAll('formats').map(String).filter((s) => FORMATS.includes(s)).join(', '),
+    Notes: str(fd, 'notes', 4000),
+    Timing: oneOf(str(fd, 'timing'), CHOICES.Timing),
+    AttachmentsLink: await storeFiles(env, token, name, files),
+  });
+  const targetDate = str(fd, 'targetDate', 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) fields.TargetDate = `${targetDate}T12:00:00Z`;
+  if (!Object.keys(fields).length) return { ok: true, id };
+  const item = await graph(token, 'PATCH', `${site(env)}/lists/${list.id}/items/${id}/fields`, fields);
+  if (item.status === 404) {
+    throw new UserError('We could not attach those details. Your request is already saved — call or text 608-820-0224.');
+  }
+  if (!item.ok) throw new Error(`Item update failed (${item.status}): ${JSON.stringify(item.data)}`);
+  return { ok: true, id };
+}
+
 export async function onRequestPost({ request, env }) {
   try {
     const ctype = request.headers.get('content-type') || '';
@@ -245,95 +523,19 @@ export async function onRequestPost({ request, env }) {
     }
     const fd = await request.formData();
 
-    // Bot checks: honeypot field and minimum fill time.
+    // Honeypot on every step. The short first step can be filled quickly, so the
+    // old 3-second timer only applies to the previous full-page form.
     if (str(fd, 'website')) return json({ ok: true });
+    const step = str(fd, 'step', 20);
     const started = Number(fd.get('startedAt') || 0);
-    if (started && Date.now() - started < MIN_FILL_MS) return json({ ok: true });
+    if (step !== '1' && step !== 'details' && started && Date.now() - started < MIN_FILL_MS) return json({ ok: true });
     if (!(await verifyTurnstile(env, fd, request.headers.get('cf-connecting-ip')))) {
       throw new UserError('Please complete the verification check and try again.');
     }
 
-    const name = str(fd, 'name', 120);
-    const email = str(fd, 'email', 160);
-    const phone = str(fd, 'phone', 40);
-    const preferred = oneOf(str(fd, 'preferredContact'), CHOICES.PreferredContact);
-    const clientType = oneOf(str(fd, 'clientType'), CHOICES.ClientType);
-    const siteLocation = str(fd, 'siteLocation', 255);
-    const county = oneOf(str(fd, 'county'), CHOICES.County);
-    const services = fd.getAll('services').map(String).filter((s) => SERVICES.includes(s));
-    const timing = oneOf(str(fd, 'timing'), CHOICES.Timing);
-
-    const missing = [];
-    if (!name) missing.push('name');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) missing.push('a valid email');
-    if (phone.replace(/\D/g, '').length < 10) missing.push('a phone number');
-    if (!preferred) missing.push('how to reach you');
-    if (!clientType) missing.push('what type of client you are');
-    if (!siteLocation) missing.push('the site location');
-    if (!county) missing.push('the county');
-    if (!services.length) missing.push('at least one service');
-    if (missing.length) throw new UserError(`Please add ${missing.join(', ')}.`);
-
-    const files = fd.getAll('files').filter((f) => f && typeof f === 'object' && f.size > 0);
-    if (files.length > MAX_FILES) throw new UserError(`Please attach no more than ${MAX_FILES} files.`);
-    let total = 0;
-    for (const f of files) {
-      if (f.size > MAX_FILE_BYTES) throw new UserError(`"${f.name}" is over 10 MB. Please send a smaller file.`);
-      total += f.size;
-    }
-    if (total > MAX_TOTAL_BYTES) throw new UserError('Attachments are over 25 MB in total. Please send fewer or smaller files.');
-
-    const lat = Number(fd.get('lat'));
-    const lng = Number(fd.get('lng'));
-    const targetDate = str(fd, 'targetDate', 10);
-    const formats = fd.getAll('formats').map(String).filter((s) => FORMATS.includes(s));
-    const source = str(fd, 'source', 40);
-    let hearAbout = oneOf(str(fd, 'hearAbout'), CHOICES.HearAbout);
-    if (!hearAbout && source === 'card') hearAbout = 'Business card';
-
-    const token = await getToken(env);
-    const list = await ensureList(env, token);
-
-    let attachmentsLink = '';
-    if (files.length) {
-      const stamp = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
-      const folder = `${QUOTE_FOLDER}/${stamp} ${safeName(name) || 'Quote request'}`;
-      for (const f of files) await uploadFile(env, token, folder, f);
-      const info = await graph(token, 'GET', `${site(env)}/drive/root:/${encPath(folder)}?$select=webUrl`);
-      attachmentsLink = info.ok ? info.data.webUrl : folder;
-    }
-
-    const fields = {
-      Title: name,
-      Company: str(fd, 'company', 160),
-      Email: email,
-      Phone: phone,
-      PreferredContact: preferred,
-      ClientType: clientType,
-      SiteLocation: siteLocation,
-      County: county,
-      SiteSize: oneOf(str(fd, 'siteSize'), CHOICES.SiteSize) || 'Not sure',
-      Services: services.join('\n'),
-      ServiceDetails: buildDetails(fd, services),
-      Formats: formats.join(', '),
-      Notes: str(fd, 'notes', 4000),
-      Source: source,
-      AttachmentsLink: attachmentsLink,
-      Status: 'New',
-      SubmittedAt: new Date().toISOString(),
-    };
-    if (timing) fields.Timing = timing;
-    if (hearAbout) fields.HearAbout = hearAbout;
-    if (Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0) {
-      fields.Latitude = Math.round(lat * 1e6) / 1e6;
-      fields.Longitude = Math.round(lng * 1e6) / 1e6;
-    }
-    if (/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) fields.TargetDate = `${targetDate}T12:00:00Z`;
-
-    const item = await graph(token, 'POST', `${site(env)}/lists/${list.id}/items`, { fields });
-    if (!item.ok) throw new Error(`Item create failed (${item.status}): ${JSON.stringify(item.data)}`);
-
-    return json({ ok: true });
+    if (step === '1') return json(await createStep1(env, fd));
+    if (step === 'details') return json(await updateLead(env, fd));
+    return json(await createLegacy(env, fd));
   } catch (err) {
     if (err instanceof UserError) return json({ ok: false, error: err.message }, 400);
     console.error('quote submission failed:', err && err.message ? err.message : err);
