@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Google tag (GTM-5GBK7HP6) -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5GBK7HP6"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  // Google Ads conversion: Call or Text the Operator Click (call, text, and calendar time buttons)
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="tel:"],a[href^="sms:"],a.slot');
+    if (a) gtag('event', 'conversion', {'send_to': 'AW-18590889895/vE_yCPCu0r0dEKfv6aBF'});
+  }, true);
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="128x128" href="/favicon-128.png">
+<link rel="apple-touch-icon" href="/favicon-128.png">
+<meta name="theme-color" content="#0a0d12">
+<meta property="og:site_name" content="Novak Geospatial Solutions">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/blog/blog.css?v=3">
+<script src="/topo.js?v=4" defer></script>
+<script src="/blog/lightbox.js" defer></script>
+<title>Cut and Fill Calculation, Explained With a Real Drone Map | Novak|GS</title>
+<meta name="description" content="How cut and fill calculation works on quarries, construction sites, and land development, shown on a real drone map, plus how to tell if the numbers hold up.">
+<link rel="canonical" href="https://novakgs.com/blog/cut-and-fill-calculation/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Cut and Fill, Explained: How the Calculation Works and How to Tell If the Numbers Hold Up">
+<meta property="og:description" content="How cut and fill calculation works on quarries, construction sites, and land development, shown on a real drone map, plus how to tell if the numbers hold up.">
+<meta property="og:url" content="https://novakgs.com/blog/cut-and-fill-calculation/">
+<meta property="og:image" content="https://novakgs.com/blog/cut-and-fill-calculation/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="628">
+<meta property="og:image:alt" content="Drone cut and fill map of a sample quarry with orange cut and blue fill areas">
+<meta name="twitter:image" content="https://novakgs.com/blog/cut-and-fill-calculation/og.jpg">
+<meta property="article:published_time" content="2026-12-04">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Cut and Fill, Explained: How the Calculation Works, How to Read the Map, and How to Tell If the Numbers Hold Up", "description": "How cut and fill calculation works on quarries, construction sites, and land development, shown on a real drone map, plus how to tell if the numbers hold up.", "datePublished": "2026-12-04", "image": "https://novakgs.com/blog/cut-and-fill-calculation/og.jpg", "mainEntityOfPage": "https://novakgs.com/blog/cut-and-fill-calculation/", "author": {"@type": "Organization", "name": "Novak Geospatial Solutions", "url": "https://novakgs.com/"}, "publisher": {"@type": "Organization", "name": "Novak Geospatial Solutions", "logo": {"@type": "ImageObject", "url": "https://novakgs.com/logo-dark-v2.png"}}, "keywords": "cut and fill calculation, cut and fill, cut fill analysis, cut fill map, earthwork volumes, site grading, construction earthwork, land development, drone volumetrics, cubic yards, quarry, Wisconsin", "about": ["Cut and fill", "Earthwork volume calculation", "Site grading"], "isPartOf": {"@type": "Blog", "name": "Novak|GS Field Notes", "url": "https://novakgs.com/blog/"}}
+</script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What Is Cut and Fill?", "acceptedAnswer": {"@type": "Answer", "text": "Cut is where the ground went down (material removed). Fill is where it went up (material added). A cut/fill analysis measures both, in cubic yards, by comparing two surfaces of the same site."}}, {"@type": "Question", "name": "How Is Cut and Fill Calculated?", "acceptedAnswer": {"@type": "Answer", "text": "Two 3D surfaces are overlaid, and for each small cell of ground the area is multiplied by the change in height. Cells that went down add up to the cut, cells that went up add up to the fill, and the difference is the net."}}, {"@type": "Question", "name": "How Do Developers and Contractors Use Cut and Fill?", "acceptedAnswer": {"@type": "Answer", "text": "They use it to see whether a site will need dirt hauled in or out, compare bids, track progress toward finished grade, and check pay applications against what has actually moved. Pay quantities should still be confirmed by a licensed surveyor or engineer."}}, {"@type": "Question", "name": "How Accurate Is a Drone Cut/Fill Analysis?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on the checks behind it: RTK-positioned photos, lining up the two surfaces vertically, a noise threshold, leaving out vegetation and water, and ideally independent checkpoints. A reliable report states its uncertainty as a range."}}, {"@type": "Question", "name": "Is a Drone Cut/Fill the Same as a Survey?", "acceptedAnswer": {"@type": "Answer", "text": "No. It’s a planning and progress-tracking tool. For design, pay quantities, or legal purposes, verify the numbers with a licensed professional land surveyor or engineer."}}]}
+</script>
+<style>
+<style>
+.acct .wide{clear:both;margin:8px 0 20px}
+.acct .steps{list-style:none;margin:8px 0 22px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;clear:both}
+.acct .steps li{margin:0;padding:14px 12px;border:1px solid var(--edge);border-top:3px solid var(--orange);border-radius:10px;background:var(--panel);font-size:14px;line-height:1.45;color:var(--muted)}
+.acct .steps b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--orange);margin-bottom:6px}
+.acct .steps strong{display:block;font-size:15px;margin-bottom:4px}
+.acct .terms{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 22px}
+.acct .terms div{padding:14px 16px;border:1px solid var(--edge);border-radius:10px;background:var(--panel)}
+.acct .terms dt{font-weight:700;color:var(--ink);margin-bottom:4px}
+.acct .terms dd{margin:0;font-size:15px;line-height:1.5;color:var(--muted)}
+.acct .stats{clear:both;list-style:none;margin:6px 0 22px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.acct .stats li{margin:0;padding:14px;border:1px solid var(--edge);border-radius:10px;background:var(--panel);font-size:13.5px;line-height:1.35;color:var(--muted)}
+.acct .stats b{display:block;font-size:26px;line-height:1.1;color:var(--ink);margin-bottom:4px}
+.acct .snag{display:flow-root;clear:both;margin:0 0 14px;padding:16px 18px;border:1px solid var(--edge);border-left:4px solid var(--orange);border-radius:12px;background:var(--panel)}
+.acct .snag h3{margin:0 0 6px;font-size:18px;line-height:1.3;color:var(--ink)}
+.acct .snag p{margin:0 0 6px;font-size:16px}
+.acct .snag p:last-child{margin:0}
+.acct .snag .fix{color:var(--ink)}
+.acct .snag .fix b{color:var(--orange);font-weight:700}
+.acct .score{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 20px}
+.acct .score>div{position:relative;overflow:hidden;padding:20px;border-radius:12px;background:#0a0d12;border-bottom:4px solid var(--orange);color:#fff}
+.acct .score .k{display:block;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#fff}
+.acct .score b{display:block;font-size:44px;line-height:1.1;margin:4px 0;color:var(--orange)}
+.acct .score .s{font-size:14.5px;font-weight:500;color:#fff}
+.acct .bullwrap{clear:both;display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:22px;align-items:center;margin:6px 0 20px}
+.acct .bullbg{position:relative;overflow:hidden;border-radius:12px;background:#fff;border:1px solid var(--edge);border-bottom:4px solid var(--orange)}
+.acct svg.bull{display:block;width:100%;height:auto}
+.acct svg.bull .r1{fill:rgba(232,113,26,.14);stroke:var(--orange);stroke-width:2.2}
+.acct svg.bull .r2{fill:none;stroke:#1f3444;stroke-width:1.6;stroke-dasharray:6 5}
+.acct svg.bull .xh{stroke:rgba(31,52,68,.3);stroke-width:1}
+.acct svg.bull .pts circle{fill:var(--orange);stroke:#fff;stroke-width:1.4}
+.acct svg.bull text{font:600 13px var(--sans)}
+.acct svg.bull .l1{fill:#c4570c}.acct svg.bull .l2{fill:#1f3444}.acct svg.bull .n{fill:#1f3444;text-anchor:middle;font-size:12px}
+.acct .bullwrap p{margin:0 0 10px}
+.acct .snags{clear:both;list-style:none;margin:8px 0 16px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.acct .snags li{margin:0;padding:14px 14px 12px;border:1px solid var(--edge);border-top:3px solid var(--orange);border-radius:10px;background:var(--panel);display:flex;flex-direction:column;gap:5px}
+.acct .snags b{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--orange)}
+.acct .snags strong{font-size:16px;line-height:1.3;color:var(--ink)}
+.acct .snags span{font-size:14px;line-height:1.45;color:var(--muted)}
+.acct .snags em{margin-top:auto;padding-top:6px;font-style:normal;font-size:14px;font-weight:600;color:var(--ink)}
+.acct .snags em::before{content:"✓ ";color:var(--orange)}
+.acct figure.mid{clear:both;max-width:520px;margin:4px auto 22px}
+.acct h1 .sub{display:block;margin-top:10px;font-size:.52em;line-height:1.25;font-weight:600;color:#fff}
+html[data-theme="light"] .acct h1 .sub{color:#1f3444}
+.acct p.vnote{clear:both;margin:-8px 0 18px;font-size:14.5px;line-height:1.5;color:var(--faint)}
+.acct p.tech{margin:-4px 0 18px;font-size:15px;color:var(--faint)}
+.acct p.callout{clear:both;padding:14px 18px;border-left:4px solid var(--orange);border-radius:10px;background:var(--panel);font-size:16px}
+.acct .asks{clear:both;list-style:none;margin:4px 0 16px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.acct .asks li{margin:0;padding:14px;border:1px solid var(--edge);border-radius:10px;background:var(--panel);display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.45;color:var(--ink)}
+.acct .asks b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
+@media(max-width:700px){.acct .asks{grid-template-columns:1fr}}
+.acct p.btns{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 22px}
+.acct p.btns a.btn{color:#12161c;text-decoration:none}
+.acct p.btns a.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--orange)}
+.acct .terms dt{font-size:17px}
+@media(max-width:700px){.acct .snags{grid-template-columns:1fr}}
+.acct .why{clear:both;margin:10px 0 18px;padding:20px 22px;border-radius:14px;border:1px solid var(--edge);background:var(--panel)}
+.acct .why p{margin:0 0 10px}.acct .why p:last-child{margin:0}
+.acct .why .big{font-size:21px;line-height:1.4;color:var(--ink);font-weight:600}
+@media(max-width:700px){.acct .steps{grid-template-columns:repeat(2,minmax(0,1fr))}.acct .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.acct .terms,.acct .score{grid-template-columns:1fr}.acct .bullwrap{grid-template-columns:1fr}.acct .bullbg{max-width:320px}}
+.acct .steps.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.acct .asks.uses li{font-size:14.5px}
+.acct .asks.uses strong{display:block;margin-bottom:2px}
+.acct h3{clear:none}
+.acct .snags.uses-dev{margin-top:4px}
+.acct .math{display:flow-root;margin:8px 0 18px;padding:16px 20px;border:1px solid var(--edge);border-left:4px solid var(--orange);border-radius:12px;background:var(--panel);font-family:var(--mono);font-size:15px;line-height:1.7;color:var(--ink)}
+.acct .math p{margin:0}
+.acct .math .mlabel{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);margin-bottom:6px}
+.acct .math span{color:var(--muted)}
+.acct .math b{color:var(--orange)}
+@media(max-width:700px){.acct .steps.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.post-flow figure.mfull{float:none;width:auto;max-width:300px;margin:4px auto 18px}.acct .math{font-size:12.5px;padding:14px}}
+</style>
+<link rel="stylesheet" href="/theme.css?v=20261202">
+<script src="/theme.js?v=20261203"></script>
+</head>
+<body data-topo="page" data-topo-style="fine">
+<div class="band" role="banner" data-topo="band" data-topo-style="fine">
+  <div class="band-row">
+    <a class="band-logo" href="/" aria-label="Novak Geospatial Solutions home"><picture><source data-keep-logo srcset="/logo-dark-v2.webp" type="image/webp"><img data-keep-logo src="/logo-dark-v2.png" alt="Novak Geospatial Solutions" width="1200" height="555"></picture></a>
+    <div class="band-nav">
+      <nav aria-label="Main">
+        <a href="/mapping/">Mapping</a>
+        <a href="/thermal/">Thermal</a>
+        <a href="/case-studies/">Case Studies</a>
+        <a href="/accuracy/">Accuracy</a>
+        <a href="/blog/"><span class="brk" aria-hidden="true">[ </span>field notes<span class="brk" aria-hidden="true"> ]</span></a>
+        <a class="nav-quote" href="/quote/">Request a Quote</a>
+      </nav>
+      <a class="nav-login" href="/clients/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>Client Login</a>
+      <button class="theme-toggle" type="button" aria-label="Switch theme"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></svg></button>
+    </div>
+  </div>
+</div>
+<div class="shade" aria-hidden="true"></div>
+<div class="shade" aria-hidden="true"></div>
+<div class="wrap">
+  <main style="display:contents">
+  <article class="post-flow prose acct">
+    <p class="kicker">field notes &middot; <time datetime="2026-12-04">December 4, 2026</time></p>
+    <h1><span class="accent">Cut and Fill, Explained</span> <span class="sub">How the Calculation Works, How to Read the Map, and How to Tell If the Numbers Hold Up</span></h1>
+
+    <p class="lede">Cut and fill is the answer to one question: how much dirt moved, and where? This post walks through a real drone cut/fill map from a sample quarry, first for anyone new to the idea, then for anyone deciding whether a cut/fill report is worth trusting.</p>
+    <p class="tech">This example comes from the <a href="/samples/volumetrics/">Novak|GS sample volumetrics deliverable</a>. The client, location, orientation, and quantities were changed for confidentiality. The example is a quarry, but the same map works on a subdivision, a commercial pad, or a road job.</p>
+    <ul class="stats">
+      <li><b>7 days</b>between the two drone flights</li>
+      <li><b>1,484 CY</b>of cut (ground went down)</li>
+      <li><b>926 CY</b>of fill (ground went up)</li>
+      <li><b>558 CY</b>net cut, with a stated range</li>
+    </ul>
+    <figure class="wide"><button type="button" aria-label="Enlarge image"><img src="img/cut-fill-map-sample-quarry.jpg" width="1200" height="776" alt="Drone cut and fill map sheet of a sample aggregate quarry, with orange cut areas, blue fill areas, a 50 ft takeoff grid, a summary box, and a depth legend"></button><figcaption>The full cut/fill sheet (CF-01). Orange is cut, blue is fill, and gray hatching marks ground left out of the totals.</figcaption></figure>
+
+    <h2 class="clear">Part 1: Cut and Fill for Everyone Else</h2>
+
+    <h3>What Do &ldquo;Cut&rdquo; and &ldquo;Fill&rdquo; Mean?</h3>
+    <dl class="terms">
+      <div><dt>Cut &ndash; Material Came Out</dt><dd>The ground is lower than it was. Something was dug, hauled, or loaded out.</dd></div>
+      <div><dt>Fill &ndash; Material Went In</dt><dd>The ground is higher than it was. Something was dumped, stockpiled, or built up.</dd></div>
+    </dl>
+    <p>Volumes are measured in <strong>cubic yards (CY)</strong>, the unit dirt is bought, sold, hauled, and billed in. A cubic yard is a block 3 ft on each side, about the size of a washing machine and dryer side by side.</p>
+    <p>A cut/fill analysis can compare the ground to itself over time (last week vs. this week), or the ground to a plan (today vs. the finished grade an engineer designed). This example is the first kind: two drone flights over the same quarry, seven days apart.</p>
+
+    <h3>Who Uses a Cut/Fill Analysis?</h3>
+    <ul class="asks uses">
+      <li><b>1</b><span><strong>Developers and Owners</strong> sizing up the dirt work on a site and checking progress against invoices.</span></li>
+      <li><b>2</b><span><strong>Contractors and Excavators</strong> tracking how much has been moved and how much is left to reach grade.</span></li>
+      <li><b>3</b><span><strong>Quarries and Pits</strong> seeing what left the site between counts, and from where.</span></li>
+    </ul>
+
+    <h3>How Is Cut and Fill Calculated?</h3>
+    <figure class="right w-s mfull"><button type="button" aria-label="Enlarge image"><img src="img/cut-fill-depth-legend.jpg" width="420" height="570" loading="lazy" alt="Cut/fill depth legend: five orange shades for cut, gray for on grade within 0.15 ft, and four blue shades for fill"></button><figcaption>Darker color, bigger change.</figcaption></figure>
+    <p>The idea is simpler than it sounds. Each drone flight produces a 3D surface of the ground: millions of measured heights. Lay the two surfaces on top of each other, and every spot on the site has a &ldquo;before&rdquo; height and an &ldquo;after&rdquo; height.</p>
+    <p>For each small patch of ground, the math is <strong>area &times; change in height</strong>. Add up every patch that went down and you have the cut. Add up every patch that went up and you have the fill. The difference between them is the net.</p>
+    <div class="math">
+      <p class="mlabel">One 50 ft Grid Square, Worked Out</p>
+      <p><span>50 ft &times; 50 ft</span> = 2,500 sq ft</p>
+      <p><span>2,500 sq ft &times; 0.5 ft lower</span> = 1,250 cubic ft</p>
+      <p><span>1,250 cubic ft &divide; 27</span> = <b>about 46 CY of cut</b></p>
+    </div>
+    <p>Software does the same thing on a much finer grid (thousands of tiny cells, not 50 ft squares), which is why the result follows the real shape of the ground instead of a few spot elevations.</p>
+
+    <h3>How to Read a Cut/Fill Map</h3>
+    <figure class="wide"><button type="button" aria-label="Enlarge image"><img src="img/cut-fill-heat-map-grid-squares.jpg" width="800" height="600" loading="lazy" alt="Close-up of a drone cut and fill heat map over an orthomosaic, with dashed outlines around changed areas and 50 ft grid squares labelled with cut (C) and fill (F) in cubic yards"></button><figcaption>A close-up of the same sheet. Each 50 ft square is labelled with its cut (C) and fill (F) in cubic yards.</figcaption></figure>
+    <ol class="steps four">
+      <li><b>01</b><strong>Color</strong>Orange went down. Blue went up. Darker means more.</li>
+      <li><b>02</b><strong>Outlines</strong>Dashed lines circle each area that changed.</li>
+      <li><b>03</b><strong>Grid Labels</strong>&ldquo;C 47&rdquo; means 47 CY came out of that square.</li>
+      <li><b>04</b><strong>Summary</strong>The totals for the whole site, with the fine print.</li>
+    </ol>
+    <p>In this close-up, you can read the week&rsquo;s activity without being on site: one pile was pulled back (orange, up to C 47), material was placed on others (blue, up to F 64), and most of the yard didn&rsquo;t move at all (the &ldquo;0 CY&rdquo; squares).</p>
+    <p class="callout"><strong>The net isn&rsquo;t the whole story.</strong> This site&rsquo;s net is only 558 CY of cut, but nearly 2,400 CY actually moved (1,484 out, 926 in). The map shows where both happened, which a single &ldquo;net&rdquo; number can&rsquo;t.</p>
+
+    <h3>Beyond the Quarry: Cut/Fill on Development and Construction Sites</h3>
+    <p>On a building site, the question changes from &ldquo;what moved?&rdquo; to &ldquo;how far are we from the plan?&rdquo; When the engineer&rsquo;s grading plan is available as a 3D surface, the same kind of map can compare the ground as it is today to the ground as it&rsquo;s designed to be: orange where there&rsquo;s still dirt to remove, blue where it still needs to be built up.</p>
+    <ul class="snags uses-dev">
+      <li><b>01</b><strong>Early Feasibility</strong><span>Before paying for full design, get a first look at whether a parcel&rsquo;s shape means hauling dirt in or out.</span></li>
+      <li><b>02</b><strong>Balancing the Site</strong><span>See whether the cut can supply the fill on site. Every truckload that doesn&rsquo;t have to be imported or exported is money saved.</span></li>
+      <li><b>03</b><strong>Comparing Bids</strong><span>Hold contractors&rsquo; earthwork quantities up against one measured, documented number for the same ground.</span></li>
+      <li><b>04</b><strong>Tracking Progress</strong><span>A flight every week or two shows how much is left to move, across the whole site, without stopping the equipment.</span></li>
+      <li><b>05</b><strong>Checking Pay Applications</strong><span>Owners can compare the quantity being billed with what the ground shows has actually moved.</span></li>
+      <li><b>06</b><strong>Documenting the Site</strong><span>A dated record of the ground before, during, and after the work, useful when questions come up later.</span></li>
+    </ul>
+    <p>The same rule applies on every site: a drone cut/fill is excellent for tracking and planning, and pay quantities or design decisions should be confirmed by a licensed professional land surveyor or engineer. More on that below.</p>
+
+    <h2 class="clear">Part 2: How to Tell If a Cut/Fill Report Is Reliable</h2>
+    <p>Two maps that look equally polished can hold very different numbers. The difference is in the checks behind them, and a good report shows you those checks instead of asking you to trust it. Here is what to look for, using the summary box from this sample as the example.</p>
+    <figure class="right w-m mfull"><button type="button" aria-label="Enlarge image"><img src="img/cut-fill-summary-cubic-yards.jpg" width="384" height="645" loading="lazy" alt="Cut/fill summary box: cut 1,484 CY, fill 926 CY, net 558 CY cut, with notes on the deadband, grid, excluded areas, vertical offset, and net range"></button><figcaption>The summary box. Everything a reviewer needs to check the totals is written on the sheet.</figcaption></figure>
+
+    <h3>1. Were the Two Surfaces Lined Up?</h3>
+    <p>This is the big one. If the second surface sits even slightly higher or lower than the first everywhere, the software counts that shift as fill or cut across the whole site.</p>
+    <p>The math is unforgiving: a shift of just 0.20 ft across 10 acres is about <strong>3,200 CY of dirt that never moved</strong>, nearly six times this site&rsquo;s real net change.</p>
+    <p>In this sample, the second flight did sit 0.20 ft off. It was found by checking 32 stable points (ground that shouldn&rsquo;t have changed), then removed before any volumes were calculated. Ask any vendor how they check for this, and whether it&rsquo;s written on the report.</p>
+
+    <h3>2. Is Noise Kept Out of the Totals?</h3>
+    <p>No two surfaces match perfectly, even over ground that didn&rsquo;t change. A reliable analysis sets a threshold (here, &plusmn;0.15 ft) and leaves anything smaller out of the totals, so thousands of tiny measurement wobbles don&rsquo;t add up to a fake volume.</p>
+
+    <h3>3. Is Bad Ground Left Out?</h3>
+    <p>A drone can&rsquo;t see through trees, brush, or water, so heights there aren&rsquo;t real ground. In this sample, 19.46 acres of vegetation and water were shaded gray and kept out of the totals. If a report counts tree canopy as &ldquo;fill,&rdquo; the numbers are wrong.</p>
+
+    <h3>4. Is There a Range, Not Just a Number?</h3>
+    <p>Every measurement has some uncertainty. This report states it: net is 558 CY of cut, and within the uncertainty of the offset correction, 474 to 638 CY. A single number with no range isn&rsquo;t more precise. It&rsquo;s just less honest about what it knows.</p>
+
+    <h3>5. Does It Say What&rsquo;s Not Included?</h3>
+    <p>These are surface-to-surface volumes, with no shrink or swell factors applied. Dirt fluffs up when it&rsquo;s dug and packs down when it&rsquo;s compacted, so 558 CY in the ground won&rsquo;t be 558 CY in the truck. A good report says which kind of volume you&rsquo;re looking at, so nobody compares it to haul tickets without adjusting.</p>
+
+    <h3>6. Can You See How the Flight Went?</h3>
+    <figure class="wide"><button type="button" aria-label="Enlarge image"><img src="img/drone-mapping-data-quality-checks.jpg" width="1095" height="270" loading="lazy" alt="Data quality table from a drone mapping delivery: RTK positioning, camera focus, image sharpness, photo alignment, and model fit all pass; ground resolution measured; independent accuracy check not performed"></button><figcaption>The data quality table from the sample package&rsquo;s Read Me, including the check that wasn&rsquo;t run.</figcaption></figure>
+    <p>The totals are only as good as the surfaces underneath them. This sample&rsquo;s package includes a data quality table for each flight: how many photos had centimeter-level RTK positioning, whether every photo aligned, how sharp the images were, and how well the model fit.</p>
+    <p>Note the last row. No independent checkpoints were surveyed for this delivery, and the table says so plainly instead of leaving it out. That kind of honesty is what to look for. (For how a full independent check works, see <a href="/blog/drone-mapping-accuracy-test/">Can I Trust the Data?</a>)</p>
+
+    <h3>7. Can You Check the Work Yourself?</h3>
+    <p>Grid squares labelled with their own cut and fill let anyone spot-check a corner of the site. The sample package also includes the depth surface, the grid as a spreadsheet, and GIS files, so an engineer or surveyor can load the numbers into their own software instead of taking a PDF on faith.</p>
+
+    <h3>Questions to Ask Any Cut/Fill Vendor</h3>
+    <ul class="asks">
+      <li><b>?</b><span>How do you make sure the two surfaces line up vertically?</span></li>
+      <li><b>?</b><span>What threshold do you use for noise, and what areas do you leave out?</span></li>
+      <li><b>?</b><span>Will I get a range, and the data behind the totals?</span></li>
+      <li><b>?</b><span>Are these in-place volumes, or adjusted for shrink and swell?</span></li>
+      <li><b>?</b><span>Were independent checkpoints used? If not, does the report say so?</span></li>
+      <li><b>?</b><span>What is this data <em>not</em> meant to be used for?</span></li>
+    </ul>
+
+    <h2 class="clear">What a Drone Cut/Fill Is (and Isn&rsquo;t) For</h2>
+    <p>A drone cut/fill is a fast, visual way to track earthwork: progress toward grade on a building site, what left a pit between counts, and where the dirt actually went. It covers the whole site instead of a handful of spot shots, and it can be flown again next week for the same cost.</p>
+    <p>It isn&rsquo;t a land survey. For design, pay quantities, or anything that ends up in a contract or a dispute, the numbers should be verified by a licensed professional land surveyor or engineer. A good vendor will tell you that up front, and it&rsquo;s printed on the Novak|GS map sheets.</p>
+    <p class="btns"><a class="btn" href="/samples/volumetrics/">Explore the Sample Deliverable</a> <a class="btn ghost" href="/blog/drone-mapping-cost/">What Drone Mapping Costs</a></p>
+
+    <div class="why">
+      <p class="big">Anyone can color a map orange and blue. The value is in the checks behind the colors, and in a report that shows them to you.</p>
+    </div>
+
+    <h2 class="clear">Common Questions About Cut and Fill</h2>
+    <aside class="answer"><p class="q">What Is Cut and Fill?</p><p>Cut is where the ground went down (material removed). Fill is where it went up (material added). A cut/fill analysis measures both, in cubic yards, by comparing two surfaces of the same site.</p></aside><aside class="answer"><p class="q">How Is Cut and Fill Calculated?</p><p>Two 3D surfaces are overlaid, and for each small cell of ground the area is multiplied by the change in height. Cells that went down add up to the cut, cells that went up add up to the fill, and the difference is the net.</p></aside><aside class="answer"><p class="q">How Do Developers and Contractors Use Cut and Fill?</p><p>They use it to see whether a site will need dirt hauled in or out, compare bids, track progress toward finished grade, and check pay applications against what has actually moved. Pay quantities should still be confirmed by a licensed surveyor or engineer.</p></aside><aside class="answer"><p class="q">How Accurate Is a Drone Cut/Fill Analysis?</p><p>It depends on the checks behind it: RTK-positioned photos, lining up the two surfaces vertically, a noise threshold, leaving out vegetation and water, and ideally independent checkpoints. A reliable report states its uncertainty as a range.</p></aside><aside class="answer"><p class="q">Is a Drone Cut/Fill the Same as a Survey?</p><p>No. It&rsquo;s a planning and progress-tracking tool. For design, pay quantities, or legal purposes, verify the numbers with a licensed professional land surveyor or engineer.</p></aside>
+
+    <div class="signoff">
+      <p class="tag">Elevated Data<span>|</span>Grounded Truth</p>
+      <p>Novak|GS &middot; <a href="/">novakgs.com</a></p>
+    </div>
+  </article>
+
+  <div class="cta post-cta">
+    <div>
+      <h2>Tracking Earthwork or Stockpiles?</h2>
+      <p>Tell us about your site. We'll reply within one business day.</p>
+    </div>
+    <a class="btn" href="/quote/">Request a quote</a>
+  </div>
+
+  </main>
+
+  <footer>
+    <nav aria-label="Footer"><a href="/">Home</a><a href="/blog/">Blog</a><a href="/quote/">Request a quote</a><a href="/privacy/">Privacy</a></nav>
+    &copy; 2026 BUCK2NINETY LLC &middot; Novak Geospatial Solutions&trade; &middot; Cross Plains, Wisconsin
+  </footer>
+</div>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Enlarged photo">
+  <button class="x" id="lbx" type="button" aria-label="Close">&times;</button>
+  <img id="lbimg" alt="">
+  <p id="lbcap"></p>
+</div>
+</body>
+</html>
+
