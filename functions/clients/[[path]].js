@@ -2,6 +2,7 @@
 //
 // Everything for a job lives in the private R2 bucket bound as CLIENT_DATA (Pages > Settings > Bindings):
 //   <job>/index.html, manifest.json, map layers ...   the interactive page (built by the Novak GS QGIS plugin)
+//   <job>/index.html, manifest.json, model/ ...         a 3D model page (Make 3D Client Page tool; viewer at /viewer3d/v1/)
 //   <job>/downloads/<file>                            the deliverable files
 //   <job>/_access.json                                the password check (salted PBKDF2 hash), never served
 // The plugin's "Client Page" button uploads all of it; no website change is needed per job.
@@ -30,6 +31,11 @@ const TYPES = {
   zip: 'application/zip', dxf: 'application/dxf', gpkg: 'application/geopackage+sqlite3',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', las: 'application/octet-stream',
   laz: 'application/octet-stream',
+  // 3D models (DJI Terra 3D Tiles and model downloads) and fly-thru video
+  b3dm: 'application/octet-stream', i3dm: 'application/octet-stream', pnts: 'application/octet-stream',
+  cmpt: 'application/octet-stream', subtree: 'application/octet-stream', glb: 'model/gltf-binary',
+  gltf: 'model/gltf+json', bin: 'application/octet-stream', ktx2: 'image/ktx2', obj: 'text/plain; charset=utf-8',
+  mtl: 'text/plain; charset=utf-8', mp4: 'video/mp4', mov: 'video/quicktime',
 };
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
