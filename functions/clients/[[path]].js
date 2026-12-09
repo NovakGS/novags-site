@@ -12,15 +12,16 @@
 // new password signs everyone out. Map imagery is served with byte ranges (needed for the GeoTIFF layers).
 //
 // /clients/        one login box for everyone. A client's password opens their project; Gregg's admin password
-//                  (Cloudflare secret ADMIN_PASSWORD) opens /clients/admin/. Admin sign-in lasts until the browser
-//                  closes or 15 minutes pass with no activity.
+//                  (Cloudflare secret ADMIN_PASSWORD) opens /clients/admin/. Admin sign-in lasts 24 hours from the
+//                  moment you sign in, in that browser, even if it is closed and reopened (Sign Out ends it sooner).
 // /clients/admin/  every project, its activity (visits, devices, features used, downloads) and password reset.
 // Activity is stored in the D1 database bound as NOVAK_DB. Without that binding the pages still work, untracked.
 // The admin home also lists scans of the printed QR codes (functions/q/[code].js)
 // and visits to the short links (functions/go/[[path]].js, table go_clicks).
+// Saved file links (table go_links) are added from this admin page. The label stays here.
 
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
-import { destinationNote, goCatalog, goDb, purgeGo } from '../_lib/go-links.js';
+import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 const COOKIE = 'nv_client';
@@ -60,7 +61,7 @@ async function sessionToken(access, job) {
   return hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('novak-client-session-v1:' + job)));
 }
 
-function readCookie(request, name) {
+export function readCookie(request, name) {
   for (const part of (request.headers.get('Cookie') || '').split(';')) {
     const [k, ...v] = part.trim().split('=');
     if (k === name) return v.join('=');
@@ -155,8 +156,13 @@ function parseRange(header, size) {
 
 // ---------------------------------------------------------------------------------------------- admin session
 const ADMIN_COOKIE = 'nv_admin';
-const ADMIN_IDLE = 15 * 60;                 // seconds of no activity before the admin is signed out
+const ADMIN_TTL = 24 * 60 * 60;            // seconds an admin sign-in lasts, counted from sign-in
 const TZ = 'America/Chicago';
+// Public sample pages tracked like client projects (functions/samples/<name>/_middleware.js logs them).
+// Visits are stored in the same events table under these pseudo job names.
+export const SAMPLES = {
+  'sample-volumetrics': { site: 'Sample Deliverable: Volumetrics', path: '/samples/volumetrics/' },
+};
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,80}$/;
 
 async function adminKey(env) {
@@ -172,10 +178,14 @@ async function isAdmin(request, env) {
   if (!exp || !sig || Number(exp) < Date.now() / 1000) return false;
   return safeEqual(sig, await adminSig(env, exp));
 }
-// No Max-Age: the cookie ends when the browser closes. The signed expiry slides forward on every admin request.
-async function adminCookie(env) {
-  const exp = Math.floor(Date.now() / 1000) + ADMIN_IDLE;
-  return `${ADMIN_COOKIE}=${exp}.${await adminSig(env, exp)}; Path=/clients/; HttpOnly; Secure; SameSite=Lax`;
+// The cookie is kept by the browser (Max-Age) until the signed expiry, so one sign-in per browser lasts 24 hours,
+// across browser restarts. Pass the request of an already verified admin to re-send the cookie with the same
+// expiry; without it (a fresh password sign-in) a new 24-hour window starts. Activity never extends the window.
+async function adminCookie(env, request) {
+  const now = Math.floor(Date.now() / 1000);
+  let exp = request ? Number(readCookie(request, ADMIN_COOKIE).split('.')[0]) : 0;
+  if (!(exp > now) || exp > now + ADMIN_TTL) exp = now + ADMIN_TTL;
+  return `${ADMIN_COOKIE}=${exp}.${await adminSig(env, exp)}; Path=/clients/; Max-Age=${exp - now}; HttpOnly; Secure; SameSite=Lax`;
 }
 const clearAdmin = `${ADMIN_COOKIE}=; Path=/clients/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
 
@@ -217,7 +227,7 @@ function client(request) {
 async function ipHash(ip) {
   return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('novak-ip:' + ip))).slice(0, 10);
 }
-async function logEvents(env, request, job, sid, list) {
+export async function logEvents(env, request, job, sid, list) {
   try {
     const d = await db(env);
     if (!d || !list.length) return;
@@ -248,7 +258,7 @@ async function noteFail(env, ip) {
 }
 
 // Injected into a client's page: reports which tabs, layers, views and tools they use, and how long they look.
-const BEACON = (base) => `<script>(()=>{const U='${base}_t',q=[];let t,on=Date.now();
+export const BEACON = (base) => `<script>(()=>{const U='${base}_t',q=[];let t,on=Date.now();
 const tx=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim().slice(0,70);
 function send(){if(!q.length)return;const b=JSON.stringify(q.splice(0,40));try{navigator.sendBeacon(U,new Blob([b],{type:'application/json'}))}catch(e){fetch(U,{method:'POST',body:b,keepalive:true})}}
 function ev(k,d){q.push([k,d,Date.now()]);clearTimeout(t);t=setTimeout(send,5000)}
@@ -266,16 +276,16 @@ let mc=0;document.addEventListener('click',(e)=>{if(e.target.tagName==='CANVAS'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();else on=Date.now()});
 addEventListener('pagehide',flush);setInterval(()=>{if(document.visibilityState==='visible')flush()},120000)})();</script>`;
 // one visit = one browser session (the cookie ends when the browser closes)
-const newSid = () => hex(crypto.getRandomValues(new Uint8Array(8)));
+export const newSid = () => hex(crypto.getRandomValues(new Uint8Array(8)));
 const sidCookie = (s, base) => `nv_sid=${s}; Path=${base}; HttpOnly; Secure; SameSite=Lax`;
-const UI_KINDS = ['click', 'tab', 'view', 'base', 'tool', 'layer', 'opacity', 'results', 'map', 'screen', 'time'];
+export const UI_KINDS = ['click', 'tab', 'view', 'base', 'tool', 'layer', 'opacity', 'results', 'map', 'screen', 'time'];
 
 // ---------------------------------------------------------------------------------------------- general login
 const MAX_JOBS = 40;
 async function generalLogin(request, env, bucket, waitUntil) {
   const page = { general: true, title: 'Project Login' };
   if (request.method === 'GET' || request.method === 'HEAD') {
-    if (await isAdmin(request, env)) return redirect('/clients/admin/', [await adminCookie(env)]);
+    if (await isAdmin(request, env)) return redirect('/clients/admin/', [await adminCookie(env, request)]);
     return loginPage('/clients/', page, 200, false);
   }
   if (request.method !== 'POST') return plain(405, 'Not allowed.');
@@ -336,7 +346,9 @@ function dur(sec) {
 }
 const place = (r) => [r.city, r.region, r.country && r.country !== 'US' ? r.country : ''].filter(Boolean).join(', ') || 'Unknown';
 const KIND_LABEL = { view: 'Quick View', tab: 'Panel Tab', layer: 'Layer', opacity: 'Opacity', base: 'Base Map', tool: 'Tool',
-  results: 'Results', map: 'Map', click: 'Clicked', download: 'Download', login: 'Signed In', page: 'Opened the Page', time: 'Time', screen: 'Screen' };
+  results: 'Results', map: 'Map', click: 'Clicked', download: 'Download', login: 'Signed In', page: 'Opened the Page', time: 'Time', screen: 'Screen',
+  source: 'Came From' };
+const srcName = (code) => (code && QR_CODES[code] ? QR_CODES[code].name : code) || 'Direct (no tracked link)';
 
 const ADMIN_CSS = `
   :root { color-scheme: light; --o:#e8711a; --ink:#151b22; --mut:#5d6873; --line:#e3e7eb; --bg:#f4f6f8; }
@@ -386,6 +398,12 @@ const ADMIN_CSS = `
   .pw code { font:15px "Roboto Mono", Consolas, monospace; background:#f2f4f6; padding:8px 12px; border-radius:8px; min-width:180px; }
   form.reset { display:flex; gap:8px; flex-wrap:wrap; padding:0 14px 14px; align-items:center; }
   form.reset input { min-height:38px; padding:0 12px; border:1px solid #cfd6dd; border-radius:8px; font:15px Roboto, system-ui, sans-serif; min-width:220px; }
+  form.golink { display:flex; gap:8px; flex-wrap:wrap; padding:14px; align-items:center; }
+  form.golink input { min-height:38px; padding:0 12px; border:1px solid #cfd6dd; border-radius:8px; font:15px Roboto, system-ui, sans-serif; }
+  form.golink input[name="slug"] { width:160px; font-family:"Roboto Mono", Consolas, monospace; }
+  form.golink input[name="target_url"] { flex:1; min-width:220px; }
+  form.golink input[name="label"] { width:220px; }
+  td form.toggle { margin-top:8px; }
   .bar { height:8px; background:#eef1f4; border-radius:4px; overflow:hidden; min-width:60px; }
   .bar i { display:block; height:100%; background:var(--o); }
   .show-s { display:none; }
@@ -412,7 +430,7 @@ async function jobInfo(bucket, job) {
   return { job, acc, man, pw };
 }
 
-async function adminHome(env, bucket, cookie) {
+async function adminHome(env, bucket, cookie, linkNote) {
   const jobs = await listJobs(bucket);
   const infos = await Promise.all(jobs.map((j) => jobInfo(bucket, j)));
   const d = await db(env);
@@ -437,16 +455,49 @@ async function adminHome(env, bucket, cookie) {
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing), so visits and downloads show as 0.</p>'}
   <div class="card"><table><thead><tr><th>Project</th><th class="hide-s">Published</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
   <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'}</tbody></table></div>
+  ${sampleRows(stats)}
   ${qrBlock}
-  ${await goSection(env)}`;
+  ${await goSection(env, linkNote)}`;
   return adminShell('Client Projects', body, cookie);
 }
 
-// short links: /go/<slug> clicks from functions/_lib/go-links.js, split by QR vs link
-async function goSection(env) {
+function sampleRows(stats) {
+  const rows = Object.entries(SAMPLES).map(([job, x]) => {
+    const s = stats[job] || {};
+    return `<tr><td><b>${esc(x.site)}</b><div class="muted">novakgs.com${esc(x.path)}</div></td>
+      <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
+      <td><div class="acts"><a class="pill o" href="${esc(x.path)}">Open</a><a class="pill" href="/clients/admin/${job}/">Activity</a></div></td></tr>`;
+  }).join('');
+  return `<h2>Public Sample Pages</h2><p class="sub">Who opened each sample, which tracked link brought them, and what they clicked and downloaded.
+  Your own visits (browsers marked with novakgs.com/?internal=1) are not counted.</p>
+  <div class="card"><table><thead><tr><th>Sample</th><th>Last Visit</th><th style="text-align:right">Visits</th>
+  <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function savedLinkNote(saved) {
+  const bits = [];
+  if (saved.label) bits.push(esc(saved.label));
+  if (!saved.storedActive) bits.push('Off. Opens the homepage.');
+  if (saved.target) bits.push(`Opens <a href="${esc(saved.target)}">${esc(saved.target)}</a>`);
+  else bits.push('The saved address is not an https link, so this opens the homepage.');
+  return bits.join(' · ');
+}
+
+function savedLinkToggle(saved) {
+  const on = saved.storedActive;
+  return `<form class="toggle" method="post" action="/clients/admin/go-links">
+    <input type="hidden" name="action" value="${on ? 'deactivate' : 'activate'}">
+    <input type="hidden" name="slug" value="${esc(saved.slug)}">
+    <button class="pill" type="submit">${on ? 'Turn off' : 'Turn on'}</button></form>`;
+}
+
+// short links: /go/<slug> clicks from functions/_lib/go-links.js, split by QR vs link.
+// Saved file links (go_links) are included with their admin-only label.
+async function goSection(env, linkNote) {
   const catalog = goCatalog();
   const stats = {};
   let recent = [];
+  let saved = [];
   let d = null;
   try {
     d = await goDb(env);
@@ -462,9 +513,13 @@ async function goSection(env) {
       ]);
       (counts.results || []).forEach((row) => { stats[row.slug] = row; });
       recent = latest.results || [];
+      saved = await listGoLinks(d);
     }
-  } catch (e) { d = null; }
+  } catch (e) { d = null; saved = []; }
+  const savedBySlug = {};
+  saved.forEach((item) => { savedBySlug[item.slug] = item; });
   const slugs = catalog.map((item) => item.slug);
+  saved.forEach((item) => { if (item.slug && !slugs.includes(item.slug)) slugs.push(item.slug); });
   Object.keys(stats).forEach((slug) => { if (!slugs.includes(slug)) slugs.push(slug); });
   const num = (v) => Number(v) || 0;
   const bySlug = {};
@@ -472,11 +527,13 @@ async function goSection(env) {
   const rows = slugs.map((slug) => {
     const s = stats[slug] || {};
     const item = bySlug[slug];
+    const file = !item && savedBySlug[slug];
     const total = num(s.n);
     const qr = num(s.qr);
     const note = destinationNote(item);
-    const dest = note || (item && item.target ? `Opens <a href="${esc(item.target)}">${esc(item.target)}</a>` : '');
-    return `<tr><td><b>${esc(slug)}</b><div class="muted">novakgs.com/go/${esc(slug)} · QR ?src=qr</div><div class="muted">${dest}</div></td>
+    const dest = file ? savedLinkNote(file) : (note || (item && item.target ? `Opens <a href="${esc(item.target)}">${esc(item.target)}</a>` : ''));
+    const toggle = file ? savedLinkToggle(file) : '';
+    return `<tr><td><b>${esc(slug)}</b><div class="muted">novakgs.com/go/${esc(slug)} · QR ?src=qr</div><div class="muted">${dest}</div>${toggle}</td>
       <td class="n">${total}</td><td class="n hide-s">${num(s.n7)}</td><td class="n">${num(s.n30)}</td>
       <td class="n">${qr} / ${total - qr}</td><td class="n hide-s">${num(s.mobile)} / ${num(s.desktop)}</td>
       <td>${ago(s.last)}</td></tr>`;
@@ -484,13 +541,26 @@ async function goSection(env) {
   const srcLabel = (src) => src === 'qr' ? 'QR' : src === 'link' ? 'Link' : esc(src || 'Link');
   const devLabel = (device) => device === 'mobile' ? 'Mobile' : device === 'desktop' ? 'Desktop' : esc(device || '—');
   const where = (row) => [row.city, row.country].filter(Boolean).map(esc).join(', ') || '—';
-  const recentRows = recent.map((row) => `<tr><td>${fmtTime(row.ts)}</td><td>${esc(row.slug)}</td><td>${srcLabel(row.src)}</td>
-    <td>${devLabel(row.device)}</td><td>${where(row)}</td><td class="hide-s">${esc(row.referrer || '—')}</td></tr>`).join('');
+  const recentRows = recent.map((row) => {
+    const file = savedBySlug[row.slug];
+    const label = file && file.label ? ` <span class="muted">${esc(file.label)}</span>` : '';
+    return `<tr><td>${fmtTime(row.ts)}</td><td>${esc(row.slug)}${label}</td><td>${srcLabel(row.src)}</td>
+    <td>${devLabel(row.device)}</td><td>${where(row)}</td><td class="hide-s">${esc(row.referrer || '—')}</td></tr>`;
+  }).join('');
+  const form = `<div class="card" style="margin-bottom:16px"><form class="golink" method="post" action="/clients/admin/go-links">
+    <input type="hidden" name="action" value="add">
+    <input name="slug" required maxlength="41" pattern="[A-Za-z0-9][A-Za-z0-9-]{0,40}" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="slug" aria-label="Slug">
+    <input name="target_url" required type="url" maxlength="2000" inputmode="url" autocomplete="off" placeholder="https://" aria-label="https address">
+    <input name="label" required maxlength="160" autocomplete="off" placeholder="Label for this page" aria-label="Label">
+    <button class="pill o" type="submit">Add short link</button></form></div>`;
   return `<h2>Link &amp; QR tracking</h2>
   <p class="sub">Each visit to a novakgs.com/go/ short link in the slug list, then the redirect. QR / Link splits ?src=qr from every other visit.
   Mobile / Desktop is the device. Bots are not counted, and neither is a browser marked as yours (novakgs.com/?internal=1).
-  Kept 180 days. Times are Central. Printed codes that open a page on this site are in the table above.</p>
-  ${d ? '' : '<p class="note">Link tracking is not connected yet (the NOVAK_DB database binding is missing), so these counts stay at 0. The short links still redirect.</p>'}
+  Kept 180 days. Times are Central. Printed codes that open a page on this site are in the table above.
+  A saved file link shows its label here only. Visitors are redirected, and a link that is off opens the homepage.</p>
+  ${linkNote || ''}
+  ${d ? '' : '<p class="note">Link tracking is not connected yet (the NOVAK_DB database binding is missing), so these counts stay at 0. Built-in short links still redirect. Saving a file link needs that database too.</p>'}
+  ${form}
   <div class="card"><table><thead><tr><th>Short link</th><th style="text-align:right">Total</th>
     <th class="hide-s" style="text-align:right">7 days</th><th style="text-align:right">30 days</th>
     <th style="text-align:right">QR / Link</th><th class="hide-s" style="text-align:right">Mobile / Desktop</th><th>Last</th></tr></thead>
@@ -536,10 +606,11 @@ async function qrSection(env) {
 }
 
 async function adminJob(env, bucket, job, cookie, flash) {
-  const info = await jobInfo(bucket, job);
-  if (!info.acc && !info.man && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
+  const sample = SAMPLES[job];
+  const info = sample ? { acc: null, man: null, pw: null } : await jobInfo(bucket, job);
+  if (!sample && !info.acc && !info.man && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
   const { acc, man, pw } = info;
-  const site = (man && man.site) || (acc && acc.title) || job;
+  const site = sample ? sample.site : (man && man.site) || (acc && acc.title) || job;
   const d = await db(env);
   let sessions = [], events = [], features = [], downloads = [];
   if (d) {
@@ -549,13 +620,14 @@ async function adminJob(env, bucket, job, cookie, flash) {
         MAX(region) AS region, MAX(country) AS country, MAX(iph) AS iph, SUM(kind = 'download') AS dls,
         SUM(kind IN ('click','tab','view','base','tool','layer','opacity','results','map')) AS acts,
         SUM(CASE WHEN kind = 'time' THEN CAST(detail AS INTEGER) ELSE 0 END) AS secs,
-        MAX(CASE WHEN kind = 'screen' THEN detail END) AS scr
+        MAX(CASE WHEN kind = 'screen' THEN detail END) AS scr, MAX(CASE WHEN kind = 'source' THEN detail END) AS src
         FROM events WHERE job = ? AND ts > ? AND sid != '' GROUP BY sid ORDER BY s DESC LIMIT 60`).bind(job, since),
       d.prepare(`SELECT sid, ts, kind, detail FROM events WHERE job = ? AND ts > ? AND kind NOT IN ('time','screen') ORDER BY ts LIMIT 4000`).bind(job, since),
       d.prepare(`SELECT kind, detail, COUNT(*) AS n, COUNT(DISTINCT sid) AS ss FROM events WHERE job = ?
         AND kind IN ('click','tab','view','base','tool','layer','results','map') GROUP BY kind, detail ORDER BY n DESC LIMIT 40`).bind(job),
-      d.prepare(`SELECT detail, ts, device, os, browser, city, region, country FROM events WHERE job = ? AND ts > ? AND kind = 'download'
-        ORDER BY ts DESC LIMIT 200`).bind(job, since),
+      d.prepare(`SELECT e.detail, e.ts, e.device, e.os, e.browser, e.city, e.region, e.country,
+        (SELECT MAX(x.detail) FROM events x WHERE x.job = e.job AND x.sid = e.sid AND x.kind = 'source') AS src
+        FROM events e WHERE e.job = ? AND e.ts > ? AND e.kind = 'download' ORDER BY e.ts DESC LIMIT 200`).bind(job, since),
     ])).map((r) => r.results || []);
   }
   const bySid = {};
@@ -572,18 +644,18 @@ async function adminJob(env, bucket, job, cookie, flash) {
 
   const sessRows = sessions.map((s) => {
     const tl = (bySid[s.sid] || []).map((e) => `<li><time>${fmtTime(e.ts, { month: undefined, day: undefined })}</time>
-      <span class="k">${esc(KIND_LABEL[e.kind] || e.kind)}</span>${e.detail ? ' · ' + esc(e.detail) : ''}</li>`).join('');
+      <span class="k">${esc(KIND_LABEL[e.kind] || e.kind)}</span>${e.detail ? ' · ' + esc(e.kind === 'source' ? srcName(e.detail) : e.detail) : ''}</li>`).join('');
     const secs = Math.max(s.secs || 0, (s.e - s.s) / 1000);
     return `<tr><td><details><summary><span class="chev">›</span><b>${fmtTime(s.s)}</b>
       <span class="muted"> · ${esc(s.device)}, ${esc(s.os)}, ${esc(s.browser)}${s.scr ? ' · ' + esc(s.scr) : ''}</span>
-      <span class="muted show-s"> · ${esc(place(s))}</span></summary>
+      <span class="muted show-s"> · ${esc(place(s))}</span>${sample ? `<div class="muted" style="margin-left:18px">Came from: <b>${esc(srcName(s.src))}</b></div>` : ''}</summary>
       <ul class="tl">${tl || '<li class="muted">Opened the page only.</li>'}</ul></details></td>
       <td class="hide-s">${esc(place(s))}</td><td class="n">${dur(secs)}</td><td class="n">${s.acts || 0}</td><td class="n">${s.dls || 0}</td></tr>`;
   }).join('');
   const maxF = Math.max(1, ...features.map((f) => f.n));
   const featRows = features.map((f) => `<tr><td><span class="muted">${esc(KIND_LABEL[f.kind] || f.kind)}</span><br>${esc(f.detail)}</td>
     <td class="n">${f.n}</td><td style="width:30%"><div class="bar"><i style="width:${Math.round((f.n / maxF) * 100)}%"></i></div></td></tr>`).join('');
-  const dlRows = downloads.map((x) => `<tr><td>${esc(x.detail)}<div class="muted">${esc(x.device)}, ${esc(x.os)}</div></td>
+  const dlRows = downloads.map((x) => `<tr><td>${esc(x.detail)}<div class="muted">${sample ? esc(srcName(x.src)) + ' · ' : ''}${esc(x.device)}, ${esc(x.os)}</div></td>
     <td class="n">${fmtTime(x.ts)}</td><td>${esc(place(x))}</td></tr>`).join('');
 
   const pwBlock = `<div class="card"><div class="pw"><span class="muted">Current password</span>
@@ -598,13 +670,24 @@ async function adminJob(env, bucket, job, cookie, flash) {
       <button class="pill" type="submit" name="generate" value="1" formnovalidate>Generate One</button>
       <span class="muted">Takes effect immediately and signs out anyone using the old password.</span></form></div>`;
 
+  let byLink = '';
+  if (sample) {
+    const agg = {};
+    sessions.forEach((s) => { const k = s.src || ''; const a = agg[k] = agg[k] || { v: 0, d: 0, t: 0, last: 0 };
+      a.v += 1; a.d += s.dls || 0; a.t += Math.max(s.secs || 0, (s.e - s.s) / 1000); a.last = Math.max(a.last, s.e); });
+    const rows = Object.entries(agg).sort((a, b) => b[1].last - a[1].last).map(([k, a]) => `<tr><td><b>${esc(srcName(k))}</b>${k ? `<div class="muted">novakgs.com/go/${esc(k)}</div>` : ''}</td>
+      <td>${ago(a.last)}</td><td class="n">${a.v}</td><td class="n">${dur(a.t)}</td><td class="n">${a.d}</td></tr>`).join('');
+    byLink = `<h2>By Tracked Link</h2><p class="sub">A person's tracked link carries through every page and download in that browser for 180 days, even if they come back later without it.</p>
+    <div class="card"><table><thead><tr><th>Came From</th><th>Last Visit</th><th style="text-align:right">Visits</th><th style="text-align:right">Time</th>
+    <th style="text-align:right">Files</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="muted">No visits yet.</td></tr>'}</tbody></table></div>`;
+  }
   const body = `<p class="muted"><a href="/clients/admin/">← All Projects</a></p>
-  <h1>${esc(site)}</h1><p class="sub">${esc(man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || '')}
-   · <a href="/clients/${job}/">Open the page</a> · <a href="https://novakgs.com/clients/${job}/">novakgs.com/clients/${job}/</a></p>
+  <h1>${esc(site)}</h1><p class="sub">${sample ? `Public sample page · <a href="${esc(sample.path)}">novakgs.com${esc(sample.path)}</a>` : `${esc(man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || '')}
+   · <a href="/clients/${job}/">Open the page</a> · <a href="https://novakgs.com/clients/${job}/">novakgs.com/clients/${job}/</a>`}</p>
   ${flash ? `<p class="note ok">${flash}</p>` : ''}
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
-  <h2>Password</h2>${pwBlock}
-  <h2>Overview</h2>${tiles}
+  ${sample ? '' : `<h2>Password</h2>${pwBlock}`}
+  <h2>Overview</h2>${tiles}${byLink}
   <h2>Visits</h2><p class="sub">Click a visit to see everything they did, in order. Last 180 days. Your own visits are not counted.
    Locations are approximate, from the visitor's internet connection.</p>
   <div class="card"><table><thead><tr><th>When · Device</th><th class="hide-s">Location</th><th style="text-align:right">Time</th>
@@ -635,15 +718,69 @@ async function setPassword(bucket, job, password, by) {
   await bucket.put(`${job}/_pw.json`, JSON.stringify({ pw: password, updated: now, by }), { httpMetadata: { contentType: 'application/json' } });
 }
 
+function reservedGoSlug(slug) {
+  const key = String(slug || '').trim().toLowerCase();
+  if (lookupGo(key)) return true;
+  return Object.prototype.hasOwnProperty.call(QR_CODES, key);
+}
+
+function goLinkFlash(url) {
+  const code = url.searchParams.get('links') || '';
+  if (!code) return '';
+  const slugRaw = String(url.searchParams.get('slug') || '').trim().toLowerCase();
+  const slug = isGoSlug(slugRaw) ? slugRaw : '';
+  const ok = code === 'added' || code === 'off' || code === 'on';
+  const text = {
+    added: slug ? `Saved. novakgs.com/go/${slug} is on.` : 'Saved.',
+    off: 'That short link is off. It opens the homepage now.',
+    on: 'That short link is on again.',
+    bad: 'Not saved. Use a slug of letters, numbers, and hyphens, an https address, and a short label.',
+    taken: 'That slug is already used by a short link on this site. Pick another.',
+    exists: 'That slug is already saved. Turn it off below, or pick another.',
+    missing: 'No saved link with that slug.',
+    nodb: 'Link storage is not connected yet (the NOVAK_DB database binding is missing). Nothing was saved.',
+  }[code];
+  if (!text) return '';
+  return `<p class="note${ok ? ' ok' : ''}">${esc(text)}</p>`;
+}
+
+async function adminGoLinks(request, env, cookie) {
+  const url = new URL(request.url);
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== url.origin) return plain(403, 'Not allowed.');
+  let code = 'bad';
+  let slug = '';
+  try {
+    const f = await request.formData();
+    const action = String(f.get('action') || 'add');
+    if (action === 'deactivate' || action === 'activate') {
+      const result = await setGoLinkActive(env, f.get('slug'), action === 'activate');
+      code = result.ok ? (action === 'activate' ? 'on' : 'off') : (result.error || 'bad');
+    } else if (reservedGoSlug(f.get('slug'))) {
+      code = 'taken';
+    } else {
+      const result = await addGoLink(env, { slug: f.get('slug'), targetUrl: f.get('target_url'), label: f.get('label') });
+      code = result.ok ? 'added' : (result.error || 'bad');
+      if (result.ok) slug = result.slug;
+    }
+  } catch { code = 'bad'; }
+  const q = slug ? `&slug=${encodeURIComponent(slug)}` : '';
+  return redirect(`/clients/admin/?links=${code}${q}`, [cookie]);
+}
+
 async function adminRoute(request, env, bucket, rest) {
   if (rest[0] === 'logout') return redirect('/clients/', [clearAdmin]);
   if (!(await isAdmin(request, env))) return redirect('/clients/', [clearAdmin]);
-  const cookie = await adminCookie(env);
+  const cookie = await adminCookie(env, request);
   const url = new URL(request.url);
-  if (rest.length === 0) return adminHome(env, bucket, cookie);
+  if (rest[0] === 'go-links') {
+    if (rest.length !== 1 || request.method !== 'POST') return plain(405, 'Not allowed.');
+    return adminGoLinks(request, env, cookie);
+  }
+  if (rest.length === 0) return adminHome(env, bucket, cookie, goLinkFlash(url));
   const job = rest[0];
   if (!SLUG_RE.test(job)) return plain(404, 'Not found.');
-  if (rest[1] === 'password' && request.method === 'POST') {
+  if (rest[1] === 'password' && request.method === 'POST' && !SAMPLES[job]) {
     const origin = request.headers.get('Origin');
     if (origin && origin !== url.origin) return plain(403, 'Not allowed.');
     if (!(await bucket.head(`${job}/_access.json`)) && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
@@ -684,7 +821,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
   const rest = parts.slice(1);
 
   const accessObj = await bucket.get(`${job}/_access.json`);
-  if (!accessObj) return (await isAdmin(request, env)) ? redirect(`/clients/admin/${job}/?e=nopw`, [await adminCookie(env)]) : plain(404, 'Not found.');
+  if (!accessObj) return (await isAdmin(request, env)) ? redirect(`/clients/admin/${job}/?e=nopw`, [await adminCookie(env, request)]) : plain(404, 'Not found.');
   let access;
   try { access = await accessObj.json(); } catch { return plain(503, 'This page is not available right now.'); }
   if (!access.hash || !access.salt) return plain(503, 'This page is not available right now.');
@@ -752,7 +889,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     h.set('Cache-Control', 'no-store');
     let rw;
     if (admin) {
-      h.append('Set-Cookie', await adminCookie(env));
+      h.append('Set-Cookie', await adminCookie(env, request));
       rw = new HTMLRewriter().on('body', { element(el) { el.prepend(ADMIN_BAR(job), { html: true }); } });
     } else {
       let s = sid;
@@ -768,7 +905,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const m = /filename="([^"]+)"/.exec(h.get('Content-Disposition') || '');
     waitUntil(logEvents(env, request, job, sid, [['download', m ? m[1] : decodeURIComponent(last)]]));
   }
-  if (admin) h.append('Set-Cookie', await adminCookie(env));   // any activity in a project keeps the admin signed in
+  if (admin) h.append('Set-Cookie', await adminCookie(env, request));   // re-send with the same 24-hour expiry
 
   if (range) {
     const obj = await bucket.get(key, { range });

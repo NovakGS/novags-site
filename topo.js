@@ -142,6 +142,15 @@
       }
     }
     this.size = size; this.draw = draw;
+    // Hidden hosts (a closed panel, for example) are not drawn, so a page can
+    // keep the contour look without spending frames on something off-screen.
+    // ensure() picks up a panel that was hidden when the page loaded and is
+    // opened later, when its box goes from nothing to a real size.
+    this.skip = function () { return host.getClientRects().length === 0; };
+    this.ensure = function () {
+      var r = host.getBoundingClientRect();
+      if (Math.round(r.width) !== W || Math.round(r.height) !== H) size();
+    };
     size();
     if (mode === 'band' && window.ResizeObserver) new ResizeObserver(function () { size(); if (reduce) draw(0); }).observe(host);
   }
@@ -162,7 +171,11 @@
       if (now - last > 40) { // ~25 fps is plenty for slow drift
         last = now;
         var tt = (now - start) / 1000 * 0.035;
-        all.forEach(function (t) { t.draw(tt); });
+        all.forEach(function (t) {
+          if (t.skip && t.skip()) return;
+          if (t.ensure) t.ensure();
+          t.draw(tt);
+        });
       }
       requestAnimationFrame(frame);
     }
