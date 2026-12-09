@@ -62,10 +62,16 @@
 html[data-theme="dark"] .hero h1 .silver{background-image:linear-gradient(180deg,#e3e4e7 0%,#e3e4e7 19.6%,#ededef 24.2%,#f4f4f5 28.9%,#fbfbfb 36.6%,#f0f0f0 42.8%,#e1e1e3 47.5%,#d2d3d5 52.1%,#bebec1 56.8%,#a8a9ad 61.4%,#93969a 66%,#84898e 70.7%,#757d84 75.3%,#757d84 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 }
 @media (forced-colors:active){html[data-theme] .hero h1 .silver{background:none;-webkit-text-fill-color:CanvasText;color:CanvasText}}
-.hero-lines .nw{white-space:nowrap}
+.hero-vid{position:absolute;left:0;right:0;top:var(--band-h,120px);height:min(100vh,900px);z-index:0;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 60%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 60%,transparent 100%);will-change:opacity}
+.hero-vid video{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block;background:url(/img/hero/home-bg-poster.webp) 50% 40%/cover no-repeat}
+.hero-vid::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 46% 26% at 50% 24%,rgba(243,244,246,.55) 0%,rgba(243,244,246,.25) 60%,rgba(243,244,246,0) 100%),linear-gradient(180deg,rgba(243,244,246,.12) 0%,rgba(243,244,246,0) 40%)}
+html[data-theme="dark"] .hero-vid::after{background:radial-gradient(ellipse 50% 30% at 50% 24%,rgba(10,13,18,.72) 0%,rgba(10,13,18,.35) 60%,rgba(10,13,18,0) 100%),linear-gradient(180deg,rgba(10,13,18,.2) 0%,rgba(10,13,18,.1) 100%)}
+.pg{position:relative;z-index:1}
+@media (max-width:700px){.hero-vid video{background-image:url(/img/hero/home-bg-poster-720.webp)}}
+.hero-lines .nw{white-space:nowrap}.hero-one{max-width:min(680px,84vw);margin-left:auto;margin-right:auto;white-space:nowrap;font-size:calc(min(680px,84vw)/48.9);letter-spacing:0}@media (max-width:600px){.hero-one{white-space:normal;font-size:15px}}
 .brand-h{margin:0;display:flex;justify-content:center}
-.brand-lock{display:inline-flex;align-items:center;gap:clamp(12px,2.2vw,22px)}
-.brand-lock picture,.brand-lock img{display:block;height:clamp(34px,8vw,76px);width:auto}
+.brand-lock{display:inline-flex;align-items:flex-end;max-width:100%}
+.brand-lock picture{display:block;min-width:0}.brand-lock img{display:block;width:min(680px,84vw);height:auto}.brand-tm{font-size:clamp(10px,1.6vw,16px);font-weight:600;line-height:1;margin:0 0 calc(min(680px,84vw)*.03) calc(min(680px,84vw)*-.045);align-self:flex-end;color:inherit}
 .brand-lock .bw-light{display:none}
 html[data-theme="light"] .brand-lock .bw-dark{display:none}
 html[data-theme="light"] .brand-lock .bw-light{display:block}
@@ -118,6 +124,38 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 .who-else{display:flex;justify-content:center;margin-top:4px}
 .who-else .who-chip{padding-right:20px}
 @media (max-width:900px){.who-cols{grid-template-columns:1fr}}
+.wc-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,560px);gap:12px 24px;align-items:start}.wc-head>div:first-child{display:flex;flex-direction:column;gap:10px}.wc-head .kicker{margin:0}.wc-site{display:flex;gap:12px;padding:14px 16px;border:1px solid rgba(232,113,26,.55);border-radius:12px;background:rgba(232,113,26,.07)}.wc-site svg{flex:none;width:28px;height:28px;fill:none;stroke:#e8711a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.wc-site{align-items:center}.wc-site div{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.wc-thumb{flex:none;width:230px;border-radius:8px;overflow:hidden;border:1px solid rgba(232,113,26,.45);box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .2s ease}.wc-thumb:hover{transform:scale(1.03)}.wc-thumb img{display:block;width:100%;height:auto}@media (max-width:520px){.wc-site{flex-wrap:wrap}.wc-thumb{width:100%}}.wc-site b{font-size:19px;line-height:1.2;font-weight:800;color:var(--ink)}.wc-site .wc-cap{font-style:normal;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#e8711a}.wc-site span{font-size:14px;line-height:1.45;color:var(--muted)}.wc-site a{font-size:14px;font-weight:600;color:#e8711a;text-decoration:none}.wc-site a:hover{text-decoration:underline}@media (max-width:760px){.wc-head{grid-template-columns:1fr}}
+.wc-stack{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.wc{border-radius:10px;overflow:hidden;border:1px solid var(--edge);background:var(--panel-solid)}
+.wc summary{position:relative;display:flex;align-items:center;gap:14px;min-height:0;padding:6px 8px 6px 16px;cursor:pointer;list-style:none;color:#fff;background:#0f141b;isolation:isolate;overflow:hidden}
+.wc summary::-webkit-details-marker{display:none}
+.wc summary::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--wc-img) var(--wc-pos,50% 50%)/cover no-repeat;transition:transform .4s ease}
+.wc summary::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,11,15,.9) 0%,rgba(8,11,15,.55) 50%,rgba(8,11,15,.88) 100%)}
+.wc summary:hover::before{transform:scale(1.04)}
+.wc summary:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
+.wc-t{flex:1;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 14px;min-width:0}
+.wc-t b{font-size:16px;font-weight:700;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.wc-t span{margin-left:auto;text-align:right;font-size:13.5px;color:#d7dde3;line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.wc-ch{flex:none;width:22px;height:22px;margin-left:4px;padding:3px;border-radius:50%;background:rgba(232,113,26,.95);fill:none;stroke:#12161c;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.wc[open]{border-color:var(--orange)}
+.wc[open] .wc-ch{transform:rotate(180deg)}
+.wc[open] summary{border-bottom:2px solid var(--orange)}
+.wc-b{padding:18px 20px 20px}
+.wc-items{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 22px}
+.wc-items dt{margin:0 0 4px;font-weight:700;font-size:16px}
+.wc-items dt a{color:var(--ink);text-decoration:none;border-bottom:2px solid rgba(232,113,26,.5)}
+.wc-items dt a:hover{color:var(--orange)}
+.wc-items dd{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+.wc-for{margin:18px 0 8px;font-family:"Roboto Mono",Consolas,monospace;font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.wc-chips{display:flex;flex-wrap:wrap;gap:8px}
+.wc-chip{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:1px solid var(--edge);border-radius:999px;color:var(--ink);font-size:14px;font-weight:600;text-decoration:none}
+.wc-chip:hover{border-color:var(--orange);color:var(--orange)}
+.wc-more{display:inline-block;margin-top:16px;color:var(--orange);font-weight:600;text-decoration:none}
+.wc-more:hover{text-decoration:underline}
+.wm-else{margin:12px 0 0;color:var(--muted);font-size:15px}
+.wm-else a{color:var(--orange);font-weight:600}
+@media (max-width:600px){.wc summary{padding:7px 8px 7px 12px}.wc-t b{font-size:15px}.wc:not([open]) .wc-t span{display:none}.wc-b{padding:16px 14px 18px}}
+@media (prefers-reduced-motion:reduce){.wc summary::before,.wc-ch{transition:none}}
 .who-panel{margin-top:6px;padding:18px 20px;border:1px solid var(--orange);border-radius:12px;background:var(--panel-solid)}
 .who-panel h3{margin:0;font-size:20px;font-weight:600}
 .who-panel p{margin:6px 0 14px;color:var(--muted);font-size:16px;line-height:1.55}
@@ -294,8 +332,6 @@ html[data-theme="light"] .ms-stage{box-shadow:3px 3px 0 -1px var(--panel-solid),
     <a class="band-logo" href="/" aria-label="Novak Geospatial Solutions home"><picture><source data-keep-logo srcset="/logo-header.webp" type="image/webp"><img data-keep-logo src="/logo-header.png" alt="Novak Geospatial Solutions" width="376" height="174"></picture></a>
     <div class="band-nav">
       <nav aria-label="Main">
-        <a href="/mapping/">Mapping</a>
-        <a href="/thermal/">Thermal</a>
         <a href="/case-studies/">Case Studies</a>
         <a href="/accuracy/">Accuracy</a>
         <a href="/about/">About</a>
@@ -307,6 +343,7 @@ html[data-theme="light"] .ms-stage{box-shadow:3px 3px 0 -1px var(--panel-solid),
     </div>
   </div>
 </header>
+<div class="hero-vid" aria-hidden="true"><video id="hero-video" muted playsinline loop preload="none" poster="/img/hero/home-bg-poster.webp" data-webm="/img/hero/home-bg.webm" data-mp4="/img/hero/home-bg.mp4"></video></div>
 <div class="pg">
 
 <a class="live-bar" id="live-bar" href="/thermal/deer-recovery/#cal-h" hidden><span class="live-dot" aria-hidden="true"></span><span class="live-tx"><b>Gun Season · Thermal Deer Recovery</b><span>Real-Time Open Times from the Operator</span></span><span class="live-go">Check Availability <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
@@ -315,48 +352,108 @@ html[data-theme="light"] .ms-stage{box-shadow:3px 3px 0 -1px var(--panel-solid),
 (function(){var b=document.getElementById('live-bar');if(!b)return;var START='2026-11-21',END='2026-11-29';var p={};try{new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});}catch(e){return;}var d=p.year+'-'+p.month+'-'+p.day;if(d>=START&&d<=END)b.hidden=false;})();
 </script>
 
+<script>
+/* Homepage background video: desktop only; phones, reduced motion and Save-Data get the still. Fades out on scroll. */
+(function(){var w=document.querySelector('.hero-vid'),v=document.getElementById('hero-video');if(!w||!v)return;
+var c=navigator.connection||{};var still=window.matchMedia('(prefers-reduced-motion: reduce)').matches||c.saveData||window.innerWidth<700;
+if(!still){[['webm','video/webm'],['mp4','video/mp4']].forEach(function(t){var e=document.createElement('source');e.src=v.dataset[t[0]];e.type=t[1];v.appendChild(e);});v.preload='auto';v.load();var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}
+var t=false;function f(){t=false;var h=w.offsetHeight||1;var o=Math.max(0,1-window.scrollY/(h*.8));w.style.opacity=o.toFixed(3);if(!still){if(o===0&&!v.paused)v.pause();else if(o>0&&v.paused)v.play().catch(function(){});}}
+window.addEventListener('scroll',function(){if(!t){t=true;requestAnimationFrame(f);}},{passive:true});f();})();
+</script>
 <section class="hero center">
 <p class="eyebrow">Southern Wisconsin &middot; FAA Part 107 Certified &middot; Insured</p>
-<h1 class="brand-h"><span class="sr-only">Novak Geospatial Solutions&trade;</span><span class="brand-lock" aria-hidden="true"><picture class="bw-dark"><source srcset="/img/brand/novak-word-dark.webp" type="image/webp"><img src="/img/brand/novak-word-dark.png" alt="" width="874" height="140"></picture><picture class="bw-light"><source srcset="/img/brand/novak-word-light.webp" type="image/webp"><img src="/img/brand/novak-word-light.png" alt="" width="874" height="140"></picture><span class="brand-sub"><span>Geospatial</span><span>Solutions<sup>&trade;</sup></span></span></span></h1>
-<p class="lede hero-lines">True site intelligence.<br>Transparently backed with published data.<br><span class="nw">Taking <strong class="tagword">Elevated Data</strong></span> <span class="nw">and turning it into <strong class="tagword">Grounded Truth</strong>.</span></p>
+<h1 class="brand-h"><span class="sr-only">Novak Geospatial Solutions&trade;</span><span class="brand-lock" aria-hidden="true"><picture class="bw-dark"><source srcset="/img/brand/novak-logo-dark.webp" type="image/webp"><img src="/img/brand/novak-logo-dark.png" alt="" width="1212" height="218"></picture><picture class="bw-light"><source srcset="/img/brand/novak-logo-light.webp" type="image/webp"><img src="/img/brand/novak-logo-light.png" alt="" width="1212" height="218"></picture><sup class="brand-tm">&trade;</sup></span></h1>
+<p class="lede hero-lines hero-one">True site intelligence. Transparently backed with published data. <span class="nw">Turning <strong class="tagword">Elevated Data</strong> into <strong class="tagword">Grounded Truth</strong>.</span></p>
 </section>
 
 <section class="who-box" aria-labelledby="who-h">
+<div class="wc-head"><div>
 <p class="kicker">Start Here</p>
-<h2 id="who-h">What Best Describes You?</h2>
-<p class="who-sub">Pick the one that fits, and the right services and examples come up.</p>
-<div class="who-cols">
-  <div class="who-col" role="group" aria-labelledby="whc-1"><p class="who-cat" id="whc-1">Construction &amp; Infrastructure</p>
-  <button type="button" class="who-chip" id="who-engineers" aria-pressed="false" aria-controls="whp-engineers"><span class="who-th"><img src="/img/who/engineers.jpg" alt="" width="160" height="160" loading="lazy"></span><span class="who-l">Engineers &amp; Surveyors</span></button>
-  <button type="button" class="who-chip" id="who-contractors" aria-pressed="false" aria-controls="whp-contractors"><span class="who-th"><img src="/img/who/contractors.jpg" alt="" width="160" height="160" loading="lazy"></span><span class="who-l">Contractors &amp; Builders</span></button>
-  <button type="button" class="who-chip" id="who-aggregate" aria-pressed="false" aria-controls="whp-aggregate"><span class="who-th"><img src="/img/who/aggregate.jpg" alt="" width="160" height="160" loading="lazy"></span><span class="who-l">Aggregate &amp; Quarries</span></button>
-  <button type="button" class="who-chip" id="who-municipal" aria-pressed="false" aria-controls="whp-municipal"><span class="who-th who-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5"/><path d="M4.5 10v8M9 10v8M15 10v8M19.5 10v8"/><path d="M3 20.5h18"/></svg></span><span class="who-l">Municipalities</span></button>
-  <button type="button" class="who-chip" id="who-facilities" aria-pressed="false" aria-controls="whp-facilities"><span class="who-th"><span class="heat"></span></span><span class="who-l">Property &amp; Facility Managers</span></button>
-  </div>
-  <div class="who-col" role="group" aria-labelledby="whc-2"><p class="who-cat" id="whc-2">Real Estate &amp; Land</p>
-  <button type="button" class="who-chip" id="who-real-estate" aria-pressed="false" aria-controls="whp-real-estate"><span class="who-th"><img src="/img/who/real-estate.jpg" alt="" width="160" height="160" loading="lazy"></span><span class="who-l">Real Estate Agents</span></button>
-  <button type="button" class="who-chip" id="who-farms" aria-pressed="false" aria-controls="whp-farms"><span class="who-th"><img src="/img/who/farms.jpg" alt="" width="160" height="160" loading="lazy"></span><span class="who-l">Farms &amp; Landowners</span></button>
-  <button type="button" class="who-chip" id="who-land" aria-pressed="false" aria-controls="whp-land"><span class="who-th"><img src="/img/who/land-managers.jpg" alt="" width="160" height="160" loading="lazy"></span><span class="who-l">Land Managers</span></button>
-  </div>
-  <div class="who-col who-col-alert" role="group" aria-labelledby="whc-3"><p class="who-cat" id="whc-3">Thermal Recovery</p>
-  <a class="who-chip who-alert" href="/thermal/deer-recovery/"><span class="who-th who-bang" aria-hidden="true">!</span><span class="who-l">Hunters<small>Deer Recovery</small></span><svg class="who-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-  <a class="who-chip who-alert" href="/thermal/pet-recovery/"><span class="who-th who-bang" aria-hidden="true">!</span><span class="who-l">Lost Pet Owners<small>Pet Recovery</small></span><svg class="who-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-  <a class="who-chip who-alert" href="/thermal/farm/"><span class="who-th who-bang" aria-hidden="true">!</span><span class="who-l">Livestock<small>Counts &amp; Recovery</small></span><svg class="who-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-  </div>
+<h2 id="who-h">What We Deliver, and Who It&rsquo;s For</h2>
+<p class="who-sub">Open a service to see what each deliverable is and who uses it.</p>
 </div>
-<div class="who-else"><button type="button" class="who-chip" id="who-other" aria-pressed="false" aria-controls="whp-other"><span class="who-th who-q" aria-hidden="true">?</span><span class="who-l">Something Else</span></button></div>
-  <div class="who-panel" id="whp-engineers" role="region" aria-labelledby="who-engineers" hidden><h3>Survey-Grade Data You Can Check</h3><p>Tested at 0.10 ft horizontal and 0.09 ft vertical RMSE (bare ground) against 33 independent checkpoints under the ASPRS standard. RTK-positioned flights with ground checkpoints, an ASPRS accuracy report, and delivery in your coordinate system and file formats. White-label capture is available for your own deliverables.</p><div class="btn-row"><a class="btn" href="/quote/#path=tech&amp;src=home-engineers">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn ghost" href="/accuracy/">See the Accuracy Test</a><a class="btn ghost" href="/blog/drone-mapping-accuracy-test/">How the Test Was Run</a></div></div>
-  <div class="who-panel" id="whp-contractors" role="region" aria-labelledby="who-contractors" hidden><h3>Progress, Grades, and Quantities</h3><p>Repeat progress flights from the same vantage points, cut/fill against your design surface, and site maps your field and office teams can both open.</p><div class="btn-row"><a class="btn" href="/quote/#path=tech&amp;src=home-contractors">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn ghost" href="/mapping/">Explore Mapping Services</a><a class="btn ghost" href="/accuracy/">See the Accuracy Test</a></div></div>
-  <div class="who-panel" id="whp-aggregate" role="region" aria-labelledby="who-aggregate" hidden><h3>Stockpile Volumes You Can Book</h3><p>Measured pile volumes from a 3D surface, with checkpoints on site and a report that shows how each number was reached.</p><div class="btn-row"><a class="btn" href="/quote/#path=volumes&amp;src=home-aggregate">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn ghost" href="/mapping/">Explore Mapping Services</a><a class="btn ghost" href="/blog/drone-mapping-cost/">What Drone Mapping Costs</a></div></div>
-  <div class="who-panel" id="whp-municipal" role="region" aria-labelledby="who-municipal" hidden><h3>Public Works, Parks, and Infrastructure</h3><p>Salt and aggregate pile volumes, progress records on public projects, maps and contours for drainage and planning, and thermal and visual checks of municipal buildings.</p><div class="btn-row"><a class="btn" href="/quote/#path=tech&amp;src=home-municipal">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn ghost" href="/who-we-serve/#municipal">Services for Municipalities</a><a class="btn ghost" href="/volumetrics/">Stockpile Volumes</a></div></div>
-  <div class="who-panel" id="whp-real-estate" role="region" aria-labelledby="who-real-estate" hidden><h3>Listings Buyers Can Understand from Above</h3><p>A 3D fly-thru, listing aerials, and parcel-overlay photos that show how an acreage property lays out before the first showing.</p><div class="btn-row"><a class="btn" href="/quote/#path=photos&amp;src=home-realestate">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn ghost" href="/case-studies/real-estate/residential/">See a Listing Package</a><a class="btn ghost" href="/blog/not-every-drone-flythrough-is-the-same/">Not Every Fly-Thru Is the Same</a></div></div>
-  <div class="who-panel" id="whp-farms" role="region" aria-labelledby="who-farms" hidden><h3>Know Your Ground</h3><p>Maps, elevation, and contours of fields and woods, tree and crop counts, and thermal flights that trace buried drainage tile.</p><div class="btn-row"><a class="btn" href="/quote/#path=map&amp;src=home-farms">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn ghost" href="/case-studies/photogrammetry/">See a Full Site Package</a><a class="btn ghost" href="/thermal/drainage-tile/">Drainage Tile Locating</a></div></div>
-  <div class="who-panel" id="whp-land" role="region" aria-labelledby="who-land" hidden><h3>Read the Land Before You Work It</h3><p>Land Intelligence packages that read the terrain, water, and cover on a property, measurable 3D models of structures, and off-season thermal deer herd counts.</p><div class="btn-row"><a class="btn" href="/quote/#path=map&amp;src=home-land">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn ghost" href="/land-intelligence/">Explore Land Intelligence</a><a class="btn ghost" href="/work/deer-stand/">3D Structure Model</a></div></div>
-  <div class="who-panel" id="whp-facilities" role="region" aria-labelledby="who-facilities" hidden><h3>Problems That Show Up as Heat</h3><p>Flat roof moisture, solar panel faults, heat loss, and rooftop equipment scanned from the air, with a matching visible photo of every finding.</p><div class="btn-row"><a class="btn" href="/quote/#path=thermal&amp;src=home-facilities">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn ghost" href="/thermal/inspections/">Thermal Inspections</a><a class="btn ghost" href="/thermal/">All Thermal Services</a></div></div>
-  <div class="who-panel" id="whp-other" role="region" aria-labelledby="who-other" hidden><h3>Describe the Project</h3><p>Share the site and what you need from it, and the right service will be recommended. A reply comes within one business day.</p><div class="btn-row"><a class="btn" href="/quote/#path=unsure&amp;src=home-other">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div>
-<script>
-(function(){var cs=document.querySelectorAll('button.who-chip');cs.forEach(function(c){c.addEventListener('click',function(){var on=c.getAttribute('aria-pressed')!=='true';cs.forEach(function(o){o.setAttribute('aria-pressed','false');document.getElementById(o.getAttribute('aria-controls')).hidden=true;});if(on){c.setAttribute('aria-pressed','true');var p=document.getElementById(c.getAttribute('aria-controls'));var col=c.closest('.who-col')||c.closest('.who-else');if(matchMedia('(max-width:900px)').matches&&col){col.after(p);}else{document.querySelector('.who-else').after(p);}p.hidden=false;if(p.getBoundingClientRect().bottom>innerHeight)p.scrollIntoView({behavior:'smooth',block:'nearest'});}});});})();
-</script>
+<aside class="wc-site" aria-label="Included with every product"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8M12 18v3"/></svg><div><b>Hosted Interactive Website</b><span>Every file type, fully downloadable</span><i class="wc-cap">with every product</i><a href="/samples/volumetrics/">See a sample site &rarr;</a></div><a class="wc-thumb" href="/samples/volumetrics/" aria-label="Open the sample cut/fill site"><img src="/img/home/sample-site-thumb.webp" width="520" height="252" alt="Sample interactive cut/fill site for an aggregate quarry" loading="lazy" decoding="async"></a></aside>
+</div>
+<div class="wc-stack">
+<details class="wc"><summary style="--wc-img:url(/img/home/map-li-intel-720.webp);--wc-pos:50% 50%"><span class="wc-t"><b>Land Intelligence</b><span>Comprehensive Insights into What That Land Is Hiding</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
+<dl class="wc-items">
+<div><dt><a href="/land-intelligence/">Terrain Read</a></dt><dd>The ground under the trees, read from LiDAR and drone mapping: ridges, drainages, slopes, and travel routes.</dd></div>
+<div><dt><a href="/land-intelligence/">Public Records on One Map</a></dt><dd>Parcels, soils, wetlands, and floodplain layered on the same map as the flight.</dd></div>
+<div><dt><a href="/thermal/deer-counts/">Night Deer Count</a></dt><dd>A thermal flight after dark with each deer marked, so you see how the land is being used.</dd></div>
+</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
+<a class="wc-chip" href="/quote/#path=photos&amp;src=home-realestate">Real Estate Agents</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-land">Land Managers</a>
+<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-hunters">Hunters</a>
+</div><a class="wc-more" href="/land-intelligence/">See Land Intelligence &rarr;</a></div></details>
+<details class="wc"><summary style="--wc-img:url(/img/home/map-elev-720.webp);--wc-pos:50% 60%"><span class="wc-t"><b>Photogrammetry</b><span>Measurable Maps, Contours, and Elevations</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
+<dl class="wc-items">
+<div><dt><a href="/maps-elevation-contours/">Orthomosaic</a></dt><dd>One sharp overhead photo of the whole site, stitched from hundreds of images and true to scale, so you can measure on it.</dd></div>
+<div><dt><a href="/maps-elevation-contours/">Elevation Model</a></dt><dd>A 3D surface of the ground where every point carries a height. It shows slopes, low spots, and how water will move.</dd></div>
+<div><dt><a href="/maps-elevation-contours/">Contours</a></dt><dd>Lines of equal elevation drawn from that surface, ready for drainage, grading, and planning in CAD or GIS.</dd></div>
+</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
+<a class="wc-chip" href="/quote/#path=tech&amp;src=home-engineers">Engineers &amp; Surveyors</a>
+<a class="wc-chip" href="/quote/#path=tech&amp;src=home-contractors">Contractors &amp; Builders</a>
+<a class="wc-chip" href="/quote/#path=volumes&amp;src=home-aggregate">Aggregate &amp; Quarries</a>
+<a class="wc-chip" href="/quote/#path=tech&amp;src=home-municipal">Municipalities</a>
+<a class="wc-chip" href="/quote/#path=photos&amp;src=home-realestate">Real Estate Agents</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-land">Land Managers</a>
+</div><a class="wc-more" href="/maps-elevation-contours/">See Maps &amp; Contours &rarr;</a></div></details>
+<details class="wc"><summary style="--wc-img:url(/img/home/map-piles-720.webp);--wc-pos:50% 50%"><span class="wc-t"><b>Stockpile Volumes &amp; Cut/Fill</b><span>Workflows Tested to ASPRS Accuracy Standards</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
+<dl class="wc-items">
+<div><dt><a href="/volumetrics/#volumes">Stockpile Volumes</a></dt><dd>Every pile outlined and measured from its base in cubic yards, with a plus-or-minus range and estimated tons.</dd></div>
+<div><dt><a href="/volumetrics/#cut-fill">Cut/Fill Analysis</a></dt><dd>The ground compared to an earlier flight or a design surface, showing what has moved and what is left to move.</dd></div>
+</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
+<a class="wc-chip" href="/quote/#path=volumes&amp;src=home-aggregate">Aggregate &amp; Quarries</a>
+<a class="wc-chip" href="/quote/#path=tech&amp;src=home-contractors">Contractors &amp; Builders</a>
+<a class="wc-chip" href="/quote/#path=tech&amp;src=home-engineers">Engineers &amp; Surveyors</a>
+<a class="wc-chip" href="/quote/#path=tech&amp;src=home-municipal">Municipalities</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
+</div><a class="wc-more" href="/volumetrics/">See Volumes &amp; Cut/Fill &rarr;</a></div></details>
+<details class="wc"><summary style="--wc-img:url(/img/home/th-building-720.webp);--wc-pos:50% 50%"><span class="wc-t"><b>Thermal Inspections</b><span>Building Envelope, Rooftops, Drainage Tile, &amp; More</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
+<dl class="wc-items">
+<div><dt><a href="/thermal/inspections/">Roof, Solar &amp; Building</a></dt><dd>Wet roof insulation, air leaks, and solar panel faults found from the air, with a matching visible photo of each.</dd></div>
+<div><dt><a href="/thermal/industrial/">Industrial</a></dt><dd>Tank levels, steam and buried pipe leaks, and hot spots in stockpiles, compost, and silage.</dd></div>
+<div><dt><a href="/thermal/drainage-tile/">Drainage Tile</a></dt><dd>Buried tile lines traced across a field from how the soil dries after rain, then put on a map.</dd></div>
+</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
+<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-facilities">Property &amp; Facility Managers</a>
+<a class="wc-chip" href="/quote/#path=tech&amp;src=home-municipal">Municipalities</a>
+<a class="wc-chip" href="/quote/#path=volumes&amp;src=home-aggregate">Aggregate &amp; Quarries</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
+</div><a class="wc-more" href="/thermal/">See Thermal Services &rarr;</a></div></details>
+<details class="wc"><summary style="--wc-img:url(/img/home/th-deer-thermal-720.webp);--wc-pos:50% 45%"><span class="wc-t"><b>Pet, Deer, and Livestock Recovery and Counts</b><span>Recoveries and Deer/Livestock Counts</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
+<dl class="wc-items">
+<div><dt><a href="/thermal/deer-counts/">Deer Counts</a></dt><dd>A night thermal flight over a property with each deer mapped. A dated snapshot of what was using the land.</dd></div>
+<div><dt><a href="/thermal/deer-recovery/">Deer, Pet &amp; Livestock Recovery</a></dt><dd>A thermal search from the air for a downed deer, a lost pet, or livestock through a fence. Deer searches are recovery only, under Wisconsin DNR policy.</dd></div>
+</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
+<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-hunters">Hunters</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-land">Land Managers</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
+<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-pets">Pet Owners</a>
+</div><a class="wc-more" href="/thermal/deer-recovery/">See Thermal Recovery &rarr;</a></div></details>
+<details class="wc"><summary style="--wc-img:url(/img/home/map-progress-720.webp);--wc-pos:50% 40%"><span class="wc-t"><b>Construction Progress</b><span>Same Angles, Every Visit, at Your Intervals</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
+<dl class="wc-items">
+<div><dt><a href="/construction-progress/">Progress Photos</a></dt><dd>Shot from the same points and angles each visit, so every phase of a build lines up side by side.</dd></div>
+<div><dt><a href="/construction-progress/">Progress Maps</a></dt><dd>Measured maps of the site on each visit, for when quantities and grades matter.</dd></div>
+</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
+<a class="wc-chip" href="/quote/#path=tech&amp;src=home-contractors">Contractors &amp; Builders</a>
+<a class="wc-chip" href="/quote/#path=tech&amp;src=home-municipal">Municipalities</a>
+<a class="wc-chip" href="/quote/#path=tech&amp;src=home-engineers">Engineers &amp; Surveyors</a>
+</div><a class="wc-more" href="/construction-progress/">See Construction Progress &rarr;</a></div></details>
+<details class="wc"><summary style="--wc-img:url(/img/home/map-3d.webp);--wc-pos:50% 45%"><span class="wc-t"><b>3D Models</b><span>Inspection-Tier Resolution, Real Estate Fly-Thrus</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
+<dl class="wc-items">
+<div><dt><a href="/3d-models/">Measurable 3D Model</a></dt><dd>A true-to-scale model of a building, structure, or site that you can measure, built from planned grid and angled flights.</dd></div>
+<div><dt><a href="/3d-models/">Fly-Thru Video</a></dt><dd>A smooth video path through the model, made for listings and presentations.</dd></div>
+</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
+<a class="wc-chip" href="/quote/#path=photos&amp;src=home-realestate">Real Estate Agents</a>
+<a class="wc-chip" href="/quote/#path=tech&amp;src=home-contractors">Contractors &amp; Builders</a>
+<a class="wc-chip" href="/quote/#path=tech&amp;src=home-engineers">Engineers &amp; Surveyors</a>
+<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-facilities">Property &amp; Facility Managers</a>
+<a class="wc-chip" href="/quote/#path=map&amp;src=home-land">Land Managers</a>
+</div><a class="wc-more" href="/3d-models/">See 3D Models &rarr;</a></div></details>
+</div>
+<p class="wm-else">Not sure what fits? <a href="/quote/#path=unsure&amp;src=home-other">Describe the project</a> and the right service will be recommended.</p>
 </section>
 
 <section class="sc prime" aria-labelledby="map-h">
