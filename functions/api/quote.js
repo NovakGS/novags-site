@@ -31,9 +31,15 @@ const SERVICES = [
   'Stockpile volume reports', 'Cut/fill analysis', 'Orthomosaic site maps', 'Progress documentation',
   'Acreage listing package', 'High-resolution aerial maps', 'Property overview imagery',
   'Field & farmstead maps', 'Grain & silage pile volumes', 'Visual crop scouting maps', 'Field drainage maps',
-  'White-label RTK data capture', '3D fly-through listing package', 'Exterior ground-level shots', 'Not sure — help me choose',
+  'White-label RTK data capture', 'Elevation & contour maps', '3D model', '3D fly-through listing package', 'Exterior ground-level shots', 'Not sure — help me choose',
   // Short labels from the first step of the quote form.
-  'Mapping & photos', 'Volumes & cut-fill', 'Thermal', 'Real estate listing', 'Other mapping & data',
+  'Mapping (Photogrammetry)', 'Stockpile Volumes & Cut/Fill', 'Thermal Inspections', 'Real Estate',
+  'Comprehensive Land Intelligence', 'Other mapping & data',
+  // Older short labels, still accepted from pages cached before the Dec 2026 rename.
+  'Mapping & photos', 'Volumes & cut-fill', 'Thermal', 'Real estate listing',
+  // Land Intelligence packages
+  'Land Intelligence: Essentials', 'Land Intelligence: Hunting & Recreation', 'Land Intelligence: Due Diligence',
+  'Complete Land Intelligence Package', 'Land Intelligence: Help me choose',
   // Thermal (deer recovery has its own request flow)
   'Thermal: Roof moisture scan', 'Thermal: Solar panel scan', 'Thermal: Heat loss check', 'Thermal: Heat loss survey', 'Thermal: Rooftop HVAC check',
   'Thermal: Ice dam & roof heat loss', 'Thermal: Snowmelt system check',
@@ -48,12 +54,13 @@ const FORMATS = ['PDF report', 'Images', 'GeoTIFF', 'KMZ', 'CAD (DXF)', 'Point c
 
 // First-step choice. Deep links still send the older path names (photos, map, tech).
 const NEED_LABEL = {
-  map: 'Mapping & photos',
-  photos: 'Mapping & photos',
-  volumes: 'Volumes & cut-fill',
-  thermal: 'Thermal',
-  listing: 'Real estate listing',
-  unsure: 'Not sure — help me choose',
+  map: 'Mapping (Photogrammetry)',
+  photos: 'Mapping (Photogrammetry)',
+  volumes: 'Stockpile Volumes & Cut/Fill',
+  thermal: 'Thermal Inspections',
+  listing: 'Real Estate',
+  land: 'Comprehensive Land Intelligence',
+  unsure: 'Not sure — help me choose', // no longer a button; kept for pages cached before Dec 2026
   tech: 'Other mapping & data',
 };
 
@@ -314,16 +321,19 @@ async function verifyTurnstile(env, fd, ip) {
 function buildDetails(fd, services) {
   const lines = [];
   const has = (...names) => names.some((n) => services.includes(n));
-  if (has('Stockpile volume reports', 'Grain & silage pile volumes')) {
+  const any = (...names) => names.some((n) => str(fd, n, 120));
+  if (has('Stockpile volume reports', 'Grain & silage pile volumes') || (has('Stockpile Volumes & Cut/Fill') && any('pileCount', 'material', 'volumeFreq'))) {
     lines.push(`Volumes — piles: ${str(fd, 'pileCount', 20) || '?'}; material: ${str(fd, 'material', 120) || '?'}; frequency: ${str(fd, 'volumeFreq', 40) || '?'}`);
   }
-  if (has('Cut/fill analysis')) {
+  if (has('Cut/fill analysis') || (has('Stockpile Volumes & Cut/Fill') && any('cutfillBase', 'designFiles'))) {
     lines.push(`Cut/fill — compare against: ${str(fd, 'cutfillBase', 80) || '?'}; design files: ${str(fd, 'designFiles', 80) || '?'}`);
   }
   if (has('Build progress monitoring', 'Progress documentation')) {
     lines.push(`Progress — frequency: ${str(fd, 'progressFreq', 40) || '?'}; project length: ${str(fd, 'projectLength', 80) || '?'}`);
+  } else if (str(fd, 'progressFreq', 40)) {
+    lines.push(`Mapping — how often: ${str(fd, 'progressFreq', 40)}`);
   }
-  if (has('Acreage listing package', 'Property overview imagery')) {
+  if (has('Acreage listing package') || (has('Property overview imagery') && str(fd, 'listingDate', 20))) {
     lines.push(`Listing — target listing date: ${str(fd, 'listingDate', 20) || '?'}`);
   }
   if (has('3D fly-through listing package')) {
@@ -334,12 +344,16 @@ function buildDetails(fd, services) {
     if (link) lines.push(`Listing link: ${link}`);
     if (feats) lines.push(`Stands out: ${feats}`);
   }
+  if (has('Comprehensive Land Intelligence') || services.some((x) => x.includes('Land Intelligence'))) {
+    const purpose = str(fd, 'landPurpose', 60);
+    if (purpose) lines.push(`Land Intelligence — for: ${purpose}`);
+  }
   if (has('Visual crop scouting maps')) {
     lines.push(`Crop scouting — crop: ${str(fd, 'cropType', 80) || '?'}; growth stage: ${str(fd, 'growthStage', 80) || '?'}`);
   }
-  if (services.some((x) => x.startsWith('Thermal: '))) {
+  if (services.some((x) => x.startsWith('Thermal: ')) || (has('Thermal Inspections') && any('thermalSites', 'thermalFreq', 'thermalAccess'))) {
     const opt = (n, max) => str(fd, n, max) || '?';
-    lines.push(`Thermal — client: ${opt('thermalClient', 60)}; sites: ${opt('thermalSites', 20)}; frequency: ${opt('thermalFreq', 40)}; access: ${opt('thermalAccess', 60)}`);
+    lines.push(`Thermal — client: ${opt('thermalClient', 60)}; sites: ${opt('thermalSites', 80)}; frequency: ${opt('thermalFreq', 40)}; access: ${opt('thermalAccess', 60)}`);
     if (has('Thermal: Roof moisture scan', 'Thermal: Rooftop HVAC check', 'Thermal: Ice dam & roof heat loss')) {
       lines.push(`Roof — type: ${opt('roofType', 40)}; area: ${opt('roofArea', 60)}`);
     }
@@ -528,6 +542,7 @@ async function updateLead(env, fd) {
   const name = str(fd, 'name', 120);
   const fields = omitEmpty({
     ClientType: clientTypeOf(fd),
+    SiteSize: oneOf(str(fd, 'siteSize'), CHOICES.SiteSize),
     Services: services.join('\n'),
     ServiceDetails: [buildDetails(fd, services), listingExtra(fd, services)].filter(Boolean).join('\n'),
     Formats: fd.getAll('formats').map(String).filter((s) => FORMATS.includes(s)).join(', '),
