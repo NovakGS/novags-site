@@ -31,7 +31,7 @@ const SERVICES = [
   'Stockpile volume reports', 'Cut/fill analysis', 'Orthomosaic site maps', 'Progress documentation',
   'Acreage listing package', 'High-resolution aerial maps', 'Property overview imagery',
   'Field & farmstead maps', 'Grain & silage pile volumes', 'Visual crop scouting maps', 'Field drainage maps',
-  'White-label RTK data capture', '3D fly-through listing package', 'Not sure — help me choose',
+  'White-label RTK data capture', '3D fly-through listing package', 'Exterior ground-level shots', 'Not sure — help me choose',
   // Short labels from the first step of the quote form.
   'Mapping & photos', 'Volumes & cut-fill', 'Thermal', 'Real estate listing', 'Other mapping & data',
   // Thermal (deer recovery has its own request flow)
