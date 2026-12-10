@@ -177,11 +177,11 @@
   <fieldset>
     <legend>What do you need?</legend>
     <div class="needs" role="radiogroup" aria-label="What do you need?">
-      <label class="need"><input type="radio" name="needChoice" value="map"><span>Mapping &amp; photos</span></label>
-      <label class="need"><input type="radio" name="needChoice" value="volumes"><span>Volumes &amp; cut-fill</span></label>
-      <label class="need"><input type="radio" name="needChoice" value="thermal"><span>Thermal</span></label>
-      <label class="need"><input type="radio" name="needChoice" value="listing"><span>Real estate listing</span></label>
-      <label class="need wide"><input type="radio" name="needChoice" value="unsure"><span>Not sure</span></label>
+      <label class="need"><input type="radio" name="needChoice" value="map"><span>Mapping (Photogrammetry)</span></label>
+      <label class="need"><input type="radio" name="needChoice" value="volumes"><span>Stockpile Volumes &amp; Cut/Fill</span></label>
+      <label class="need"><input type="radio" name="needChoice" value="thermal"><span>Thermal Inspections</span></label>
+      <label class="need"><input type="radio" name="needChoice" value="listing"><span>Real Estate</span></label>
+      <label class="need wide"><input type="radio" name="needChoice" value="land"><span>Comprehensive Land Intelligence</span></label>
     </div>
   </fieldset>
 
@@ -205,7 +205,7 @@
 
   <p class="error" id="err" role="alert" hidden></p>
   <div class="submit">
-    <button type="submit" class="btn primary" id="send">Send my request.</button>
+    <button type="submit" class="btn primary" id="send">Send Request and Provide More Details (optional)</button>
     <p>Free, no obligation. We reply within one business day.</p>
   </div>
 </form>
@@ -229,6 +229,7 @@
     <input type="hidden" name="leadToken" id="d-token">
     <input type="hidden" name="services" id="needService">
 
+    <div data-for="map tech volumes thermal">
     <div class="q" id="who-label">Who it's for</div>
     <div class="chips" role="radiogroup" aria-labelledby="who-label">
       <label class="chip radio"><input type="radio" name="clientType" value="Developer or builder"><span>Developer or builder</span></label>
@@ -238,14 +239,29 @@
       <label class="chip radio"><input type="radio" name="clientType" value="engineer"><span>Engineer</span></label>
       <label class="chip radio"><input type="radio" name="clientType" value="Other"><span>Someone else</span></label>
     </div>
+    </div>
 
-    <div data-for="map">
-      <div class="q">Services</div>
+    <div data-for="map tech">
+      <div class="q">Deliverables</div>
       <div class="chips">
+        <label class="chip"><input type="checkbox" name="services" value="Orthomosaic site maps"><span>Orthomosaic map</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Elevation &amp; contour maps"><span>Elevation and contours</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="3D model"><span>3D model</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Build progress monitoring"><span>Construction progress</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Pre-development assessment"><span>Pre-development</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Field &amp; farmstead maps"><span>Field or farm map</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Field drainage maps"><span>Field drainage map</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Visual crop scouting maps"><span>Crop scouting map</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="White-label RTK data capture"><span>RTK data capture</span></label>
         <label class="chip"><input type="checkbox" name="services" value="Property overview imagery"><span>Aerial photos</span></label>
         <label class="chip"><input type="checkbox" name="services" value="Time-lapse &amp; marketing media"><span>Aerial video</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="High-resolution aerial maps"><span>A property map</span></label>
       </div>
+      <label class="f"><span>Site size</span>
+        <select name="siteSize"><option value="">Choose</option><option>Under 5 acres</option><option>5–20 acres</option><option>20–80 acres</option><option>80+ acres</option><option>Not sure</option></select>
+      </label>
+      <label class="f"><span>How often</span>
+        <select name="progressFreq"><option value="">Choose</option><option>One time</option><option>Weekly</option><option>Monthly</option><option>Quarterly</option><option>Other</option></select>
+      </label>
     </div>
     <div data-for="volumes">
       <div class="q">Services</div>
@@ -254,6 +270,17 @@
         <label class="chip"><input type="checkbox" name="services" value="Grain &amp; silage pile volumes"><span>Grain &amp; silage piles</span></label>
         <label class="chip"><input type="checkbox" name="services" value="Cut/fill analysis"><span>Cut/fill</span></label>
       </div>
+      <label class="f"><span>Number of piles</span><input type="text" name="pileCount" placeholder="e.g. 12, or a rough count"></label>
+      <label class="f"><span>Material</span><input type="text" name="material" placeholder="e.g. gravel, topsoil, corn silage"></label>
+      <label class="f"><span>How often</span>
+        <select name="volumeFreq"><option value="">Choose</option><option>One time</option><option>Monthly</option><option>Quarterly</option><option>Year-end only</option><option>Other</option></select>
+      </label>
+      <label class="f"><span>For cut/fill, compare against</span>
+        <select name="cutfillBase"><option value="">Choose</option><option>A design surface</option><option>An earlier survey or flight</option><option>Not sure</option></select>
+      </label>
+      <label class="f"><span>Design files</span>
+        <select name="designFiles"><option value="">Choose</option><option>I have CAD or surface files</option><option>No design files</option><option>Not sure</option></select>
+      </label>
     </div>
     <div data-for="listing">
       <div class="q">Services</div>
@@ -261,21 +288,7 @@
         <label class="chip"><input type="checkbox" name="services" value="3D fly-through listing package"><span>3D fly-through and listing aerials</span></label>
         <label class="chip"><input type="checkbox" name="services" value="High-resolution aerial maps"><span>Add a property map</span></label>
         <label class="chip"><input type="checkbox" name="services" value="Exterior ground-level shots"><span>Exterior ground-level shots</span></label>
-      </div>
-    </div>
-    <div data-for="tech">
-      <div class="q">Services</div>
-      <div class="chips">
-        <label class="chip"><input type="checkbox" name="services" value="Orthomosaic site maps"><span>Site map</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="Build progress monitoring"><span>Build progress</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="Progress documentation"><span>Progress documentation</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="Pre-development assessment"><span>Pre-development</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="Cut/fill analysis"><span>Cut/fill</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="Stockpile volume reports"><span>Stockpile volumes</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="Field &amp; farmstead maps"><span>Field map</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="Visual crop scouting maps"><span>Crop scouting map</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="Field drainage maps"><span>Field drainage map</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="White-label RTK data capture"><span>RTK data capture</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Time-lapse &amp; marketing media"><span>Aerial video</span></label>
       </div>
     </div>
     <div data-for="thermal">
@@ -306,6 +319,31 @@
         <label class="chip"><input type="checkbox" name="services" value="Thermal: Steam &amp; buried pipe leaks"><span>Steam and buried pipes</span></label>
         <label class="chip"><input type="checkbox" name="services" value="Thermal: Something else"><span>Something else</span></label>
       </div>
+      <label class="f"><span>Buildings or sites</span><input type="text" name="thermalSites" placeholder="e.g. 1 roof, 3 barns, 40 acres"></label>
+      <label class="f"><span>How often</span>
+        <select name="thermalFreq"><option value="">Choose</option><option>One time</option><option>Every season</option><option>Every year</option><option>Other</option></select>
+      </label>
+      <label class="f"><span>Site access</span>
+        <select name="thermalAccess"><option value="">Choose</option><option>Open, we can fly any night</option><option>Needs to be arranged</option><option>Not sure</option></select>
+      </label>
+    </div>
+
+    <div data-for="land">
+      <div class="q" id="pkg-label">Package <span class="hint">Not sure? Pick "Help me choose" and we'll recommend one.</span></div>
+      <div class="chips" role="group" aria-labelledby="pkg-label">
+        <label class="chip"><input type="checkbox" name="services" value="Land Intelligence: Essentials"><span>Essentials</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Land Intelligence: Hunting &amp; Recreation"><span>Hunting &amp; Recreation</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Land Intelligence: Due Diligence"><span>Due Diligence</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Complete Land Intelligence Package"><span>Complete package</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Land Intelligence: Help me choose"><span>Help me choose</span></label>
+      </div>
+      <div class="q">The property</div>
+      <label class="f"><span>Size</span>
+        <select name="siteSize"><option value="">Choose</option><option>Under 5 acres</option><option>5–20 acres</option><option>20–80 acres</option><option>80+ acres</option><option>Not sure</option></select>
+      </label>
+      <label class="f"><span>What it's for</span>
+        <select name="landPurpose"><option value="">Choose</option><option>Selling or listing it</option><option>Buying it</option><option>Hunting or recreation on land I own</option><option>Farm, woodland, or building plans</option><option>Something else</option></select>
+      </label>
     </div>
 
     <div data-for="listing">
@@ -325,7 +363,7 @@
       <label class="f"><span>Target listing date</span><input type="date" name="listingDate"></label>
     </div>
 
-    <div data-for="volumes tech listing">
+    <div data-for="map tech volumes">
       <div class="q">Accuracy and files <span class="hint">Optional. If you don't have a target, we'll recommend one with the quote.</span></div>
       <label class="f"><span>What the data will be used for</span>
         <select name="accUse"><option value="">Choose</option><option>Design or engineering</option><option>Earthwork or volume quantities</option><option>Construction progress or documentation</option><option>Planning or reference</option><option>Marketing or visuals</option><option>Other</option></select>
@@ -388,8 +426,8 @@
 <script>
 (function () {
   var NEED_LABEL = {
-    map: 'Mapping & photos', photos: 'Mapping & photos', volumes: 'Volumes & cut-fill',
-    thermal: 'Thermal', listing: 'Real estate listing', unsure: 'Not sure — help me choose', tech: 'Other mapping & data'
+    map: 'Mapping (Photogrammetry)', photos: 'Mapping (Photogrammetry)', volumes: 'Stockpile Volumes & Cut/Fill',
+    thermal: 'Thermal Inspections', listing: 'Real Estate', land: 'Comprehensive Land Intelligence', tech: 'Other mapping & data'
   };
   var quote = document.getElementById('quote');
   var details = document.getElementById('details');
@@ -425,7 +463,7 @@
 
   var rawPath = (params.get('path') || '').replace(/[^a-z]/g, '');
   var svcMap = { tile: 'Thermal: Drainage tile locating', roof: 'Thermal: Roof moisture scan', solar: 'Thermal: Solar panel scan' };
-  var preMap = { photos: 'Property overview imagery', map: 'High-resolution aerial maps', listing: '3D fly-through listing package' };
+  var preMap = { photos: 'Property overview imagery', map: 'Orthomosaic site maps', listing: '3D fly-through listing package' };
   var preService = svcMap[params.get('svc') || ''] || preMap[rawPath] || '';
   if (NEED_LABEL[rawPath]) {
     var shown = (rawPath === 'tech' || rawPath === 'photos') ? 'map' : rawPath;
@@ -554,7 +592,7 @@
         errEl.textContent = 'Could not send — check your connection, or call or text 608-820-0224.';
         errEl.hidden = false;
       })
-      .then(function () { btn.disabled = false; btn.textContent = 'Send my request.'; });
+      .then(function () { btn.disabled = false; btn.textContent = 'Send Request and Provide More Details (optional)'; });
   });
 
   details.addEventListener('submit', function (e) {
