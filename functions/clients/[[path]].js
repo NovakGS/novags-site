@@ -162,6 +162,7 @@ const TZ = 'America/Chicago';
 // Visits are stored in the same events table under these pseudo job names.
 export const SAMPLES = {
   'sample-volumetrics': { site: 'Sample Deliverable: Volumetrics', path: '/samples/volumetrics/' },
+  'sample-inspections': { site: 'Sample Deliverable: Inspections', path: '/samples/inspections/' },
 };
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,80}$/;
 
