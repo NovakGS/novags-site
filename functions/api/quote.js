@@ -34,11 +34,13 @@ const SERVICES = [
   'White-label RTK data capture', 'Elevation & contour maps', '3D model', '3D fly-through listing package', 'Exterior ground-level shots', 'Not sure — help me choose',
   // Short labels from the first step of the quote form.
   'Mapping (Photogrammetry)', 'Stockpile Volumes & Cut/Fill', 'Thermal Inspections', 'Real Estate',
-  'Comprehensive Land Intelligence', 'RGB (Visible Light) Inspections', 'Other mapping & data',
-  // RGB (visible light) inspections
-  'RGB inspection: Roof', 'RGB inspection: Building exterior', 'RGB inspection: Tower or tall structure',
-  'RGB inspection: Solar array', 'RGB inspection: Storm damage', 'RGB inspection: Something else',
-  'RGB inspection: Close-up photos', 'RGB inspection: Video', 'RGB inspection: 3D model', 'RGB inspection: Annotated report',
+  'Comprehensive Land Intelligence', 'Visual Inspections', 'Other mapping & data',
+  // Visual inspections
+  // older labels, for pages still open from before the rename
+  'RGB (Visible Light) Inspections',
+  'Visual inspection: Roof', 'Visual inspection: Building exterior', 'Visual inspection: Tower or tall structure',
+  'Visual inspection: Solar array', 'Visual inspection: Storm damage', 'Visual inspection: Something else',
+  'Visual inspection: Close-up photos', 'Visual inspection: Video', 'Visual inspection: 3D model', 'Visual inspection: Annotated report',
   // Older short labels, still accepted from pages cached before the Dec 2026 rename.
   'Mapping & photos', 'Volumes & cut-fill', 'Thermal', 'Real estate listing',
   // Land Intelligence packages
@@ -62,7 +64,7 @@ const NEED_LABEL = {
   photos: 'Mapping (Photogrammetry)',
   volumes: 'Stockpile Volumes & Cut/Fill',
   thermal: 'Thermal Inspections',
-  inspect: 'RGB (Visible Light) Inspections',
+  inspect: 'Visual Inspections',
   listing: 'Real Estate',
   land: 'Comprehensive Land Intelligence',
   unsure: 'Not sure — help me choose', // no longer a button; kept for pages cached before Dec 2026
@@ -353,10 +355,10 @@ function buildDetails(fd, services) {
     const purpose = str(fd, 'landPurpose', 60);
     if (purpose) lines.push(`Land Intelligence — for: ${purpose}`);
   }
-  if (has('RGB (Visible Light) Inspections') || services.some((x) => x.startsWith('RGB inspection: '))) {
+  if (has('Visual Inspections') || has('RGB (Visible Light) Inspections') || services.some((x) => x.startsWith('Visual inspection: '))) {
     const parts = [['structures', str(fd, 'inspectSites', 120)], ['frequency', str(fd, 'inspectFreq', 40)], ['access', str(fd, 'inspectAccess', 60)]]
       .filter(([, v]) => v);
-    if (parts.length) lines.push(`RGB inspection — ${parts.map(([k, v]) => `${k}: ${v}`).join('; ')}`);
+    if (parts.length) lines.push(`Visual inspection — ${parts.map(([k, v]) => `${k}: ${v}`).join('; ')}`);
   }
   if (has('Visual crop scouting maps')) {
     lines.push(`Crop scouting — crop: ${str(fd, 'cropType', 80) || '?'}; growth stage: ${str(fd, 'growthStage', 80) || '?'}`);
