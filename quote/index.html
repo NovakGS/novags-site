@@ -180,7 +180,7 @@
       <label class="need"><input type="radio" name="needChoice" value="map"><span>Mapping (Photogrammetry)</span></label>
       <label class="need"><input type="radio" name="needChoice" value="volumes"><span>Stockpile Volumes &amp; Cut/Fill</span></label>
       <label class="need"><input type="radio" name="needChoice" value="thermal"><span>Thermal Inspections</span></label>
-      <label class="need"><input type="radio" name="needChoice" value="inspect"><span>RGB (Visible Light) Inspections</span></label>
+      <label class="need"><input type="radio" name="needChoice" value="inspect"><span>Visual Inspections</span></label>
       <label class="need"><input type="radio" name="needChoice" value="listing"><span>Real Estate</span></label>
       <label class="need"><input type="radio" name="needChoice" value="land"><span>Comprehensive Land Intelligence</span></label>
     </div>
@@ -332,19 +332,19 @@
     <div data-for="inspect">
       <div class="q" id="insp-label">What should we inspect?</div>
       <div class="chips" role="group" aria-labelledby="insp-label">
-        <label class="chip"><input type="checkbox" name="services" value="RGB inspection: Roof"><span>Roof</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="RGB inspection: Building exterior"><span>Walls, parapets, gutters</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="RGB inspection: Tower or tall structure"><span>Tower, silo, or chimney</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="RGB inspection: Solar array"><span>Solar array</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="RGB inspection: Storm damage"><span>Storm damage</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="RGB inspection: Something else"><span>Something else</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Visual inspection: Roof"><span>Roof</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Visual inspection: Building exterior"><span>Walls, parapets, gutters</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Visual inspection: Tower or tall structure"><span>Tower, silo, or chimney</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Visual inspection: Solar array"><span>Solar array</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Visual inspection: Storm damage"><span>Storm damage</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Visual inspection: Something else"><span>Something else</span></label>
       </div>
       <div class="q" id="insp-out-label">What you'd like back</div>
       <div class="chips" role="group" aria-labelledby="insp-out-label">
-        <label class="chip"><input type="checkbox" name="services" value="RGB inspection: Close-up photos"><span>Close-up photos</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="RGB inspection: Video"><span>Video</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="RGB inspection: 3D model"><span>3D model</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="RGB inspection: Annotated report"><span>Annotated photo report</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Visual inspection: Close-up photos"><span>Close-up photos</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Visual inspection: Video"><span>Video</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Visual inspection: 3D model"><span>3D model</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Visual inspection: Annotated report"><span>Annotated photo report</span></label>
       </div>
       <label class="f"><span>Buildings or structures</span><input type="text" name="inspectSites" placeholder="e.g. 1 roof, 2 silos, a 120 ft tower"></label>
       <label class="f"><span>How often</span>
@@ -454,7 +454,7 @@
 (function () {
   var NEED_LABEL = {
     map: 'Mapping (Photogrammetry)', photos: 'Mapping (Photogrammetry)', volumes: 'Stockpile Volumes & Cut/Fill',
-    thermal: 'Thermal Inspections', inspect: 'RGB (Visible Light) Inspections', listing: 'Real Estate', land: 'Comprehensive Land Intelligence', tech: 'Other mapping & data'
+    thermal: 'Thermal Inspections', inspect: 'Visual Inspections', listing: 'Real Estate', land: 'Comprehensive Land Intelligence', tech: 'Other mapping & data'
   };
   var quote = document.getElementById('quote');
   var details = document.getElementById('details');
