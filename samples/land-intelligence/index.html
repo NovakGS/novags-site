@@ -77,6 +77,8 @@ h3{margin:0;font-size:19px;font-weight:600}
 .mk .ring.p{border-color:rgba(255,255,255,.6);border-style:dashed}
 .mk .tag{transform:translate(-50%,-100%);top:-22px;padding:2px 7px;border-radius:7px;background:rgba(5,7,10,.86);border:1px solid rgba(255,255,255,.55);color:#fff;font:700 11px Roboto,Helvetica,Arial,sans-serif;white-space:nowrap}
 .mk .tag::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:12px;background:rgba(255,255,255,.8)}
+.mk .slab,.mk .plab{display:block;transform:translate(-50%,-50%);padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.88);color:#3b2a14;font:700 10.5px Roboto,Helvetica,Arial,sans-serif;white-space:nowrap;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.mk .plab{background:#0b4f7c;color:#fff;transform:translate(-50%,-150%)}.mk .plab.b{background:rgba(5,7,10,.86)}
 .mk .cl{transform:translate(-50%,-50%) rotate(var(--a));font:600 9px Roboto,Helvetica,Arial,sans-serif;color:#46260c;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;white-space:nowrap}
 .zoom{position:absolute;right:12px;top:12px;z-index:3;display:flex;flex-direction:column;gap:6px}
 .zoom button{width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(12,16,22,.85);color:#eef1f3;font:600 20px Roboto,Helvetica,Arial,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -420,6 +422,8 @@ body.app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:
 .pvnav a[aria-current="page"] i{background:#12161c;color:#e8711a}
 .pvnav .pv-back{border-color:rgba(255,255,255,.25);color:#fff;margin-right:6px}
 .pvnav .pv-back:hover{border-color:#e8711a;color:#e8711a}
+.pvnav .pv-dis{flex:none;color:#d5dbe0;font-size:12.5px;white-space:nowrap;padding:0 6px}
+@media(max-width:700px){.pvnav .pv-dis{flex:1 1 auto;white-space:normal;font-size:11.5px;line-height:1.3;min-width:180px}}
 .pvnav .pv-tag{margin-left:auto;padding-left:12px;flex:none;font:600 10.5px 'Roboto Mono',Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;color:#e8711a}
 @media(max-width:700px){.pvnav .pv-tag{display:none}}</style>
 <style id="msr-css">.ah-tools{display:flex;gap:6px}.ah-tool{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border:1px solid var(--edge,#d9dee4);border-radius:6px;background:#fff;color:var(--ink,#1a1a1a);font:600 13px/1 Roboto,'Segoe UI',Arial,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
@@ -456,7 +460,7 @@ body.psplitting iframe,body.psplitting .mapwrap{pointer-events:none}
 </style>
 </head>
 <body class="app">
-<nav class="pvnav" aria-label="Sample report pages"><a class="pv-back" href="/mapping/">&larr; novakgs.com</a><a href="/samples/land-intelligence/essentials/"><i>1</i>Essentials</a><a href="/samples/land-intelligence/" aria-current="page"><i>2</i>Hunting &amp; Recreation</a><a href="/samples/land-intelligence/due-diligence/"><i>3</i>Due Diligence</a><a href="/samples/land-intelligence/complete/"><i>4</i>Complete Package</a><span class="pv-tag">Sample Deliverable</span></nav>
+<nav class="pvnav" aria-label="Sample report pages"><a class="pv-back" href="/mapping/">&larr; novakgs.com</a><span class="pv-dis">This sample includes the data provided in Land Intelligence Packages 1&ndash;3.</span><span class="pv-tag">Sample Deliverable</span></nav>
 <header class="ah" role="banner">
 <a class="ah-logo" href="/mapping/" aria-label="Novak Geospatial Solutions home"><picture><source srcset="/logo-light-v2.webp?v=20261203" type="image/webp"><img src="/logo-light-v2.png?v=20261203" alt="Novak Geospatial Solutions" width="571" height="262"></picture></a>
 <div class="ah-t"><p class="ah-k">Sample Land Intelligence Report &middot; Interactive Map</p><h1 class="ah-h">33-Acre Hunting Property</h1><p class="ah-s">Dane County, Wisconsin &middot; 33.3&plusmn; Acres &middot; Flown Nov 24, 2026</p></div>
@@ -472,13 +476,22 @@ body.psplitting iframe,body.psplitting .mapwrap{pointer-events:none}
 <div class="grp"><h4>Terrain</h4><label class="row"><input type="checkbox" data-k="landforms" checked><i class="key" style="background:linear-gradient(90deg,#b35806,#fdd49e,#d9d9d9,#80cdc1,#2c7fb8)"></i><span>Landforms</span><input class="op" type="range" min="0" max="100" value="22" aria-label="Landforms opacity" data-op="landforms"></label><label class="row"><input type="checkbox" data-k="south" checked><i class="key" style="background:rgba(255,217,47,.75)"></i><span>South-Facing Slopes</span><input class="op" type="range" min="0" max="100" value="60" aria-label="South-Facing Slopes opacity" data-op="south"></label><label class="row"><input type="checkbox" data-k="drainage" checked><i class="key l" style="background:repeating-linear-gradient(90deg,#6ec6f5 0 4px,transparent 4px 7px)"></i><span>Drainage Paths (Modeled)</span></label><label class="row"><input type="checkbox" data-k="ridges" checked><i class="key l" style="background:#d9822b"></i><span>Ridgelines</span></label><label class="row"><input type="checkbox" data-k="hubs" checked><i class="key d" style="background:#9b5fd7"></i><span>Travel Hubs</span></label><label class="row"><input type="checkbox" data-k="benches"><i class="key" style="background:#9b5fd7;opacity:.85"></i><span>Benches</span></label></div>
 <div class="grp"><h4>Cover</h4><label class="row"><input type="checkbox" data-k="cover"><i class="key" style="background:linear-gradient(90deg,#e9e2b0,#b5d36b,#a6763c,#1b6b3a)"></i><span>Cover Types</span><input class="op" type="range" min="0" max="100" value="55" aria-label="Cover Types opacity" data-op="cover"></label><label class="row"><input type="checkbox" data-k="edges"><i class="key l" style="background:#e6550d"></i><span>Field Edges</span></label><label class="row"><input type="checkbox" data-k="corners"><svg class="key" viewBox="0 0 24 24" aria-hidden="true" style="width:15px;height:15px;margin-left:2px;background:none"><path d="M12 3l9.5 17h-19z" fill="#e6550d" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg><span>Inside Corner</span></label></div>
 <div class="grp"><h4>Thermal Detections</h4><label class="row"><input type="checkbox" data-k="deer" checked><i class="key" style="background:#05070a;border:1px solid #fff;height:10px"></i><span>Deer Groups</span></label></div>
+<div class="grp"><h4>Public Records</h4>
+<label class="row"><input type="checkbox" data-k="parcels"><i class="key l" style="background:#ffe14d;outline:1px solid #333"></i><span>Tax Parcels (Approx.)</span></label>
+<label class="row"><input type="checkbox" data-k="wetlands"><i class="key" style="background:linear-gradient(90deg,#2e8b57,#7fc97f)"></i><span>Wetlands (WI DNR)</span><input class="op" type="range" min="0" max="100" value="60" aria-label="Wetlands opacity" data-op="wetlands"></label>
+<label class="row"><input type="checkbox" data-k="soils"><i class="key" style="background:linear-gradient(90deg,#c9a26b,#b5c77a,#8fae5a,#7fb3c9,#d9a3a0)"></i><span>Soils (NRCS)</span><input class="op" type="range" min="0" max="100" value="55" aria-label="Soil Map Units opacity" data-op="soils"></label>
+<label class="row"><input type="checkbox" data-k="hydric"><i class="key" style="background:repeating-linear-gradient(45deg,#1f78b4 0 2px,transparent 2px 5px);border:1px solid #1f78b4"></i><span>Hydric Soils</span></label></div>
+<div class="grp"><h4>Build &amp; Pond Screening</h4>
+<label class="row"><input type="checkbox" data-k="builds"><i class="key" style="background:rgba(255,255,255,.35);border:2px solid #fff;outline:1px solid #333"></i><span>Candidate Build Sites</span></label>
+<label class="row"><input type="checkbox" data-k="drives"><i class="key l" style="background:#f5f5f5;outline:1px solid #333"></i><span>Driveway Routes</span></label>
+<label class="row"><input type="checkbox" data-k="ponds"><i class="key" style="background:rgba(31,120,180,.55);border:1px dashed #1f78b4"></i><span>Pond Screening</span></label></div>
 <div class="grp"><h4>Reference</h4><label class="row"><input type="checkbox" data-k="boundary" checked><i class="key l" style="background:repeating-linear-gradient(90deg,#e8711a 0 5px,transparent 5px 8px)"></i><span>Property Boundary (Approx.)</span></label></div>
-</div></div><p class="lnote"><b>18 layers, one frame.</b> Check any combination; the sliders let imagery and elevation show through each other. Everything is aligned to the same ground. See the <a href="#guide" style="color:var(--or);font-weight:600">Guide</a> tab for what each feature means.</p></section><section class="pane" id="pane-property" role="tabpanel"><p class="lede">Built from a leaf-off mapping flight and a night thermal flight on November 24, 2026, combined with the county's 2024 public LiDAR. Turn layers on and off, zoom in on the timber, and on a phone at the property, tap the location button to see where you're standing.</p><section class="stats" aria-label="Project at a glance">
+</div></div><p class="lnote"><b>25 layers, one frame.</b> Check any combination; the sliders let imagery and elevation show through each other. Everything is aligned to the same ground. See the <a href="#guide" style="color:var(--or);font-weight:600">Guide</a> tab for what each feature means.</p></section><section class="pane" id="pane-property" role="tabpanel"><p class="lede">Built from a leaf-off mapping flight and a night thermal flight on November 24, 2026, combined with the county's 2024 public LiDAR, tax parcels, WI DNR wetlands, NRCS soils, and candidate build-site and pond screening. Turn layers on and off, zoom in on the timber, and on a phone at the property, tap the location button to see where you're standing.</p><section class="stats" aria-label="Project at a glance">
 <div class="stat"><b>33.3 ac</b><span>Hardwood timber with trails and a small opening, Dane County, WI</span></div>
 <div class="stat"><b>164 ft</b><span>Of relief, 921 to 1,085 ft (NAVD88), mapped in 2-ft contours</span></div>
 <div class="stat"><b>2024</b><span>Public LiDAR (USGS 3DEP), checked against the drone</span></div>
 <div class="stat"><b>18</b><span>Stackable map layers, delivered on paper, on screen, and in-app</span></div>
-</section><section class="sec"><h2>More About This Property</h2><nav class="li-sw" aria-label="More about this property"><a href="/samples/land-intelligence/essentials/"><b>The Land</b><span>Essentials</span></a><a href="/samples/land-intelligence/" class="on" aria-current="page"><b>Interactive Map</b><span>Hunting &amp; Recreation</span></a><a href="/samples/land-intelligence/due-diligence/"><b>Records &amp; Build Sites</b><span>Due Diligence</span></a><a href="/samples/land-intelligence/complete/"><b>Change Over Time</b><span>Complete Package</span></a></nav></section></section><section class="pane" id="pane-deer" role="tabpanel"><section class="sec" id="deercount">
+</section></section><section class="pane" id="pane-deer" role="tabpanel"><section class="sec" id="deercount">
 <p class="kick">Thermal Flight</p>
 <h2>Thermal Deer Count</h2>
 <p class="body">A Matrice 4T flew the whole property after dark on November 24, 2026, from 7:19 to 8:40 PM, at 150 ft with heavy photo overlap: 3,345 thermal photos across three batteries. Every photo was checked on its own for deer-sized heat signatures, and each one was confirmed by eye before it was counted. The stitched thermal map is the backdrop on the map.</p>
@@ -648,6 +661,8 @@ body.psplitting iframe,body.psplitting .mapwrap{pointer-events:none}
 <button class="pre" type="button" data-p="relief,drainage,ridges,hubs,benches,south,boundary">Terrain Read</button>
 <button class="pre" type="button" data-p="aerial,cover,edges,corners,boundary">Cover &amp; Edges</button>
 <button class="pre" type="button" data-p="thermal,deer,boundary">Thermal</button>
+<button class="pre" type="button" data-p="aerial,parcels,wetlands,boundary">Parcels &amp; Wetlands</button>
+<button class="pre" type="button" data-p="aerial,soils,hydric,builds,drives,ponds,boundary">Soils &amp; Build Sites</button>
 <button class="pre" type="button" data-p="aerial,elevation,contours,landforms,south,drainage,ridges,hubs,deer,boundary">Default</button>
 </div><div class="ah-tools qv-tools"><button type="button" class="ah-tool" id="msrLine" title="Measure a distance">Distance</button><button type="button" class="ah-tool" id="msrArea" title="Measure an area">Area</button><button type="button" class="ah-tool" id="msrClear" title="Clear measurements">Clear</button></div></div>
 <div class="mkey" id="mkey" hidden></div>
@@ -672,6 +687,13 @@ body.psplitting iframe,body.psplitting .mapwrap{pointer-events:none}
 <div data-k="hubs" class="mkl"></div>
 <div data-k="corners" class="mkl" hidden></div>
 <div data-k="deer" class="mkl"></div>
+<svg data-k="wetlands" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none" hidden></svg>
+<div data-k="parcels" class="mkl" hidden><svg class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg></div>
+<div data-k="soils" class="mkl" hidden><svg class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg></div>
+<svg data-k="hydric" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none" hidden><defs><pattern id="hyp" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="18" fill="#1f78b4" fill-opacity=".55"/></pattern></defs></svg>
+<div data-k="ponds" class="mkl" hidden><svg class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg></div>
+<div data-k="builds" class="mkl" hidden><svg class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg></div>
+<svg data-k="drives" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none" hidden></svg>
 <svg data-k="boundary" class="vl" viewBox="0 0 3600 2964" preserveAspectRatio="none"></svg>
 </div>
 <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">&minus;</button><button type="button" id="zloc" aria-label="Show my location on the map" aria-pressed="false" title="Show My Location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></button><button type="button" id="zreset" aria-label="Reset view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
@@ -696,6 +718,7 @@ if(m[id])a.addEventListener('click',function(e){var t=document.querySelector('.s
 (function(){
   var stack=document.getElementById('stack'),wrap=document.getElementById('mapwrap');
   var boxes=document.querySelectorAll('.panel input[type=checkbox]'),pres=document.querySelectorAll('.pre');
+  var SOILKEY=[['#c9a26b','7310D2 McHenry Silt Loam, 12&ndash;20%'],['#b5c77a','7961D2 Kidder, 10&ndash;20%'],['#8fae5a','7961E2 Kidder, 20&ndash;35%'],['#e6cf8f','7748C2 Plano Silt Loam, 6&ndash;12%'],['#7fb3c9','609A Otter Silt Loam (Poorly Drained)'],['#d9a3a0','194C2 Newglarus Silt Loam, 6&ndash;12%']];
   var KEY={
     landforms:['Landforms',[['#7f2704','Knob / Hilltop'],['#b35806','Ridge'],['#f1a340','Shoulder'],['#fdd49e','Point / Finger'],['#d9d9d9','Sidehill'],['#80cdc1','Draw / Bowl'],['#b2abd2','Toe Slope'],['#2c7fb8','Bottom / Drainage'],['#542788','Depression']]],
     cover:['Cover Types',[['#e9e2b0','Open / Field'],['#b5d36b','Thicket / Regrowth'],['#a6763c','Hardwood'],['#1b6b3a','Conifer']]],
@@ -704,9 +727,12 @@ if(m[id])a.addEventListener('click',function(e){var t=document.querySelector('.s
     contours:['Contours',[['#5c3414','Index (Every 10 ft, Labeled)','l'],['rgba(120,78,40,.6)','Intermediate (2 ft)','l']]],
     canopy:['Canopy Height',[['linear-gradient(90deg,#284628,#46823c,#82be50,#e1f082)','3 ft &rarr; 80 ft','r']]],
     lidar:['Raw LiDAR Points',[['#b88048','Ground'],['#aac85a','Low Vegetation (Under 3 ft)'],['#78c44e','Mid Vegetation (3&ndash;15 ft)'],['#268c40','High Vegetation (Over 15 ft)']]],
+    soils:['Soils (NRCS)',SOILKEY],
+    wetlands:['Wetlands (WI DNR)',[['#2e8b57','Forested Wetland'],['#7fc97f','Emergent / Wet Meadow']]],
+    ponds:['Pond Screening',[['rgba(31,120,180,.6)','Pool Area (8 ft Deep)'],['rgba(31,120,180,.15)','Catchment (Drains to Pond)']]],
     thermal:['Thermal (Matrice 4T, Nov 24, 2026)',[['linear-gradient(90deg,#000004,#420a68,#932667,#dd513a,#fca50a,#fcffa4)','Colder &rarr; Warmer','r']]]
   };
-  var ORDER=['lidar','elevation','contours','canopy','landforms','cover','edges','thermal'],mkey=document.getElementById('mkey');
+  var ORDER=['lidar','elevation','contours','canopy','landforms','cover','edges','wetlands','soils','ponds','thermal'],mkey=document.getElementById('mkey');
   function keys(on){
     var h=ORDER.filter(function(k){return on[k];}).map(function(k){var d=KEY[k];
       return '<div class="mkr"><h5>'+d[0]+'</h5>'+d[1].map(function(c){return '<span><i class="'+(c[2]||'')+'" style="background:'+c[0]+'"></i>'+c[1]+'</span>';}).join('')+'</div>';}).join('');
@@ -777,6 +803,19 @@ if(m[id])a.addEventListener('click',function(e){var t=document.querySelector('.s
       V.ridges.forEach(function(f){add(svg('ridges'),f[1],ln({stroke:'#d9822b','stroke-width':2.4}));});
       V.edges.forEach(function(f){add(svg('edges'),f[1],ln({stroke:f[0],'stroke-width':2.6}));});
       var b=svg('boundary');add(b,V.boundary,ln({stroke:'rgba(0,0,0,.45)','stroke-width':4.5}));add(b,V.boundary,ln({stroke:'#e8711a','stroke-width':2.4,'stroke-dasharray':'9 6'}));
+      fetch('/samples/land-intelligence/img/pub.json').then(function(r){return r.json();}).then(function(P){
+        var so=svg('soils');P.soils.forEach(function(f){add(so,f[1],{fill:f[0],stroke:'#5a4a32','stroke-width':0,'fill-rule':'evenodd',style:'stroke-width:calc(var(--u,1) * 1.2);stroke-opacity:.7'});});
+        P.soil_units.forEach(function(s){if(s[4])mk('soils',s[4][0],s[4][1],'<span class="slab">'+s[0]+'</span>');});
+        var hy=svg('hydric');P.hydric.forEach(function(d){add(hy,d,{fill:'url(#hyp)',stroke:'#1f78b4','fill-rule':'evenodd',style:'stroke-width:calc(var(--u,1) * 1.6)'});});
+        var po=svg('ponds');P.ponds.forEach(function(f){var pool=f[0].indexOf('pool')===0;add(po,f[1],pool?{fill:'#1f78b4','fill-opacity':.6,stroke:'#0b4f7c',style:'stroke-width:calc(var(--u,1) * 1.6)'}:ln({fill:'#1f78b4','fill-opacity':.12,stroke:'#1f78b4','stroke-width':1.6,'stroke-dasharray':'6 5'}));});
+        P.labels.ponds.forEach(function(p){mk('ponds',p[0],p[1],'<span class="plab">'+p[2]+'</span>');});
+        var bs=svg('builds');P.builds.forEach(function(d){add(bs,d,{fill:'#fff','fill-opacity':.28,stroke:'#fff','fill-rule':'evenodd',style:'stroke-width:calc(var(--u,1) * 2.4)'});add(bs,d,ln({stroke:'rgba(0,0,0,.55)','stroke-width':.8}));});
+        P.labels.builds.forEach(function(p){mk('builds',p[0],p[1],'<span class="plab b">'+p[2]+'</span>');});
+        P.wetlands.forEach(function(f){add(svg('wetlands'),f[1],{fill:f[0],stroke:'#1d5e3a','fill-rule':'evenodd',style:'stroke-width:calc(var(--u,1) * 1.2)'});});
+        P.parcels.forEach(function(d){var e=svg('parcels');add(e,d,ln({stroke:'rgba(0,0,0,.55)','stroke-width':4}));add(e,d,ln({stroke:'#ffe14d','stroke-width':2}));});
+        P.labels.parcels.forEach(function(p){mk('parcels',p[0],p[1],'<span class="slab">Parcel '+p[2]+'</span>');});
+        P.drives.forEach(function(d){var e=svg('drives');add(e,d,ln({stroke:'rgba(0,0,0,.6)','stroke-width':4.6}));add(e,d,ln({stroke:'#f5f5f5','stroke-width':2.4,'stroke-dasharray':'10 6'}));});
+      });
       V.hubs.forEach(function(p){mk('hubs',p[0],p[1],'<i class="hub" title="'+p[2]+'"></i>');});
       V.corners.forEach(function(p){mk('corners',p[0],p[1],'<i class="cor" title="Inside corner"></i>');});
       V.contour_labels.forEach(function(p){mk('contours',p[0],p[1],'<span class="cl" style="--a:'+p[3]+'deg">'+p[2]+'</span>');});
