@@ -24,6 +24,19 @@ body{display:flex;flex-direction:column}
 .strip button{flex:0 0 auto;padding:0;border:2px solid transparent;border-radius:6px;background:none;cursor:pointer;line-height:0}
 .strip button:hover,.strip button.sel{border-color:var(--orange)}
 .strip img{height:64px;border-radius:4px}
+.strip button{position:relative}
+.strip button[hidden]{display:none}
+.strip .badge{position:absolute;top:4px;left:4px;display:flex;gap:3px;align-items:center;background:rgba(10,13,18,.85);color:#fff;border-radius:4px;padding:1px 5px;font:700 11px system-ui,sans-serif;line-height:16px}
+.strip .badge i{display:block;width:9px;height:9px;border-radius:50%}
+.strip-filter{display:flex;gap:6px;padding:8px 8px 0;position:relative;z-index:1;overflow-x:auto}
+.strip-filter[hidden]{display:none}
+.strip-filter button{flex:0 0 auto;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 11px;font:600 12px system-ui,sans-serif;cursor:pointer}
+.strip-filter button:hover{border-color:var(--orange)}
+.strip-filter button.on{background:var(--orange);border-color:var(--orange);color:#1a120c}
+.hint input{display:block;width:100%;margin:6px 0;padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:14px system-ui,sans-serif}
+.hint-row{display:flex;gap:6px;margin-top:6px}
+.hint-row button,.hint .linkish{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:5px 10px;font:600 12px system-ui,sans-serif;cursor:pointer}
+.hint-row button:first-child{background:var(--orange);border-color:var(--orange);color:#1a120c}
 .status{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#0a0d12;color:#fff;padding:6px 12px;border-radius:6px;font-size:13px;z-index:6;pointer-events:none}
 .status[hidden]{display:none}
 .status span{position:relative;z-index:1}

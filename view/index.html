@@ -20,6 +20,7 @@
     <button id="btnBase" title="Switch basemap">Map</button>
     <button id="btnPhotos" class="on" title="Show or hide photo pins">Photos</button>
     <button id="btnMeasure" title="Click two points to measure">Measure</button>
+    <button id="btnNotes" title="Drop your own notes on the model (saved in this browser only)">My notes</button>
     <button id="btnHelp" title="How to move" aria-label="How to move">?</button>
   </nav>
 </header>
@@ -52,6 +53,7 @@
   </div>
 </div>
 <div id="stripWrap" class="strip-wrap" hidden data-topo="band" data-topo-style="fine">
+  <nav id="stripFilter" class="strip-filter" aria-label="Filter photos" hidden></nav>
   <aside id="strip" class="strip" aria-label="Aerial photos"></aside>
 </div>
 <div id="lightbox" class="lightbox" hidden>

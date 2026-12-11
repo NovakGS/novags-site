@@ -289,6 +289,11 @@
       { id: 'west', name: 'West', title: 'Oblique from the west', run: () => flyLook(90, pitch, oblique) },
       { id: 'top', name: 'Top-down', title: 'Straight down', run: () => flyLook(o.heading, -89, top) }
     ];
+    // Featured photos become go-to buttons that put the camera where the photo was taken.
+    photos.forEach((p, i) => {
+      if (!p.featured || !isFinite(p.yaw)) return;
+      items.push({ id: 'photo-' + i, name: '★ ' + (p.caption || p.name).slice(0, 32), title: p.caption || p.name, run: () => flyToPhoto(p) });
+    });
     const extra = Array.isArray(cfg.views) ? cfg.views : [];
     extra.forEach((v, i) => {
       if (!v || typeof v.name !== 'string' || !isFinite(v.lon) || !isFinite(v.lat)) return;
@@ -317,36 +322,99 @@
     setActiveView('overview');
   }
 
-  function pinImage() {
+  // Severity colours for picked pins (Pick-3DViewerPins.ps1); plain photos stay orange.
+  const SEV = { note: { color: '#4F9FD8', label: 'Note' }, monitor: { color: '#F2B33D', label: 'Monitor' }, repair: { color: '#E5483B', label: 'Repair' } };
+  const pinImages = {};
+  function pinImage(color) {
+    color = color || '#EF6B1A';
+    if (pinImages[color]) return pinImages[color];
     const cv = document.createElement('canvas'); cv.width = cv.height = 44;
     const g = cv.getContext('2d');
-    g.beginPath(); g.arc(22, 22, 18, 0, Math.PI * 2); g.fillStyle = '#EF6B1A'; g.fill();
+    g.beginPath(); g.arc(22, 22, 18, 0, Math.PI * 2); g.fillStyle = color; g.fill();
     g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
     g.fillStyle = '#fff'; g.fillRect(12, 16, 20, 13); g.fillRect(17, 13, 8, 4);
-    g.beginPath(); g.arc(22, 22.5, 4.2, 0, Math.PI * 2); g.fillStyle = '#EF6B1A'; g.fill();
-    return cv;
+    g.beginPath(); g.arc(22, 22.5, 4.2, 0, Math.PI * 2); g.fillStyle = color; g.fill();
+    return (pinImages[color] = cv);
   }
+  const photoHeight = (h) => Math.max(0.5, (h == null ? 30 : h) + (cfg.photoHeightAdjust || 0));
+  // Camera position of a photo: same rule as before picked pins, so existing links place pins where they did.
+  const camHeight = (h) => Math.max(2, (h || 30) + (cfg.photoHeightAdjust || 0));
+  const hasTarget = (p) => isFinite(p.tLat) && isFinite(p.tLon);
+  const picked = (p) => !!(p.caption || p.severity || p.featured);
+  function stripLabel(p) { return p.caption || p.name; }
 
   function addPhotos() {
-    const img = pinImage(), strip = $('strip');
+    const strip = $('strip');
     photos.forEach((p, i) => {
-      const h = Math.max(2, (p.relAlt || 30) + (cfg.photoHeightAdjust || 0));
-      const pos = C.Cartesian3.fromDegrees(p.lon, p.lat, h);
-      const e = viewer.entities.add({
+      const sev = SEV[p.severity];
+      const cam = C.Cartesian3.fromDegrees(p.lon, p.lat, camHeight(p.relAlt));
+      // A picked photo with a rangefinder target is pinned on the spot it shows, with a line back to the camera.
+      const onTarget = picked(p) && hasTarget(p);
+      const pos = onTarget ? C.Cartesian3.fromDegrees(p.tLon, p.tLat, photoHeight(p.tAlt)) : cam;
+      const size = p.featured ? 40 : 30;
+      const opts = {
         position: pos,
-        billboard: { image: img, width: 30, height: 30, disableDepthTestDistance: Number.POSITIVE_INFINITY },
-        polyline: { positions: [pos, C.Cartesian3.fromDegrees(p.lon, p.lat, 0)], width: 1.5,
-          material: C.Color.WHITE.withAlpha(0.55) },
+        billboard: { image: pinImage(sev && sev.color), width: size, height: size, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+        polyline: { positions: onTarget ? [cam, pos] : [pos, C.Cartesian3.fromDegrees(p.lon, p.lat, 0)], width: 1.5,
+          material: C.Color.WHITE.withAlpha(onTarget ? 0.35 : 0.55) },
         properties: { photoIndex: i }
-      });
+      };
+      if (p.featured && p.caption) opts.label = { text: p.caption, font: '600 13px system-ui, sans-serif', fillColor: C.Color.WHITE,
+        showBackground: true, backgroundColor: C.Color.fromCssColorString('#0a0d12').withAlpha(0.85),
+        pixelOffset: new C.Cartesian2(0, -30), disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        distanceDisplayCondition: new C.DistanceDisplayCondition(0, 400) };
+      const e = viewer.entities.add(opts);
       pinEntities.push(e);
       const b = document.createElement('button');
       b.type = 'button';
-      b.title = p.name; b.innerHTML = '<img loading="lazy" alt="" src="' + dataBase + p.thumb + '">';
-      b.onclick = () => { openPhoto(i); };
+      b.title = stripLabel(p);
+      b.innerHTML = '<img loading="lazy" alt="" src="' + dataBase + p.thumb + '">';
+      if (p.featured || sev) {
+        const bd = document.createElement('span'); bd.className = 'badge';
+        if (sev) { const dot = document.createElement('i'); dot.style.background = sev.color; bd.appendChild(dot); }
+        if (p.featured) bd.appendChild(document.createTextNode('★'));
+        b.appendChild(bd);
+      }
+      b.onclick = () => { openPhoto(i); flyToPhoto(p); };
       strip.appendChild(b);
     });
     $('stripWrap').hidden = photos.length === 0;
+    buildFilter();
+    renderSoon();
+  }
+
+  // Fly to where the photo was taken, looking the way the camera looked.
+  function flyToPhoto(p) {
+    if (!isFinite(p.yaw) || !isFinite(p.pitch)) return;
+    viewer.camera.flyTo({
+      destination: C.Cartesian3.fromDegrees(p.lon, p.lat, camHeight(p.relAlt)),
+      orientation: { heading: C.Math.toRadians(p.yaw), pitch: C.Math.toRadians(Math.max(-89.9, p.pitch)), roll: 0 },
+      duration: 1.2, complete: renderSoon, cancel: renderSoon
+    });
+  }
+
+  // Strip filter: shown only when the publisher picked featured photos or severities.
+  let stripFilter = 'all';
+  function buildFilter() {
+    const box = $('stripFilter'); if (!box) return;
+    const opts = [['all', 'All']];
+    if (photos.some((p) => p.featured)) opts.push(['featured', '★ Featured']);
+    Object.keys(SEV).reverse().forEach((k) => { if (photos.some((p) => p.severity === k)) opts.push([k, SEV[k].label]); });
+    box.hidden = opts.length < 2;
+    box.textContent = '';
+    opts.forEach(([id, name]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.dataset.f = id;
+      b.classList.toggle('on', id === stripFilter);
+      b.onclick = () => { stripFilter = id; applyFilter(); };
+      box.appendChild(b);
+    });
+  }
+  const passes = (p) => stripFilter === 'all' || (stripFilter === 'featured' ? p.featured : p.severity === stripFilter);
+  function applyFilter() {
+    const on = $('btnPhotos').classList.contains('on');
+    [...$('strip').children].forEach((b, k) => { b.hidden = !passes(photos[k]); });
+    pinEntities.forEach((e, k) => { e.show = on && passes(photos[k]); });
+    [...$('stripFilter').children].forEach((b) => b.classList.toggle('on', b.dataset.f === stripFilter));
     renderSoon();
   }
 
@@ -358,7 +426,8 @@
     const full = new Image();
     full.onload = () => { if (cur === photos.indexOf(p)) im.src = full.src; };
     full.src = dataBase + p.full;
-    const bits = [p.date ? p.date.slice(0, 16) : '', p.relAlt != null ? Math.round(p.relAlt * 3.28084) + ' ft AGL' : '',
+    const bits = [p.caption || '', SEV[p.severity] ? SEV[p.severity].label : '', p.date ? p.date.slice(0, 16) : '',
+      p.relAlt != null ? Math.round(p.relAlt * 3.28084) + ' ft AGL' : '',
       (cur + 1) + ' of ' + photos.length].filter(Boolean);
     $('lbCap').textContent = bits.join('  \u00b7  ');
     $('lbOpen').href = dataBase + p.full;
@@ -384,7 +453,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (!$('help').hidden && e.key === 'Escape') { dismissHelp(); return; }
-    if ($('lightbox').hidden) { if (e.key === 'Escape' && measuring) stopMeasure(); return; }
+    if ($('lightbox').hidden) { if (e.key === 'Escape' && measuring) stopMeasure(); if (e.key === 'Escape' && noting && e.target.id !== 'noteText') stopNotes(); return; }
     if (e.key === 'Escape') $('lightbox').hidden = true;
     if (e.key === 'ArrowLeft') openPhoto(cur - 1);
     if (e.key === 'ArrowRight') openPhoto(cur + 1);
@@ -396,6 +465,7 @@
   function stopMeasure() { measuring = false; $('btnMeasure').classList.remove('on'); $('hint').hidden = true; }
   $('btnMeasure').onclick = () => {
     if (measuring) { stopMeasure(); clearMeasure(); return; }
+    if (noting) stopNotes();
     measuring = true; clearMeasure(); $('btnMeasure').classList.add('on');
     $('hint').hidden = false; $('hint').textContent = 'Measure: click a first point on the model.';
     renderSoon();
@@ -409,8 +479,68 @@
     if (!p) p = viewer.camera.pickEllipsoid(pos, scene.globe.ellipsoid);
     return p;
   }
+  // ---- my notes: a viewer drops notes on the model; kept only in this browser ----
+  const NOTES_KEY = 'novakgs-notes-' + (slug || dq || '');
+  let noting = false, notes = [], noteEnts = [];
+  const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function saveNotes() { try { localStorage.setItem(NOTES_KEY, JSON.stringify(notes)); } catch (e) {} }
+  function drawNotes() {
+    noteEnts.forEach((e) => viewer.entities.remove(e)); noteEnts = [];
+    notes.forEach((n, i) => {
+      noteEnts.push(viewer.entities.add({
+        position: C.Cartesian3.fromDegrees(n.lon, n.lat, n.h),
+        point: { pixelSize: 12, color: C.Color.WHITE, outlineColor: C.Color.fromCssColorString('#1F3444'), outlineWidth: 3,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY },
+        label: { text: n.text, font: '600 13px system-ui, sans-serif', fillColor: C.Color.fromCssColorString('#1d2733'),
+          showBackground: true, backgroundColor: C.Color.WHITE.withAlpha(0.92), pixelOffset: new C.Cartesian2(0, -20),
+          disableDepthTestDistance: Number.POSITIVE_INFINITY, distanceDisplayCondition: new C.DistanceDisplayCondition(0, 300) },
+        properties: { noteIndex: i }
+      }));
+    });
+    renderSoon();
+  }
+  function loadNotes() {
+    try { notes = JSON.parse(localStorage.getItem(NOTES_KEY) || '[]'); } catch (e) { notes = []; }
+    if (!Array.isArray(notes)) notes = [];
+    notes = notes.filter((n) => n && isFinite(n.lon) && isFinite(n.lat) && isFinite(n.h) && typeof n.text === 'string');
+    drawNotes();
+  }
+  function hintHtml(html) { const h = $('hint'); h.innerHTML = html; h.hidden = false; return h; }
+  function stopNotes() { noting = false; $('btnNotes').classList.remove('on'); $('hint').hidden = true; }
+  $('btnNotes').onclick = () => {
+    if (noting) { stopNotes(); return; }
+    if (measuring) { stopMeasure(); clearMeasure(); }
+    noting = true; $('btnNotes').classList.add('on');
+    hintHtml('<b>My notes.</b> Click the model to drop a note. Notes are saved in this browser only; nobody else sees them.' +
+      (notes.length ? ' <button type="button" class="linkish" id="notesClear">Delete all ' + notes.length + '</button>' : ''));
+    const c = $('notesClear');
+    if (c) c.onclick = () => { notes = []; saveNotes(); drawNotes(); stopNotes(); };
+  };
+  function askNote(cart) {
+    const g = C.Cartographic.fromCartesian(cart);
+    const h = hintHtml('<label for="noteText"><b>Note for this spot</b></label>' +
+      '<input id="noteText" maxlength="120" placeholder="e.g. ask about this seam">' +
+      '<div class="hint-row"><button type="button" id="noteSave">Save</button><button type="button" id="noteCancel">Cancel</button></div>');
+    const input = $('noteText'); input.focus();
+    const save = () => {
+      const text = input.value.trim(); if (!text) { input.focus(); return; }
+      notes.push({ lon: C.Math.toDegrees(g.longitude), lat: C.Math.toDegrees(g.latitude), h: g.height, text: text, t: Date.now() });
+      saveNotes(); drawNotes(); $('btnNotes').onclick(); $('btnNotes').onclick();
+    };
+    $('noteSave').onclick = save;
+    $('noteCancel').onclick = () => { h.hidden = true; if (noting) { noting = false; $('btnNotes').onclick(); } };
+    input.onkeydown = (e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') $('noteCancel').onclick(); };
+  }
+  function showNote(i) {
+    const n = notes[i]; if (!n) return;
+    hintHtml('<b>My note</b><br>' + escHtml(n.text) + '<div class="hint-row"><button type="button" id="noteDel">Delete</button><button type="button" id="noteClose">Close</button></div>');
+    $('noteDel').onclick = () => { notes.splice(i, 1); saveNotes(); drawNotes(); $('hint').hidden = true; };
+    $('noteClose').onclick = () => { $('hint').hidden = true; };
+  }
+
   const handler = new C.ScreenSpaceEventHandler(scene.canvas);
   handler.setInputAction((ev) => {
+    if (noting) { const p = pickPoint(ev.position); if (p) askNote(p); return; }
     if (measuring) {
       const p = pickPoint(ev.position); if (!p) return;
       if (mPts.length === 2) clearMeasure();
@@ -436,6 +566,7 @@
     }
     const f = scene.pick(ev.position);
     if (f && f.id && f.id.properties && f.id.properties.photoIndex) openPhoto(f.id.properties.photoIndex.getValue());
+    else if (f && f.id && f.id.properties && f.id.properties.noteIndex) showNote(f.id.properties.noteIndex.getValue());
   }, C.ScreenSpaceEventType.LEFT_CLICK);
 
   $('btnBase').onclick = () => {
@@ -446,10 +577,10 @@
     renderSoon();
   };
   $('btnPhotos').onclick = () => {
-    const on = !$('btnPhotos').classList.toggle('on') ? false : true;
-    pinEntities.forEach((e) => { e.show = on; });
+    const on = $('btnPhotos').classList.toggle('on');
     $('strip').style.display = on ? '' : 'none';
-    renderSoon();
+    $('stripFilter').style.display = on ? '' : 'none';
+    applyFilter();
   };
 
   async function main() {
@@ -502,8 +633,9 @@
 
     if (cfg.photos) {
       const pr = await fetch(dataBase + cfg.photos, { cache: 'no-cache' });
-      if (pr.ok) { photos = await pr.json(); addPhotos(); }
+      if (pr.ok) { photos = await pr.json(); addPhotos(); if (photos.some((p) => p.featured)) buildViews(); }
     }
+    loadNotes();
   }
   main().catch((e) => { console.error(e); status(e.message || 'Could not load this viewer.'); });
 })();
