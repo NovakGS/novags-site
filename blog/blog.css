@@ -82,7 +82,7 @@ figure.lead img{aspect-ratio:16/9;object-fit:cover;object-position:50% 0}
 .post-date{display:flex;align-items:center;gap:14px;margin:0 0 14px;font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--orange);white-space:nowrap}
 .post-date::after{content:"";flex:1;height:1px;background:var(--edge)}
 .post-list{gap:28px}
-@media(min-width:761px){.post-list>li:nth-last-child(even) .post-card{grid-template-columns:minmax(0,1fr) 300px}.post-list>li:nth-last-child(even) .post-card img{order:2}}
+@media(min-width:761px){.post-list:not(.js)>li:nth-last-child(even) .post-card,.post-list.js>li.flip .post-card{grid-template-columns:minmax(0,1fr) 300px}.post-list:not(.js)>li:nth-last-child(even) .post-card img,.post-list.js>li.flip .post-card img{order:2}}
 /* Photo-heavy posts: sized floats, paired photos, tap to enlarge, results table, answer box, sign-off. */
 [hidden]{display:none!important}
 .post-flow figure button{all:unset;display:block;cursor:zoom-in;position:relative}
@@ -125,3 +125,21 @@ html[data-theme="light"] body{background:var(--bg)}
 html[data-theme="light"] .shade{display:none}
 
 .hero h1 .brk{color:var(--orange);font-weight:400}
+
+/* Topic tags: on index cards, under each post's date line, and the filter at the top of /blog/. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+ul.note-tags{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;font-size:12px;line-height:1}
+ul.note-tags li{margin:0;font-weight:500;letter-spacing:.02em}
+.post-card ul.note-tags li{padding:5px 10px;border:1px solid var(--edge);border-radius:999px;background:var(--panel-solid);color:var(--label)}
+ul.note-tags a{display:inline-block;padding:7px 12px;border:1px solid var(--edge);border-radius:999px;background:var(--panel);color:var(--label);text-decoration:none}
+ul.note-tags a:hover{border-color:var(--orange);color:var(--ink)}
+.post-flow ul.note-tags{margin:0 0 16px;padding:0;font-size:12px;line-height:1;color:inherit}
+.post-flow ul.note-tags li{margin:0}
+.tag-filter{display:flex;flex-wrap:wrap;gap:8px}
+.tag-filter button{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 15px;border:1px solid var(--edge);border-radius:999px;background:var(--panel);color:var(--muted);font:500 14px/1 var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tag-filter button .n{font:500 12px/1 var(--mono);color:var(--faint)}
+.tag-filter button:hover{border-color:var(--orange);color:var(--ink)}
+.tag-filter button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.tag-filter button[aria-pressed="true"]{background:var(--orange);border-color:var(--orange);color:#12161c}
+.tag-filter button[aria-pressed="true"] .n{color:#12161c;opacity:.7}
+@media(max-width:560px){.tag-filter{gap:7px}.tag-filter button{padding:8px 12px;font-size:13.5px}}
