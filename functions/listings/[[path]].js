@@ -1,0 +1,69 @@
+// Hosted Listing Sites: public, buyer-facing listing pages at /listings/<brand>/<property>/.
+// Built per listing in the agent's own branding, and later shown at the agent's own web address with one DNS record.
+// Files live in the private R2 bucket bound as CLIENT_DATA, under _listings/<brand>/<property>/ (the leading
+// underscore keeps them out of the /clients/ admin list). No password; every response is noindex, nofollow,
+// so nothing here shows up in search engines. Link-preview bots (Facebook, LinkedIn) can still read the pages.
+const TYPES = {
+  html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
+  json: 'application/json', geojson: 'application/geo+json', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+  webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', tif: 'image/tiff', tiff: 'image/tiff', pdf: 'application/pdf',
+  csv: 'text/csv; charset=utf-8', kmz: 'application/vnd.google-earth.kmz', kml: 'application/vnd.google-earth.kml+xml',
+  gpx: 'application/gpx+xml', zip: 'application/zip', dxf: 'application/dxf', gpkg: 'application/geopackage+sqlite3',
+  mp4: 'video/mp4', mov: 'video/quicktime', glb: 'model/gltf-binary', gltf: 'model/gltf+json', b3dm: 'application/octet-stream',
+  pnts: 'application/octet-stream', bin: 'application/octet-stream', las: 'application/octet-stream', laz: 'application/octet-stream',
+  woff2: 'font/woff2', txt: 'text/plain; charset=utf-8',
+};
+const NOINDEX = 'noindex, nofollow, noarchive, nosnippet, noimageindex';
+
+function plain(status, text) {
+  return new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': NOINDEX } });
+}
+function parseRange(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec((header || '').trim());
+  if (!m || (m[1] === '' && m[2] === '')) return null;
+  let start, end;
+  if (m[1] === '') { const n = Number(m[2]); start = Math.max(0, size - n); end = size - 1; }
+  else { start = Number(m[1]); end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1); }
+  if (start > end || start >= size) return 'bad';
+  return { offset: start, length: end - start + 1 };
+}
+
+export async function onRequest({ request, env, params }) {
+  const bucket = env.CLIENT_DATA;
+  if (!bucket) return plain(503, 'This listing is not available right now.');
+  if (request.method !== 'GET' && request.method !== 'HEAD') return plain(405, 'Not allowed.');
+  const url = new URL(request.url);
+  const parts = (Array.isArray(params.path) ? params.path : [params.path || '']).filter(Boolean).map(decodeURIComponent);
+  if (parts.length < 2) return plain(404, 'Not found.');
+  if (parts.some((p) => p.startsWith('_') || p.startsWith('.') || p === '..' || p.includes('\\'))) return plain(404, 'Not found.');
+  if (parts.length === 2 && !url.pathname.endsWith('/')) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
+
+  const dir = url.pathname.endsWith('/');
+  const key = `_listings/${parts.join('/')}${dir ? '/index.html' : ''}`;
+  const head = await bucket.head(key);
+  if (!head) return plain(404, 'Not found.');
+  const ext = (key.split('.').pop() || '').toLowerCase();
+  const size = head.size;
+  const h = new Headers();
+  head.writeHttpMetadata(h);
+  if (!h.get('Content-Type')) h.set('Content-Type', TYPES[ext] || 'application/octet-stream');
+  h.set('ETag', head.httpEtag);
+  h.set('Accept-Ranges', 'bytes');
+  h.set('X-Robots-Tag', NOINDEX);
+  h.set('Cache-Control', ['html', 'json'].includes(ext) ? 'public, no-cache' : 'public, max-age=86400');
+
+  const range = parseRange(request.headers.get('Range'), size);
+  if (range === 'bad') { h.set('Content-Range', `bytes */${size}`); return new Response(null, { status: 416, headers: h }); }
+  if (request.method === 'HEAD') { h.set('Content-Length', String(size)); return new Response(null, { status: 200, headers: h }); }
+  if (range) {
+    const obj = await bucket.get(key, { range });
+    if (!obj) return plain(404, 'Not found.');
+    h.set('Content-Range', `bytes ${range.offset}-${range.offset + range.length - 1}/${size}`);
+    h.set('Content-Length', String(range.length));
+    return new Response(obj.body, { status: 206, headers: h });
+  }
+  const obj = await bucket.get(key);
+  if (!obj) return plain(404, 'Not found.');
+  h.set('Content-Length', String(size));
+  return new Response(obj.body, { status: 200, headers: h });
+}

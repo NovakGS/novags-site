@@ -16,3 +16,9 @@
 /view/*
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: same-origin
+
+/listings/*
+  X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex
+
+/client/*
+  X-Robots-Tag: noindex, nofollow
