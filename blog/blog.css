@@ -136,7 +136,7 @@ ul.note-tags a:hover{border-color:var(--orange);color:var(--ink)}
 .post-flow ul.note-tags{margin:0 0 16px;padding:0;font-size:12px;line-height:1;color:inherit}
 .post-flow ul.note-tags li{margin:0}
 .tag-filter{display:flex;flex-wrap:wrap;gap:8px}
-.tag-filter button{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 15px;border:1px solid var(--edge);border-radius:999px;background:var(--panel);color:var(--muted);font:500 14px/1 var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tag-filter button{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:8px 13px;border:1px solid var(--edge);border-radius:999px;background:var(--panel);color:var(--muted);font:500 14px/1 var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tag-filter button .n{font:500 12px/1 var(--mono);color:var(--faint)}
 .tag-filter button:hover{border-color:var(--orange);color:var(--ink)}
 .tag-filter button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
