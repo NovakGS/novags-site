@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /cdn-cgi/
+Disallow: /client/
 Disallow: /clients/
 Disallow: /enchanted-valley/
 Disallow: /proposals/
@@ -18,6 +19,7 @@ Allow: /
 Allow: /q/
 Disallow: /api/
 Disallow: /cdn-cgi/
+Disallow: /client/
 Disallow: /clients/
 Disallow: /enchanted-valley/
 Disallow: /proposals/
