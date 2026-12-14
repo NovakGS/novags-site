@@ -28,7 +28,7 @@
         for (var c = 0; c < 5; c++) {
           var v = R[c][rate];
           var pre = rate ? '+' : '';
-          tds[c + 1].innerHTML = cell(pre + exact(v * D), pre + exact(v));
+          tds[c + 1].innerHTML = cell(pre + exact(v * D), pre + (rate ? '$' + v.toFixed(2) : exact(v)));
         }
         rate++;
         continue;
