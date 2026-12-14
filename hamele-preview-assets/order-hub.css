@@ -257,3 +257,9 @@ img.oh-lt{object-position:100% 50%!important}
 
 /* Step 1 Property: the "at least one" instruction stands out (Gregg, Dec 14) */
 .oh-help.oh-help1{font-size:15px!important;font-weight:700!important;color:var(--ink)!important;padding:8px 12px;border-left:4px solid var(--or);background:rgba(var(--or-rgb,85,109,61),.10);border-radius:6px;margin:2px 0 12px!important;line-height:1.4}
+.note-tv.fp,.fp.note-tv{gap:6px!important;row-gap:6px!important;padding-top:12px!important;padding-bottom:12px!important}
+.fp .fp-pair.oh-prep-pair{--lh:44px!important;gap:6px!important;margin:0 auto 4px!important}
+.fp .oh-prep-n img{height:40px!important}
+.fp .oh-prep{margin:0 0 4px!important;gap:4px!important}
+.note-tv.fp p.fp-next,.fp p.fp-next{margin-top:4px!important}
+.note-tv.fp p.fp-next.oh-fp2,.fp p.fp-next.oh-fp2{margin-top:2px!important}
