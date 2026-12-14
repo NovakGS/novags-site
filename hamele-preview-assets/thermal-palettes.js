@@ -195,11 +195,15 @@ var INF='00000401000501010601010802010a02020c02020e03021004031204031405041706041
   (function () {
     var stack = document.querySelector('.stack'); if (!stack) return;
     var FW = 3600, FH = 6770, pop = null;
+    var DBG = /[?&]tpdebug/.test(location.search), dbgEl = null;
+    function dbg(t) { if (!DBG) return; if (!dbgEl) { dbgEl = document.createElement('p'); dbgEl.id = 'pw-dbg'; dbgEl.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;background:#000;color:#0f0;font:12px monospace;padding:4px;margin:0;max-width:90vw'; document.body.appendChild(dbgEl); } dbgEl.textContent += ' | ' + t; }
     function scan(img, done) {   // find the dark label boxes baked into the layer picture
       var s = 0.5, w = Math.round(img.naturalWidth * s), h = Math.round(img.naturalHeight * s);
+      dbg(img.getAttribute('data-k') + ' nw=' + img.naturalWidth);
       if (!w || !h) return done([]);
       var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d');
-      try { x.drawImage(img, 0, 0, w, h); var px = x.getImageData(0, 0, w, h).data; } catch (e) { return done([]); }
+      try { x.drawImage(img, 0, 0, w, h); var px = x.getImageData(0, 0, w, h).data; } catch (e) { dbg('err ' + e.message); return done([]); }
+      var cand = [];
       var G = 3, gw = Math.ceil(w / G), gh = Math.ceil(h / G), cell = new Uint8Array(gw * gh);
       for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { var p = (yy * w + xx) * 4; if (px[p + 3] > 200 && px[p] + px[p + 1] + px[p + 2] < 150) cell[((yy / G) | 0) * gw + ((xx / G) | 0)] = 1; }
       var seen = new Uint8Array(gw * gh), boxes = [];
@@ -209,9 +213,11 @@ var INF='00000401000501010601010802010a02020c02020e03021004031204031405041706041
         while (q.length) { var j = q.pop(), cx = j % gw, cy = (j / gw) | 0; n++; if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cy < y0) y0 = cy; if (cy > y1) y1 = cy;
           [j - 1, j + 1, j - gw, j + gw, j - gw - 1, j - gw + 1, j + gw - 1, j + gw + 1].forEach(function (k) { if (k >= 0 && k < cell.length && cell[k] && !seen[k] && Math.abs((k % gw) - cx) <= 1) { seen[k] = 1; q.push(k); } }); }
         var bw = (x1 - x0 + 1) * G / s, bh = (y1 - y0 + 1) * G / s;   // in picture pixels
+        if (DBG && n > 20) cand.push(Math.round(bw) + 'x' + Math.round(bh) + '@' + Math.round(x0 * G / s) + ',' + Math.round(y0 * G / s) + ' f' + (n / ((x1 - x0 + 1) * (y1 - y0 + 1))).toFixed(2));
         if (bw > 60 && bw < 900 && bh > 14 && bh < 160 && bw > bh * 1.8 && n > 0.45 * (x1 - x0 + 1) * (y1 - y0 + 1))
           boxes.push({ cx: ((x0 + x1 + 1) / 2) * G / s / img.naturalWidth, cy: ((y0 + y1 + 1) / 2) * G / s / img.naturalHeight, w: bw / img.naturalWidth, h: bh / img.naturalHeight });
       }
+      dbg(img.getAttribute('data-k') + ' boxes=' + boxes.length + ' cand=' + cand.slice(0, 12).join(' '));
       done(boxes);
     }
     function crop(cv, src, fx, fy, half) {   // a square from the night thermal picture around (fx, fy), with a ring at the spot
@@ -237,7 +243,7 @@ var INF='00000401000501010601010802010a02020c02020e03021004031204031405041706041
       pop.querySelector('.pw-x').addEventListener('click', function () { pop.remove(); pop = null; });
     }
     ['streams', 'springs'].forEach(function (k) {
-      var img = stack.querySelector('img[data-k="' + k + '"]'); if (!img) return;
+      var img = stack.querySelector('img[data-k="' + k + '"]'); dbg(k + (img ? ' img hidden=' + img.hidden + ' complete=' + img.complete : ' no img')); if (!img) return;
       var layer = null;
       function build() {
         if (layer || !img.naturalWidth) return;
@@ -254,7 +260,6 @@ var INF='00000401000501010601010802010a02020c02020e03021004031204031405041706041
             layer.appendChild(t);
           });
           img.insertAdjacentElement('afterend', layer); size();
-          if (/[?&]tpdebug/.test(location.search)) { var dbg = document.createElement('div'); dbg.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;background:#000;color:#0f0;font:12px monospace;padding:4px'; dbg.textContent = k + ' tags: ' + boxes.length; document.body.appendChild(dbg); }
         });
       }
       function size() { if (!layer) return; var H = stack.offsetHeight || stack.getBoundingClientRect().height; layer.querySelectorAll('.pw-wt').forEach(function (t) { t.style.fontSize = Math.max(3, +t.dataset.h * H * 0.5) + 'px'; t.style.height = (+t.dataset.h * H * 1.12) + 'px'; }); }
