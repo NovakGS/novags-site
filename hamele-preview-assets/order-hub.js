@@ -295,6 +295,15 @@
       pair.classList.add('oh-prep-pair');
     }
     card.querySelectorAll('p.fp-deal').forEach(function (d) { if (/40%/.test(d.textContent)) d.remove(); });
+    // Gregg, Dec 14: no paragraph under the logos; the 15% line in two bold paragraphs
+    var why = card.querySelector('p.fp-why'); if (why) why.remove();
+    var nx = card.querySelector('p.fp-next');
+    if (nx && /15%/.test(nx.textContent)) {
+      nx.innerHTML = '<b>15% off through 2027</b>';
+      var nx2 = document.createElement('p'); nx2.className = 'fp-deal fp-next oh-fp2';
+      nx2.innerHTML = '<b>Every UC Hunting Properties and United Country Midwest Lifestyle Properties Listing</b>';
+      nx.parentNode.insertBefore(nx2, nx.nextSibling);
+    }
   })();
   // Peaceful Waters Listing tab: the customer-facing listing page is the large card on the left (Card 1),
   // the MLS-ready media (Card 2) and the 3D map (Card 3) stack on the right (Gregg, Dec 14)
