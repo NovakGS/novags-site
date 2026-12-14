@@ -35,6 +35,13 @@
       lis.forEach(function (f) { var c = f.querySelector('cite'); var t = f.cloneNode(true); t.querySelectorAll('cite,em').forEach(function (x) { x.remove(); });
         h += '<li><b>' + esc(t.textContent.trim()) + '</b>' + (c ? '<span>' + esc(c.textContent.trim()) + '</span>' : '') + '</li>'; });
       h += '</ul>';
+    } else if (name === 'See') {
+      h += '<ul>' + [
+        ['Edited aerial photos', 'up to 25, MLS-compliant; 8 with the property lines marked'],
+        ['Edited aerial video', '60\u201390 seconds, in MLS-compliant and branded versions'],
+        ['Ground-level exterior photos', 'up to 10'],
+        ['Raw aerial video clips', 'up to 5']
+      ].map(function (r) { return '<li><b>' + esc(r[0]) + '</b><span>' + esc(r[1]) + '</span></li>'; }).join('') + '</ul>';
     } else {
       var sp = card.querySelector('.pk-t > span'); if (sp) h += '<p>' + esc(sp.textContent.trim()) + '</p>';
     }
@@ -49,6 +56,13 @@
   (sample || main).insertAdjacentElement('afterend', pord);
 
   var lis = [].slice.call(stepsEl.children).filter(function (x) { return x.tagName === 'LI'; });
+  // Step 3 wording (Gregg, Dec 14)
+  (function (li) {
+    if (!li) return;
+    var b = li.querySelector('b'), sp = li.querySelector('span');
+    if (b) b.textContent = 'Flight(s)';
+    if (sp) sp.innerHTML = 'I monitor weather to fly on the next best weather day possible.<br><br>&ldquo;Experience&rdquo; package includes a separate thermal flight, which will take place either same day or another day, about 2-3 hours after darkness.';
+  })(lis[2]);
   var views = [];
   lis.forEach(function (li, i) {
     li.classList.add('oh-step');
@@ -58,6 +72,15 @@
     var v = document.createElement('div');
     v.className = 'oh-view'; v.id = 'oh-v' + (i + 1); v.hidden = true;
     if (i === 0) v.innerHTML = formHTML();
+    else if (i === 1) v.innerHTML = accessHTML(li);
+    else if (i === lis.length - 1 && document.getElementById('hosting')) {
+      // last step: the hosting steps themselves, the same section the left pane's link opens
+      var hb = li.querySelector('b'), hs = document.getElementById('hosting').cloneNode(true);
+      hs.removeAttribute('id'); hs.querySelectorAll('[id]').forEach(function (x) { x.removeAttribute('id'); });
+      hs.classList.add('oh-host');
+      v.innerHTML = '<div class="phead"><div><p class="kick">Step ' + (i + 1) + ' of ' + lis.length + '</p><h1>' + esc(hb ? hb.textContent.trim() : '') + '</h1></div></div>';
+      v.appendChild(hs);
+    }
     else {
       var b = li.querySelector('b'), s = li.querySelector('span');
       v.innerHTML = '<div class="phead"><div><p class="kick">Step ' + (i + 1) + ' of ' + lis.length + '</p><h1>' + esc(b ? b.textContent.trim() : '') + '</h1></div></div>' +
@@ -74,6 +97,7 @@
     lis.forEach(function (l, j) { l.classList.toggle('oh-on', j === i); l.setAttribute('aria-pressed', j === i); });
     views.forEach(function (v, j) { v.hidden = j !== i; });
     if (i === 0) initMap();
+    if (i === 1) forProp();
     if (user) {
       var narrow = window.matchMedia('(max-width: 1000px)').matches;
       if (narrow) pord.scrollIntoView({ behavior: 'smooth', block: 'start' }); else pord.scrollTop = 0;
@@ -86,6 +110,17 @@
   }
   new MutationObserver(sync).observe(pilot, { attributes: true, attributeFilter: ['class'] });
   sync();
+
+  // ---- link to the page's package comparison PDF, with a small picture of it ----
+  function pdfHTML() {
+    var r = document.querySelector('[aria-label="Package comparison (PDF)"]');
+    var a = r && r.querySelector('a[href$=".pdf"]');
+    if (!a) return '';
+    var th = r.querySelector('a[href$=".pdf"]:not(:has(svg))') || a, img = th.querySelector('img');
+    var pic = img ? '<img src="' + esc(img.currentSrc || img.getAttribute('src')) + '" alt="" loading="lazy">' : '';
+    return '<a class="oh-pdf" href="' + esc(a.getAttribute('href')) + '" target="_blank" rel="noopener">' + pic +
+      '<span><b>Package Comparison Chart</b><small>PDF &middot; Every feature in each package, side by side</small></span><em>Open the PDF</em></a>';
+  }
 
   // ---- Step 1 form ----
   function formHTML() {
@@ -101,14 +136,15 @@
     return '<div class="phead"><div><p class="kick">Step 1 of ' + lis.length + '</p><h1>Requested Package/Service</h1>' +
       '<p class="sub">Pick the package for this listing and fill in what you know about the property. Prices update as you go.</p></div></div>' +
       '<form class="oh-form" novalidate>' +
-      '<fieldset class="oh-fs"><legend>Package</legend><p class="oh-help">Hover over or tap a package name to see what it includes.</p><div class="oh-pks">' + pk + '</div></fieldset>' +
+      '<fieldset class="oh-fs"><legend>Package</legend>' + pdfHTML() + '<p class="oh-help">Hover over or tap a package name to see what it includes.</p><div class="oh-pks">' + pk + '</div></fieldset>' +
       '<fieldset class="oh-fs"><legend>Add or Leave Out</legend>' +
         '<label class="oh-opt" id="oh-o3d"><input type="checkbox" name="addOn3d" value="1" disabled><span><b>3D Interactive Parcel Map</b><small class="oh-o3dn">Pick See, Read, or Know to add it. Experience already includes it.</small></span><em class="oh-op" id="oh-p3d"></em></label>' +
-        '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out See (Listing Media)</b><small>For a listing where someone else is already shooting the basic aerials. Works with Read, Know, or Experience.</small></span><em class="oh-op" id="oh-psee">&minus;2/3 of See</em></label>' +
+        '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out See (Listing Media)</b><small>For a listing where someone else is already shooting the basic aerials. Works with Read, Know, or Experience.</small></span><em class="oh-op" id="oh-psee">&minus; 67% of &quot;See&quot; Package</em></label>' +
         '<label class="oh-opt" id="oh-ognd"><input type="checkbox" name="noGroundPhotos" value="1"><span><b>No ground-level photos</b><small>Can&rsquo;t be combined with leaving out See.</small></span><em class="oh-op">&minus;$50</em></label>' +
       '</fieldset>' +
-      '<fieldset class="oh-fs"><legend>Your Information</legend><div class="oh-g3">' +
+      '<fieldset class="oh-fs"><legend>Your Information</legend><div class="oh-g2">' +
         '<label class="oh-f"><span>Name <i>*</i></span><input name="name" autocomplete="name" required></label>' +
+        '<label class="oh-f"><span>Company/Business Name</span><input name="company" autocomplete="organization"></label>' +
         '<label class="oh-f"><span>Phone</span><input name="phone" type="tel" autocomplete="tel"></label>' +
         '<label class="oh-f"><span>Email <i>*</i></span><input name="email" type="email" autocomplete="email" required></label>' +
       '</div></fieldset>' +
@@ -127,8 +163,8 @@
         '<label class="oh-f"><span>Anything else I should know?</span><textarea name="notes" rows="3"></textarea></label>' +
       '</fieldset>' +
       '<input type="hidden" name="estimate"><div class="oh-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>' +
-      '<div class="oh-est" aria-live="polite"><div class="oh-estl" id="oh-estl"></div><div class="oh-estt"><span>Estimated total</span><b id="oh-tot">&mdash;</b></div>' +
-        '<p class="oh-estn">Each package is a base price plus a rate for each acre. Your final price comes on the Scope of Work and Quote in Step 2.</p></div>' +
+      '<div class="oh-est" aria-live="polite"><div class="oh-estl" id="oh-estl"></div><div class="oh-estt"><span>Estimated Total, Before Discounts</span><b id="oh-tot">&mdash;</b></div>' +
+        '<p class="oh-estn">This estimate is before any discount we&rsquo;ve already agreed on. Each package is a base price plus a rate for each acre. Your final price, with any agreed discount applied, comes on the Scope of Work and Quote in Step 2.</p></div>' +
       '<p class="oh-err" id="oh-err" role="alert" hidden></p>' +
       '<div class="oh-sub"><button type="submit" class="btn-or">Send My Request</button></div>' +
       '</form><div class="oh-done" hidden></div>';
@@ -149,7 +185,7 @@
     f.addOn3d.dataset.wasIncl = is3dIncl ? '1' : '';
     pord.querySelector('#oh-o3d').classList.toggle('dis', f.addOn3d.disabled);
     pord.querySelector('.oh-o3dn').textContent = is3dIncl ? 'Included with Experience.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' : 'Pick See, Read, or Know to add it. Experience already includes it.';
-    pord.querySelector('#oh-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus;2/3 of See';
+    pord.querySelector('#oh-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus; 67% of &quot;See&quot; Package';
     pord.querySelector('#oh-p3d').textContent = is3dIncl ? 'Included' : ac ? '+' + usd(priceOf(P3D, ac)) : '+' + rateTxt(P3D);
     f.skipSee.disabled = !p || p.key === 'see'; if (f.skipSee.disabled) f.skipSee.checked = false;
     pord.querySelector('#oh-osee').classList.toggle('dis', f.skipSee.disabled);
@@ -233,15 +269,65 @@
       .then(function (x) {
         if (!x.r.ok || !x.j.ok) throw new Error(x.j.error || 'Something went wrong. Please try again, or call or text (608) 820-0224.');
         var p = pick();
+        rememberReq(f.address.value || (f.parcel.value ? 'Parcel ' + f.parcel.value : 'Map pin ' + f.lat.value + ', ' + f.lng.value), p.name + ': ' + p.full, x.j.ref || '');
         done.innerHTML = '<div class="oh-card oh-thx"><h2>Thanks, your request is in.</h2><p>I&rsquo;ll be in touch soon.</p>' +
           '<p class="oh-sum"><b>' + esc(p.name + ': ' + p.full) + '</b>' + (f.estimate.value ? ' &middot; estimate ' + esc(f.estimate.value) : '') + '<br>' +
           esc(f.address.value || (f.parcel.value ? 'Parcel ' + f.parcel.value : 'Map pin ' + f.lat.value + ', ' + f.lng.value)) + '</p>' +
-          (x.j.preview ? '<p class="oh-prev">Preview only: nothing was sent.</p>' : '') +
-          '<button type="button" class="btn-ol oh-again">Start Another Request</button></div>';
+          (x.j.preview ? '<p class="oh-prev">Preview only: nothing was sent.</p>' + (x.j.lines ? '<div class="oh-sum" style="text-align:left;margin-top:10px"><b>What you would get (SharePoint row and alert email):</b><br>' + x.j.lines.map(function (l) { return esc(l[0]) + ': ' + esc(l[1]); }).join('<br>') + '</div>' : '') : '') +
+          '<div class="oh-next"><button type="button" class="btn-or oh-go2">Next: Land Access Details</button><button type="button" class="btn-ol oh-again">Start Another Request</button></div></div>';
         form.hidden = true; done.hidden = false; pord.scrollTop = 0; done.scrollIntoView({ block: 'nearest' });
+        done.querySelector('.oh-go2').addEventListener('click', function () { show(1, true); });
         done.querySelector('.oh-again').addEventListener('click', function () { form.reset(); if (pin) { map.removeLayer(pin); pin = null; } pord.querySelector('#oh-pin').textContent = 'No pin yet.'; pord.querySelector('#oh-clr').hidden = true; update(); done.hidden = true; form.hidden = false; });
       })
       .catch(function (ex) { fail(ex.message); })
       .then(function () { btn.disabled = false; btn.textContent = 'Send My Request'; });
+  });
+  // ---- Step 2: land access details (Gregg reviews them, then sends Forms 2 and 3 through Dropbox Sign) ----
+  function accessHTML(li) {
+    var n = lis.length;
+    return '<div class="phead"><div><p class="kick">Step 2 of ' + n + '</p><h1>Land Access Details</h1>' +
+      '<p class="sub">These go on the Land Access Consent. I review them with your request, then send the Land Access Consent and the Scope of Work and Quote through Dropbox Sign for signing.</p></div></div>' +
+      '<form class="oh-form oh-acc" novalidate>' +
+      '<div class="oh-for" hidden></div>' +
+      '<fieldset class="oh-fs"><legend>Land Access Consent</legend>' +
+        '<label class="oh-f oh-forp" hidden><span>Which property is this for?</span><input name="forProperty" placeholder="Address, parcel number, or listing name"></label>' +
+        '<label class="oh-f"><span>Landowner</span><input name="landowner" autocomplete="off"></label>' +
+        '<label class="oh-opt"><input type="checkbox" name="notifyBeforeVisits" value="1"><span><b>Notify before any trips to the land</b><small>Check this if the realtor or the owner wants a heads-up before each visit.</small></span></label>' +
+        '<div class="oh-f"><span>Notes</span>' +
+          '<p class="oh-help">Use this space for land access, codes, gates, things you want featured prominently, things you want left out of the pictures, hazards, and the name and phone of who to contact before visits.</p>' +
+          '<textarea name="accessNotes" rows="8"></textarea>' +
+          '<label class="oh-na"><input type="checkbox" name="notesNA" value="1"><span>N/A</span></label></div>' +
+      '</fieldset>' +
+      '<div class="oh-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>' +
+      '<p class="oh-err" role="alert" hidden></p>' +
+      '<div class="oh-sub"><button type="submit" class="btn-or">Send Land Access Details</button></div>' +
+      '</form><div class="oh-done oh-done2" hidden></div>';
+  }
+  var aform = pord.querySelector('.oh-acc'), adone = pord.querySelector('.oh-done2'), af = aform.elements, aerr = aform.querySelector('.oh-err');
+  var REQ_KEY = 'ohReq:' + location.pathname;
+  function lastReq() { try { return JSON.parse(sessionStorage.getItem(REQ_KEY) || 'null'); } catch (e) { return null; } }
+  function rememberReq(where, pkg, ref) { try { sessionStorage.setItem(REQ_KEY, JSON.stringify({ where: where, pkg: pkg, ref: ref })); } catch (e) {} forProp(); }
+  function forProp() {
+    var r = lastReq(), box = aform.querySelector('.oh-for'), ask = aform.querySelector('.oh-forp');
+    if (r) { box.innerHTML = '<b>For your request:</b> ' + esc(r.where) + ' &middot; ' + esc(r.pkg); box.hidden = false; ask.hidden = true; }
+    else { box.hidden = true; ask.hidden = false; }
+  }
+  af.notesNA.addEventListener('change', function () { af.accessNotes.disabled = this.checked; if (this.checked) af.accessNotes.value = ''; });
+  aform.addEventListener('submit', function (e) {
+    e.preventDefault(); aerr.hidden = true;
+    var btn = aform.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending...';
+    var fd = new FormData(aform), r = lastReq();
+    if (r) { fd.set('forProperty', r.where + ' (' + r.pkg + ')'); if (r.ref) fd.set('orderRef', r.ref); }
+    fetch('_access', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (x) { return x.json().catch(function () { return {}; }).then(function (j) { return { r: x, j: j }; }); })
+      .then(function (x) {
+        if (!x.r.ok || !x.j.ok) throw new Error(x.j.error || 'Something went wrong. Please try again, or call or text (608) 820-0224.');
+        adone.innerHTML = '<div class="oh-card oh-thx"><h2>Thanks, your land access details are in.</h2>' +
+          '<p>I&rsquo;ll review them with your request. The Land Access Consent and the Scope of Work and Quote come next, through Dropbox Sign.</p>' +
+          (x.j.preview ? '<p class="oh-prev">Preview only: nothing was sent.</p>' + (x.j.lines ? '<div class="oh-sum" style="text-align:left;margin-top:10px"><b>What you would get:</b><br>' + x.j.lines.map(function (l) { return esc(l[0]) + ': ' + esc(l[1]); }).join('<br>') + '</div>' : '') : '') +
+          '</div>';
+        aform.hidden = true; adone.hidden = false; pord.scrollTop = 0; adone.scrollIntoView({ block: 'nearest' });
+      })
+      .catch(function (ex) { aerr.textContent = ex.message; aerr.hidden = false; })
+      .then(function () { btn.disabled = false; btn.textContent = 'Send Land Access Details'; });
   });
 })();
