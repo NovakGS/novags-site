@@ -12,7 +12,7 @@ var INF='00000401000501010601010802010a02020c02020e03021004031204031405041706041
   var gray = new Uint8Array(768), grayR = new Uint8Array(768);
   for (var i = 0; i < 256; i++) { gray[i * 3] = gray[i * 3 + 1] = gray[i * 3 + 2] = i; grayR[i * 3] = grayR[i * 3 + 1] = grayR[i * 3 + 2] = 255 - i; }
   var PALS = [
-    { id: 'inferno', name: 'Inferno', lut: null, grad: 'linear-gradient(90deg,#000004,#420a68,#932667,#dd513a,#fca50a,#fcffa4)' },
+    { id: 'iron', name: 'Ironbow', lut: null, grad: 'linear-gradient(90deg,#00000a,#1e0041,#3c0077,#7d0a63,#be144f,#da4c31,#f58315,#fcc941,#ffffeb)' },
     { id: 'white', name: 'White Hot', lut: gray, grad: 'linear-gradient(90deg,#000,#fff)' },
     { id: 'black', name: 'Black Hot', lut: grayR, grad: 'linear-gradient(90deg,#fff,#000)' },
     { id: 'rainbow', name: 'Rainbow', lut: lut(TUR), grad: 'linear-gradient(90deg,#30123b,#4669e0,#2ab9ee,#2ff19b,#a1fd3d,#ecd13a,#fb8122,#d23105,#7a0403)' }
