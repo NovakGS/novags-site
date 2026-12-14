@@ -129,8 +129,8 @@
         '<label class="oh-f"><span>Anything else I should know?</span><textarea name="notes" rows="3"></textarea></label>' +
       '</fieldset>' +
       '<input type="hidden" name="estimate"><div class="oh-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>' +
-      '<div class="oh-est" aria-live="polite"><div class="oh-estl" id="oh-estl"></div><div class="oh-estt"><span>Estimated total</span><b id="oh-tot">&mdash;</b></div>' +
-        '<p class="oh-estn">Each package is a base price plus a rate for each acre. Your final price comes on the Scope of Work and Quote in Step 2.</p></div>' +
+      '<div class="oh-est" aria-live="polite"><div class="oh-estl" id="oh-estl"></div><div class="oh-estt"><span>Estimated Total, Before Discounts</span><b id="oh-tot">&mdash;</b></div>' +
+        '<p class="oh-estn">This estimate is before any discount we&rsquo;ve already agreed on. Each package is a base price plus a rate for each acre. Your final price, with any agreed discount applied, comes on the Scope of Work and Quote in Step 2.</p></div>' +
       '<p class="oh-err" id="oh-err" role="alert" hidden></p>' +
       '<div class="oh-sub"><button type="submit" class="btn-or">Send My Request</button></div>' +
       '</form><div class="oh-done" hidden></div>';
