@@ -52,3 +52,36 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
+
+/* Gregg's style (Dec 14): package names in single quotes, followed by package or packages: 'Read,' 'Know,' or 'Experience' packages. */
+(function () {
+  var N = '(See|Read|Know|Experience)';
+  var LQ = '‘', RQ = '’';
+  function pkg(pre, word) { return /\b(with|than|to|off|of|in|for|from) (the )?$/.test(pre) ? word.toLowerCase() : word; }
+  var LIST = new RegExp('(?:[Tt]he )?' + N + ', ' + N + ',? (or|and) (?:the )?' + N + ' (Packages?)\\b', 'g');
+  var ONE = new RegExp('(?:[Tt]he )?' + N + ' (Packages?)\\b', 'g');
+  var PRICE = new RegExp('\\bthe ' + N + ' price\\b', 'g');
+  function fix(t) {
+    var o = t;
+    t = t.replace(LIST, function (m, a, b, c, d, w, i, all) { return LQ + a + ',' + RQ + ' ' + LQ + b + ',' + RQ + ' ' + c + ' ' + LQ + d + RQ + ' ' + pkg(all.slice(0, i), 'Packages'); });
+    t = t.replace(ONE, function (m, a, w, i, all) { return LQ + a + RQ + ' ' + pkg(all.slice(0, i), w); });
+    t = t.replace(PRICE, LQ + '$1' + RQ + ' package price');
+    return t === o ? null : t;
+  }
+  function walk(root) {
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, todo = [];
+    while ((n = w.nextNode())) {
+      var p = n.parentNode;
+      if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName) || (p.closest && p.closest('form'))) continue;
+      var f = fix(n.nodeValue); if (f !== null) todo.push([n, f]);
+    }
+    todo.forEach(function (x) { x[0].nodeValue = x[1]; });
+  }
+  function go() {
+    walk(document.body);
+    var busy = false;
+    new MutationObserver(function () { if (busy) return; busy = true; setTimeout(function () { walk(document.body); busy = false; }, 50); })
+      .observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
