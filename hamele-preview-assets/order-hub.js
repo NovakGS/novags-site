@@ -163,6 +163,59 @@
     }
     card.querySelectorAll('p.fp-deal').forEach(function (d) { if (/40%/.test(d.textContent)) d.remove(); });
   })();
+  // Peaceful Waters Listing tab: the customer-facing listing page is the large card on the left (Card 1),
+  // the MLS-ready media (Card 2) and the 3D map (Card 3) stack on the right (Gregg, Dec 14)
+  (function () {
+    var g = sample && sample.querySelector('.dv-g'); if (!g || g.classList.contains('oh-flip')) return;
+    var big = g.querySelector('a.dv-c[href*="/listings/"]'), mls = g.querySelector('.dv-off'), d3 = g.querySelector('.dv-ft'), sep = g.querySelector('.dv-sep');
+    if (!big || !mls || !d3) return;
+    g.classList.add('oh-flip'); big.classList.add('oh-big');
+    [big, sep, mls, d3].forEach(function (n) { if (n) g.appendChild(n); });
+    var bt = big.querySelector('.dv-t b'); if (bt) bt.textContent = 'Customer-Facing Listing Page';
+    var hm = d3.querySelector('.dv-home'); if (hm) hm.textContent = hm.textContent.replace(/client-facing/i, 'customer-facing');
+    var smp = document.querySelector('#pp-sample .smp'); if (!smp) return;
+    var it = smp.querySelectorAll('.smpi'); if (it.length !== 3) return;
+    var fix = function (el, from, to) { var t = el.querySelector(':scope > b'); if (t && t.firstChild) t.firstChild.nodeValue = t.firstChild.nodeValue.replace(from, to); };
+    var txt = function (el, from, to) { var sp = el.querySelector(':scope > span'); if (sp) sp.innerHTML = sp.innerHTML.replace(from, to); };
+    fix(it[1], /Card 2: Client-Facing/, 'Card 1: Customer-Facing'); txt(it[1], 'The second card opens', 'The large card on the left opens');
+    fix(it[0], /Card 1:/, 'Card 2:'); txt(it[0], 'The first (top) card will take you', 'The top card on the right will take you');
+    fix(it[2], /Card 3:/, 'Card 3:'); txt(it[2], 'The third card will open', 'The bottom card on the right will open');
+    smp.insertBefore(it[1], it[0]);
+  })();
+  // "Behind the Scenes & FAQ" becomes "UC Listing Pages": its content moves to the end of How It Works,
+  // and its right pane lists every listing package delivered for the company, each linked (Gregg, Dec 14)
+  (function () {
+    var tab = document.querySelector('.ptab[data-pane="how"]'), how = document.getElementById('pp-how');
+    if (!tab || !how || !document.querySelector('a[href="/listings/UCHP/peaceful-waters/"]')) return;
+    while (how.firstChild) pilot.appendChild(how.firstChild);
+    tab.textContent = 'UC Listing Pages';
+    how.innerHTML = '<section class="sec"><p class="kick">UC Listing Pages</p><h2>Your Listing Pages</h2>' +
+      '<p class="body">Every listing package delivered for UC Hunting Properties and United Country Midwest Lifestyle Properties is in the pane to the right, each with a link to its customer-facing listing page. New listings are added as they&rsquo;re finished.</p></section>';
+    var L = [
+      { name: 'Peaceful Waters', where: 'Town of Caledonia, Columbia County', pkg: 'Complete Land Intelligence Package', ac: 'About 376 acres, 11 tax parcels',
+        flown: 'Mapped December 3, 2026; thermal and deer count December 7, 2026', status: 'Live', note: 'Aerial photos and video added once they&rsquo;re shot',
+        href: '/listings/UCHP/peaceful-waters/', img: '/clients/hamele-26-244/img/deliv-client.webp' }
+    ];
+    var uc = document.createElement('section');
+    uc.className = 'pstage puc'; uc.setAttribute('aria-label', 'UC listing pages'); uc.hidden = true;
+    uc.innerHTML = '<div class="uc-w"><p class="kick">UC Hunting Properties &middot; United Country Midwest Lifestyle Properties</p><h1 class="uc-h">UC Listing Pages</h1>' +
+      '<p class="uc-n">' + L.length + (L.length === 1 ? ' listing' : ' listings') + '</p><div class="uc-l">' +
+      L.map(function (l) {
+        return '<a class="uc-c" href="' + l.href + '" target="_blank" rel="noopener"><span class="uc-i"><img src="' + l.img + '" alt="The ' + l.name + ' listing page" loading="lazy" decoding="async"></span>' +
+          '<span class="uc-t"><span class="uc-top"><b>' + l.name + '</b><em class="uc-s">' + l.status + '</em></span>' +
+          '<span class="uc-m">' + l.where + ' &middot; ' + l.ac + '</span><span class="uc-p">' + l.pkg + '</span>' +
+          '<span class="uc-d">' + l.flown + '. ' + l.note + '.</span><span class="dv-b">Open the Listing Page &rarr;</span></span></a>';
+      }).join('') +
+      '<p class="uc-e">Your next listing will appear here once its package is delivered.</p></div></div>';
+    (sample || main).insertAdjacentElement('afterend', uc);
+    function syncUC() {
+      var on = how.classList.contains('on');
+      if (on) { main.hidden = true; if (sample) sample.hidden = true; uc.hidden = false; uc.scrollTop = 0; }
+      else uc.hidden = true;
+    }
+    new MutationObserver(syncUC).observe(how, { attributes: true, attributeFilter: ['class'] });
+    syncUC();
+  })();
   var cur = 0;
   function show(i, user) {
     cur = i;
