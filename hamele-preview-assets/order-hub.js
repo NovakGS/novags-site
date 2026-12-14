@@ -63,7 +63,7 @@
     if (!li) return;
     var b = li.querySelector('b'), sp = li.querySelector('span');
     if (b) b.textContent = 'Flight(s)';
-    if (sp) sp.innerHTML = 'I monitor weather to fly on the next best weather day possible.<br><br>&ldquo;Experience&rdquo; package includes a separate thermal flight, which will take place either same day or another day, about 2-3 hours after darkness.';
+    if (sp) sp.innerHTML = 'I monitor weather to fly on the next best weather day possible.<br><br>&ldquo;Experience&rdquo; package includes a separate thermal flight, which will take place either same day or another day, about 2-3 hours after darkness.<br><br>You will be notified when the flights are complete.';
   })(lis[2]);
   // Step 4 wording (Gregg, Dec 14)
   (function (li) {
