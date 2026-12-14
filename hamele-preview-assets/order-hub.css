@@ -239,3 +239,18 @@
 .note-tv.fp p.fp-next.oh-fp2,.fp p.fp-next.oh-fp2{margin-top:4px!important}
 .fp p.fp-deal b{font-weight:800!important;color:var(--ink)}
 img.oh-lt{object-position:100% 50%!important}
+
+/* UC Listing Pages: full-width, shorter listing cards (Gregg, Dec 14) */
+.puc .uc-l{max-width:none!important}
+.puc .uc-c{grid-template-columns:minmax(0,230px) minmax(0,1fr)}
+.puc .uc-i{min-height:0;height:100%}
+.puc .uc-t{gap:4px!important;padding:10px 16px 12px!important;justify-content:center}
+.puc .uc-top{gap:8px 10px}
+.puc .uc-top b{font-size:18px!important}
+.puc .uc-top .uc-a{display:inline-flex;align-items:center;margin:0 0 0 6px!important;font-size:15px!important}
+.puc .uc-m{font-size:14px!important;line-height:1.35!important}
+.puc .uc-m .uc-p{font-size:inherit!important}
+.puc .uc-d{font-size:13px!important;line-height:1.35!important}
+.puc .uc-t .dv-b{margin-top:4px!important;align-self:flex-start;padding:6px 14px!important;font-size:14px!important;min-height:0!important}
+.puc .uc-e{padding:10px 16px!important}
+@media (max-width:700px){.puc .uc-c{grid-template-columns:1fr}.puc .uc-i{height:auto}.puc .uc-top .uc-a{margin:0!important}}
