@@ -113,7 +113,7 @@ export async function onRequest({ request, env, params }) {
     t = t.split('/clients/' + JOB + '/').join(base);
     t = t.replace(/<link[^>]*client-order\/order-hub\.css[^>]*>/g, '').replace(/<script[^>]*client-order\/order-hub\.js[^>]*><\/script>/g, '');
     t = t.replace('</head>', '<link rel="stylesheet" href="/hamele-preview-assets/order-hub.css?v=' + v + '"></head>');
-    t = t.replace(/<\/body>(?![\s\S]*<\/body>)/, '<script src="/hamele-preview-assets/order-hub.js?v=' + v + '"></script></body>');
+    t = t.replace(/<\/body>(?![\s\S]*<\/body>)/, '<script src="/hamele-preview-assets/order-hub.js?v=' + v + '"></script><script src="/hamele-preview-assets/pricing-fp.js?v=' + v + '"></script></body>');
     h.set('Content-Type', TYPES.html); h.delete('Content-Length');
     return new Response(t, { headers: h });
   }
