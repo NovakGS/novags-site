@@ -9,6 +9,57 @@
   var sample = document.querySelector('.psample');
   if (!pilot || !stepsEl || !main) return;
 
+  // UC Hunting Properties fonts and colors (Gregg, Dec 14): Open Sans, UCHP olive accent, brown in place of blue,
+  // and UCHP's "New" green for status chips. Only colors and fonts change; map imagery and map-legend swatches stay as they are.
+  (function () {
+    if (!document.getElementById('uch')) return;
+    var lk = document.createElement('link');
+    lk.rel = 'stylesheet';
+    lk.href = 'https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap';
+    document.head.appendChild(lk);
+    var ORX = /#e8711a|#e8721c|#f4a261/gi;
+    function fixText(t) {
+      t = t.replace(/var\(--or,\s*#e872?1[ac]\)/gi, 'var(--or)')
+        .replace(/rgba\(\s*232\s*,\s*11[34]\s*,\s*2[68]\s*,\s*([\d.]+)\s*\)/g, 'rgba(var(--or-rgb),$1)')
+        .replace(/rgba\(\s*244\s*,\s*162\s*,\s*97\s*,\s*([\d.]+)\s*\)/g, 'rgba(var(--or-rgb),$1)')
+        .replace(/rgba\(\s*70\s*,\s*119\s*,\s*160\s*,\s*([\d.]+)\s*\)/g, 'rgba(var(--blue-rgb),$1)')
+        .replace(/#4677a0/gi, 'var(--blue)')
+        .replace(/#fdf1e9/gi, '#f1f4ec').replace(/#fff7f0/gi, '#f6f8f2')
+        .replace(/'Roboto Mono',\s*Consolas,\s*monospace/g, "'Open Sans',Helvetica,Arial,sans-serif")
+        .replace(/"Roboto Mono"|'Roboto Mono'|Roboto Mono/g, "'Open Sans'")
+        .replace(/\bRoboto\b/g, "'Open Sans'");
+      // text on an accent background follows the accent: white on the dark olive, near-black on the light olive
+      t = t.replace(/\{([^{}]*)\}/g, function (m, d) {
+        if (!/background(-color)?:\s*(#e8711a|#e8721c|var\(--or)/i.test(d)) return m;
+        return '{' + d.replace(/(^|;)\s*color:\s*(#12161c|#fff|#ffffff)(\s*!important)?/gi, '$1color:var(--on-or)$3') + '}';
+      });
+      return t.replace(ORX, 'var(--or)');
+    }
+    [].forEach.call(document.querySelectorAll('style'), function (st) {
+      if (st.id === 'oh-uc-theme') return;
+      var t = st.textContent, n = fixText(t);
+      if (n !== t) st.textContent = n;
+    });
+    [].forEach.call(document.querySelectorAll('[style]'), function (el) {
+      if (el.closest('.viewer,.mkey,.stack,.leaflet-container')) return;
+      var t = el.getAttribute('style'), n = fixText(t);
+      if (n !== t) el.setAttribute('style', n);
+    });
+    [].forEach.call(document.querySelectorAll('svg [fill],svg [stroke]'), function (el) {
+      if (el.closest('.viewer,.mkey,.stack,.leaflet-container')) return;
+      ['fill', 'stroke'].forEach(function (a) { var v = el.getAttribute(a); if (v && ORX.test(v)) el.setAttribute(a, 'var(--or)'); ORX.lastIndex = 0; });
+    });
+    var st = document.createElement('style');
+    st.id = 'oh-uc-theme';
+    st.textContent =
+      ':root{--or:#a3b98a;--or-rgb:163,185,138;--on-or:#12161c;--blue:#cb9865;--blue-rgb:203,152,101}' +
+      'html[data-theme="light"]{--or:#556d3d;--or-rgb:85,109,61;--on-or:#fff;--blue:#734d26;--blue-rgb:115,77,38;--bg:#f4f4f4;--ink:#191919;--muted:#555555;--label:#4a4a4a;--faint:#6b6b6b;--panel:#ffffff;--panel-solid:#fafafa;--edge:rgba(25,25,25,.13);--hair:rgba(25,25,25,.08);--edge2:rgba(25,25,25,.22)}' +
+      '[data-dark]{--or:#a3b98a;--or-rgb:163,185,138;--on-or:#12161c;--blue:#cb9865;--blue-rgb:203,152,101}' +
+      '.hl-root,.hl-root button,.hl-root input,.hl-root select,.hl-root textarea{font-family:\'Open Sans\',Helvetica,Arial,sans-serif}' +
+      '.uc-s{background:#319f59;color:#fff}';
+    document.head.appendChild(st);
+  })();
+
   // Header: Travis's logos stay on the left, the Novak|GS logo moves to the right side,
   // and the pill reads as his company's private portal (Gregg, Dec 14)
   ['uch', 'uch-mini'].forEach(function (id) {
@@ -117,6 +168,19 @@
     li.addEventListener('click', open);
     li.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === li) { e.preventDefault(); show(i, true); } });
   });
+  // Step 3: which flights each package includes, with Peaceful Waters thumbnails (Gregg, Dec 14)
+  (function () {
+    var card = views[2] && views[2].querySelector('.oh-card'); if (!card) return;
+    var fig = function (src, alt, cap) { return '<figure class="oh-flf"><img src="' + src + '" alt="' + alt + '" width="1200" height="930" loading="lazy" decoding="async"><figcaption>' + cap + '</figcaption></figure>'; };
+    var mapF = fig('img/pkg/map-t1.webp', 'Peaceful Waters daytime aerial map', 'Mapping Flight');
+    var d = document.createElement('div');
+    d.className = 'oh-fl';
+    d.innerHTML =
+      '<div class="oh-flr"><p class="oh-flh">See, Read, and Know Packages</p><div class="oh-flc">' + mapF + '</div></div>' +
+      '<div class="oh-flr"><p class="oh-flh">Experience Package</p><div class="oh-flc">' + mapF +
+      '<span class="oh-plus" aria-label="plus">+</span>' + fig('img/pkg/map-t3.webp', 'Peaceful Waters night thermal map', 'Thermal Flight') + '</div></div>';
+    card.appendChild(d);
+  })();
   // The hosting steps live in the last step's right pane, so the How It Works tab drops its own copy (Gregg, Dec 14)
   (function () {
     var hs = document.getElementById('hosting'), last = lis.length - 1;
@@ -404,7 +468,7 @@
   }
   function setPin(lat, lng) {
     var L = window.L;
-    if (pin) pin.setLatLng([lat, lng]); else pin = L.circleMarker([lat, lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#e8711a', fillOpacity: 1 }).addTo(map);
+    if (pin) pin.setLatLng([lat, lng]); else pin = L.circleMarker([lat, lng], { radius: 9, color: '#fff', weight: 3, fillColor: (getComputedStyle(document.documentElement).getPropertyValue('--or').trim() || '#e8711a'), fillOpacity: 1 }).addTo(map);
     f.lat.value = lat.toFixed(6); f.lng.value = lng.toFixed(6);
     pord.querySelector('#oh-pin').textContent = 'Pin at ' + lat.toFixed(5) + ', ' + lng.toFixed(5);
     pord.querySelector('#oh-clr').hidden = false;
