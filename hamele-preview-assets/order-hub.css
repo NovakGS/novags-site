@@ -222,4 +222,20 @@
 .uch-act.oh-actw{display:flex;flex-direction:column;align-items:stretch;gap:6px}
 .oh-actr{display:flex;align-items:center;gap:10px}
 .oh-tag{margin:0;font-size:11px;line-height:1.2;font-weight:700;text-transform:uppercase;color:#e8772e;white-space:nowrap;overflow:visible;text-align:left}
-.fp .oh-fp2{margin-top:6px}
+
+
+/* Header title beside the pill (Gregg, Dec 14) */
+.uch .uch-t p.oh-ttl{margin:0;font-size:30px;line-height:1.15;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+.uch-mini .uch-t p.oh-ttl{font-size:17px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px){.uch .uch-t p.oh-ttl{font-size:24px}}
+@media (max-width:600px){.uch .uch-t p.oh-ttl{font-size:21px}.uch-mini .uch-t p.oh-ttl{font-size:14px}}
+/* Founding Partner Terms card condensed (Gregg, Dec 14) */
+.fp .oh-prep{gap:6px!important;margin:0 0 8px!important}
+.fp .oh-prep-n img{height:48px!important}
+.fp .oh-prep-t{font-size:13px!important;gap:12px!important}
+.fp .fp-pair.oh-prep-pair{gap:8px!important;margin:0 auto 6px!important;--lh:min(54px,calc((100vw - 150px) / 6.3))}
+.note-tv.fp p.fp-deal,.fp p.fp-deal{margin:0!important;font-weight:800!important}
+.note-tv.fp p.fp-next,.fp p.fp-next{margin-top:8px!important}
+.note-tv.fp p.fp-next.oh-fp2,.fp p.fp-next.oh-fp2{margin-top:4px!important}
+.fp p.fp-deal b{font-weight:800!important;color:var(--ink)}
+img.oh-lt{object-position:100% 50%!important}

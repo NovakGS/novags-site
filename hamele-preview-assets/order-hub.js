@@ -81,7 +81,10 @@
     var nl = h.querySelector('.uch-pair .uch-nlogo'), act = h.querySelector('.uch-act');
     if (nl && act) { nl.classList.add('oh-nr'); act.insertBefore(nl, act.firstChild); }
     var pill = h.querySelector('.uch-t .for');
-    if (pill) pill.innerHTML = '<i></i>Private Portal for UC Hunting Properties/United Country Midwest Lifestyle Properties';
+    if (pill) pill.innerHTML = '<i></i>Founding Partner - UC Hunting Properties &amp; United Country Midwest Lifestyle Properties';
+    // Gregg, Dec 14: the text beside the pill becomes one large bold title
+    var tp = h.querySelector('.uch-t p');
+    if (tp) { tp.className = 'oh-ttl'; tp.textContent = 'Founding Partner Company Portal'; }
   });
 
   // Header: the Novak|GS tagline in Novak orange capitals under the logo, Menu and theme switch row,
@@ -315,7 +318,7 @@
     [big, sep, mls, d3].forEach(function (n) { if (n) g.appendChild(n); });
     var bt = big.querySelector('.dv-t b'); if (bt) bt.textContent = 'Customer-Facing Listing Page';
     // Gregg, Dec 14: a wider capture that shows the whole property on the Thermal & Deer view
-    big.querySelectorAll('img').forEach(function (im) { if (/deliv-client/.test(im.getAttribute('src') || '')) { im.removeAttribute('srcset'); var ps = im.parentNode && im.parentNode.tagName === 'PICTURE' ? im.parentNode.querySelectorAll('source') : []; ps.forEach(function (x) { x.remove(); }); im.src = HUB_BASE + 'listing-thermal.webp'; im.width = 1280; im.height = 900; } });
+    big.querySelectorAll('img').forEach(function (im) { if (/deliv-client/.test(im.getAttribute('src') || '')) { im.removeAttribute('srcset'); var ps = im.parentNode && im.parentNode.tagName === 'PICTURE' ? im.parentNode.querySelectorAll('source') : []; ps.forEach(function (x) { x.remove(); }); im.src = HUB_BASE + 'listing-thermal.webp'; im.width = 1280; im.height = 900; im.classList.add('oh-lt'); } });
     var hm = d3.querySelector('.dv-home'); if (hm) hm.textContent = hm.textContent.replace(/client-facing/i, 'customer-facing');
     var smp = document.querySelector('#pp-sample .smp'); if (!smp) return;
     var it = smp.querySelectorAll('.smpi'); if (it.length !== 3) return;
