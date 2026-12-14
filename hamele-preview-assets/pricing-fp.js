@@ -20,7 +20,9 @@
     var rows = t.querySelectorAll('tbody tr');
     var rate = 0;
     for (var i = 0; i < rows.length; i++) {
-      var tds = rows[i].querySelectorAll('td');
+      var tds = [].slice.call(rows[i].querySelectorAll('td'));
+      var lab = rows[i].querySelector('th');
+      if (lab && tds.length === 5) tds.unshift(lab);
       if (tds.length < 6) continue;
       if (rows[i].classList.contains('prt-rate')) {
         for (var c = 0; c < 5; c++) {
