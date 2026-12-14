@@ -63,10 +63,12 @@
 html[data-theme="dark"] .hero h1 .silver{background-image:linear-gradient(180deg,#e3e4e7 0%,#e3e4e7 19.6%,#ededef 24.2%,#f4f4f5 28.9%,#fbfbfb 36.6%,#f0f0f0 42.8%,#e1e1e3 47.5%,#d2d3d5 52.1%,#bebec1 56.8%,#a8a9ad 61.4%,#93969a 66%,#84898e 70.7%,#757d84 75.3%,#757d84 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 }
 @media (forced-colors:active){html[data-theme] .hero h1 .silver{background:none;-webkit-text-fill-color:CanvasText;color:CanvasText}}
-.hero-vid{position:absolute;left:0;right:0;top:var(--band-h,120px);height:min(100vh,900px);z-index:0;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 60%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 60%,transparent 100%);will-change:opacity}
+/* Video height is set by script so the color runs to the bottom of the "What We Deliver" box; the fade to the page color is the last 320px. */
+.hero-vid{position:absolute;left:0;right:0;top:var(--band-h,120px);height:var(--hero-vid-h,min(100vh,900px));z-index:0;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 calc(100% - 320px),transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 calc(100% - 320px),transparent 100%);will-change:opacity}
 .hero-vid video{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block;background:url(/img/hero/home-bg-poster.webp) 50% 40%/cover no-repeat}
-.hero-vid::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 46% 26% at 50% 24%,rgba(243,244,246,.55) 0%,rgba(243,244,246,.25) 60%,rgba(243,244,246,0) 100%),linear-gradient(180deg,rgba(243,244,246,.12) 0%,rgba(243,244,246,0) 40%)}
-html[data-theme="dark"] .hero-vid::after{background:radial-gradient(ellipse 50% 30% at 50% 24%,rgba(10,13,18,.72) 0%,rgba(10,13,18,.35) 60%,rgba(10,13,18,0) 100%),linear-gradient(180deg,rgba(10,13,18,.2) 0%,rgba(10,13,18,.1) 100%)}
+/* The glow behind the logo and tagline stays sized to the first screen (the old box height), so it sits in the same place now that the video box is taller. */
+.hero-vid::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 46% 26% at 50% 24%,rgba(243,244,246,.55) 0%,rgba(243,244,246,.25) 60%,rgba(243,244,246,0) 100%) 0 0/100% min(100vh,900px) no-repeat,linear-gradient(180deg,rgba(243,244,246,.12) 0%,rgba(243,244,246,0) 40%) 0 0/100% min(100vh,900px) no-repeat}
+html[data-theme="dark"] .hero-vid::after{background:radial-gradient(ellipse 50% 30% at 50% 24%,rgba(10,13,18,.72) 0%,rgba(10,13,18,.35) 60%,rgba(10,13,18,0) 100%) 0 0/100% min(100vh,900px) no-repeat,linear-gradient(180deg,rgba(10,13,18,.2) 0%,rgba(10,13,18,.1) 100%)}
 .pg{position:relative;z-index:1}
 @media (max-width:700px){.hero-vid video{background-image:url(/img/hero/home-bg-poster-720.webp)}}
 .hero-lines .nw{white-space:nowrap}.hero-one{max-width:min(680px,84vw);margin-left:auto;margin-right:auto;white-space:nowrap;font-size:calc(min(680px,84vw)/48.9);letter-spacing:0}@media (max-width:600px){.hero-one{white-space:normal;font-size:15px}}
@@ -358,6 +360,9 @@ html[data-theme="light"] .ms-stage{box-shadow:3px 3px 0 -1px var(--panel-solid),
 (function(){var w=document.querySelector('.hero-vid'),v=document.getElementById('hero-video');if(!w||!v)return;
 var c=navigator.connection||{};var still=window.matchMedia('(prefers-reduced-motion: reduce)').matches||c.saveData||window.innerWidth<700;
 if(!still){[['webm','video/webm'],['mp4','video/mp4']].forEach(function(t){var e=document.createElement('source');e.src=v.dataset[t[0]];e.type=t[1];v.appendChild(e);});v.preload='auto';v.load();var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}
+/* Size the video to reach 280px past the bottom of the "What We Deliver" box (closed state), so it keeps its color behind the whole service list. Re-measured only when the width changes, so opening a service row or a phone's address bar doesn't rescale the video. */
+var lw=0;function sz(force){var box=document.querySelector('.who-box');if(!box)return;var vw=window.innerWidth;if(!force&&vw===lw)return;lw=vw;var top=w.getBoundingClientRect().top+window.scrollY,bot=box.getBoundingClientRect().bottom+window.scrollY;var hh=Math.round(bot-top+280);if(vw<700)hh=Math.min(hh,Math.round(window.innerHeight*1.6));w.style.setProperty('--hero-vid-h',Math.max(hh,400)+'px');}
+document.addEventListener('DOMContentLoaded',function(){sz(true);f();});window.addEventListener('load',function(){sz(true);f();});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){sz(true);f();});window.addEventListener('resize',function(){sz(false);});
 var t=false;function f(){t=false;var h=w.offsetHeight||1;var o=Math.max(0,1-window.scrollY/(h*.8));w.style.opacity=o.toFixed(3);if(!still){if(o===0&&!v.paused)v.pause();else if(o>0&&v.paused)v.play().catch(function(){});}}
 window.addEventListener('scroll',function(){if(!t){t=true;requestAnimationFrame(f);}},{passive:true});f();})();
 </script>
