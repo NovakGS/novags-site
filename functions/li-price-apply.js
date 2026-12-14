@@ -99,7 +99,7 @@ export async function onRequest({ request, env }) {
       if (!r.out) return json({ ...res, error: 'not every change found exactly once; nothing written' }, 409);
       const want = url.searchParams.get('md5');
       if (want !== before) return json({ ...res, error: 'page changed since it was checked; nothing written' }, 409);
-      const bk = key.replace(/index\.html$/, '_prev/index-2026-12-14-before-prices.html');
+      const bk = key.replace(/index\.html$/, '_prev/index-' + new Date().toISOString().replace(/[:.]/g, '-') + '.html');
       await bucket.put(bk, html, { httpMetadata: { contentType: 'text/html; charset=utf-8' } });
       const w = await bucket.put(key, r.out, { httpMetadata: o.httpMetadata || { contentType: 'text/html; charset=utf-8' } });
       res.backup = bk; res.written = w.size; res.after = await md5(r.out);
