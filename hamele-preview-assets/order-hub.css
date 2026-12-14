@@ -172,3 +172,7 @@
 .smpi.oh-acc.oh-open>b{margin-bottom:6px}
 .smpi.oh-acc:not(.oh-open)>*:not(b){display:none}
 .smpi.oh-acc>b:focus-visible{outline:2px solid var(--or,#e8721c);outline-offset:3px;border-radius:4px}
+
+/* UC Listing Pages: each listing names its agent (Gregg, Dec 14) */
+.uc-a{display:block;margin:2px 0 4px;font-weight:600}
+.uc-a i{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--or,#e8721c);background:rgba(232,114,28,.1);border-radius:999px;padding:2px 8px;margin-right:6px;vertical-align:1px}

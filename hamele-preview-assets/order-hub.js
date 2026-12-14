@@ -204,7 +204,7 @@
     how.innerHTML = '<section class="sec"><p class="kick">UC Listing Pages</p><h2>Your Listing Pages</h2>' +
       '<p class="body">Every listing package delivered for UC Hunting Properties and United Country Midwest Lifestyle Properties is in the pane to the right, each with a link to its customer-facing listing page. New listings are added as they&rsquo;re finished.</p></section>';
     var L = [
-      { name: 'Peaceful Waters', where: 'Town of Caledonia, Columbia County', pkg: 'Complete Land Intelligence Package', ac: 'About 376 acres, 11 tax parcels',
+      { name: 'Peaceful Waters', agent: 'Travis Hamele', where: 'Town of Caledonia, Columbia County', pkg: 'Complete Land Intelligence Package', ac: 'About 376 acres, 11 tax parcels',
         flown: 'Mapped December 3, 2026; thermal and deer count December 7, 2026', status: 'Live', note: 'Aerial photos and video added once they&rsquo;re shot',
         href: '/listings/UCHP/peaceful-waters/', img: 'img/deliv-client.webp' }
     ];
@@ -215,6 +215,7 @@
       L.map(function (l) {
         return '<a class="uc-c" href="' + l.href + '" target="_blank" rel="noopener"><span class="uc-i"><img src="' + l.img + '" alt="The ' + l.name + ' listing page" loading="lazy" decoding="async"></span>' +
           '<span class="uc-t"><span class="uc-top"><b>' + l.name + '</b><em class="uc-s">' + l.status + '</em></span>' +
+          (l.agent ? '<span class="uc-a"><i>Listing Agent:</i> ' + l.agent + '</span>' : '') +
           '<span class="uc-m">' + l.where + ' &middot; ' + l.ac + '</span><span class="uc-p">' + l.pkg + '</span>' +
           '<span class="uc-d">' + l.flown + '. ' + l.note + '.</span><span class="dv-b">Open the Listing Page &rarr;</span></span></a>';
       }).join('') +
