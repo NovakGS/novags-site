@@ -3,8 +3,9 @@
 // op=probe changes nothing; op=preview returns the changed page; op=apply backs up the old page under _prev/ (not
 // served) and writes the new one, only when the page is still the exact version checked (md5). Delete when done.
 const TOK = 'bb2815c3d69d7539376d3828441894fe357f73a309ec3672341e609071b12dca';
-const PAGES = { lexie: 'benson-exit-professional-378bb3/index.html', travis: 'hamele-26-244/index.html' };
+const PAGES = { lexie: 'benson-exit-professional-378bb3/index.html', travis: 'hamele-26-244/index.html', 'travis-hub': 'hamele-26-244/index.html' };
 const REPL = {
+ "travis-hub": [],
  "lexie": [
   [
    "<tbody><tr><th>Up to 10</th><td>$299</td><td>$595</td><td>$895</td><td class=\"p3i\">$1,495</td><td class=\"p3d\">$195</td></tr><tr><th>10&ndash;25</th><td>$375</td><td>$695</td><td>$1,045</td><td class=\"p3i\">$1,895</td><td class=\"p3d\">$295</td></tr><tr><th>25&ndash;60</th><td>$475</td><td>$875</td><td>$1,295</td><td class=\"p3i\">$2,395</td><td class=\"p3d\">$495</td></tr><tr><th>60&ndash;120</th><td>$595</td><td>$1,095</td><td>$1,595</td><td class=\"p3i\">$3,195</td><td class=\"p3d\">$795</td></tr><tr><th>Over 120</th><td>$595<small>+$2/ac</small></td><td>$1,095<small>+$4/ac</small></td><td>$1,595<small>+$6/ac</small></td><td class=\"p3i\">$3,195<small>+$11/ac</small></td><td class=\"p3d\">$795<small>+$5/ac</small></td></tr></tbody>",
@@ -59,7 +60,13 @@ const REPL = {
  ]
 };
 // Travis only (Gregg, Dec 14 02:07 UTC): Step 1 goes back to an orange 1, no Done tag, no Request a Quote button.
-const RX = { travis: [
+// Travis only (Gregg, Dec 14 02:43 UTC, "Put it live"): add the How It Works order hub, same tags as the PC prompt.
+const HUB_CSS = '<link rel="stylesheet" href="https://novakgs.com/client-order/order-hub.css">';
+const HUB_JS = '<script src="https://novakgs.com/client-order/order-hub.js"></script>';
+const RX = { 'travis-hub': [
+  [/<\/head>/g, HUB_CSS + '</head>'],
+  [/<\/body>(?![\s\S]*<\/body>)/g, HUB_JS + '</body>'],
+], travis: [
   [/<li class="hs-done"><b>Fill Out the Requested Packages &amp; Services Form <em class="hs-tag">Done<\/em><\/b>/g, '<li><b>Fill Out the Requested Packages &amp; Services Form</b>'],
   [/\n?<div class="pk-go"><a class="btn-or" id="pk-req"[\s\S]*?<\/p><\/div>/g, ''],
 ] };
@@ -84,13 +91,18 @@ export async function onRequest({ request, env }) {
   if (!bucket) return json({ error: 'no CLIENT_DATA binding here' }, 503);
   const who = url.searchParams.get('p');
   const key = PAGES[who];
-  if (!key) return json({ error: 'p must be lexie or travis' }, 400);
+  if (!key) return json({ error: 'p must be lexie, travis or travis-hub' }, 400);
   const op = url.searchParams.get('op') || 'probe';
   try {
     const o = await bucket.get(key);
     if (!o) return json({ error: 'no page' }, 404);
     const html = await o.text();
     const before = await md5(html);
+    if (op === 'raw') {
+      const slug = key.split('/')[0];
+      return new Response(html.split('/clients/' + slug + '/').join('https://novakgs.com/clients/' + slug + '/'), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+    }
+    if (who === 'travis-hub' && html.includes('client-order/order-hub')) return json({ key, md5: before, error: 'order hub already on the page' }, 409);
     const skip = (url.searchParams.get('skip') || '').split(',').filter(Boolean).map(Number);
     const r = change(html, REPL[who].filter((_, i) => !skip.includes(i)), RX[who] || []);
     if (op === 'preview' && r.out) {
