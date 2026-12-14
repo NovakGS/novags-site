@@ -15,7 +15,8 @@
     { key: 'exp', name: 'Experience', full: 'Recreation & Complete Land', p: [1495, 1895, 2395, 3195], per: 11 }
   ];
   var P3D = { p: [195, 295, 495, 795], per: 5 };
-  var SKIP_SEE = 200, NO_GROUND = 50;
+  var NO_GROUND = 50;
+  function skipSee(ac) { return Math.round(priceOf(PK[0], ac) * 2 / 3); }
   var TIERS = ['Up to 10 acres', '10 to 25 acres', '25 to 60 acres', '60 to 120 acres'];
   function tierOf(ac) { return ac <= 10 ? 0 : ac <= 25 ? 1 : ac <= 60 ? 2 : 3; }
   function priceOf(o, ac) { return o.p[tierOf(ac)] + (ac > 120 ? Math.round(o.per * (ac - 120)) : 0); }
@@ -103,7 +104,7 @@
       '<fieldset class="oh-fs"><legend>Package</legend><p class="oh-help">Hover over or tap a package name to see what it includes.</p><div class="oh-pks">' + pk + '</div></fieldset>' +
       '<fieldset class="oh-fs"><legend>Add or Leave Out</legend>' +
         '<label class="oh-opt" id="oh-o3d"><input type="checkbox" name="addOn3d" value="1" disabled><span><b>3D Interactive Parcel Map</b><small class="oh-o3dn">Pick See, Read, or Know to add it. Experience already includes it.</small></span><em class="oh-op" id="oh-p3d"></em></label>' +
-        '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out See (Listing Media)</b><small>For a listing where someone else is already shooting the basic aerials. Works with Read, Know, or Experience.</small></span><em class="oh-op">&minus;$200 <span class="oh-tbc">to confirm</span></em></label>' +
+        '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out See (Listing Media)</b><small>For a listing where someone else is already shooting the basic aerials. Works with Read, Know, or Experience.</small></span><em class="oh-op" id="oh-psee">&minus;2/3 of See</em></label>' +
         '<label class="oh-opt" id="oh-ognd"><input type="checkbox" name="noGroundPhotos" value="1"><span><b>No ground-level photos</b><small>Can&rsquo;t be combined with leaving out See.</small></span><em class="oh-op">&minus;$50</em></label>' +
       '</fieldset>' +
       '<fieldset class="oh-fs"><legend>Your Information</legend><div class="oh-g3">' +
@@ -148,6 +149,7 @@
     f.addOn3d.dataset.wasIncl = is3dIncl ? '1' : '';
     pord.querySelector('#oh-o3d').classList.toggle('dis', f.addOn3d.disabled);
     pord.querySelector('.oh-o3dn').textContent = is3dIncl ? 'Included with Experience.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' : 'Pick See, Read, or Know to add it. Experience already includes it.';
+    pord.querySelector('#oh-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus;2/3 of See';
     pord.querySelector('#oh-p3d').textContent = is3dIncl ? 'Included' : ac ? '+' + usd(priceOf(P3D, ac)) : 'from +' + usd(P3D.p[0]);
     f.skipSee.disabled = !p || p.key === 'see'; if (f.skipSee.disabled) f.skipSee.checked = false;
     pord.querySelector('#oh-osee').classList.toggle('dis', f.skipSee.disabled);
@@ -160,10 +162,10 @@
       lines.push([p.name + ': ' + p.full + ' <small>' + tl + (ac > 120 ? ', ' + usd(p.p[3]) + ' + ' + usd(p.per) + '/acre over 120' : '') + '</small>', usd(pp)]);
       if (is3dIncl) lines.push(['3D Interactive Parcel Map', 'Included']);
       else if (f.addOn3d.checked) { var a3 = priceOf(P3D, ac); tot += a3; lines.push(['3D Interactive Parcel Map', '+' + usd(a3)]); }
-      if (f.skipSee.checked) { tot -= SKIP_SEE; lines.push(['Leave out See <span class="oh-tbc">to confirm</span>', '&minus;' + usd(SKIP_SEE)]); }
+      if (f.skipSee.checked) { var ss = skipSee(ac); tot -= ss; lines.push(['Leave out See', '&minus;' + usd(ss)]); }
       if (f.noGroundPhotos.checked) { tot -= NO_GROUND; lines.push(['No ground-level photos', '&minus;' + usd(NO_GROUND)]); }
       pord.querySelector('#oh-tot').textContent = usd(tot);
-      f.estimate.value = usd(tot) + (f.skipSee.checked ? ' (See discount to confirm)' : '');
+      f.estimate.value = usd(tot);
     } else {
       pord.querySelector('#oh-tot').innerHTML = '&mdash;';
       f.estimate.value = '';
