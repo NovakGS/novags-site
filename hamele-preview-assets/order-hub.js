@@ -181,6 +181,18 @@
     fix(it[0], /Card 1:/, 'Card 2:'); txt(it[0], 'The first (top) card will take you', 'The top card on the right will take you');
     fix(it[2], /Card 3:/, 'Card 3:'); txt(it[2], 'The third card will open', 'The bottom card on the right will open');
     smp.insertBefore(it[1], it[0]);
+    // The tab becomes "Sample"; each card shows its title only and opens on a click, closing any other (Gregg, Dec 14)
+    var st = document.querySelector('.ptab[data-pane="sample"]'); if (st) st.textContent = 'Sample';
+    var acc = smp.querySelectorAll('.smpi');
+    var openOne = function (el) {
+      acc.forEach(function (x) { var on = x === el && !x.classList.contains('oh-open'); x.classList.toggle('oh-open', on); var h = x.querySelector(':scope > b'); if (h) h.setAttribute('aria-expanded', on ? 'true' : 'false'); });
+    };
+    acc.forEach(function (x) {
+      var h = x.querySelector(':scope > b'); if (!h) return;
+      x.classList.add('oh-acc'); h.setAttribute('role', 'button'); h.setAttribute('tabindex', '0'); h.setAttribute('aria-expanded', 'false');
+      h.addEventListener('click', function (e) { if (e.target.closest('a')) return; openOne(x); });
+      h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOne(x); } });
+    });
   })();
   // "Behind the Scenes & FAQ" becomes "UC Listing Pages": its content moves to the end of How It Works,
   // and its right pane lists every listing package delivered for the company, each linked (Gregg, Dec 14)
