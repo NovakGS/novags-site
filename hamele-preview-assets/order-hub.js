@@ -458,7 +458,7 @@
     var s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
     s.onload = function () {
       var L = window.L;
-      map = L.map('oh-map', { scrollWheelZoom: true }).setView([43.1, -89.4], 8);
+      map = L.map('oh-map', { scrollWheelZoom: true, dragging: !L.Browser.mobile }).setView([43.1, -89.4], 8);
       var img = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery &copy; Esri' });
       var road = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' });
       road.addTo(map);
