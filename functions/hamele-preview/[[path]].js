@@ -44,7 +44,7 @@ export async function onRequest({ request, env, params }) {
   }
   if (rest[0] === '_list') {
     const l = await b.list({ prefix: JOB + '/', limit: 1000 });
-    return new Response(l.objects.filter((o) => !o.key.includes('/_')).map((o) => o.size + '\t' + o.key).join('\n'), { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
+    return new Response(l.objects.filter((o) => !o.key.includes('/_')).map((o) => o.size + '\t' + (o.uploaded ? new Date(o.uploaded).toISOString() : '') + '\t' + o.key).join('\n'), { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
   }
   if (rest[0] === '_src') {   // _src/<file>?from=&len=  or ?q=text (lines around matches)
     const o = await b.get(JOB + '/' + (rest.slice(1).join('/') || 'index.html'));
