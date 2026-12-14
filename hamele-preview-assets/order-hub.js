@@ -17,7 +17,7 @@
     lk.rel = 'stylesheet';
     lk.href = 'https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap';
     document.head.appendChild(lk);
-    var ORX = /#e8711a|#e8721c|#f4a261/gi;
+    var ORX = /#e8711a|#e8721c|#f4a261|#c25a0e|#b4520c/gi;
     function fixText(t) {
       t = t.replace(/var\(--or,\s*#e872?1[ac]\)/gi, 'var(--or)')
         .replace(/rgba\(\s*232\s*,\s*11[34]\s*,\s*2[68]\s*,\s*([\d.]+)\s*\)/g, 'rgba(var(--or-rgb),$1)')
@@ -56,7 +56,15 @@
       'html[data-theme="light"]{--or:#556d3d;--or-rgb:85,109,61;--on-or:#fff;--blue:#734d26;--blue-rgb:115,77,38;--bg:#f4f4f4;--ink:#191919;--muted:#555555;--label:#4a4a4a;--faint:#6b6b6b;--panel:#ffffff;--panel-solid:#fafafa;--edge:rgba(25,25,25,.13);--hair:rgba(25,25,25,.08);--edge2:rgba(25,25,25,.22)}' +
       '[data-dark]{--or:#a3b98a;--or-rgb:163,185,138;--on-or:#12161c;--blue:#cb9865;--blue-rgb:203,152,101}' +
       '.hl-root,.hl-root button,.hl-root input,.hl-root select,.hl-root textarea{font-family:\'Open Sans\',Helvetica,Arial,sans-serif}' +
-      '.uc-s{background:#319f59;color:#fff}';
+      '.uc-s{background:#319f59;color:#fff}' +
+      // the page gives these cards fixed light backgrounds; in dark mode they need dark ones
+      'html:not([data-theme="light"]) .smpi,html:not([data-theme="light"]) .smp-pdf a{background:var(--panel-solid);border-color:var(--edge)}' +
+      'html:not([data-theme="light"]) .smpi{border-left-color:var(--or)}' +
+      'html:not([data-theme="light"]) .smpi-ft{background:rgba(var(--or-rgb),.10);border-color:var(--or)}' +
+      'html:not([data-theme="light"]) .smp-in .smp-pdf a{background:var(--panel-solid)}' +
+      'html:not([data-theme="light"]) .soon{background:rgba(var(--or-rgb),.08)}' +
+      'html:not([data-theme="light"]) .smpi span,html:not([data-theme="light"]) .smp-pdf span,html:not([data-theme="light"]) .soon,html:not([data-theme="light"]) .smpi-ft .ft-how{color:var(--muted)}' +
+      'html:not([data-theme="light"]) .smpi-ft span,html:not([data-theme="light"]) .smpi-ft span strong,html:not([data-theme="light"]) .smpi-ft .ft-bold{color:var(--ink)}';
     document.head.appendChild(st);
     // the pricing note names the add-on column by its color, which is now green
     var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), tn;
