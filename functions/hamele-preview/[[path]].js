@@ -72,6 +72,7 @@ export async function onRequest({ request, env, params }) {
     const v = Date.now();
     let t = await o.text();
     t = t.split('/clients/' + JOB + '/').join(base);
+    t = t.replace(/<link[^>]*client-order\/order-hub\.css[^>]*>/g, '').replace(/<script[^>]*client-order\/order-hub\.js[^>]*><\/script>/g, '');
     t = t.replace('</head>', '<link rel="stylesheet" href="/hamele-preview-assets/order-hub.css?v=' + v + '"></head>');
     t = t.replace(/<\/body>(?![\s\S]*<\/body>)/, '<script src="/hamele-preview-assets/order-hub.js?v=' + v + '"></script></body>');
     h.set('Content-Type', TYPES.html); h.delete('Content-Length');
