@@ -194,7 +194,7 @@
     var L = [
       { name: 'Peaceful Waters', where: 'Town of Caledonia, Columbia County', pkg: 'Complete Land Intelligence Package', ac: 'About 376 acres, 11 tax parcels',
         flown: 'Mapped December 3, 2026; thermal and deer count December 7, 2026', status: 'Live', note: 'Aerial photos and video added once they&rsquo;re shot',
-        href: '/listings/UCHP/peaceful-waters/', img: '/clients/hamele-26-244/img/deliv-client.webp' }
+        href: '/listings/UCHP/peaceful-waters/', img: 'img/deliv-client.webp' }
     ];
     var uc = document.createElement('section');
     uc.className = 'pstage puc'; uc.setAttribute('aria-label', 'UC listing pages'); uc.hidden = true;
