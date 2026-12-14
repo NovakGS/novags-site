@@ -1,1 +1,246 @@
-console.log('order hub placeholder')
+/* Novak|GS client page order hub: How It Works steps open in the right pane; Step 1 is the Requested Package/Service form. */
+(function () {
+  'use strict';
+  var pilot = document.getElementById('pp-pilot');
+  var stepsEl = pilot && pilot.querySelector('.hsteps');
+  var main = document.querySelector('.pstage:not(.psample)');
+  var sample = document.querySelector('.psample');
+  if (!pilot || !stepsEl || !main) return;
+
+  // ---- prices (standard chart, total per listing) ----
+  var PK = [
+    { key: 'see', name: 'See', full: 'Listing Media', p: [299, 375, 475, 595], per: 2 },
+    { key: 'read', name: 'Read', full: 'Mapped & Measured', p: [595, 695, 875, 1095], per: 4 },
+    { key: 'know', name: 'Know', full: 'Acreage & Buildability', p: [895, 1045, 1295, 1595], per: 6 },
+    { key: 'exp', name: 'Experience', full: 'Recreation & Complete Land', p: [1495, 1895, 2395, 3195], per: 11 }
+  ];
+  var P3D = { p: [195, 295, 495, 795], per: 5 };
+  var SKIP_SEE = 200, NO_GROUND = 50;
+  var TIERS = ['Up to 10 acres', '10 to 25 acres', '25 to 60 acres', '60 to 120 acres'];
+  function tierOf(ac) { return ac <= 10 ? 0 : ac <= 25 ? 1 : ac <= 60 ? 2 : 3; }
+  function priceOf(o, ac) { return o.p[tierOf(ac)] + (ac > 120 ? Math.round(o.per * (ac - 120)) : 0); }
+  function usd(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  // ---- features from the page's own package cards ----
+  function features(name) {
+    var card = null;
+    document.querySelectorAll('.li-pk2 .pk').forEach(function (c) { var b = c.querySelector('.pkhead b'); if (b && b.textContent.trim().indexOf(name + ' ') === 0) card = c; });
+    if (!card) return '';
+    var base = card.querySelector('.pk-base'), lis = card.querySelectorAll('.pkf'), h = '';
+    if (base) h += '<p class="oh-pb">' + esc(base.textContent.trim()) + '</p>';
+    if (lis.length) {
+      h += '<ul>';
+      lis.forEach(function (f) { var c = f.querySelector('cite'); var t = f.cloneNode(true); t.querySelectorAll('cite,em').forEach(function (x) { x.remove(); });
+        h += '<li><b>' + esc(t.textContent.trim()) + '</b>' + (c ? '<span>' + esc(c.textContent.trim()) + '</span>' : '') + '</li>'; });
+      h += '</ul>';
+    } else {
+      var sp = card.querySelector('.pk-t > span'); if (sp) h += '<p>' + esc(sp.textContent.trim()) + '</p>';
+    }
+    return h;
+  }
+
+  // ---- right-pane section ----
+  var pord = document.createElement('section');
+  pord.className = 'pstage pord';
+  pord.setAttribute('aria-label', 'Order steps');
+  pord.hidden = true;
+  (sample || main).insertAdjacentElement('afterend', pord);
+
+  var lis = [].slice.call(stepsEl.children).filter(function (x) { return x.tagName === 'LI'; });
+  var views = [];
+  lis.forEach(function (li, i) {
+    li.classList.add('oh-step');
+    li.setAttribute('tabindex', '0');
+    li.setAttribute('role', 'button');
+    li.setAttribute('aria-controls', 'oh-v' + (i + 1));
+    var v = document.createElement('div');
+    v.className = 'oh-view'; v.id = 'oh-v' + (i + 1); v.hidden = true;
+    if (i === 0) v.innerHTML = formHTML();
+    else {
+      var b = li.querySelector('b'), s = li.querySelector('span');
+      v.innerHTML = '<div class="phead"><div><p class="kick">Step ' + (i + 1) + ' of ' + lis.length + '</p><h1>' + esc(b ? b.textContent.trim() : '') + '</h1></div></div>' +
+        '<div class="oh-card"><p>' + (s ? s.innerHTML : '') + '</p><p class="oh-soon">The fields for this step come next.</p></div>';
+    }
+    pord.appendChild(v); views.push(v);
+    function open(e) { if (e && e.target.closest('a,button,input,select,textarea')) return; show(i, true); }
+    li.addEventListener('click', open);
+    li.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === li) { e.preventDefault(); show(i, true); } });
+  });
+  var cur = 0;
+  function show(i, user) {
+    cur = i;
+    lis.forEach(function (l, j) { l.classList.toggle('oh-on', j === i); l.setAttribute('aria-pressed', j === i); });
+    views.forEach(function (v, j) { v.hidden = j !== i; });
+    if (i === 0) initMap();
+    if (user) {
+      var narrow = window.matchMedia('(max-width: 900px)').matches;
+      if (narrow) pord.scrollIntoView({ behavior: 'smooth', block: 'start' }); else pord.scrollTop = 0;
+    }
+  }
+  function sync() {
+    var on = pilot.classList.contains('on');
+    if (on) { main.hidden = true; if (sample) sample.hidden = true; pord.hidden = false; show(cur, false); }
+    else pord.hidden = true;
+  }
+  new MutationObserver(sync).observe(pilot, { attributes: true, attributeFilter: ['class'] });
+  sync();
+
+  // ---- Step 1 form ----
+  function formHTML() {
+    var pk = PK.map(function (o) {
+      return '<label class="oh-pk" data-k="' + o.key + '"><input type="radio" name="package" value="' + esc(o.name + ' (' + o.full + ')') + '" data-k="' + o.key + '" required>' +
+        '<span class="oh-pkb"><span class="oh-pkn"><b class="oh-nm" tabindex="0" aria-describedby="oh-pop-' + o.key + '">' + o.name + '</b><i class="oh-i" aria-hidden="true">i</i></span>' +
+        '<span class="oh-pkf">' + esc(o.full) + (o.key === 'exp' ? ' <em>3D included</em>' : '') + '</span>' +
+        '<span class="oh-pkp" data-k="' + o.key + '">from ' + usd(o.p[0]) + '</span></span>' +
+        '<span class="oh-pop" id="oh-pop-' + o.key + '" role="tooltip"><strong>' + o.name + ': ' + esc(o.full) + '</strong>' + features(o.name) +
+        (o.key === 'exp' ? '<p class="oh-pb">The 3D Interactive Parcel Map is included.</p>' : '') + '</span></label>';
+    }).join('');
+    var chip = function (name, vals) { return vals.map(function (v) { return '<label class="oh-chip"><input type="radio" name="' + name + '" value="' + esc(v) + '"><span>' + esc(v) + '</span></label>'; }).join(''); };
+    return '<div class="phead"><div><p class="kick">Step 1 of ' + lis.length + '</p><h1>Requested Package/Service</h1>' +
+      '<p class="sub">Pick the package for this listing and fill in what you know about the property. Prices update as you go.</p></div></div>' +
+      '<form class="oh-form" novalidate>' +
+      '<fieldset class="oh-fs"><legend>Package</legend><p class="oh-help">Hover over or tap a package name to see what it includes.</p><div class="oh-pks">' + pk + '</div></fieldset>' +
+      '<fieldset class="oh-fs"><legend>Add or Leave Out</legend>' +
+        '<label class="oh-opt" id="oh-o3d"><input type="checkbox" name="addOn3d" value="1" disabled><span><b>3D Interactive Parcel Map</b><small class="oh-o3dn">Pick See, Read, or Know to add it. Experience already includes it.</small></span><em class="oh-op" id="oh-p3d"></em></label>' +
+        '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out See (Listing Media)</b><small>For a listing where someone else is already shooting the basic aerials. Works with Read, Know, or Experience.</small></span><em class="oh-op">&minus;$200 <span class="oh-tbc">to confirm</span></em></label>' +
+        '<label class="oh-opt" id="oh-ognd"><input type="checkbox" name="noGroundPhotos" value="1"><span><b>No ground-level photos</b><small>Can&rsquo;t be combined with leaving out See.</small></span><em class="oh-op">&minus;$50</em></label>' +
+      '</fieldset>' +
+      '<fieldset class="oh-fs"><legend>Your Information</legend><div class="oh-g3">' +
+        '<label class="oh-f"><span>Name <i>*</i></span><input name="name" autocomplete="name" required></label>' +
+        '<label class="oh-f"><span>Phone</span><input name="phone" type="tel" autocomplete="tel"></label>' +
+        '<label class="oh-f"><span>Email <i>*</i></span><input name="email" type="email" autocomplete="email" required></label>' +
+      '</div></fieldset>' +
+      '<fieldset class="oh-fs"><legend>Property</legend><p class="oh-help">Give at least one: the address or location, the parcel number, or a pin on the map.</p><div class="oh-g2">' +
+        '<label class="oh-f"><span>Address or location</span><input name="address" placeholder="Street address, or road and town"></label>' +
+        '<label class="oh-f"><span>Parcel number</span><input name="parcel"></label></div>' +
+        '<div class="oh-mapw"><div class="oh-maph"><span>GPS mark: tap the map to drop a pin</span><button type="button" class="oh-lnk" id="oh-clr" hidden>Clear the pin</button></div><div id="oh-map" class="oh-map" aria-label="Map for dropping a pin on the property"></div><p class="oh-pin" id="oh-pin">No pin yet.</p>' +
+        '<input type="hidden" name="lat"><input type="hidden" name="lng"></div>' +
+        '<div class="oh-g3">' +
+        '<label class="oh-f"><span>Total acres</span><input name="acres" inputmode="decimal" placeholder="e.g. 80"></label>' +
+        '<label class="oh-f"><span>Approximate listing price</span><input name="listPrice" inputmode="numeric" placeholder="$"></label>' +
+        '<label class="oh-f"><span>Target listing date</span><input name="listDate" type="date"></label></div>' +
+        '<div class="oh-f"><span>Current listing status</span><div class="oh-chips">' + chip('listStatus', ['Coming Soon', 'Active', 'Prospective']) + '</div></div>' +
+        '<div class="oh-f"><span>Property type</span><div class="oh-chips">' + chip('propertyType', ['Farm', 'Recreation/Hunting', 'Commercial', 'Lots/Development', 'Home/Structure on Acreage', 'Other']) + '</div>' +
+        '<input name="propertyTypeOther" class="oh-other" placeholder="Describe the property type" hidden></div>' +
+        '<label class="oh-f"><span>Anything else I should know?</span><textarea name="notes" rows="3"></textarea></label>' +
+      '</fieldset>' +
+      '<input type="hidden" name="estimate"><div class="oh-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>' +
+      '<div class="oh-est" aria-live="polite"><div class="oh-estl" id="oh-estl"></div><div class="oh-estt"><span>Estimated total</span><b id="oh-tot">&mdash;</b></div>' +
+        '<p class="oh-estn">Standard prices from the package chart. Your final price comes on the Scope of Work and Quote in Step 2.</p></div>' +
+      '<p class="oh-err" id="oh-err" role="alert" hidden></p>' +
+      '<div class="oh-sub"><button type="submit" class="btn-or">Send My Request</button></div>' +
+      '</form><div class="oh-done" hidden></div>';
+  }
+
+  var form = pord.querySelector('.oh-form');
+  var done = pord.querySelector('.oh-done');
+  var f = form.elements;
+  function acres() { var a = parseFloat(String(f.acres.value).replace(/,/g, '')); return a > 0 ? a : 0; }
+  function pick() { var r = form.querySelector('input[name=package]:checked'); return r ? PK.filter(function (o) { return o.key === r.dataset.k; })[0] : null; }
+  function update() {
+    var ac = acres(), p = pick(), lines = [], tot = 0;
+    form.querySelectorAll('.oh-pk').forEach(function (l) { l.classList.toggle('on', !!(p && p.key === l.dataset.k)); });
+    PK.forEach(function (o) { var el = form.querySelector('.oh-pkp[data-k=' + o.key + ']'); el.textContent = ac ? usd(priceOf(o, ac)) : 'from ' + usd(o.p[0]); });
+    var is3dIncl = p && p.key === 'exp';
+    f.addOn3d.disabled = !p || is3dIncl; if (is3dIncl) f.addOn3d.checked = true; else if (!p) f.addOn3d.checked = false;
+    if (p && !is3dIncl && f.addOn3d.dataset.wasIncl) { f.addOn3d.checked = false; }
+    f.addOn3d.dataset.wasIncl = is3dIncl ? '1' : '';
+    pord.querySelector('#oh-o3d').classList.toggle('dis', f.addOn3d.disabled);
+    pord.querySelector('.oh-o3dn').textContent = is3dIncl ? 'Included with Experience.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' : 'Pick See, Read, or Know to add it. Experience already includes it.';
+    pord.querySelector('#oh-p3d').textContent = is3dIncl ? 'Included' : '+' + (ac ? usd(priceOf(P3D, ac)) : 'from ' + usd(P3D.p[0]));
+    f.skipSee.disabled = !p || p.key === 'see'; if (f.skipSee.disabled) f.skipSee.checked = false;
+    pord.querySelector('#oh-osee').classList.toggle('dis', f.skipSee.disabled);
+    f.noGroundPhotos.disabled = f.skipSee.checked; if (f.skipSee.checked) f.noGroundPhotos.checked = false;
+    pord.querySelector('#oh-ognd').classList.toggle('dis', f.noGroundPhotos.disabled);
+    f.propertyTypeOther.hidden = !(form.querySelector('input[name=propertyType]:checked') || {}).value || form.querySelector('input[name=propertyType]:checked').value !== 'Other';
+    if (p && ac) {
+      var t = tierOf(ac), tl = ac > 120 ? 'Over 120 acres' : TIERS[t];
+      var pp = priceOf(p, ac); tot += pp;
+      lines.push([p.name + ': ' + p.full + ' <small>' + tl + (ac > 120 ? ', ' + usd(p.p[3]) + ' + ' + usd(p.per) + '/acre over 120' : '') + '</small>', usd(pp)]);
+      if (is3dIncl) lines.push(['3D Interactive Parcel Map', 'Included']);
+      else if (f.addOn3d.checked) { var a3 = priceOf(P3D, ac); tot += a3; lines.push(['3D Interactive Parcel Map', '+' + usd(a3)]); }
+      if (f.skipSee.checked) { tot -= SKIP_SEE; lines.push(['Leave out See <span class="oh-tbc">to confirm</span>', '&minus;' + usd(SKIP_SEE)]); }
+      if (f.noGroundPhotos.checked) { tot -= NO_GROUND; lines.push(['No ground-level photos', '&minus;' + usd(NO_GROUND)]); }
+      pord.querySelector('#oh-tot').textContent = usd(tot);
+      f.estimate.value = usd(tot) + (f.skipSee.checked ? ' (See discount to confirm)' : '');
+    } else {
+      pord.querySelector('#oh-tot').innerHTML = '&mdash;';
+      f.estimate.value = '';
+      lines.push([!p && !ac ? 'Pick a package and enter total acres to see the estimate.' : !p ? 'Pick a package to see the estimate.' : 'Enter total acres to see the estimate.', '']);
+    }
+    pord.querySelector('#oh-estl').innerHTML = lines.map(function (l) { return '<div><span>' + l[0] + '</span><em>' + l[1] + '</em></div>'; }).join('');
+  }
+  form.addEventListener('input', update); form.addEventListener('change', update); update();
+
+  // pop-ups: hover on devices with a mouse, tap/click toggles anywhere
+  form.querySelectorAll('.oh-nm, .oh-i').forEach(function (n) {
+    n.addEventListener('click', function (e) {
+      var pop = n.closest('.oh-pk').querySelector('.oh-pop'), was = pop.classList.contains('open');
+      form.querySelectorAll('.oh-pop.open').forEach(function (x) { x.classList.remove('open'); });
+      if (!was) pop.classList.add('open');
+    });
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.oh-pk')) form.querySelectorAll('.oh-pop.open').forEach(function (x) { x.classList.remove('open'); }); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') form.querySelectorAll('.oh-pop.open').forEach(function (x) { x.classList.remove('open'); }); });
+
+  // ---- map inlay (Leaflet, loaded the first time Step 1 shows) ----
+  var map = null, pin = null, mapLoading = false;
+  function initMap() {
+    if (map) { setTimeout(function () { map.invalidateSize(); }, 50); return; }
+    if (mapLoading) return; mapLoading = true;
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+    var s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    s.onload = function () {
+      var L = window.L;
+      map = L.map('oh-map', { scrollWheelZoom: false }).setView([44.2, -89.7], 7);
+      var img = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery &copy; Esri' });
+      var road = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' });
+      road.addTo(map);
+      L.control.layers({ 'Streets': road, 'Aerial': img }, null, { position: 'topright' }).addTo(map);
+      map.on('click', function (e) { setPin(e.latlng.lat, e.latlng.lng); });
+      setTimeout(function () { map.invalidateSize(); }, 80);
+    };
+    s.onerror = function () { pord.querySelector('#oh-map').innerHTML = '<p class="oh-pin">The map couldn&rsquo;t load. Use the address or parcel number instead.</p>'; };
+    document.head.appendChild(s);
+  }
+  function setPin(lat, lng) {
+    var L = window.L;
+    if (pin) pin.setLatLng([lat, lng]); else pin = L.circleMarker([lat, lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#e8711a', fillOpacity: 1 }).addTo(map);
+    f.lat.value = lat.toFixed(6); f.lng.value = lng.toFixed(6);
+    pord.querySelector('#oh-pin').textContent = 'Pin at ' + lat.toFixed(5) + ', ' + lng.toFixed(5);
+    pord.querySelector('#oh-clr').hidden = false;
+  }
+  pord.querySelector('#oh-clr').addEventListener('click', function () {
+    if (pin) { map.removeLayer(pin); pin = null; }
+    f.lat.value = ''; f.lng.value = ''; pord.querySelector('#oh-pin').textContent = 'No pin yet.'; this.hidden = true;
+  });
+
+  // ---- send ----
+  var err = pord.querySelector('#oh-err');
+  function fail(msg, el) { err.textContent = msg; err.hidden = false; if (el && el.focus) el.focus(); }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault(); err.hidden = true;
+    if (!pick()) return fail('Please pick a package.', form.querySelector('input[name=package]'));
+    if (!f.name.value.trim()) return fail('Please add your name.', f.name);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value.trim())) return fail('Please add a valid email.', f.email);
+    if (!f.address.value.trim() && !f.parcel.value.trim() && !f.lat.value) return fail('Please add the property address, a parcel number, or drop a pin on the map.', f.address);
+    if (f.acres.value.trim() && !acres()) return fail('Please enter total acres as a number.', f.acres);
+    var btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending...';
+    var fd = new FormData(form);
+    fetch('_order', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
+      .then(function (x) {
+        if (!x.r.ok || !x.j.ok) throw new Error(x.j.error || 'Something went wrong. Please try again, or call or text (608) 820-0224.');
+        var p = pick();
+        done.innerHTML = '<div class="oh-card oh-thx"><h2>Thanks, your request is in.</h2><p>I&rsquo;ll be in touch soon.</p>' +
+          '<p class="oh-sum"><b>' + esc(p.name + ': ' + p.full) + '</b>' + (f.estimate.value ? ' &middot; estimate ' + esc(f.estimate.value) : '') + '<br>' +
+          esc(f.address.value || (f.parcel.value ? 'Parcel ' + f.parcel.value : 'Map pin ' + f.lat.value + ', ' + f.lng.value)) + '</p>' +
+          (x.j.preview ? '<p class="oh-prev">Preview only: nothing was sent.</p>' : '') +
+          '<button type="button" class="btn-ol oh-again">Start Another Request</button></div>';
+        form.hidden = true; done.hidden = false;
+        done.querySelector('.oh-again').addEventListener('click', function () { form.reset(); if (pin) { map.removeLayer(pin); pin = null; } pord.querySelector('#oh-pin').textContent = 'No pin yet.'; pord.querySelector('#oh-clr').hidden = true; update(); done.hidden = true; form.hidden = false; });
+      })
+      .catch(function (ex) { fail(ex.message); })
+      .then(function () { btn.disabled = false; btn.textContent = 'Send My Request'; });
+  });
+})();

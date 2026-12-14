@@ -44,10 +44,14 @@ export async function onRequest({ request, env, params }) {
   const ext = (key.split('.').pop() || '').toLowerCase();
   const h = new Headers(H); o.writeHttpMetadata(h); if (!h.get('Content-Type')) h.set('Content-Type', TYPES[ext] || 'application/octet-stream');
   h.set('Cache-Control', 'no-store');
-  const res = new Response(o.body, { headers: h });
   if (ext === 'html' && !rest.length) {
-    return new HTMLRewriter().on('head', { element(el) { el.append('<link rel="stylesheet" href="/hamele-preview-assets/order-hub.css?v=' + Date.now() + '">', { html: true }); } })
-      .on('body', { element(el) { el.append('<script src="/hamele-preview-assets/order-hub.js?v=' + Date.now() + '"></script>', { html: true }); } }).transform(res);
+    const v = Date.now();
+    let t = await o.text();
+    t = t.split('/clients/' + JOB + '/').join(base);
+    t = t.replace('</head>', '<link rel="stylesheet" href="/hamele-preview-assets/order-hub.css?v=' + v + '"></head>');
+    t = t.replace(/<\/body>(?![\s\S]*<\/body>)/, '<script src="/hamele-preview-assets/order-hub.js?v=' + v + '"></script></body>');
+    h.set('Content-Type', TYPES.html); h.delete('Content-Length');
+    return new Response(t, { headers: h });
   }
-  return res;
+  return new Response(o.body, { headers: h });
 }
