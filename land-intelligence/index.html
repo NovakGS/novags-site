@@ -305,6 +305,136 @@
   .cmp-notes p { margin: 0; }
   .cmp-notes .tag { display: inline-block; padding: 0 5px; border-radius: 4px; border: 1px solid var(--blue); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
 
+
+  /* story + detail pages (from the Dec 12 restructure) */
+  .m3d { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0; overflow: hidden; text-align: left; box-shadow: inset 0 3px 0 var(--orange); }
+  .m3d-fig { position: relative; margin: 0; min-height: 100%; background: #0b0f14; }
+  .m3d-fig img { display: block; width: 100%; height: 100%; object-fit: cover; aspect-ratio: 4 / 3; }
+  .m3d-fig figcaption { position: absolute; left: 12px; bottom: 12px; padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(232,113,26,.7); background: rgba(10,13,18,.78); color: #fbd3ac; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+  .m3d-tx { padding: 26px 28px 24px; display: flex; flex-direction: column; }
+  .m3d-tx .kicker { text-align: left; }
+  .m3d-tx h2 { margin: 2px 0 10px; font-size: 30px; font-weight: 600; line-height: 1.2; }
+  .m3d-q { margin: 0 0 14px; font-size: 18px; line-height: 1.45; color: var(--ink); }
+  .m3d-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
+  .m3d-tags li { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--orange); font-family: "Roboto Mono", Consolas, monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--orange); }
+  .m3d ul.m3d-pts { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+  .m3d-pts li { position: relative; padding-left: 18px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+  .m3d-pts li::before { content: ""; position: absolute; left: 2px; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
+  .m3d-pts b { color: var(--ink); font-weight: 600; }
+  .m3d-inc { margin: 0 0 18px; padding: 9px 12px; border-radius: 8px; background: rgba(232,113,26,.1); font-size: 14px; line-height: 1.45; color: var(--ink); }
+  .m3d-inc b { color: var(--orange); }
+  .m3d .cta-row { margin-top: auto; }
+  @media (max-width: 960px) { .m3d { grid-template-columns: 1fr; } .m3d-fig img { height: auto; } }
+  @media (max-width: 640px) { .m3d-tx { padding: 20px 16px; } .m3d-tx h2 { font-size: 24px; } .m3d-q { font-size: 16.5px; } }
+  .payoff { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; text-align: left; }
+  .payoff .card { padding: 18px 20px; border-top: 2px solid var(--orange); border-radius: 0 0 12px 12px; }
+  .payoff h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+  .payoff p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+  .sub-h { margin: 26px 0 6px; font-size: 21px; font-weight: 600; text-align: center; }
+  .sub-p { max-width: 720px; margin: 0 auto 16px; text-align: center; font-size: 15.5px; line-height: 1.6; color: var(--muted); }
+  /* pricing */
+  .price-wrap { padding: 0; overflow: hidden; text-align: left; }
+  .price-scroll { overflow-x: auto; }
+  .ptab { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 15px; }
+  .ptab th, .ptab td { padding: 11px 14px; border-bottom: 1px solid var(--edge); text-align: right; white-space: nowrap; }
+  .ptab th:first-child, .ptab td:first-child { text-align: left; }
+  .ptab thead th { font-size: 12.5px; font-weight: 600; line-height: 1.3; color: var(--muted); vertical-align: bottom; white-space: normal; }
+  .ptab thead th b { display: block; font-family: "Roboto Mono", Consolas, monospace; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--orange); font-weight: 500; }
+  .ptab tbody th { font-weight: 600; }
+  .ptab td.p3 { font-weight: 600; color: var(--ink); }
+  .ptab .ad { background: rgba(232,113,26,.09); color: var(--orange); font-weight: 600; }
+  .ptab thead .ad { color: var(--orange); }
+  .ptab small { display: block; font-size: 12px; font-weight: 400; color: var(--faint); }
+  .ptab tbody tr:last-child th, .ptab tbody tr:last-child td { border-bottom: 0; }
+  .price-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; margin: 0; padding: 16px 22px 18px; border-top: 1px solid var(--edge); list-style: none; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+  .price-notes li { position: relative; padding-left: 16px; }
+  .price-notes li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
+  .price-notes b { color: var(--ink); font-weight: 600; }
+  .price-notes a { color: var(--orange); font-weight: 600; }
+  /* steps */
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; text-align: left; }
+  .steps li { counter-increment: st; position: relative; padding: 18px 20px 20px 62px; }
+  .steps li::before { content: counter(st); position: absolute; left: 18px; top: 16px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--orange); color: #160b02; font-weight: 700; font-size: 15px; }
+  .steps h3 { margin: 2px 0 6px; font-size: 16.5px; font-weight: 600; line-height: 1.3; }
+  .steps p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+  /* delivered */
+  .deliv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; text-align: left; }
+  .deliv .card { padding: 18px 20px; }
+  .deliv h3 { margin: 0 0 6px; font-size: 16.5px; font-weight: 600; }
+  .deliv p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+  .host { margin-top: 12px; padding: 20px 24px; text-align: left; box-shadow: inset 4px 0 0 var(--blue); }
+  .host h3 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+  .host > p { margin: 0 0 10px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+  .host details summary { cursor: pointer; font-weight: 600; color: var(--orange); font-size: 15px; }
+  .host ol { margin: 10px 0 0; padding-left: 22px; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+  .host ol li { margin-bottom: 6px; } .host ol b { color: var(--ink); font-weight: 600; }
+  .host code { font-family: "Roboto Mono", Consolas, monospace; font-size: 13px; padding: 1px 5px; border-radius: 4px; background: rgba(127,127,127,.15); color: var(--ink); }
+  /* sample three cards */
+  .parts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .part.feat3 { box-shadow: inset 0 3px 0 var(--orange); }
+  .part .lbl3 { font-size: 11.5px; color: var(--faint); }
+  .part.nolink { cursor: default; } .part.nolink:hover { transform: none; border-color: var(--edge); }
+  .part .pd a { color: var(--orange); }
+  /* behind the scenes */
+  .bts { padding: 22px 26px; text-align: left; }
+  .bts > p { margin: 0 0 12px; font-size: 15.5px; line-height: 1.65; color: var(--muted); }
+  .vs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+  .vs .card { padding: 18px 20px; text-align: left; }
+  .vs h4 { margin: 0 0 2px; font-size: 17px; font-weight: 600; }
+  .vs .vk { margin: 0 0 10px; font-family: "Roboto Mono", Consolas, monospace; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .vs ul { list-style: none; margin: 0; padding: 0; }
+  .vs li { position: relative; padding: 5px 0 5px 22px; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+  .vs li::before { position: absolute; left: 0; top: 4px; font-weight: 700; }
+  .vs li.y::before { content: "+"; color: var(--ok); } .vs li.n::before { content: "\2212"; color: var(--no); }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+  .stats .card { padding: 16px 18px; text-align: left; }
+  .stats b { display: block; font-size: 26px; font-weight: 600; color: var(--orange); }
+  .stats span { font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .fine { font-size: 14px !important; color: var(--faint) !important; }
+  .fine a, .bts a { color: var(--orange); }
+  .srcs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0 12px; }
+  .srcs details { padding: 14px 18px; text-align: left; }
+  .srcs summary { cursor: pointer; font-weight: 600; font-size: 15.5px; }
+  .srcs p { margin: 8px 0 0; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+  .srcs .used { display: block; margin-top: 6px; font-size: 12.5px; color: var(--faint); }
+  .why4 { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .why4 li { padding: 14px 18px; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+  .why4 b { display: block; margin-bottom: 2px; color: var(--ink); font-weight: 600; font-size: 15.5px; }
+  .bts .pay { margin: 0; padding: 14px 18px; border-radius: 10px; background: rgba(232,113,26,.1); color: var(--ink); font-size: 15.5px; line-height: 1.6; }
+  @media (max-width: 960px) { .payoff, .deliv { grid-template-columns: repeat(2, minmax(0, 1fr)); } .steps { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 640px) { .payoff, .deliv, .steps, .vs, .stats, .srcs, .why4, .price-notes { grid-template-columns: 1fr; } .bts, .host { padding: 18px 16px; } }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; text-align: left; }
+  .facts .card { padding: 18px 20px 20px; border-top: 2px solid var(--orange); border-radius: 0 0 12px 12px; }
+  .facts b { display: block; margin: 0 0 6px; font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--orange); }
+  .facts p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+  .gap-vs { max-width: 960px; margin: 0 auto; }
+  .gap-vs .card { border-top: 2px solid var(--blue); border-radius: 0 0 12px 12px; }
+  .gap-vs .card.out { border-top-color: var(--orange); }
+  .gap-line { max-width: 760px; margin: 16px auto 0; text-align: center; font-size: 17px; line-height: 1.6; color: var(--ink); }
+  .more-link { margin: 16px 0 0; text-align: center; font-size: 15px; }
+  .more-link a { color: var(--orange); font-weight: 600; text-decoration: none; }
+  .more-link a:hover { text-decoration: underline; }
+  .more { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; text-align: left; }
+  .more a.card { display: block; padding: 18px 20px; text-decoration: none; color: inherit; border-top: 2px solid var(--orange); border-radius: 0 0 12px 12px; transition: transform .15s; }
+  .more a.card:hover { transform: translateY(-2px); }
+  .more h3 { margin: 0 0 6px; font-size: 16.5px; font-weight: 600; color: var(--ink); }
+  .more p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+  .more em { font-style: normal; font-size: 14px; font-weight: 600; color: var(--orange); }
+  .more a.card.here { opacity: .55; pointer-events: none; }
+  .steps.short li { padding: 16px 18px 16px 60px; }
+  .steps.short h3 { margin: 4px 0 0; }
+  .sub-hero { padding: 34px 0 6px; text-align: center; }
+  .sub-hero .crumb { margin: 0 0 14px; font-size: 14px; }
+  .sub-hero .crumb a { color: var(--muted); text-decoration: none; }
+  .sub-hero .crumb a:hover { color: var(--orange); }
+  .sub-hero h1 { margin: 4px auto 12px; max-width: 900px; font-size: clamp(30px, 4.4vw, 46px); font-weight: 700; line-height: 1.12; letter-spacing: -.01em; text-wrap: balance; }
+  .sub-hero .intro { margin-bottom: 8px; }
+  .sub-hero + .section { margin-top: 26px; }
+  .ptab td.rt { font-family: "Roboto Mono", Consolas, monospace; font-size: 13.5px; color: var(--muted); }
+  .ptab tbody tr.ad3 th, .ptab tbody tr.ad3 td { background: rgba(232,113,26,.07); }
+  .ptab tbody tr.ad3 th { color: var(--orange); }
+  @media (max-width: 960px) { .facts, .more { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .facts, .more { grid-template-columns: 1fr; } .facts b { font-size: 26px; } }
   /* limits + faq */
   .limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; text-align: left; }
   .limits .card { padding: 18px 20px; }
@@ -440,7 +570,7 @@
       <p class="lede2">Most drone work for land stops at aerial photos and a short video. A Novak|GS Land Intelligence package measures the property, reads the ground under the trees, puts the public records on the same map, and counts deer at night with thermal, so you can see what the land is and what it can do before you buy, sell, or plan.</p>
       <div class="cta-row">
         <a class="btn-primary" href="/samples/land-intelligence/">Explore the Full Sample <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a class="btn-ghost" href="#compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Compare the Packages</a>
+        <a class="btn-ghost" href="#pk-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>See the Packages</a>
       </div>
       <a class="pdf-card" href="/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf" target="_blank" rel="noopener" data-pdf-view>
         <img src="/land-intelligence/comparison-thumb.webp?v=2" width="360" height="466" alt="Page preview: Standard Listing Media vs. Novak|GS Land Intelligence comparison chart" loading="lazy" decoding="async">
@@ -507,70 +637,53 @@
       </div>
   </div>
 
-  <section class="section" aria-labelledby="who-h">
-    <p class="kicker">Who It&rsquo;s For</p>
-    <h2 id="who-h">Built for Real Estate Agents and Rural Property Owners Alike</h2>
-    <p class="intro">The same package works whether a property is going on the market or staying in the family. What changes is the question you&rsquo;re trying to answer.</p>
-    <div class="who">
-      <div class="card who-key">
-        <p class="who-tag">Real Estate</p>
-        <h3>Agents, Brokers, and Land Specialists</h3>
-        <p>Give a land listing more than pretty pictures. Acres by cover type, floodplain and wetland acres, slope, access, and the night deer count answer the questions buyers ask first, and the interactive map, overview, and hunting-app files are easy to share with every lead.</p>
-      </div>
-      <div class="card who-key">
-        <p class="who-tag">Rural Property</p>
-        <h3>Owners of Hunting Land, Farms, and Woodlots</h3>
-        <p>Know your own ground. Plan stands, trails, food plots, ponds, build sites, and woodland work from the real terrain and the records behind it, then keep a baseline to measure change over the years.</p>
-      </div>
-      <div class="card">
-        <p class="who-tag">Buying</p>
-        <h3>Buyers</h3>
-        <p>Know what you&rsquo;re looking at before you commit: what zoning allows, where water goes, what the soils are, how the land has been used, and where a house, driveway, or pond might fit.</p>
-      </div>
+  <section class="section" id="problem" aria-labelledby="prob-h">
+    <p class="kicker">The Problem</p>
+    <h2 id="prob-h">Land Listings Are Still Flat</h2>
+    <p class="intro">For a typical home on a small lot, quality aerial photos and video work just fine. When the land is a big part of the value, a handful of flat images leaves buyers guessing, especially sight-unseen and out-of-area buyers. These four kinds of listings have more to show.</p>
+    <div class="payoff">
+      <div class="card"><h3>Commercial</h3><p>Buyers look at the site first: parcel lines, access, floodplain, and zoning.</p></div>
+      <div class="card"><h3>Large-Acreage Rural</h3><p>The land is most of the value: build sites, soils, slope, and water.</p></div>
+      <div class="card"><h3>Recreation</h3><p>Hunters want to know how the land works: terrain, cover, and the night wildlife count.</p></div>
+      <div class="card"><h3>Luxury</h3><p>Out-of-area buyers commit faster when they can see the whole property.</p></div>
     </div>
   </section>
 
-  <section class="section" aria-labelledby="q-h">
-    <p class="kicker">The Difference</p>
-    <h2 id="q-h">Two Ways to Look at the Same Land</h2>
-    <p class="intro">A typical drone package for a land listing answers one question: what does it look like? Land Intelligence answers the questions people ask next, the ones that decide what a property is worth to them.</p>
-    <div class="qa">
-      <div class="card typ">
-        <h3>Typical Real Estate Aerials</h3>
-        <p class="sub">Edited photos, a short video, and property lines drawn on the images.</p>
-        <ul>
-          <li><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg>What does the property look like from above?</li>
-          <li><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg>Where are the fields, woods, and buildings?</li>
-          <li><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg>Roughly where do the lines run?</li>
-        </ul>
-        <p class="sub cant">What a photo can&rsquo;t show:</p>
-        <ul class="cant">
-          <li><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg>How steep the ground is, or where water goes</li>
-          <li><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg>What&rsquo;s under the tree canopy</li>
-          <li><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg>What the floodplain, wetland, zoning, and soils records say</li>
-          <li><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg>Where the deer are at night</li>
-        </ul>
-      </div>
-      <div class="card li">
-        <h3>Novak|GS Land Intelligence</h3>
-        <p class="sub">Everything above, plus measured maps, terrain, records, and thermal.</p>
-        <ul>
-          <li><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg>How many acres are open, wooded, or wet, and how steep is the ground?</li>
-          <li><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg>Where does water go, and how much of the property is in a floodplain or wetland?</li>
-          <li><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg>What do zoning and the soils allow, and where could a house, driveway, or pond reasonably go?</li>
-          <li><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg>Where are the ridges, benches, and travel routes, and how many deer were out on the night of the flight?</li>
-          <li><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg>How has the land been used over the years, and what is under it?</li>
-          <li><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg>What should be measured again next year to see what changed?</li>
-        </ul>
-      </div>
+  <section class="section" id="facts" aria-labelledby="facts-h">
+    <p class="kicker">The Facts</p>
+    <h2 id="facts-h">What a Listing Photo Can&rsquo;t Show</h2>
+    <p class="intro">From the 33-acre sample property, flown in leaf-off conditions in Dane County, Wisconsin.</p>
+    <div class="facts">
+      <div class="card"><b>2D</b><p>Aerial photos and listing video show land in two dimensions. Slope, relief, and drainage flatten out.</p></div>
+      <div class="card"><b>52 ft</b><p>Median canopy height in the sample&rsquo;s timber, measured from public LiDAR. A photo sees the treetops, not the ground under them.</p></div>
+      <div class="card"><b>12+</b><p>Public datasets behind one parcel, from LiDAR and soils to flood maps, wetlands, and zoning, each on its own agency website.</p></div>
+      <div class="card"><b>After Dark</b><p>Where deer bed and travel is a nighttime question. A daytime photo can&rsquo;t answer it. A thermal flight can.</p></div>
     </div>
-    <p class="aside">Good photos still matter. They show what a place feels like. <strong>Land Intelligence adds the facts someone needs to decide about it</strong>, in a form they can open, check, and take into the field.</p>
+    <p class="more-link"><a href="/land-intelligence/data/">See the data behind the sample <span aria-hidden="true">&rarr;</span></a></p>
   </section>
 
-  <section class="section" aria-labelledby="why-h">
-    <p class="kicker">Why It Goes Further</p>
-    <h2 id="why-h">What Sets a Land Intelligence Package Apart</h2>
-    <p class="intro">Each package is flown, processed, and built for one property. Six things make it more than aerial photography.</p>
+  <section class="section" id="gap" aria-labelledby="gap-h">
+    <p class="kicker">The Gap</p>
+    <h2 id="gap-h">Inside the Home, Listings Went 3D. Outside, They&rsquo;re Still Flat.</h2>
+    <p class="intro">Real estate media has modernized the interior. The land around it hasn&rsquo;t caught up.</p>
+    <div class="vs gap-vs">
+      <div class="card"><h4>Inside the Home</h4><p class="vk">Interior listing media</p><ul>
+        <li class="y">3D tours and dollhouse views buyers can walk through online</li>
+        <li class="y">Floor plans with measured rooms</li>
+        <li class="y">Buyers know the layout before the first showing</li></ul></div>
+      <div class="card out"><h4>Outside on the Land</h4><p class="vk">Typical land listing media</p><ul>
+        <li class="n">A handful of aerial photos and a short video</li>
+        <li class="n">No view of the ground under the trees</li>
+        <li class="n">Floodplain, soils, and zoning left for the buyer to look up</li>
+        <li class="n">Acres, slope, and distances estimated, not measured</li></ul></div>
+    </div>
+    <p class="gap-line">Sight-unseen and out-of-area buyers feel that gap the most.</p>
+  </section>
+
+  <section class="section" id="solution" aria-labelledby="sol-h">
+    <p class="kicker">The Solution</p>
+    <h2 id="sol-h">Land Intelligence: The Land in 3D, Plus Everything Worth Knowing About It</h2>
+    <p class="intro">Novak|GS combines high-resolution drone mapping with the public property data scattered across agency websites and formats, then brings it together in one interactive map and a 3D model buyers can explore before they visit. Each package is flown, processed, and built for one property.</p>
     <div class="why">
       <div class="card"><span class="n">01</span><h3>Measured, Not Just Pictured</h3><p>The aerial map is stitched from an RTK-positioned leaf-off <a href="/mapping/">mapping flight</a> at 1.5-inch pixels, so distances, areas, and acres can be measured right on the map instead of estimated from a photo.</p></div>
       <div class="card"><span class="n">02</span><h3>The Ground Under the Trees</h3><p>A photo stops at the canopy. Public LiDAR and the drone's own surface model show the ridges, draws, benches, slopes, and drainage hiding under the leaves.</p></div>
@@ -581,7 +694,32 @@
     </div>
   </section>
 
-
+  <section class="section" id="map3d" aria-labelledby="m3d-h">
+    <div class="card m3d">
+      <figure class="m3d-fig">
+        <img src="https://maps.novakgs.com/sample-inspection-c6e208e675b9/stills/silo-still-1120.webp" srcset="https://maps.novakgs.com/sample-inspection-c6e208e675b9/stills/silo-still-1120.webp 1120w, https://maps.novakgs.com/sample-inspection-c6e208e675b9/stills/silo-still.webp 2400w" sizes="(max-width: 960px) calc(100vw - 32px), 560px" width="1120" height="840" alt="3D model of an industrial agriculture site with grain bins and dryer towers, built from a drone flight" loading="lazy" decoding="async">
+        <figcaption>Sample of 3D Mapped Site for Illustrative Purposes</figcaption>
+      </figure>
+      <div class="m3d-tx">
+        <p class="kicker">The Feature That Sets a Listing Apart</p>
+        <h2 id="m3d-h">The 3D Interactive Parcel Map</h2>
+        <p class="m3d-q">Buyers get to walk the land before ever stepping foot on it.</p>
+        <ul class="m3d-tags" aria-label="What the map is"><li>Mapped</li><li>Measurable</li><li>Interactive</li></ul>
+        <ul class="m3d-pts">
+          <li><b>Fly around the property</b> from any angle, in a web browser, with nothing to install. Buyers open it from the listing link.</li>
+          <li><b>Photo points</b> pinned to features such as water access, outbuildings, easements, the building site, food plots, and timber.</li>
+          <li><b>Measure distance and area</b> right on the model, with rise, slope, relief, and an elevation profile for each measurement.</li>
+          <li><b>Contours and shaded elevation</b> draped on the model show high, dry ground and where water goes.</li>
+          <li><b>A 59-second fly-thru video</b> comes with it, ready for YouTube and the listing.</li>
+        </ul>
+        <p class="m3d-inc"><b>Included with Experience.</b> Available as an add-on to See, Read, or Know.</p>
+        <div class="cta-row">
+          <a class="btn-primary" href="https://maps.novakgs.com/sample-inspection-c6e208e675b9/3d-site.html" target="_blank" rel="noopener">Explore the 3D Sample <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="btn-ghost" href="#pk-h">See the Packages</a>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <section class="section" aria-labelledby="sample-h">
     <div class="card sample">
@@ -614,65 +752,54 @@
       <article class="card pkg"><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><span class="pk">Know Package</span><h3>Acreage &amp; Buildability</h3><p class="tag-line">Where to build, what is there, and how the land works.</p><p class="inc"><b>Includes</b> everything in See and Read</p><ul><li>Candidate build sites, driveway routes, and pond screening</li><li>Buildings, driveway grade, and cover acres</li><li>Cover, LiDAR canopy height, and field edges</li><li>Terrain read and two-page Terrain Guide</li></ul><p class="count"><span>17 of 20 items in all</span><a href="/samples/land-intelligence/due-diligence/">In the sample <span aria-hidden="true">&rarr;</span></a></p></article>
       <article class="card pkg top"><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="pk">Experience Package</span><h3>Recreation &amp; Complete Land</h3><p class="tag-line">Extra flights and return visits, plus the 3D map.</p><p class="inc"><b>Includes</b> everything in See, Read, and Know</p><ul><li>Night thermal map and wildlife count</li><li>Baselines for repeat visits: cover, canopy, erosion, photo points</li><li>3D Interactive Parcel Map, with a 59-second fly-thru</li></ul><p class="count"><span>20 of 20 items in all</span><a href="/samples/land-intelligence/complete/">In the sample <span aria-hidden="true">&rarr;</span></a></p></article>
     </div>
+    <p class="more-link"><a href="/land-intelligence/pricing/">See pricing <span aria-hidden="true">&rarr;</span></a> &nbsp;&middot;&nbsp; <a href="/land-intelligence/compare/">Compare the packages side by side <span aria-hidden="true">&rarr;</span></a></p>
   </section>
 
-  <section class="section" id="compare" aria-labelledby="cmp-h">
-    <p class="kicker">Side by Side</p>
-    <h2 id="cmp-h">Typical Aerials Compared With Every Package</h2>
-    <div class="card dl">
-      <div>
-        <h3>Take the Comparison With You</h3>
-        <p>The one-page PDF puts typical real estate aerials next to all four Novak|GS packages: See, Read, Know, and Experience. Two things set Novak|GS apart:</p>
-        <ul>
-          <li><strong>More than pictures.</strong> Every package is built on a measured aerial map and adds terrain, public records, and files you can use, so it answers questions, not just shows the view.</li>
-          <li><strong>The packages stack.</strong> Each one includes everything in the packages before it. Move from See to Experience and the checkmarks only add up; nothing drops off.</li>
-        </ul>
-        <a class="btn-primary" href="/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download the Comparison (PDF)</a>
-        <span class="file">1 page &middot; Letter &middot; PDF, about 750 KB</span>
+  <section class="section" aria-labelledby="who-h">
+    <p class="kicker">Who It&rsquo;s For</p>
+    <h2 id="who-h">Built for Real Estate Agents and Rural Property Owners Alike</h2>
+    <p class="intro">The same package works whether a property is going on the market or staying in the family. What changes is the question you&rsquo;re trying to answer.</p>
+    <div class="who">
+      <div class="card who-key">
+        <p class="who-tag">Real Estate</p>
+        <h3>Agents, Brokers, and Land Specialists</h3>
+        <p>Give a land listing more than pretty pictures. Acres by cover type, floodplain and wetland acres, slope, access, and the night deer count answer the questions buyers ask first, and the interactive map, overview, and hunting-app files are easy to share with every lead.</p>
       </div>
-      <figure class="stack" aria-labelledby="stack-cap"><figcaption id="stack-cap">How the Packages Stack <span>items included, out of 20</span></figcaption><ul class="st-key" aria-label="Key"><li><i class="s0"></i>Typical drone media</li><li><i class="s1"></i>See</li><li><i class="s2"></i>Read</li><li><i class="s3"></i>Know</li><li><i class="s4"></i>Experience</li></ul><ol class="st-rows"><li><span class="st-l">Typical Aerials</span><span class="st-bar"><span class="sg s0" style="--w:10.000%" tabindex="0" data-tip="Typical drone media: 2 items"><span class="sr">Typical drone media: 2 items.</span></span><span class="st-t">2</span></span></li><li><span class="st-l">See</span><span class="st-bar"><span class="sg s0" style="--w:10.000%" tabindex="0" data-tip="Typical drone media: 2 items"><span class="sr">Typical drone media: 2 items.</span></span><span class="sg s1" style="--w:10.000%" tabindex="0" data-tip="See adds 2"><span class="sr">See adds 2.</span><b aria-hidden="true">S</b></span><span class="st-t">4</span></span></li><li><span class="st-l">Read</span><span class="st-bar"><span class="sg s0" style="--w:10.000%" tabindex="0" data-tip="Typical drone media: 2 items"><span class="sr">Typical drone media: 2 items.</span></span><span class="sg s1" style="--w:10.000%" tabindex="0" data-tip="See: 2"><span class="sr">See: 2.</span><b aria-hidden="true">S</b></span><span class="sg s2" style="--w:45.000%" tabindex="0" data-tip="Read adds 9"><span class="sr">Read adds 9.</span><b aria-hidden="true">R</b></span><span class="st-t">13</span></span></li><li><span class="st-l">Know</span><span class="st-bar"><span class="sg s0" style="--w:10.000%" tabindex="0" data-tip="Typical drone media: 2 items"><span class="sr">Typical drone media: 2 items.</span></span><span class="sg s1" style="--w:10.000%" tabindex="0" data-tip="See: 2"><span class="sr">See: 2.</span><b aria-hidden="true">S</b></span><span class="sg s2" style="--w:45.000%" tabindex="0" data-tip="Read: 9"><span class="sr">Read: 9.</span><b aria-hidden="true">R</b></span><span class="sg s3" style="--w:20.000%" tabindex="0" data-tip="Know adds 4"><span class="sr">Know adds 4.</span><b aria-hidden="true">K</b></span><span class="st-t">17</span></span></li><li><span class="st-l">Experience</span><span class="st-bar"><span class="sg s0" style="--w:10.000%" tabindex="0" data-tip="Typical drone media: 2 items"><span class="sr">Typical drone media: 2 items.</span></span><span class="sg s1" style="--w:10.000%" tabindex="0" data-tip="See: 2"><span class="sr">See: 2.</span><b aria-hidden="true">S</b></span><span class="sg s2" style="--w:45.000%" tabindex="0" data-tip="Read: 9"><span class="sr">Read: 9.</span><b aria-hidden="true">R</b></span><span class="sg s3" style="--w:20.000%" tabindex="0" data-tip="Know: 4"><span class="sr">Know: 4.</span><b aria-hidden="true">K</b></span><span class="sg s4" style="--w:15.000%" tabindex="0" data-tip="Experience adds 3, incl. the 3D map"><span class="sr">Experience adds 3, incl. the 3D map.</span><b aria-hidden="true">E</b></span><span class="st-t">20</span></span></li></ol></figure>
+      <div class="card who-key">
+        <p class="who-tag">Rural Property</p>
+        <h3>Owners of Hunting Land, Farms, and Woodlots</h3>
+        <p>Know your own ground. Plan stands, trails, food plots, ponds, build sites, and woodland work from the real terrain and the records behind it, then keep a baseline to measure change over the years.</p>
+      </div>
+      <div class="card">
+        <p class="who-tag">Buying</p>
+        <h3>Buyers</h3>
+        <p>Know what you&rsquo;re looking at before you commit: what zoning allows, where water goes, what the soils are, how the land has been used, and where a house, driveway, or pond might fit.</p>
+      </div>
     </div>
-    <div class="cmp-wrap">
-      <div class="cmp-pick" role="group" aria-label="Compare typical aerials with"><span class="pk-l">Compare typical aerials with</span><div class="pk-b"><button type="button" data-col="c1" aria-pressed="false">See</button><button type="button" data-col="c2" aria-pressed="false">Read</button><button type="button" data-col="c3" aria-pressed="false">Know</button><button type="button" data-col="c4" aria-pressed="true">Experience</button></div></div>
-      <table class="cmp" id="cmpTable" data-show="c4">
-<caption class="sr">Typical real estate drone media compared with the Novak|GS See, Read, Know, and Experience packages. A check means the item is included.</caption>
-<thead><tr><th scope="col" class="lyh"><span class="sr">Deliverable</span></th><th scope="col" class="c0"><span class="hc"><span class="hn">Typical Real Estate Aerials</span></span></th><th scope="col" class="c1"><span class="hc"><span class="hk">See</span><span class="hn">Listing Media</span></span></th><th scope="col" class="c2"><span class="hc"><span class="hk">Read</span><span class="hn">Mapped &amp; Measured</span></span></th><th scope="col" class="c3"><span class="hc"><span class="hk">Know</span><span class="hn">Acreage &amp; Buildability</span></span></th><th scope="col" class="c4"><span class="hc"><span class="hk">Experience</span><span class="hn">Recreation &amp; Complete Land</span></span></th></tr></thead>
-<tbody class="grp g-typ"><tr class="bnd"><th scope="rowgroup" colspan="6"><span class="bw"><span class="pn">See Package <span class="alt">Listing Media</span></span><span class="bd">The base for every listing</span><span class="inc">Included in every package</span></span></th></tr>
-<tr><th scope="row" class="ly"><span class="lb">Edited Aerial Photos with Property Lines</span><span class="det">up to 25, 8 with property lines marked</span></th><td class="c0"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c1"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c2"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Raw Aerial Video Clips</span><span class="det">up to 5</span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c2"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Ground-Level Exterior Photos</span><span class="det">up to 10, edited</span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c2"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Edited Listing Video</span><span class="det">60&ndash;90 sec, MLS-compliant and branded</span></th><td class="c0"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c1"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c2"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-</tbody>
-<tbody class="grp g-pkg"><tr class="bnd"><th scope="rowgroup" colspan="6"><span class="bw"><span class="pn">Read Package <span class="alt">Mapped &amp; Measured</span></span><span class="bd">The mapping flight, the terrain, and the public record</span><span class="inc">Read, Know, and Experience</span></span></th></tr>
-<tr><th scope="row" class="ly"><span class="lb">Leaf-Off Aerial Map and Elevation Models</span><span class="det">RTK orthomosaic at 1.5-in pixels; drone surface and bare-earth</span><span class="chs"><span class="ch cm">Mapped</span><span class="ch cs">Measurable: distance, area, elevation</span><span class="ch ci">Interactive</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Terrain</span><span class="det">shaded relief, slope classes, 2-ft contours, south-facing slopes, drainage paths, cross-sections</span><span class="chs"><span class="ch cm">Mapped</span><span class="ch cs">Measurable: slope %, elevation in ft</span><span class="ch ci">Interactive</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Parcels and Assessment</span><span class="det">tax parcels, boundary dimensions, roads, assessment records</span><span class="chs"><span class="ch cm">Mapped</span><span class="ch cs">Measurable: boundary ft, acres</span><span class="ch ci">Interactive</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Floodplain and Water</span><span class="det">FEMA zones, wetlands, streams, ponds</span><span class="chs"><span class="ch cm">Mapped</span><span class="ch cs">Measurable: acres by zone, distance to water</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Zoning and Permits</span><span class="det">zoning, shoreland and wetland districts, resource corridors, permits</span><span class="chs"><span class="ch cm">Mapped</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Soils, Geology, and Wells</span><span class="det">soil map units and ratings, depth to bedrock, well records</span><span class="chs"><span class="ch cm">Mapped</span><span class="ch cs">Measurable: acres by soil</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Property History</span><span class="det">USGS topo maps back to 1907, land use by year</span><span class="chs"><span class="ch cm">Mapped</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Public Land and DNR Records Nearby</span><span class="chs"><span class="ch cm">Mapped</span><span class="ch cs">Measurable: distance</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Interactive Map and Downloads</span><span class="det">report (PDF), Google Earth, GIS layers, onX and Gaia GPS files</span><span class="chs"><span class="ch ci">Interactive</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-</tbody>
-<tbody class="grp g-pkg"><tr class="bnd"><th scope="rowgroup" colspan="6"><span class="bw"><span class="pn">Know Package <span class="alt">Acreage &amp; Buildability</span></span><span class="bd">Analysis: where to build, what is there, and how the land works</span><span class="inc">Know and Experience</span></span></th></tr>
-<tr><th scope="row" class="ly"><span class="lb">Candidate Build Sites, Driveway Routes, and Pond Screening</span><span class="det">conceptual</span><span class="chs"><span class="ch cm">Mapped</span><span class="ch cs">Measurable: site acres, driveway length and grade</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Buildings, Driveway Grade, and Cover Acres</span><span class="chs"><span class="ch cm">Mapped</span><span class="ch cs">Measurable: square feet, grade %, acres</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Cover, Canopy Height, and Field Edges</span><span class="det">LiDAR</span><span class="chs"><span class="ch cm">Mapped</span><span class="ch cs">Measurable: canopy height in ft, acres by cover</span><span class="ch ci">Interactive</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Terrain Read and Terrain Guide</span><span class="det">ridges, draws, benches, travel hubs; two-page overview</span><span class="chs"><span class="ch cm">Mapped</span><span class="ch ci">Interactive</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c3"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-</tbody>
-<tbody class="grp g-pkg"><tr class="bnd"><th scope="rowgroup" colspan="6"><span class="bw"><span class="pn">Experience Package <span class="alt">Recreation &amp; Complete Land</span></span><span class="bd">Extra flights and return visits</span><span class="inc">Experience</span></span></th></tr>
-<tr><th scope="row" class="ly"><span class="lb">Night Thermal Map and Wildlife Count</span><span class="det">aligned to the aerial; likely and possible groups</span><span class="chs"><span class="ch cm">Mapped</span><span class="ch cs">Measurable: counts</span><span class="ch ci">Interactive</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c3"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr><th scope="row" class="ly"><span class="lb">Baselines for Repeat Visits</span><span class="det">cover and canopy, erosion watch lines, repeat photo points (GPX)</span><span class="chs"><span class="ch cm">Mapped</span><span class="ch cs">Measurable: acres, slope %</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c2"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c3"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-<tr class="feat"><th scope="row" class="ly"><span class="lb">3D Interactive Parcel Map</span> <span class="ftag">Featured</span><span class="det">fly around, measure, elevation profiles; 59-second YouTube fly-thru</span><span class="chs"><span class="ch cm">Mapped</span><span class="ch cs">Measurable: ft, acres, rise, slope %</span><span class="ch ci">Interactive</span></span></th><td class="c0"><svg class="mk no" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.3 6.3 L13.7 13.7 M13.7 6.3 L6.3 13.7"/></svg><span class="sr">Not included</span></td><td class="c1"><span class="addon">Add-on</span></td><td class="c2"><span class="addon">Add-on</span></td><td class="c3"><span class="addon">Add-on</span></td><td class="c4"><svg class="mk ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4 L8.6 13.5 L14.8 6.9"/></svg><span class="sr">Included</span></td></tr>
-</tbody>
-<tfoot><tr><th scope="row" class="ly"><span class="lb">Items included</span><span class="det">of 20 in the chart</span></th><td class="c0"><span class="tv">2</span></td><td class="c1"><span class="tv">4</span></td><td class="c2"><span class="tv">13</span></td><td class="c3"><span class="tv">17</span></td><td class="c4"><span class="tv">20</span></td></tr></tfoot>
-</table>
-    </div>
-    <div class="cmp-notes">
-      <p><span class="ch cm">Mapped</span> shown on the map &middot; <span class="ch cs">Measurable</span> comes with numbers, and the units are listed &middot; <span class="ch ci">Interactive</span> can be turned on and off or used in the live web map</p>
-<p><span class="addon">Add-on</span> The 3D Interactive Parcel Map is included with Experience and can be added to See, Read, or Know.</p>
-      <p>Typical Real Estate Aerials reflects common real estate drone packages: edited aerial photos, a short video, and property lines marked on the photos.</p>
-      <p>Novak|GS deliverables are informational. They are not a land survey and do not establish property boundaries.</p>
+  </section>
+
+  <section class="section" id="how" aria-labelledby="how-h">
+    <p class="kicker">How It Works</p>
+    <h2 id="how-h">From Quote to Listing in Six Steps</h2>
+    <ol class="steps short">
+      <li class="card"><h3>Fill Out the Requested Packages &amp; Services Form</h3></li>
+      <li class="card"><h3>Sign the Land Access Consent and the Scope of Work and Quote</h3></li>
+      <li class="card"><h3>The Property Is Flown</h3></li>
+      <li class="card"><h3>The Flights Are Processed</h3></li>
+      <li class="card"><h3>You Review It</h3></li>
+      <li class="card"><h3>It Goes on Your Site</h3></li>
+    </ol>
+    <p class="more-link"><a href="/land-intelligence/how-it-works/">Forms, delivery, and hosting under your own web address <span aria-hidden="true">&rarr;</span></a></p>
+  </section>
+
+  <section class="section" id="more" aria-labelledby="more-h">
+    <p class="kicker">Go Deeper</p>
+    <h2 id="more-h">The Details, One Topic at a Time</h2>
+    <div class="more">
+      <a class="card" href="/land-intelligence/pricing/"><h3>Pricing</h3><p>A base price plus a rate per acre for each package, the 3D map add-on, and the options.</p><em>See the prices <span aria-hidden="true">&rarr;</span></em></a>
+      <a class="card" href="/land-intelligence/compare/"><h3>Side by Side</h3><p>Every deliverable, package by package, next to typical real estate aerials.</p><em>Open the chart <span aria-hidden="true">&rarr;</span></em></a>
+      <a class="card" href="/land-intelligence/how-it-works/"><h3>How It Works</h3><p>The six steps from quote to listing, what arrives, and hosting under your own web address.</p><em>See the steps <span aria-hidden="true">&rarr;</span></em></a>
+      <a class="card" href="/land-intelligence/data/"><h3>The Data Behind It</h3><p>Drone mapping, public LiDAR, and the public records, and how they are lined up.</p><em>See the data <span aria-hidden="true">&rarr;</span></em></a>
     </div>
   </section>
 
