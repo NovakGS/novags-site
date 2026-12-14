@@ -64,6 +64,13 @@
     if (b) b.textContent = 'Flight(s)';
     if (sp) sp.innerHTML = 'I monitor weather to fly on the next best weather day possible.<br><br>&ldquo;Experience&rdquo; package includes a separate thermal flight, which will take place either same day or another day, about 2-3 hours after darkness.';
   })(lis[2]);
+  // Step 4 wording (Gregg, Dec 14)
+  (function (li) {
+    if (!li) return;
+    var b = li.querySelector('b'), sp = li.querySelector('span');
+    if (b) b.textContent = 'Flights & Packages are Processed';
+    if (sp) sp.innerHTML = 'Processing time increases with both size of property being flown and the level of resolution for the product. Higher-resolution products including 3D inspection-quality products may double processing time.<br><br>Generally, turnaround time for small to medium projects will be a week or less from flight to delivery. Larger parcels (75+ acres) will be about 2 weeks or less.';
+  })(lis[3]);
   var views = [];
   lis.forEach(function (li, i) {
     li.classList.add('oh-step');
