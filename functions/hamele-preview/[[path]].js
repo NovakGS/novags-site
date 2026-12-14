@@ -28,6 +28,20 @@ export async function onRequest({ request, env, params }) {
     }
     return out({ ok: true, preview: true, lines: [['Name', order.name], ['Phone', order.phone], ['Email', order.email], ...packageOrderLines(order), ['Notes', order.notes]].filter(([, v]) => v) });
   }
+  if (rest[0] === '_access') {   // Step 2 land access details: preview shows what would be saved; nothing is stored or sent
+    const out = (b, st = 200) => new Response(JSON.stringify(b), { status: st, headers: { ...H, 'Content-Type': 'application/json' } });
+    if (request.method !== 'POST') return out({ ok: false, error: 'Not allowed.' }, 405);
+    const fd = await request.formData();
+    const g = (k, n) => String(fd.get(k) || '').trim().slice(0, n);
+    if (g('website', 200)) return out({ ok: true, preview: true });
+    const na = !!fd.get('notesNA');
+    return out({ ok: true, preview: true, lines: [
+      ['For', g('forProperty', 300) || '(not given)'],
+      ['Landowner', g('landowner', 200) || '(blank)'],
+      ['Notify before visits', fd.get('notifyBeforeVisits') ? 'Yes' : 'No'],
+      ['Notes', na ? 'N/A' : (g('accessNotes', 4000) || '(blank)')],
+    ] });
+  }
   if (rest[0] === '_list') {
     const l = await b.list({ prefix: JOB + '/', limit: 1000 });
     return new Response(l.objects.filter((o) => !o.key.includes('/_')).map((o) => o.size + '\t' + o.key).join('\n'), { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
