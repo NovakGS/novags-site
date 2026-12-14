@@ -603,3 +603,123 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: false, error: 'Something went wrong on our end. Please call or text 608-820-0224, or email info@novakgs.com.' }, 500);
   }
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Package orders from a signed-in client page (functions/clients/[[path]].js, POST /clients/<job>/_order).
+// The client page checks the job's session cookie first, so no Turnstile here. The order is saved as a
+// "Quote Requests" list item (Source "client:<job>") and Gregg gets the usual alert email. Nothing goes to the client.
+export const ORDER_CHOICES = {
+  listingStatus: ['Coming Soon', 'Active', 'Prospective'],
+  propertyType: ['Farm', 'Recreation/Hunting', 'Commercial', 'Lots/Development', 'Home/Structure on Acreage', 'Other'],
+};
+const siteSizeOf = (acres) => {
+  const a = Number(acres);
+  if (!Number.isFinite(a) || a <= 0) return 'Not sure';
+  return a < 5 ? 'Under 5 acres' : a < 20 ? '5–20 acres' : a < 80 ? '20–80 acres' : '80+ acres';
+};
+
+// Reads and checks the form. Returns { order } or throws UserError with a message the page can show.
+export function readPackageOrder(fd) {
+  const o = {
+    pkg: str(fd, 'package', 80),
+    addOn3d: ['1', 'yes', 'on', 'true'].includes(str(fd, 'addOn3d', 8).toLowerCase()),
+    skipSee: ['1', 'yes', 'on', 'true'].includes(str(fd, 'skipSee', 8).toLowerCase()),
+    name: str(fd, 'name', 120),
+    phone: str(fd, 'phone', 40),
+    email: str(fd, 'email', 160),
+    address: str(fd, 'address', 255),
+    parcel: str(fd, 'parcel', 120),
+    lat: Number(fd.get('lat')),
+    lng: Number(fd.get('lng')),
+    acres: str(fd, 'acres', 20),
+    listPrice: str(fd, 'listPrice', 40),
+    listDate: str(fd, 'listDate', 10),
+    listStatus: oneOf(str(fd, 'listStatus', 40), ORDER_CHOICES.listingStatus),
+    propertyType: oneOf(str(fd, 'propertyType', 60), ORDER_CHOICES.propertyType),
+    propertyTypeOther: str(fd, 'propertyTypeOther', 120),
+    estimate: str(fd, 'estimate', 40),
+    notes: str(fd, 'notes', 4000),
+  };
+  const hasPin = Number.isFinite(o.lat) && Number.isFinite(o.lng) && Math.abs(o.lat) <= 90 && Math.abs(o.lng) <= 180 && o.lat !== 0 && o.lng !== 0;
+  if (!hasPin) { o.lat = null; o.lng = null; }
+  if (!o.pkg) throw new UserError('Please pick a package.');
+  if (!o.name) throw new UserError('Please add your name.');
+  if (!EMAIL_OK.test(o.email)) throw new UserError('Please add a valid email.');
+  if (o.phone && o.phone.replace(/\D/g, '').length < 10) throw new UserError('Please add a full phone number, or leave it blank.');
+  if (!o.address && !o.parcel && !hasPin) throw new UserError('Please add the property address, a parcel number, or drop a pin on the map.');
+  if (o.acres && !(Number(o.acres.replace(/,/g, '')) > 0)) throw new UserError('Please enter total acres as a number.');
+  if (o.listDate && !/^\d{4}-\d{2}-\d{2}$/.test(o.listDate)) o.listDate = '';
+  return o;
+}
+
+// Plain-text summary used in the list item, the alert email and the stored copy.
+export function packageOrderLines(o) {
+  const pin = o.lat != null ? `${o.lat.toFixed(6)}, ${o.lng.toFixed(6)}` : '';
+  return [
+    ['Package', o.pkg + (o.skipSee ? ' (leave out See / Listing Media)' : '')],
+    ['Add-on', o.addOn3d ? '3D Interactive Parcel Map' : ''],
+    ['Estimate shown', o.estimate],
+    ['Address / location', o.address],
+    ['Parcel number', o.parcel],
+    ['Map pin', pin],
+    ['Total acres', o.acres],
+    ['Approx. listing price', o.listPrice],
+    ['Target listing date', o.listDate],
+    ['Listing status', o.listStatus],
+    ['Property type', o.propertyType === 'Other' && o.propertyTypeOther ? `Other: ${o.propertyTypeOther}` : o.propertyType],
+  ].filter(([, v]) => v);
+}
+
+export async function savePackageOrder(env, job, title, o) {
+  if (!env.MS_TENANT_ID || !env.MS_CLIENT_ID || !env.SP_SITE_ID || !env.GRAPH_CLIENT_SECRET) return { ok: false, reason: 'sharepoint-not-configured' };
+  const lines = packageOrderLines(o);
+  const token = await getToken(env);
+  const list = await ensureList(env, token);
+  const siteLocation = o.address || (o.parcel ? `Parcel ${o.parcel}` : '') || (o.lat != null ? `${o.lat.toFixed(6)}, ${o.lng.toFixed(6)}` : '');
+  const fields = omitEmpty({
+    Title: o.name,
+    Company: title || '',
+    Email: o.email,
+    Phone: o.phone,
+    ClientType: 'Realtor or landowner',
+    SiteLocation: siteLocation.slice(0, 255),
+    County: countyFromText(siteLocation),
+    SiteSize: siteSizeOf(String(o.acres).replace(/,/g, '')),
+    Services: `Land Intelligence: ${o.pkg}${o.addOn3d ? '\n3D Interactive Parcel Map' : ''}`,
+    ServiceDetails: lines.map(([k, v]) => `${k}: ${v}`).join('\n'),
+    Notes: o.notes,
+    Source: `client:${job}`.slice(0, 255),
+    Status: 'New',
+    SubmittedAt: new Date().toISOString(),
+  });
+  if (o.lat != null) { fields.Latitude = Math.round(o.lat * 1e6) / 1e6; fields.Longitude = Math.round(o.lng * 1e6) / 1e6; }
+  if (o.listDate) fields.TargetDate = `${o.listDate}T12:00:00Z`;
+  const item = await graph(token, 'POST', `${site(env)}/lists/${list.id}/items`, { fields });
+  if (!item.ok) throw new Error(`Order item create failed (${item.status}): ${JSON.stringify(item.data)}`);
+  await sendOrderAlert(env, token, list, job, title, o, lines);
+  return { ok: true, id: String(item.data?.id || '') };
+}
+
+async function sendOrderAlert(env, token, list, job, title, o, lines) {
+  const to = String(env.QUOTE_ALERT_TO || 'info@novakgs.com').trim();
+  if (!to || to.toLowerCase() === 'off') return;
+  const from = String(env.QUOTE_ALERT_FROM || 'info@novakgs.com').trim();
+  try {
+    const rows = [['Name', o.name], ['Email', o.email], ['Phone', o.phone], ...lines, ['Notes', o.notes]].filter(([, v]) => v);
+    const link = list && list.webUrl ? `<p><a href="${escHtml(list.webUrl)}">Open the quote list in SharePoint</a></p>` : '';
+    const html = `<p>New package order from the client page ${escHtml(title || job)} (/clients/${escHtml(job)}/).</p>`
+      + `<table cellpadding="4">${rows.map(([k, v]) => `<tr><td><b>${escHtml(k)}</b></td><td>${escHtml(v)}</td></tr>`).join('')}</table>${link}`;
+    const message = {
+      subject: `New package order: ${o.name} · ${o.pkg}${o.addOn3d ? ' + 3D' : ''}`,
+      body: { contentType: 'HTML', content: html },
+      toRecipients: to.split(/[,;]\s*/).filter(Boolean).map((address) => ({ emailAddress: { address } })),
+    };
+    if (EMAIL_OK.test(o.email || '')) message.replyTo = [{ emailAddress: { address: o.email, name: o.name || o.email } }];
+    const res = await graph(token, 'POST', `/users/${encodeURIComponent(from)}/sendMail`, { message, saveToSentItems: false });
+    if (!res.ok) console.error('order alert failed:', res.status, JSON.stringify(res.data));
+  } catch (err) {
+    console.error('order alert failed:', err && err.message ? err.message : err);
+  }
+}
+
+export { UserError as QuoteUserError };
