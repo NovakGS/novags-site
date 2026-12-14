@@ -7,19 +7,19 @@
   var sample = document.querySelector('.psample');
   if (!pilot || !stepsEl || !main) return;
 
-  // ---- prices (standard chart, total per listing) ----
+  // ---- prices: a base for each listing plus a rate for each acre ----
   var PK = [
-    { key: 'see', name: 'See', full: 'Listing Media', p: [299, 375, 475, 595], per: 2 },
-    { key: 'read', name: 'Read', full: 'Mapped & Measured', p: [595, 695, 875, 1095], per: 4 },
-    { key: 'know', name: 'Know', full: 'Acreage & Buildability', p: [895, 1045, 1295, 1595], per: 6 },
-    { key: 'exp', name: 'Experience', full: 'Recreation & Complete Land', p: [1495, 1895, 2395, 3195], per: 11 }
+    { key: 'see', name: 'See', full: 'Listing Media', base: 199, rate: 3.40 },
+    { key: 'read', name: 'Read', full: 'Mapped & Measured', base: 499, rate: 5.00 },
+    { key: 'know', name: 'Know', full: 'Acreage & Buildability', base: 649, rate: 5.50 },
+    { key: 'exp', name: 'Experience', full: 'Recreation & Complete Land', base: 1049, rate: 10.00 }
   ];
-  var P3D = { p: [195, 295, 495, 795], per: 5 };
+  var P3D = { base: 149, rate: 4.50 };
   var NO_GROUND = 50;
+  function priceOf(o, ac) { return Math.round(o.base + o.rate * ac); }
   function skipSee(ac) { return Math.round(priceOf(PK[0], ac) * 2 / 3); }
-  var TIERS = ['Up to 10 acres', '10 to 25 acres', '25 to 60 acres', '60 to 120 acres'];
-  function tierOf(ac) { return ac <= 10 ? 0 : ac <= 25 ? 1 : ac <= 60 ? 2 : 3; }
-  function priceOf(o, ac) { return o.p[tierOf(ac)] + (ac > 120 ? Math.round(o.per * (ac - 120)) : 0); }
+  function rateTxt(o) { return '$' + o.base + ' + $' + o.rate.toFixed(2) + '/acre'; }
+  function acTxt(ac) { return (Math.round(ac * 100) / 100).toLocaleString('en-US') + ' acres'; }
   function usd(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
@@ -93,7 +93,7 @@
       return '<label class="oh-pk" data-k="' + o.key + '"><input type="radio" name="package" value="' + esc(o.name + ' (' + o.full + ')') + '" data-k="' + o.key + '" required>' +
         '<span class="oh-pkb"><span class="oh-pkn"><b class="oh-nm" tabindex="0" aria-describedby="oh-pop-' + o.key + '">' + o.name + '</b><i class="oh-i" aria-hidden="true">i</i></span>' +
         '<span class="oh-pkf">' + esc(o.full) + (o.key === 'exp' ? ' <em>3D included</em>' : '') + '</span>' +
-        '<span class="oh-pkp" data-k="' + o.key + '">from ' + usd(o.p[0]) + '</span></span>' +
+        '<span class="oh-pkp" data-k="' + o.key + '">' + rateTxt(o) + '</span></span>' +
         '<span class="oh-pop" id="oh-pop-' + o.key + '" role="tooltip"><strong>' + o.name + ': ' + esc(o.full) + '</strong>' + features(o.name) +
         (o.key === 'exp' ? '<p class="oh-pb">The 3D Interactive Parcel Map is included.</p>' : '') + '</span></label>';
     }).join('');
@@ -128,7 +128,7 @@
       '</fieldset>' +
       '<input type="hidden" name="estimate"><div class="oh-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>' +
       '<div class="oh-est" aria-live="polite"><div class="oh-estl" id="oh-estl"></div><div class="oh-estt"><span>Estimated total</span><b id="oh-tot">&mdash;</b></div>' +
-        '<p class="oh-estn">Standard prices from the package chart. Your final price comes on the Scope of Work and Quote in Step 2.</p></div>' +
+        '<p class="oh-estn">Each package is a base price plus a rate for each acre. Your final price comes on the Scope of Work and Quote in Step 2.</p></div>' +
       '<p class="oh-err" id="oh-err" role="alert" hidden></p>' +
       '<div class="oh-sub"><button type="submit" class="btn-or">Send My Request</button></div>' +
       '</form><div class="oh-done" hidden></div>';
@@ -142,7 +142,7 @@
   function update() {
     var ac = acres(), p = pick(), lines = [], tot = 0;
     form.querySelectorAll('.oh-pk').forEach(function (l) { l.classList.toggle('on', !!(p && p.key === l.dataset.k)); });
-    PK.forEach(function (o) { var el = form.querySelector('.oh-pkp[data-k=' + o.key + ']'); el.textContent = ac ? usd(priceOf(o, ac)) : 'from ' + usd(o.p[0]); });
+    PK.forEach(function (o) { var el = form.querySelector('.oh-pkp[data-k=' + o.key + ']'); el.textContent = ac ? usd(priceOf(o, ac)) : rateTxt(o); });
     var is3dIncl = p && p.key === 'exp';
     f.addOn3d.disabled = !p || is3dIncl; if (is3dIncl) f.addOn3d.checked = true; else if (!p) f.addOn3d.checked = false;
     if (p && !is3dIncl && f.addOn3d.dataset.wasIncl) { f.addOn3d.checked = false; }
@@ -150,16 +150,15 @@
     pord.querySelector('#oh-o3d').classList.toggle('dis', f.addOn3d.disabled);
     pord.querySelector('.oh-o3dn').textContent = is3dIncl ? 'Included with Experience.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' : 'Pick See, Read, or Know to add it. Experience already includes it.';
     pord.querySelector('#oh-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus;2/3 of See';
-    pord.querySelector('#oh-p3d').textContent = is3dIncl ? 'Included' : ac ? '+' + usd(priceOf(P3D, ac)) : 'from +' + usd(P3D.p[0]);
+    pord.querySelector('#oh-p3d').textContent = is3dIncl ? 'Included' : ac ? '+' + usd(priceOf(P3D, ac)) : '+' + rateTxt(P3D);
     f.skipSee.disabled = !p || p.key === 'see'; if (f.skipSee.disabled) f.skipSee.checked = false;
     pord.querySelector('#oh-osee').classList.toggle('dis', f.skipSee.disabled);
     f.noGroundPhotos.disabled = f.skipSee.checked; if (f.skipSee.checked) f.noGroundPhotos.checked = false;
     pord.querySelector('#oh-ognd').classList.toggle('dis', f.noGroundPhotos.disabled);
     f.propertyTypeOther.hidden = !(form.querySelector('input[name=propertyType]:checked') || {}).value || form.querySelector('input[name=propertyType]:checked').value !== 'Other';
     if (p && ac) {
-      var t = tierOf(ac), tl = ac > 120 ? 'Over 120 acres' : TIERS[t];
       var pp = priceOf(p, ac); tot += pp;
-      lines.push([p.name + ': ' + p.full + ' <small>' + tl + (ac > 120 ? ', ' + usd(p.p[3]) + ' + ' + usd(p.per) + '/acre over 120' : '') + '</small>', usd(pp)]);
+      lines.push([p.name + ': ' + p.full + ' <small>' + acTxt(ac) + ' at ' + rateTxt(p) + '</small>', usd(pp)]);
       if (is3dIncl) lines.push(['3D Interactive Parcel Map', 'Included']);
       else if (f.addOn3d.checked) { var a3 = priceOf(P3D, ac); tot += a3; lines.push(['3D Interactive Parcel Map', '+' + usd(a3)]); }
       if (f.skipSee.checked) { var ss = skipSee(ac); tot -= ss; lines.push(['Leave out See', '&minus;' + usd(ss)]); }
