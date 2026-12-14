@@ -58,6 +58,9 @@
       '.hl-root,.hl-root button,.hl-root input,.hl-root select,.hl-root textarea{font-family:\'Open Sans\',Helvetica,Arial,sans-serif}' +
       '.uc-s{background:#319f59;color:#fff}';
     document.head.appendChild(st);
+    // the pricing note names the add-on column by its color, which is now green
+    var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), tn;
+    while ((tn = tw.nextNode())) if (tn.nodeValue.indexOf('orange column') > -1) tn.nodeValue = tn.nodeValue.replace('orange column', 'green column');
   })();
 
   // Header: Travis's logos stay on the left, the Novak|GS logo moves to the right side,
