@@ -63,6 +63,13 @@ export async function onRequest({ request, env, params }) {
     }
     return new Response(out, { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
   }
+  if (rest[0] === '_llist') {   // list the Peaceful Waters listing files (read-only)
+    const P = '_listings/UCHP/peaceful-waters/' + (url.searchParams.get('p') || '');
+    let cur, lines = [];
+    do { const l = await b.list({ prefix: P, limit: 1000, cursor: cur }); lines = lines.concat(l.objects.map((o) => o.size + '\t' + o.key)); cur = l.truncated ? l.cursor : null; } while (cur && lines.length < 5000);
+    const f = url.searchParams.get('f'); if (f) lines = lines.filter((x) => x.includes(f));
+    return new Response(lines.length + ' keys\n' + lines.slice(0, Number(url.searchParams.get('n') || 400)).join('\n'), { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
   if (rest[0] === '_lsrc' || rest[0] === '_listing') {   // the public Peaceful Waters listing, read-only, for the thermal palette preview
     const LK = '_listings/UCHP/peaceful-waters/';
     const sub = rest.slice(1).join('/');
