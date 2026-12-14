@@ -21,12 +21,15 @@ export async function onRequest({ request, env, params }) {
   if (rest[0] === '_order') {   // reads the form exactly as the live page does, then sends back what would be saved; nothing is stored or sent
     const out = (b, st = 200) => new Response(JSON.stringify(b), { status: st, headers: { ...H, 'Content-Type': 'application/json' } });
     if (request.method !== 'POST') return out({ ok: false, error: 'Not allowed.' }, 405);
-    let order;
-    try { order = readPackageOrder(await request.formData()); } catch (e) {
+    let order, fd;
+    try { fd = await request.formData(); order = readPackageOrder(fd); } catch (e) {
       if (e instanceof QuoteUserError) return out({ ok: false, error: e.message }, 400);
       throw e;
     }
-    return out({ ok: true, preview: true, lines: [['Name', order.name], ['Company/Business', order.company], ['Phone', order.phone], ['Email', order.email], ...packageOrderLines(order), ['Notes', order.notes]].filter(([, v]) => v) });
+    return out({ ok: true, preview: true, lines: [['Name', order.name], ['Company/Business', order.company], ['Phone', order.phone], ['Email', order.email], ...packageOrderLines(order), ['Notes', order.notes],
+      ['Landowner', String(fd.get('landowner') || '').trim().slice(0, 200) || '(blank)'],
+      ['Notify before visits', fd.get('notifyBeforeVisits') ? 'Yes' : 'No'],
+      ['Access notes', fd.get('notesNA') ? 'N/A' : (String(fd.get('accessNotes') || '').trim().slice(0, 4000) || '(blank)')]].filter(([, v]) => v) });
   }
   if (rest[0] === '_access') {   // Step 2 land access details: preview shows what would be saved; nothing is stored or sent
     const out = (b, st = 200) => new Response(JSON.stringify(b), { status: st, headers: { ...H, 'Content-Type': 'application/json' } });

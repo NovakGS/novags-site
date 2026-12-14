@@ -112,13 +112,17 @@
   sync();
 
   // ---- link to the page's package comparison PDF, with a small picture of it ----
+  // The current chart (See, Read, Know, Experience; Dec 13) lives with the Land Intelligence page on novakgs.com.
+  // A client page published earlier can carry an older copy, so both the hub link and the page's own PDF bar point here.
+  var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf', CUR_THUMB = '/land-intelligence/comparison-thumb.webp';
+  (function () {
+    var r = document.querySelector('[aria-label="Package comparison (PDF)"]'); if (!r) return;
+    r.querySelectorAll('a[href$=".pdf"]').forEach(function (a) { a.setAttribute('href', CUR_PDF); });
+    r.querySelectorAll('img').forEach(function (i) { i.removeAttribute('srcset'); i.setAttribute('src', CUR_THUMB); });
+  })();
   function pdfHTML() {
-    var r = document.querySelector('[aria-label="Package comparison (PDF)"]');
-    var a = r && r.querySelector('a[href$=".pdf"]');
-    if (!a) return '';
-    var th = r.querySelector('a[href$=".pdf"]:not(:has(svg))') || a, img = th.querySelector('img');
-    var pic = img ? '<img src="' + esc(img.currentSrc || img.getAttribute('src')) + '" alt="" loading="lazy">' : '';
-    return '<a class="oh-pdf" href="' + esc(a.getAttribute('href')) + '" target="_blank" rel="noopener">' + pic +
+    var pic = '<img src="' + CUR_THUMB + '" alt="" loading="lazy">';
+    return '<a class="oh-pdf" href="' + CUR_PDF + '" target="_blank" rel="noopener">' + pic +
       '<span><b>Package Comparison Chart</b><small>PDF &middot; Every feature in each package, side by side</small></span><em>Open the PDF</em></a>';
   }
 
@@ -161,6 +165,14 @@
         '<div class="oh-f"><span>Property type</span><div class="oh-chips">' + chip('propertyType', ['Farm', 'Recreation/Hunting', 'Commercial', 'Lots/Development', 'Home/Structure on Acreage', 'Other']) + '</div>' +
         '<input name="propertyTypeOther" class="oh-other" placeholder="Describe the property type" hidden></div>' +
         '<label class="oh-f"><span>Anything else I should know?</span><textarea name="notes" rows="3"></textarea></label>' +
+      '</fieldset>' +
+      '<fieldset class="oh-fs"><legend>Land Access Consent</legend><p class="oh-help">These go on the Land Access Consent for this property.</p>' +
+        '<label class="oh-f"><span>Landowner</span><input name="landowner" autocomplete="off"></label>' +
+        '<label class="oh-opt"><input type="checkbox" name="notifyBeforeVisits" value="1"><span><b>Notify before any trips to the land</b><small>Check this if the realtor or the owner wants a heads-up before each visit.</small></span></label>' +
+        '<div class="oh-f"><span>Access notes</span>' +
+          '<p class="oh-help">Use this space for land access, codes, gates, things you want featured prominently, things you want left out of the pictures, hazards, and the name and phone of who to contact before visits.</p>' +
+          '<textarea name="accessNotes" rows="6"></textarea>' +
+          '<label class="oh-na"><input type="checkbox" name="notesNA" value="1"><span>N/A</span></label></div>' +
       '</fieldset>' +
       '<input type="hidden" name="estimate"><div class="oh-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>' +
       '<div class="oh-est" aria-live="polite"><div class="oh-estl" id="oh-estl"></div><div class="oh-estt"><span>Estimated Total, Before Discounts</span><b id="oh-tot">&mdash;</b></div>' +
@@ -209,6 +221,7 @@
     pord.querySelector('#oh-estl').innerHTML = lines.map(function (l) { return '<div><span>' + l[0] + '</span><em>' + l[1] + '</em></div>'; }).join('');
   }
   form.addEventListener('input', update); form.addEventListener('change', update); update();
+  f.notesNA.addEventListener('change', function () { f.accessNotes.disabled = this.checked; if (this.checked) f.accessNotes.value = ''; });
 
   // pop-ups: hover on devices with a mouse, tap/click toggles anywhere
   form.querySelectorAll('.oh-nm, .oh-i').forEach(function (n) {
@@ -277,7 +290,7 @@
           '<div class="oh-next"><button type="button" class="btn-or oh-go2">Next: Land Access Details</button><button type="button" class="btn-ol oh-again">Start Another Request</button></div></div>';
         form.hidden = true; done.hidden = false; pord.scrollTop = 0; done.scrollIntoView({ block: 'nearest' });
         done.querySelector('.oh-go2').addEventListener('click', function () { show(1, true); });
-        done.querySelector('.oh-again').addEventListener('click', function () { form.reset(); if (pin) { map.removeLayer(pin); pin = null; } pord.querySelector('#oh-pin').textContent = 'No pin yet.'; pord.querySelector('#oh-clr').hidden = true; update(); done.hidden = true; form.hidden = false; });
+        done.querySelector('.oh-again').addEventListener('click', function () { form.reset(); if (pin) { map.removeLayer(pin); pin = null; } pord.querySelector('#oh-pin').textContent = 'No pin yet.'; pord.querySelector('#oh-clr').hidden = true; f.accessNotes.disabled = false; update(); done.hidden = true; form.hidden = false; });
       })
       .catch(function (ex) { fail(ex.message); })
       .then(function () { btn.disabled = false; btn.textContent = 'Send My Request'; });
