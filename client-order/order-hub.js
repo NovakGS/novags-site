@@ -18,7 +18,7 @@
   var NO_GROUND = 50;
   function priceOf(o, ac) { return Math.round(o.base + o.rate * ac); }
   function skipSee(ac) { return Math.round(priceOf(PK[0], ac) * 2 / 3); }
-  function rateTxt(o) { return '$' + o.base + ' + $' + o.rate.toFixed(2) + '/acre'; }
+  function rateTxt(o) { return usd(o.base) + ' + $' + o.rate.toFixed(2) + '/acre'; }
   function acTxt(ac) { return (Math.round(ac * 100) / 100).toLocaleString('en-US') + ' acres'; }
   function usd(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
