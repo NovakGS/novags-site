@@ -427,7 +427,8 @@
         '<li>granting access to the land for the drone flights</li>' +
         '<li>reviewing the Scope of Work (SOW) and final quote</li>' +
         '<li>once signed, the flights will be scheduled (Step 3)</li>' +
-      '</ul></div>';
+      '</ul><h3 class="oh-pt">Payment Timeline</h3>' +
+      '<p>Projects can be cancelled at no charge any time before the first flight. If a project is cancelled after flights have been flown, a partial refund is issued, less the cost of the flight time and travel already completed. Otherwise, payment is due at delivery and final review (Step 5), when an invoice will be sent.</p></div>';
   }
   var REQ_KEY = 'ohReq:' + location.pathname;
   function rememberReq(where, pkg, ref) { try { sessionStorage.setItem(REQ_KEY, JSON.stringify({ where: where, pkg: pkg, ref: ref })); } catch (e) {} }

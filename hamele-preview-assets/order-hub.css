@@ -163,3 +163,4 @@
 .uc-e{margin:0;padding:14px 16px;border:1.5px dashed var(--edge,#c9ced5);border-radius:12px;font-size:14px;color:var(--muted);text-align:center}
 @media (max-width:700px){.uc-c{grid-template-columns:1fr}.uc-i{min-height:0;aspect-ratio:16/9;border-right:0;border-bottom:1px solid var(--edge,#e3e6ea)}}
 .dv-g.oh-flip .oh-big .dv-i img{object-position:46% 0}
+.oh-s2 .oh-pt{margin:18px 0 6px;font-size:17px}
