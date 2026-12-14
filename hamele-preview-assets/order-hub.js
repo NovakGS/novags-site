@@ -261,6 +261,11 @@
   (sample || main).insertAdjacentElement('afterend', pord);
 
   var lis = [].slice.call(stepsEl.children).filter(function (x) { return x.tagName === 'LI'; });
+  // Step 2 title (Gregg, Dec 14)
+  (function (li) {
+    var b = li && li.querySelector('b');
+    if (b) b.textContent = 'Sign Documents: Land Consent, SOW, & Quote';
+  })(lis[1]);
   // Step 3 wording (Gregg, Dec 14)
   (function (li) {
     if (!li) return;
@@ -359,7 +364,7 @@
     var p = sec.querySelector('p.body');
     if (p) {
       // Gregg, Dec 14: no Contact tab picture; say where Novak|GS shows (the Contact tab and the footer credit)
-      p.textContent = 'Your customer-facing package arrives with calls-to-action (CTA) buttons leading buyers directly to calling/texting or emailing you. Everything on the page is branded for United Country\u2019s brands. Novak|GS information is only shown on the Contact tab, and in a one-line \u201cMapping by Novak Geospatial Solutions\u2122\u201d credit in the footer.';
+      p.textContent = 'Your customer-facing package arrives with calls-to-action (CTA) buttons leading buyers directly to calling/texting or emailing you. Everything on the page is branded for United Country\u2019s brands. Novak|GS information is only shown on the Contact tab, and in a one-line \u201cMapping by Novak Geospatial Solutions\u2122, a BUCK2NINETY LLC company\u201d credit in the footer.';
     }
     sec.querySelectorAll('.card').forEach(function (c) {
       var t = c.querySelector('strong'), sp = c.querySelector('span');
