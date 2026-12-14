@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>lab</title>
+<pre id="o">loading</pre>
+<script type="module">
+import * as pdfjs from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+const o=document.getElementById('o');const out=[];
+const q=new URLSearchParams(location.search);const f=q.get('f')||'26-244-deer-count-report.pdf';
+try{
+const doc=await pdfjs.getDocument('/listings/UCHP/peaceful-waters/files/'+f).promise;
+out.push('pages '+doc.numPages);
+for(let n=1;n<=doc.numPages;n++){
+ const pg=await doc.getPage(n);const vp=pg.getViewport({scale:1});
+ const tc=await pg.getTextContent();
+ const txt=tc.items.map(i=>i.str).join(' ').replace(/\s+/g,' ');
+ const ol=await pg.getOperatorList();const st=[];let m=[1,0,0,1,0,0];const imgs=[];
+ const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+ for(let i=0;i<ol.fnArray.length;i++){const fn=ol.fnArray[i],a=ol.argsArray[i];
+  if(fn===pdfjs.OPS.save)st.push(m.slice());else if(fn===pdfjs.OPS.restore)m=st.pop()||m;else if(fn===pdfjs.OPS.transform)m=mul(m,a);
+  else if(fn===pdfjs.OPS.paintImageXObject||fn===pdfjs.OPS.paintInlineImageXObject)imgs.push([a[0],a[1],a[2],m.map(v=>Math.round(v*10)/10).join(',')]);}
+ out.push('\n=== page '+n+' '+vp.width+'x'+vp.height+'\nIMGS '+JSON.stringify(imgs)+'\nTEXT '+(q.get('t')==='0'?txt.slice(0,300):txt));
+}}catch(e){out.push('ERR '+e)}
+o.textContent=out.join('\n');
+</script>
