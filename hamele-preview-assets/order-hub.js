@@ -5,6 +5,107 @@
   var stepsEl = pilot && pilot.querySelector('.hsteps');
   var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf', CUR_THUMB = '/land-intelligence/comparison-thumb.webp';
   var HUB_BASE = (document.currentScript && document.currentScript.src) ? new URL('.', document.currentScript.src).href : '/client-order/';
+  // Page strip (same behaviour as the home page's service books): drag an edge, tap or swipe a page, or pick a key
+  function ohmInit(ms) {
+    if (!ms) return;
+    var each = function (l, f) { Array.prototype.forEach.call(l, f); };
+    var mq = window.matchMedia ? function (q) { return window.matchMedia(q).matches; } : function () { return false; };
+    var reduce = mq('(prefers-reduced-motion: reduce)');
+    var stage = ms.querySelector('.ohm-stage'), layers = ms.querySelectorAll('.ohm-layer'), handles = ms.querySelectorAll('.ohm-handle'),
+        labels = ms.querySelectorAll('.ohm-label'), keys = ms.querySelectorAll('.ohm-key'), live = ms.querySelector('.ohm-sr'), reset = ms.querySelector('.ohm-reset'),
+        n = layers.length, W = 1, H = 1, cur = -1, open = -2, anim = null, liveT = null, small = mq('(max-width: 640px)'), pos = [];
+    function even() { var t = []; for (var j = 0; j < n - 1; j++) t.push((j + 1) / n); return t; }
+    pos = even();
+    function fan(k) { var o = small ? 0.5 : 0.6, s = (1 - o) / (n - 1), t = []; for (var j = 0; j < n - 1; j++) t.push(j < k ? (j + 1) * s : j * s + o); return t; }
+    function used() { ms.classList.add('used'); }
+    function fitTabs() { each(labels, function (l) { var nm = l.querySelector('.nm'), c = l.className; l.className = 'ohm-label v'; nm.textContent = l.getAttribute('data-full'); l._full = l.offsetTop + l.offsetHeight <= H - 12; l.className = c; }); }
+    function measure() { var b = stage.getBoundingClientRect(); W = b.width || 1; H = b.height || 1; }
+    function setCur(k) {
+      if (k === cur) return; cur = k;
+      each(keys, function (b, j) { if (j === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+      if (live) { clearTimeout(liveT); liveT = setTimeout(function () { live.textContent = 'Showing ' + keys[k].getAttribute('data-name'); }, 450); }
+    }
+    function render() {
+      var k, ws = [];
+      for (k = 1; k < n; k++) layers[k].style.clipPath = 'inset(0 0 0 ' + (pos[k - 1] * 100).toFixed(3) + '%)';
+      each(handles, function (h, j) {
+        var x = pos[j] * W, r = h.querySelector('.ohm-range');
+        h.style.left = (pos[j] * 100).toFixed(3) + '%';
+        h.style.setProperty('--nudge', (x > W - 36 ? W - 36 - x : 0).toFixed(1) + 'px');
+        h.classList.toggle('flat', pos[j] > 0.998);
+        r.value = Math.round(pos[j] * 1000); r.setAttribute('aria-valuetext', Math.round(pos[j] * 100) + '% from the left');
+      });
+      var best = 0, bw = -1, second = -1;
+      each(labels, function (l, k) {
+        var a = k ? pos[k - 1] : 0, b = k < n - 1 ? pos[k] : 1, w = (b - a) * W, nm = l.querySelector('.nm'), mode = w >= 140 ? '' : (w >= 26 ? ' v' : ' off'), txt;
+        l.classList.toggle('v', mode === ' v'); l.classList.toggle('off', mode === ' off');
+        if (mode === '') { l.style.left = (a * W + 12).toFixed(1) + 'px'; l.style.maxWidth = Math.max(0, w - 24).toFixed(1) + 'px'; txt = w < 200 ? 'data-short' : 'data-full'; }
+        else { l.style.left = ((a + b) / 2 * W).toFixed(1) + 'px'; l.style.maxWidth = 'none'; txt = l._full ? 'data-full' : 'data-short'; }
+        txt = l.getAttribute(txt); if (nm.textContent !== txt) nm.textContent = txt;
+        ws.push(w); if (w > bw + 0.5) { bw = w; best = k; }
+      });
+      for (k = 0; k < n; k++) if (k !== best && ws[k] > second) second = ws[k];
+      setCur(best);
+      var o = bw > second * 1.25 ? best : -1;
+      if (o !== open) { open = o; ms.classList.toggle('has-open', o >= 0); each(layers, function (L, j) { L.classList.toggle('open', j === o); }); }
+    }
+    function setPos(j, v) { v = Math.max(0, Math.min(1, v)); pos[j] = v; for (var m = 0; m < pos.length; m++) { if (m < j && pos[m] > v) pos[m] = v; if (m > j && pos[m] < v) pos[m] = v; } render(); }
+    function stop() { if (anim) { cancelAnimationFrame(anim); anim = null; ms.classList.remove('turning'); } }
+    function turn(t, done) {
+      stop(); used();
+      if (reduce) { pos = t; render(); if (done) done(); return; }
+      var from = pos.slice(), t0 = null, D = 560; ms.classList.add('turning');
+      function step(now) {
+        if (t0 === null) t0 = now;
+        var p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3);
+        for (var j = 0; j < pos.length; j++) pos[j] = from[j] + (t[j] - from[j]) * e;
+        render();
+        if (p < 1) anim = requestAnimationFrame(step); else { anim = null; ms.classList.remove('turning'); if (done) done(); }
+      }
+      anim = requestAnimationFrame(step);
+    }
+    function goTo(k) { if (k >= 0 && k < n) turn(fan(k)); }
+    each(handles, function (h, j) {
+      var hit = h.querySelector('.ohm-hit'), r = h.querySelector('.ohm-range'), group = null, pick = -1, sx = 0, moved = false;
+      hit.addEventListener('pointerdown', function (e) {
+        if (e.button > 0) return;
+        stop(); measure();
+        var x = pos[j] * W; group = [];
+        for (var m = 0; m < pos.length; m++) if (Math.abs(pos[m] * W - x) < 3) group.push(m);
+        pick = group.length > 1 ? -1 : j; sx = e.clientX; moved = false;
+        try { hit.setPointerCapture(e.pointerId); } catch (_) {}
+        e.preventDefault();
+      });
+      hit.addEventListener('pointermove', function (e) {
+        if (!group) return;
+        var dx = e.clientX - sx;
+        if (!moved) { if (Math.abs(dx) < 4) return; moved = true; used(); if (pick < 0) pick = dx < 0 ? group[0] : group[group.length - 1]; }
+        handles[pick].classList.add('drag');
+        var b = stage.getBoundingClientRect(); setPos(pick, (e.clientX - b.left) / b.width);
+      });
+      function end() { group = null; pick = -1; each(handles, function (x) { x.classList.remove('drag'); }); }
+      hit.addEventListener('pointerup', function () { if (group && !moved) { var e = group[group.length - 1]; goTo(open === e + 1 ? e : e + 1); } end(); });
+      hit.addEventListener('pointercancel', end); hit.addEventListener('lostpointercapture', end);
+      r.addEventListener('input', function () { stop(); used(); measure(); setPos(j, r.value / 1000); });
+    });
+    var down = null;
+    stage.addEventListener('pointerdown', function (e) { if (e.button > 0 || e.target.closest('.ohm-hit,.ohm-reset')) return; down = { x: e.clientX, y: e.clientY }; });
+    stage.addEventListener('pointercancel', function () { down = null; });
+    stage.addEventListener('pointerup', function (e) {
+      if (!down) return;
+      var dx = e.clientX - down.x, dy = e.clientY - down.y; down = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { goTo(dx < 0 ? cur + 1 : cur - 1); return; }
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) return;
+      var b = stage.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, k = 0;
+      for (var m = 0; m < pos.length; m++) if (pos[m] <= x) k = m + 1;
+      if (k !== open) goTo(k);
+    });
+    each(keys, function (b, k) { b.addEventListener('click', function () { goTo(k); }); });
+    if (reset) reset.addEventListener('click', function () { turn(even(), function () { ms.classList.remove('used'); }); });
+    function resize() { measure(); fitTabs(); var s = mq('(max-width: 640px)'); if (s !== small) { small = s; if (open >= 0 && !anim) pos = fan(open); } render(); }
+    resize();
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(stage); else window.addEventListener('resize', resize);
+  }
   var main = document.querySelector('.pstage:not(.psample)');
   var sample = document.querySelector('.psample');
   if (!pilot || !stepsEl || !main) return;
@@ -318,7 +419,33 @@
     [big, sep, mls, d3].forEach(function (n) { if (n) g.appendChild(n); });
     var bt = big.querySelector('.dv-t b'); if (bt) bt.textContent = 'Customer-Facing Listing Page';
     // Gregg, Dec 14: a wider capture that shows the whole property on the Thermal & Deer view
-    big.querySelectorAll('img').forEach(function (im) { if (/deliv-client/.test(im.getAttribute('src') || '')) { im.removeAttribute('srcset'); var ps = im.parentNode && im.parentNode.tagName === 'PICTURE' ? im.parentNode.querySelectorAll('source') : []; ps.forEach(function (x) { x.remove(); }); im.src = HUB_BASE + 'listing-thermal.webp'; im.width = 1280; im.height = 900; im.classList.add('oh-lt'); } });
+    // Gregg, Dec 14 (later): the picture becomes a strip of "pages", one per real Peaceful Waters map layer,
+    // like the novakgs.com home page: Ortho, Thermal, Landforms, Parcels, Soils. Only the button opens the listing.
+    (function () {
+      var href = big.getAttribute('href') || '/listings/UCHP/peaceful-waters/';
+      var card = document.createElement('div'); card.className = big.className;
+      while (big.firstChild) card.appendChild(big.firstChild);
+      big.parentNode.replaceChild(card, big); big = card;
+      var b = card.querySelector('.dv-b');
+      if (b) { var a = document.createElement('a'); a.className = b.className; a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.innerHTML = b.innerHTML; b.parentNode.replaceChild(a, b); }
+      var di = card.querySelector('.dv-i'); if (!di) return;
+      var P = [['ortho', 'Orthomosaic', 'Ortho', 'Leaf-off drone orthomosaic of Peaceful Waters, December 3, 2026'],
+               ['thermal', 'Night Thermal', 'Thermal', 'Night thermal map of Peaceful Waters, December 7, 2026'],
+               ['landforms', 'Landforms', 'Landforms', 'Landforms layer over the drone aerial: ridges, shoulders, bottoms and drainages'],
+               ['parcels', 'Tax Parcels', 'Parcels', 'County tax parcel lines over the drone aerial'],
+               ['soils', 'Soils', 'Soils', 'NRCS soil map units over the drone aerial']];
+      var n = P.length, h = '<div class="ohm" data-ohm role="group" aria-label="Listing map layers"><div class="ohm-stage">';
+      P.forEach(function (p, i) { h += '<div class="ohm-layer"' + (i ? ' style="clip-path:inset(0 0 0 ' + (i / n * 100).toFixed(3) + '%)"' : '') + '><img src="' + HUB_BASE + 'fan-' + p[0] + '.webp" alt="' + p[3] + '" width="1000" height="700" decoding="async"' + (i ? ' loading="lazy"' : '') + '></div>'; });
+      P.forEach(function (p, i) { h += '<span class="ohm-label" data-full="' + p[1] + '" data-short="' + p[2] + '" aria-hidden="true"><span><b>' + (i + 1) + '</b><span class="nm">' + p[1] + '</span></span></span>'; });
+      for (var i = 1; i < n; i++) h += '<div class="ohm-handle" style="left:' + (i / n * 100).toFixed(3) + '%"><span class="ohm-curve"></span><span class="ohm-corner"></span><div class="ohm-hit"></div><input class="ohm-range" type="range" min="0" max="1000" step="10" value="' + Math.round(i / n * 1000) + '" aria-label="Edge of the ' + P[i][1] + ' page"></div>';
+      h += '<span class="ohm-hint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Tap or Drag a Page</span>' +
+        '<button type="button" class="ohm-reset" aria-label="Reset the Pages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4.5V10h5.5"/></svg><span>Reset</span></button></div><div class="ohm-keys" aria-label="Turn to a map layer">';
+      P.forEach(function (p, i) { h += '<button type="button" class="ohm-key" data-name="' + p[1] + '"' + (i ? '' : ' aria-current="true"') + '><b>' + (i + 1) + '</b>' + p[1] + '</button>'; });
+      h += '</div><p class="ohm-sr" aria-live="polite"></p></div>';
+      var w = document.createElement('div'); w.className = 'oh-msw'; w.innerHTML = h;
+      di.parentNode.replaceChild(w, di);
+      ohmInit(w.querySelector('[data-ohm]'));
+    })();
     var hm = d3.querySelector('.dv-home'); if (hm) hm.textContent = hm.textContent.replace(/client-facing/i, 'customer-facing');
     var smp = document.querySelector('#pp-sample .smp'); if (!smp) return;
     var it = smp.querySelectorAll('.smpi'); if (it.length !== 3) return;

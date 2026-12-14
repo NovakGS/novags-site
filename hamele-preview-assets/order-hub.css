@@ -263,3 +263,48 @@ img.oh-lt{object-position:100% 50%!important}
 .fp .oh-prep{margin:0 0 4px!important;gap:4px!important}
 .note-tv.fp p.fp-next,.fp p.fp-next{margin-top:4px!important}
 .note-tv.fp p.fp-next.oh-fp2,.fp p.fp-next.oh-fp2{margin-top:2px!important}
+/* Sample Card 1: page strip of the five real Peaceful Waters map layers (Gregg, Dec 14), in UC colors */
+.dv-c.oh-big{cursor:default}
+.dv-c.oh-big:hover{transform:none}
+.oh-msw{flex:1;display:flex;flex-direction:column;min-height:0;border-bottom:1px solid var(--edge,#e3e6ea)}
+.ohm{flex:1;display:flex;flex-direction:column;min-height:0;padding:12px 12px 0}
+.ohm-stage{position:relative;flex:1;min-height:320px;border-radius:4px 10px 10px 4px;overflow:hidden;background:#05070a;border:1px solid var(--edge,#e3e6ea);user-select:none;-webkit-user-select:none;touch-action:pan-y;isolation:isolate}
+.ohm-stage::after{content:"";position:absolute;top:0;bottom:0;left:0;width:24px;z-index:2;pointer-events:none;background:linear-gradient(to right,rgba(0,0,0,.5),rgba(0,0,0,.14) 45%,rgba(0,0,0,0))}
+.ohm-layer{position:absolute;inset:0;cursor:pointer}
+.ohm-layer.open{cursor:default}
+.ohm-layer::after{content:"";position:absolute;inset:0;background:rgba(5,7,10,.42);pointer-events:none;opacity:0;transition:opacity .25s}
+.ohm.has-open .ohm-layer:not(.open)::after{opacity:1}
+.ohm-layer img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block;pointer-events:none;-webkit-user-drag:none}
+.ohm-label{position:absolute;top:48px;left:0;z-index:5;display:flex;flex-direction:column;gap:3px;padding:6px 9px;border-radius:8px;background:rgba(18,22,28,.84);border:1px solid rgba(255,255,255,.14);color:#f1f3ee;font-size:12.5px;font-weight:700;line-height:1.25;white-space:normal;pointer-events:none;box-sizing:border-box;transition:opacity .15s}
+.ohm-label b{font-size:11px;font-weight:800;color:#b9cf9c;margin-right:6px}
+.ohm-label.v{display:block;writing-mode:vertical-rl;padding:10px 5px;border-radius:6px;font-size:12px;letter-spacing:.02em;white-space:nowrap;transform:translateX(-50%)}
+.ohm-label.v b{text-combine-upright:all;margin:0 0 7px}
+.ohm-label.off{opacity:0}
+.ohm-handle{position:absolute;top:0;bottom:0;left:0;width:0;z-index:4}
+.ohm-handle::before{content:"";position:absolute;top:0;bottom:0;left:-1px;width:2px;background:rgba(244,240,232,.92)}
+.ohm-handle::after{content:"";position:absolute;top:0;bottom:0;right:1px;width:24px;pointer-events:none;background:linear-gradient(to left,rgba(0,0,0,.45),rgba(0,0,0,0))}
+.ohm-curve{position:absolute;top:0;bottom:0;left:1px;width:14px;pointer-events:none;background:linear-gradient(to right,rgba(255,255,255,.2),rgba(255,255,255,0))}
+.ohm-corner{position:absolute;left:1px;bottom:0;width:26px;height:26px;pointer-events:none;background:linear-gradient(45deg,rgba(0,0,0,.62) 0 50%,#f3eee5 50%,#d3cbbc);filter:drop-shadow(-2px -2px 3px rgba(0,0,0,.38));transition:width .2s,height .2s}
+.ohm-handle:hover .ohm-corner,.ohm-handle.drag .ohm-corner,.ohm.turning .ohm-corner{width:40px;height:40px}
+.ohm-handle.flat .ohm-corner,.ohm-handle.flat .ohm-curve{display:none}
+.ohm-hit{position:absolute;top:0;bottom:0;left:-16px;width:52px;transform:translateX(var(--nudge,0px));cursor:ew-resize;touch-action:none}
+.ohm-handle:has(.ohm-range:focus-visible)::before{left:-2px;width:4px;background:#b9cf9c}
+.ohm-range{position:absolute;left:0;bottom:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.ohm-hint{position:absolute;left:34px;bottom:12px;z-index:5;display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 13px 0 10px;border-radius:999px;background:rgba(18,22,28,.86);border:1px solid rgba(255,255,255,.16);color:#f1f3ee;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;pointer-events:none;transition:opacity .3s}
+.ohm-hint svg{width:16px;height:16px;color:#b9cf9c}
+.ohm.used .ohm-hint{opacity:0}
+.ohm-reset{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;display:inline-flex;align-items:center;gap:7px;min-height:30px;margin:0;padding:0 13px 0 10px;border-radius:999px;background:rgba(18,22,28,.88);border:1px solid rgba(255,255,255,.2);color:#f1f3ee;font:inherit;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1;cursor:pointer;touch-action:manipulation}
+.ohm-reset svg{width:15px;height:15px;flex:none;color:#b9cf9c}
+.ohm-reset:hover{border-color:#b9cf9c;color:#fff}
+.ohm-keys{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 12px}
+.ohm-key{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px;border:1px solid var(--edge,#e3e6ea);border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;line-height:1.2;cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.ohm-key b{font-size:11px;font-weight:800;color:var(--muted)}
+.ohm-key:hover{border-color:var(--or);color:var(--ink)}
+.ohm-key[aria-current="true"]{border-color:var(--or);color:var(--ink);background:rgba(var(--or-rgb,85,109,61),.12)}
+.ohm-key[aria-current="true"] b{color:var(--or)}
+.ohm-key:focus-visible,.ohm-reset:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+.ohm-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.dv-c.oh-big .dv-t a.dv-b{text-decoration:none}
+.dv-c.oh-big .dv-t a.dv-b:hover{filter:brightness(1.08)}
+@media (max-width:900px){.ohm-stage{flex:none;min-height:0;aspect-ratio:4/3}}
+@media (max-width:640px){.ohm{padding:10px 10px 0}.ohm-label{top:44px;font-size:12px;padding:5px 8px}.ohm-key{font-size:12.5px;padding:0 10px}}
