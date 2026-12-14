@@ -148,7 +148,7 @@
     f.addOn3d.dataset.wasIncl = is3dIncl ? '1' : '';
     pord.querySelector('#oh-o3d').classList.toggle('dis', f.addOn3d.disabled);
     pord.querySelector('.oh-o3dn').textContent = is3dIncl ? 'Included with Experience.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' : 'Pick See, Read, or Know to add it. Experience already includes it.';
-    pord.querySelector('#oh-p3d').textContent = is3dIncl ? 'Included' : '+' + (ac ? usd(priceOf(P3D, ac)) : 'from ' + usd(P3D.p[0]));
+    pord.querySelector('#oh-p3d').textContent = is3dIncl ? 'Included' : ac ? '+' + usd(priceOf(P3D, ac)) : 'from +' + usd(P3D.p[0]);
     f.skipSee.disabled = !p || p.key === 'see'; if (f.skipSee.disabled) f.skipSee.checked = false;
     pord.querySelector('#oh-osee').classList.toggle('dis', f.skipSee.disabled);
     f.noGroundPhotos.disabled = f.skipSee.checked; if (f.skipSee.checked) f.noGroundPhotos.checked = false;

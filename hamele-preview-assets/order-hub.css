@@ -66,7 +66,7 @@
 .oh-map{height:280px;border-radius:10px;border:1px solid var(--edge);overflow:hidden;cursor:crosshair;z-index:0}
 .oh-pin{font-size:.85em;color:var(--muted);margin:6px 0 0}
 .oh-lnk{background:none;border:0;color:var(--or);font:inherit;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}
-.oh-est{position:sticky;bottom:0;z-index:5;border:1px solid var(--or);background:var(--panel);border-radius:12px;padding:14px 18px;box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+.oh-est{border:1px solid var(--or);background:var(--panel);border-radius:12px;padding:14px 18px;box-shadow:0 -6px 18px rgba(0,0,0,.08)}
 .oh-estl>div{display:flex;justify-content:space-between;gap:12px;font-size:.92em;padding:3px 0}
 .oh-estl small{color:var(--muted);margin-left:4px}
 .oh-estl em{font-style:normal;font-weight:700;white-space:nowrap}
