@@ -237,7 +237,7 @@
           esc(f.address.value || (f.parcel.value ? 'Parcel ' + f.parcel.value : 'Map pin ' + f.lat.value + ', ' + f.lng.value)) + '</p>' +
           (x.j.preview ? '<p class="oh-prev">Preview only: nothing was sent.</p>' : '') +
           '<button type="button" class="btn-ol oh-again">Start Another Request</button></div>';
-        form.hidden = true; done.hidden = false;
+        form.hidden = true; done.hidden = false; pord.scrollTop = 0; done.scrollIntoView({ block: 'nearest' });
         done.querySelector('.oh-again').addEventListener('click', function () { form.reset(); if (pin) { map.removeLayer(pin); pin = null; } pord.querySelector('#oh-pin').textContent = 'No pin yet.'; pord.querySelector('#oh-clr').hidden = true; update(); done.hidden = true; form.hidden = false; });
       })
       .catch(function (ex) { fail(ex.message); })

@@ -1,4 +1,5 @@
 /* Novak|GS order hub (How It Works -> right pane) */
+.pord[hidden],.oh-view[hidden],.oh-form[hidden],.oh-done[hidden],.oh-other[hidden],.oh-err[hidden],.oh-lnk[hidden]{display:none!important}
 .hsteps li.oh-step{cursor:pointer;position:relative;border-radius:10px;transition:background .15s,box-shadow .15s;outline:none}
 .hsteps li.oh-step:hover{background:rgba(232,113,26,.06)}
 .hsteps li.oh-step:focus-visible{box-shadow:0 0 0 2px var(--or)}
