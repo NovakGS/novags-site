@@ -187,8 +187,8 @@
 .oh-flr{min-width:0;padding:12px;border:1px solid var(--edge);border-radius:10px;background:var(--panel-solid)}
 .oh-flh{margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--or)}
 .oh-flc{display:flex;align-items:center;gap:8px}
-.oh-flf{flex:1 1 0;min-width:0;max-width:220px;margin:0}
-.oh-flf img{display:block;width:100%;height:auto;aspect-ratio:1200/930;object-fit:cover;border-radius:8px;border:1px solid var(--edge)}
+.oh-flf{flex:0 1 190px;min-width:0;margin:0}
+.oh-flf img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:50% 100%;border-radius:8px;border:1px solid var(--edge)}
 .oh-flf figcaption{margin-top:6px;font-size:13px;font-weight:600;text-align:center;color:var(--ink)}
 .oh-plus{flex:none;font-size:26px;font-weight:700;line-height:1;color:var(--or);padding-bottom:22px}
 @media (max-width:700px){.oh-fl{grid-template-columns:1fr}}
