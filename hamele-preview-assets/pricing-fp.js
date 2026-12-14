@@ -1,4 +1,4 @@
-/* Preview only: show Travis's Pricing tab with the 15% Founding Partner discount applied. */
+/* show Travis's Pricing tab with the 15% Founding Partner discount applied. */
 (function () {
   var D = 0.85;
   var R = [[199, 3.40], [499, 5.00], [649, 5.50], [1049, 10.00], [149, 4.50]];
@@ -13,7 +13,7 @@
     t.setAttribute('data-fp', '1');
     var st = document.createElement('style');
     st.textContent = 'table.prt2 .fp-now{font-weight:700}table.prt2 .fp-std{display:block;font-size:.72em;font-weight:400;color:#8a8f98;margin-top:1px}' +
-      '.fp-note{display:inline-block;background:#FDF1E9;border-left:3px solid #E8711A;padding:6px 10px;border-radius:4px}';
+      '.fp-note{display:inline-block;background:rgba(var(--or-rgb,232,113,26),.12);border-left:3px solid var(--or,#e8711a);padding:6px 10px;border-radius:4px}';
     document.head.appendChild(st);
     var th = t.querySelector('thead th small') || t.querySelector('th small');
     if (th) th.textContent = '(Founding Partner price, exact acreage)';

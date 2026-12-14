@@ -1,9 +1,9 @@
 /* Novak|GS order hub (How It Works -> right pane) */
-.pord[hidden],.oh-view[hidden],.oh-form[hidden],.oh-done[hidden],.oh-other[hidden],.oh-err[hidden],.oh-lnk[hidden]{display:none!important}
+.pord[hidden],.oh-for[hidden],.oh-forp[hidden],.oh-view[hidden],.oh-form[hidden],.oh-done[hidden],.oh-other[hidden],.oh-err[hidden],.oh-lnk[hidden]{display:none!important}
 .hsteps li.oh-step{cursor:pointer;position:relative;border-radius:10px;transition:background .15s,box-shadow .15s;outline:none}
-.hsteps li.oh-step:hover{background:rgba(232,113,26,.06)}
+.hsteps li.oh-step:hover{background:rgba(var(--or-rgb,232,113,26),.06)}
 .hsteps li.oh-step:focus-visible{box-shadow:0 0 0 2px var(--or)}
-.hsteps li.oh-step.oh-on{background:rgba(232,113,26,.10);box-shadow:inset 3px 0 0 var(--or)}
+.hsteps li.oh-step.oh-on{background:rgba(var(--or-rgb,232,113,26),.10);box-shadow:inset 3px 0 0 var(--or)}
 .hsteps li.oh-step>b::after{content:"\203A";display:inline-block;margin-left:8px;color:var(--or);font-weight:700;transition:transform .15s}
 .hsteps li.oh-step.oh-on>b::after{transform:translateX(3px)}
 .pord .oh-view>.phead{margin-bottom:14px}
@@ -18,7 +18,7 @@
 .oh-pk>input{position:absolute;opacity:0;pointer-events:none}
 .oh-pkb{display:flex;flex-direction:column;gap:4px;height:100%;box-sizing:border-box;border:1.5px solid var(--edge);border-radius:10px;padding:12px;transition:border-color .15s,background .15s}
 .oh-pk:hover .oh-pkb{border-color:var(--or)}
-.oh-pk.on .oh-pkb{border-color:var(--or);background:rgba(232,113,26,.10);box-shadow:0 0 0 1px var(--or)}
+.oh-pk.on .oh-pkb{border-color:var(--or);background:rgba(var(--or-rgb,232,113,26),.10);box-shadow:0 0 0 1px var(--or)}
 .oh-pk>input:focus-visible+.oh-pkb{box-shadow:0 0 0 2px var(--or)}
 .oh-pkn{display:flex;align-items:center;gap:6px}
 .oh-nm{font-size:1.15em;border-bottom:1px dotted var(--muted);outline:none}
@@ -43,7 +43,7 @@
 .oh-opt small{color:var(--muted);font-size:.86em;line-height:1.35}
 .oh-opt .oh-op{font-style:normal;font-weight:800;white-space:nowrap;text-align:right}
 .oh-opt.dis{opacity:.5;cursor:not-allowed}
-.oh-tbc{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:99px;background:rgba(232,113,26,.15);color:var(--or);font-size:.72em;font-weight:800;text-transform:uppercase;letter-spacing:.04em;vertical-align:middle}
+.oh-tbc{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:99px;background:rgba(var(--or-rgb,232,113,26),.15);color:var(--or);font-size:.72em;font-weight:800;text-transform:uppercase;letter-spacing:.04em;vertical-align:middle}
 .oh-g2,.oh-g3{display:grid;gap:12px;margin-bottom:12px}
 .oh-g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .oh-g3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -52,7 +52,7 @@
 .oh-f>span{font-size:.86em;font-weight:700;color:var(--ink)}
 .oh-f>span i{color:var(--or);font-style:normal}
 .oh-f input,.oh-f textarea,.oh-other{width:100%;box-sizing:border-box;font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--edge);border-radius:8px;padding:9px 11px}
-.oh-f input:focus,.oh-f textarea:focus,.oh-other:focus{outline:none;border-color:var(--or);box-shadow:0 0 0 2px rgba(232,113,26,.25)}
+.oh-f input:focus,.oh-f textarea:focus,.oh-other:focus{outline:none;border-color:var(--or);box-shadow:0 0 0 2px rgba(var(--or-rgb,232,113,26),.25)}
 .oh-f textarea{resize:vertical}
 .oh-chips{display:flex;flex-wrap:wrap;gap:8px}
 .oh-chip{position:relative;cursor:pointer}
@@ -82,8 +82,113 @@
 .oh-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .oh-thx h2{margin:0 0 6px;color:var(--or)}
 .oh-sum{margin:12px 0;color:var(--ink)}
-.oh-prev{display:inline-block;padding:4px 10px;border-radius:6px;background:rgba(232,113,26,.15);color:var(--or);font-weight:700;font-size:.88em}
+.oh-prev{display:inline-block;padding:4px 10px;border-radius:6px;background:rgba(var(--or-rgb,232,113,26),.15);color:var(--or);font-weight:700;font-size:.88em}
 .oh-again{margin-top:8px;cursor:pointer}
 @media (max-width:1180px){.oh-pks{grid-template-columns:repeat(2,minmax(0,1fr))}.oh-pk:nth-child(n+3) .oh-pop{left:0;right:auto}.oh-pk:nth-child(even) .oh-pop{left:auto;right:0}.oh-g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){.oh-g2,.oh-g3{grid-template-columns:1fr}.oh-fs{padding:14px 12px 14px}.oh-map{height:240px}.oh-pop{width:min(330px,82vw)}.oh-sub .btn-or{width:100%}}
 @media (max-width:1000px){.pab .pord{order:3;border-top:1px solid var(--edge)}}
+.oh-for{border:1px solid var(--edge);border-left:3px solid var(--or);background:var(--panel);border-radius:10px;padding:10px 14px;font-size:.92em}
+.oh-na{display:inline-flex;align-items:center;gap:8px;margin-top:8px;font-weight:700;font-size:.9em;cursor:pointer;align-self:flex-start}
+.oh-na input{accent-color:var(--or);width:18px;height:18px}
+.oh-f textarea:disabled{opacity:.5}
+.oh-next{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.oh-next .btn-or,.oh-next .btn-ol{cursor:pointer;border:0}
+.oh-next .btn-ol{border:1px solid var(--edge)}
+
+.oh-pdf{display:flex;align-items:center;gap:12px;margin:2px 0 12px;padding:8px 12px 8px 8px;border:1px solid var(--line,#e2e2e2);border-radius:10px;background:var(--card,#fff);color:inherit;text-decoration:none;transition:border-color .15s}
+.oh-pdf:hover{border-color:var(--or,#e8721c)}
+.oh-pdf img{width:64px;height:46px;object-fit:cover;object-position:top left;border:1px solid var(--line,#e2e2e2);border-radius:4px;background:#fff;flex:none}
+.oh-pdf span{display:flex;flex-direction:column;min-width:0;flex:1}
+.oh-pdf b{font-size:.95em}
+.oh-pdf small{opacity:.75}
+.oh-pdf em{font-style:normal;font-weight:700;color:var(--or,#e8721c);white-space:nowrap}
+@media (max-width:560px){.oh-pdf em{display:none}}
+
+.oh-s2 ul{margin:8px 0 0;padding-left:20px}.oh-s2 li{margin:4px 0}
+/* How It Works list: headers only; the clicked step opens (Gregg, Dec 14) */
+.oh-step:not(.oh-on)>span{display:none}
+.oh-step.oh-on>b::after{transform:rotate(90deg)}
+
+/* What You Get: picture of the customer page's Contact tab (Gregg, Dec 14) */
+.oh-ctab{margin:14px 0 18px;max-width:260px}
+.oh-ctab img{display:block;width:100%;height:auto;border:1px solid var(--line,#ddd);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.oh-ctab figcaption{font-size:12px;opacity:.7;margin-top:6px}
+
+/* Founding Partner card: Novak|GS logo, "Prepared for", then the client's logos (Gregg, Dec 14) */
+.oh-prep{display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 10px;text-align:center}
+.oh-prep-n img{display:block;height:64px;width:auto}
+.oh-prep-t{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--label,#6b7280);font-weight:600}
+.fp .fp-pair.oh-prep-pair{justify-content:center;align-self:stretch;margin:0 auto 14px}
+.fp .fp-pair.oh-prep-pair{flex-direction:column;align-items:center;gap:14px}
+.fp .fp-pair.oh-prep-pair .uch-bar{display:none}
+/* "Prepared For": bold, larger, set off with rules on both sides and space above the client's logos (Gregg, Dec 14) */
+.oh-prep{gap:14px;margin:4px 0 22px}
+.oh-prep-t{display:flex;align-items:center;gap:14px;align-self:stretch;max-width:360px;margin:0 auto;width:100%;font-size:15px;font-weight:700;letter-spacing:.2em;color:inherit;white-space:nowrap}
+.oh-prep-t::before,.oh-prep-t::after{content:"";flex:1 1 0;height:1px;min-width:24px;background:currentColor;opacity:.28}
+.fp .fp-pair.oh-prep-pair{margin-top:4px}
+@media (max-width:420px){.oh-prep-t{font-size:14px;letter-spacing:.16em;gap:10px}}
+
+/* Peaceful Waters Listing tab: large customer-facing card on the left, two cards stacked on the right */
+.dv-g.oh-flip{grid-template-columns:minmax(0,1fr) 2px minmax(0,420px)}
+.dv-g.oh-flip .oh-big{grid-column:1;grid-row:1 / span 2}
+.dv-g.oh-flip .dv-sep{grid-column:2;grid-row:1 / span 2}
+.dv-g.oh-flip .dv-c:not(.oh-big){grid-column:3;grid-row:auto}
+.dv-g.oh-flip .oh-big .dv-i{flex:1;aspect-ratio:auto;min-height:260px}
+.dv-g.oh-flip .oh-big .dv-t b{font-size:19px}
+.dv-g.oh-flip .oh-big .dv-t>span:not(.dv-b){font-size:14.5px}
+.dv-g.oh-flip .dv-ft .dv-i.dv-3d{flex:none;aspect-ratio:2/1;min-height:0}
+.dv-g.oh-flip .dv-ft .dv-t b{font-size:16px}
+.dv-g.oh-flip .dv-ft .dv-t>span:not(.dv-b){font-size:13.5px}
+.dv-g.oh-flip .dv-ft .dv-t .dv-home{font-size:13.5px}
+@media (max-width:900px){.dv-g.oh-flip{grid-template-columns:1fr;max-width:460px}.dv-g.oh-flip .oh-big,.dv-g.oh-flip .dv-c:not(.oh-big){grid-column:1;grid-row:auto}.dv-g.oh-flip .dv-sep{display:none}.dv-g.oh-flip .oh-big .dv-i{flex:none;aspect-ratio:16/9;min-height:0}}
+/* UC Listing Pages: one card per delivered listing package */
+.puc{padding:0!important;gap:0!important;overflow:hidden!important}
+.puc[hidden]{display:none!important}
+.uc-w{padding:22px 26px 28px;display:flex;flex-direction:column;gap:12px;overflow:auto;height:100%;box-sizing:border-box}
+.uc-h{margin:0;font-size:24px}
+.uc-n{margin:0;font-size:13px;color:var(--muted)}
+.uc-l{display:flex;flex-direction:column;gap:14px;max-width:900px}
+.uc-c{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);border:1px solid var(--edge,#e3e6ea);border-radius:12px;overflow:hidden;background:var(--panel);color:var(--ink);text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.06);transition:border-color .15s,transform .15s}
+.uc-c:hover{border-color:var(--or);transform:translateY(-2px)}
+.uc-i{display:block;min-height:180px;background:#f1f3f5;border-right:1px solid var(--edge,#e3e6ea)}
+.uc-i img{display:block;width:100%;height:100%;object-fit:cover;object-position:left top}
+.uc-t{display:flex;flex-direction:column;gap:5px;padding:14px 16px 16px}
+.uc-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.uc-top b{font-size:19px}
+.uc-s{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:rgba(46,139,87,.14);color:#2e7d4f}
+.uc-m{font-size:14px;color:var(--ink)}
+.uc-p{font-size:13.5px;font-weight:600;color:var(--or)}
+.uc-d{font-size:13.5px;line-height:1.45;color:var(--muted)}
+.uc-t .dv-b{margin-top:6px}
+.uc-e{margin:0;padding:14px 16px;border:1.5px dashed var(--edge,#c9ced5);border-radius:12px;font-size:14px;color:var(--muted);text-align:center}
+@media (max-width:700px){.uc-c{grid-template-columns:1fr}.uc-i{min-height:0;aspect-ratio:16/9;border-right:0;border-bottom:1px solid var(--edge,#e3e6ea)}}
+.dv-g.oh-flip .oh-big .dv-i img{object-position:0 0}
+.oh-s2 .oh-pt{margin:18px 0 6px;font-size:17px}
+
+/* Sample tab: each card shows its title only; a click opens it and closes the others (Gregg, Dec 14) */
+.smpi.oh-acc>b{display:flex;align-items:center;flex-wrap:wrap;gap:6px;cursor:pointer;margin-bottom:0}
+.smpi.oh-acc>b::after{content:"\203A";margin-left:auto;padding-left:8px;color:var(--or,#e8721c);font-weight:700;font-size:1.15em;line-height:1;transition:transform .15s}
+.smpi.oh-acc.oh-open>b::after{transform:rotate(90deg)}
+.smpi.oh-acc.oh-open>b{margin-bottom:6px}
+.smpi.oh-acc:not(.oh-open)>*:not(b){display:none}
+.smpi.oh-acc>b:focus-visible{outline:2px solid var(--or,#e8721c);outline-offset:3px;border-radius:4px}
+
+/* UC Listing Pages: each listing names its agent (Gregg, Dec 14) */
+.uc-a{display:block;margin:2px 0 4px;font-weight:600}
+.uc-a i{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--or,#e8721c);background:rgba(var(--or-rgb,232,113,26),.1);border-radius:999px;padding:2px 8px;margin-right:6px;vertical-align:1px}
+
+/* Header: Novak|GS logo on the right; the portal pill may wrap (Gregg, Dec 14) */
+.uch-act .uch-nlogo.oh-nr{display:block;flex:none;margin-right:6px}
+.uch-act .uch-nlogo.oh-nr img{display:block;height:64px;width:auto}
+.uch-mini .uch-act .uch-nlogo.oh-nr img{height:36px}
+.uch-t .for{white-space:normal;max-width:100%;line-height:1.35;height:auto}
+@media (max-width:700px){.uch-act .uch-nlogo.oh-nr img{height:40px}.uch-mini .uch-act .uch-nlogo.oh-nr img{height:28px}}
+.oh-fl{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px;padding-top:16px;border-top:1px solid var(--edge)}
+.oh-flr{min-width:0;padding:12px;border:1px solid var(--edge);border-radius:10px;background:var(--panel-solid)}
+.oh-flh{margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--or)}
+.oh-flc{display:flex;align-items:center;gap:8px}
+.oh-flf{flex:0 1 190px;min-width:0;margin:0}
+.oh-flf img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:50% 100%;border-radius:8px;border:1px solid var(--edge)}
+.oh-flf figcaption{margin-top:6px;font-size:13px;font-weight:600;text-align:center;color:var(--ink)}
+.oh-plus{flex:none;font-size:26px;font-weight:700;line-height:1;color:var(--or);padding-bottom:22px}
+@media (max-width:700px){.oh-fl{grid-template-columns:1fr}}
