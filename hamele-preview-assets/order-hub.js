@@ -84,6 +84,30 @@
     if (pill) pill.innerHTML = '<i></i>Private Portal for UC Hunting Properties/United Country Midwest Lifestyle Properties';
   });
 
+  // Header: the Novak|GS tagline in Novak orange capitals under the logo, Menu and theme switch row,
+  // stretched to that row's full width (Gregg, Dec 14). Main header only; the compact header stays one line.
+  (function () {
+    var h = document.getElementById('uch'), act = h && h.querySelector('.uch-act'); if (!act || act.querySelector('.oh-tag')) return;
+    var row = document.createElement('div'); row.className = 'oh-actr';
+    while (act.firstChild) row.appendChild(act.firstChild);
+    var tag = document.createElement('p'); tag.className = 'oh-tag'; tag.textContent = 'Elevated Data | Grounded Truth';
+    act.classList.add('oh-actw'); act.appendChild(row); act.appendChild(tag);
+    function fit() {
+      tag.style.letterSpacing = '0px'; tag.style.marginRight = '0px';
+      var w = row.getBoundingClientRect().width, r = document.createRange(); r.selectNodeContents(tag);
+      var tw = r.getBoundingClientRect().width, n = tag.textContent.length;
+      if (!w || !tw) return;
+      var ls = Math.max(0, (w - tw) / (n - 1));
+      tag.style.letterSpacing = ls.toFixed(2) + 'px'; tag.style.marginRight = (-ls).toFixed(2) + 'px';
+    }
+    fit(); window.addEventListener('resize', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    var lg = row.querySelector('img'); if (lg && !lg.complete) lg.addEventListener('load', fit);
+  })();
+
+  // How It Works heading: no "First" (Gregg, Dec 14)
+  (function () { var h = document.querySelector('#the-test h2'); if (h && /Six Steps to Your First Listing/.test(h.textContent)) h.textContent = 'Six Steps to Your Listing'; })();
+
   // ---- prices: a base for each listing plus a rate for each acre ----
   var PK = [
     { key: 'see', name: 'See', full: 'Listing Media', base: 199, rate: 3.40 },
