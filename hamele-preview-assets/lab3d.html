@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset="utf-8"><title>3D lab</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.124.0/Build/Cesium/Widgets/widgets.css">
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.124.0/Build/Cesium/Cesium.js"></script>
+<style>body{margin:0;font:13px monospace}#c{width:1600px;height:900px}#o{white-space:pre-wrap;padding:8px}</style></head>
+<body><pre id="o">starting…</pre><div id="c"></div>
+<script>
+(async function(){
+const o=document.getElementById('o');const log=(s)=>{o.textContent+='\n'+s;};
+const qs=new URLSearchParams(location.search);
+const BASE='https://maps.novakgs.com/pw-uchp-3d-8isw68evzxvz/';
+try{
+const cfg=await (await fetch(BASE+'config.json')).json();
+log('config ok: SSE '+cfg.maximumScreenSpaceError+'/'+cfg.contextScreenSpaceError+' range '+(cfg.camera||{}).range+' pitch '+(cfg.camera||{}).pitch);
+// texture probe
+async function probe(name){
+  const buf=await (await fetch(BASE+'tiles/'+name)).arrayBuffer();const dv=new DataView(buf);
+  const ft=dv.getUint32(12,true)+dv.getUint32(16,true)+dv.getUint32(20,true)+dv.getUint32(24,true);
+  const g=28+ft;const jl=dv.getUint32(g+12,true);
+  const js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,g+20,jl)));
+  const binStart=g+20+jl+8;const out=[];
+  for(const im of (js.images||[])){const bv=js.bufferViews[im.bufferView];const bytes=new Uint8Array(buf,binStart+(bv.byteOffset||0),bv.byteLength);
+    let w='?',h='?';try{const bm=await createImageBitmap(new Blob([bytes],{type:im.mimeType}));w=bm.width;h=bm.height;}catch(e){if(bytes[0]===0xAB){const d=new DataView(bytes.buffer,bytes.byteOffset);w=d.getUint32(20,true);h=d.getUint32(24,true);}}
+    out.push(im.mimeType+' '+w+'x'+h+' '+bv.byteLength+'B');}
+  let tris=0;for(const m of js.meshes||[])for(const p of m.primitives){const a=js.accessors[p.indices];if(a)tris+=a.count/3;}
+  return name+' ('+buf.byteLength+'B): '+out.join(', ')+' tris '+tris+' ext '+(js.extensionsUsed||[]).join('|');
+}
+for(const n of (qs.get('p')||'BlockRBBABAYX/BlockRBBABAYX_L21_67.b3dm,BlockRBBABAYX/BlockRBBABAYX_L17_4.b3dm,BlockRBBABAYX/BlockRBBABAYX_L13_0.b3dm').split(',')){try{log(await probe(n));}catch(e){log('probe '+n+' failed '+e);}}
+if(qs.get('render')==='0')return;
+const C=Cesium;C.Ion.defaultAccessToken='';
+const viewer=new C.Viewer('c',{baseLayer:false,terrainProvider:new C.EllipsoidTerrainProvider(),baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,infoBox:false,selectionIndicator:false});
+const cacheMB=+(qs.get('cache')||256),overMB=+(qs.get('over')||128),sse=+(qs.get('sse')||cfg.maximumScreenSpaceError||4);
+const ts=await C.Cesium3DTileset.fromUrl(BASE+cfg.tileset,{maximumScreenSpaceError:sse,skipLevelOfDetail:false,preferLeaves:false,loadSiblings:false,cacheBytes:cacheMB*1048576,maximumCacheOverflowBytes:overMB*1048576});
+if(cfg.heightOffset){const s=C.Cartesian3.fromDegrees(cfg.center.lon,cfg.center.lat,0);const up=C.Ellipsoid.WGS84.geodeticSurfaceNormal(s,new C.Cartesian3());ts.modelMatrix=C.Matrix4.fromTranslation(C.Cartesian3.multiplyByScalar(up,cfg.heightOffset,new C.Cartesian3()));}
+viewer.scene.primitives.add(ts);
+const cam=cfg.camera||{};const range=+(qs.get('range')||cam.range||250);
+viewer.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(cfg.center.lon,cfg.center.lat,cam.targetHeight||15),1),{duration:0,offset:new C.HeadingPitchRange(C.Math.toRadians(cam.heading||0),C.Math.toRadians(+(qs.get('pitch')||cam.pitch||-30)),range)});
+log('render: cache '+cacheMB+'+'+overMB+' MB, SSE '+sse+', range '+range);
+let lv={};ts.tileVisible.addEventListener((t)=>{const u=(t.content&&t.content.url)||'';const m=u.match(/_L(\d+)_/);if(m)lv[m[1]]=(lv[m[1]]||0)+1;});
+const t0=Date.now();let done=false;ts.allTilesLoaded.addEventListener(()=>{done=true;});
+let last='';
+for(let i=0;i<90;i++){await new Promise(r=>setTimeout(r,2000));lv={};viewer.scene.requestRender();await new Promise(r=>setTimeout(r,100));
+  const mem=(ts.totalMemoryUsageInBytes/1048576).toFixed(0);const s=ts._statistics||{};
+  last='t='+((Date.now()-t0)/1000|0)+'s mem '+mem+'MB loaded '+s.numberOfTilesWithContentReady+' selected '+s.selected+' pending '+s.numberOfPendingRequests+'/'+s.numberOfTilesProcessing+' texMB '+((s.texturesByteLength||0)/1048576).toFixed(0)+' levels '+JSON.stringify(lv)+(done?' ALLLOADED':'');
+  if(i%5===0||done)log(last);if(done&&i>3)break;}
+log('final '+last+'\nmemoryAdjustedSSE '+ts.memoryAdjustedScreenSpaceError);
+}catch(e){log('ERROR '+(e&&e.stack||e));}
+})();
+</script></body></html>
