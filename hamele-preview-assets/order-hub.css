@@ -305,7 +305,7 @@ img.oh-lt{object-position:100% 50%!important}
 .ohm-key:focus-visible,.ohm-reset:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .ohm-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .dv-c.oh-big .dv-t a.dv-b{text-decoration:none}
-.dv-c.oh-big .dv-t a.dv-b,.dv-c.oh-big .dv-t a.dv-b:hover,.dv-c.oh-big .dv-t a.dv-b:focus-visible{color:#fff!important}
+.dv-c.oh-big .dv-t a.dv-b,.dv-c.oh-big .dv-t a.dv-b:hover,.dv-c.oh-big .dv-t a.dv-b:focus-visible{color:var(--on-or,#fff)!important}
 .dv-c.oh-big .dv-t a.dv-b:hover{filter:brightness(1.08)}
 @media (max-width:900px){.ohm-stage{flex:none;min-height:0;aspect-ratio:4/3}}
 @media (max-width:640px){.ohm{padding:10px 10px 0}.ohm-label{top:44px;font-size:12px;padding:5px 8px}.ohm-key{font-size:12.5px;padding:0 10px}}
