@@ -74,7 +74,7 @@
     views.forEach(function (v, j) { v.hidden = j !== i; });
     if (i === 0) initMap();
     if (user) {
-      var narrow = window.matchMedia('(max-width: 900px)').matches;
+      var narrow = window.matchMedia('(max-width: 1000px)').matches;
       if (narrow) pord.scrollIntoView({ behavior: 'smooth', block: 'start' }); else pord.scrollTop = 0;
     }
   }

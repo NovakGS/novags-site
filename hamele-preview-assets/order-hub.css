@@ -86,3 +86,4 @@
 .oh-again{margin-top:8px;cursor:pointer}
 @media (max-width:1180px){.oh-pks{grid-template-columns:repeat(2,minmax(0,1fr))}.oh-pk:nth-child(n+3) .oh-pop{left:0;right:auto}.oh-pk:nth-child(even) .oh-pop{left:auto;right:0}.oh-g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){.oh-g2,.oh-g3{grid-template-columns:1fr}.oh-fs{padding:14px 12px 14px}.oh-map{height:240px}.oh-pop{width:min(330px,82vw)}.oh-sub .btn-or{width:100%}}
+@media (max-width:1000px){.pab .pord{order:3;border-top:1px solid var(--edge)}}
