@@ -9,6 +9,17 @@
   var sample = document.querySelector('.psample');
   if (!pilot || !stepsEl || !main) return;
 
+  // Header: Travis's logos stay on the left, the Novak|GS logo moves to the right side,
+  // and the pill reads as his company's private portal (Gregg, Dec 14)
+  ['uch', 'uch-mini'].forEach(function (id) {
+    var h = document.getElementById(id); if (!h) return;
+    var x = h.querySelector('.uch-pair .uch-x'); if (x) x.remove();
+    var nl = h.querySelector('.uch-pair .uch-nlogo'), act = h.querySelector('.uch-act');
+    if (nl && act) { nl.classList.add('oh-nr'); act.insertBefore(nl, act.firstChild); }
+    var pill = h.querySelector('.uch-t .for');
+    if (pill) pill.innerHTML = '<i></i>Private Portal for UC Hunting Properties/United Country Midwest Lifestyle Properties';
+  });
+
   // ---- prices: a base for each listing plus a rate for each acre ----
   var PK = [
     { key: 'see', name: 'See', full: 'Listing Media', base: 199, rate: 3.40 },

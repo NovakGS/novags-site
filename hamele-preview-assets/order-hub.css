@@ -176,3 +176,10 @@
 /* UC Listing Pages: each listing names its agent (Gregg, Dec 14) */
 .uc-a{display:block;margin:2px 0 4px;font-weight:600}
 .uc-a i{font-style:normal;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--or,#e8721c);background:rgba(232,114,28,.1);border-radius:999px;padding:2px 8px;margin-right:6px;vertical-align:1px}
+
+/* Header: Novak|GS logo on the right; the portal pill may wrap (Gregg, Dec 14) */
+.uch-act .uch-nlogo.oh-nr{display:block;flex:none;margin-right:6px}
+.uch-act .uch-nlogo.oh-nr img{display:block;height:64px;width:auto}
+.uch-mini .uch-act .uch-nlogo.oh-nr img{height:36px}
+.uch-t .for{white-space:normal;max-width:100%;line-height:1.35;height:auto}
+@media (max-width:700px){.uch-act .uch-nlogo.oh-nr img{height:40px}.uch-mini .uch-act .uch-nlogo.oh-nr img{height:28px}}
