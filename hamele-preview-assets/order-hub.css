@@ -192,3 +192,29 @@
 .oh-flf figcaption{margin-top:6px;font-size:13px;font-weight:600;text-align:center;color:var(--ink)}
 .oh-plus{flex:none;font-size:26px;font-weight:700;line-height:1;color:var(--or);padding-bottom:22px}
 @media (max-width:700px){.oh-fl{grid-template-columns:1fr}}
+/* Step 5: Delivery & Review and Payment (Gregg, Dec 14) */
+.oh-s5 .oh-sh{margin:0 0 8px;font-size:17px}
+.oh-s5 .oh-sh2{margin-top:22px}
+.oh-pay{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}
+@media (max-width:640px){.oh-pay{grid-template-columns:1fr}}
+.oh-pg{margin:0;display:flex;flex-direction:column;gap:10px}
+.oh-pg figcaption{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5}
+.oh-pg figcaption b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--or);color:var(--on-or,#fff);display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.oh-mail,.oh-stripe{border:1px solid var(--edge);border-radius:10px;background:#fff;color:#2a2a2a;overflow:hidden;min-height:168px;box-sizing:border-box}
+.oh-mh{display:flex;gap:5px;padding:8px 10px;background:#eef1f4;border-bottom:1px solid #dfe3e8}
+.oh-mdot{width:8px;height:8px;border-radius:50%;background:#c5ccd4}
+.oh-mb{padding:14px 16px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.oh-ms{margin:0;font-weight:600;font-size:15px;line-height:1.35}
+.oh-mt{margin:0;font-size:13px;color:#5b6470}
+.oh-mbtn{display:inline-block;padding:7px 14px;border-radius:6px;font-size:13px;font-weight:600;border:1px solid #c9d0d8;color:#2a2a2a;background:#fff}
+.oh-mbtn.oh-mpay{background:var(--or);border-color:var(--or);color:var(--on-or,#fff)}
+.oh-stripe{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.oh-sbrand{display:flex;align-items:center;gap:8px}
+.oh-slogo{width:28px;height:28px;border-radius:7px;background:#635bff;display:inline-flex;align-items:center;justify-content:center}
+.oh-slogo svg{width:16px;height:16px}
+.oh-sname{font-weight:700;font-size:18px;color:#635bff;letter-spacing:-.01em}
+.oh-pm{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.oh-pm li{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #e3e6ea;border-radius:6px;font-size:12.5px;color:#3c4257;background:#fff;min-width:0}
+.oh-pmi{flex:none;width:30px;height:20px;display:inline-flex;align-items:center;justify-content:center}
+.oh-pmi svg{max-width:30px;max-height:20px;width:100%;height:100%}
+.oh-pml{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
