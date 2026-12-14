@@ -35,6 +35,13 @@
       lis.forEach(function (f) { var c = f.querySelector('cite'); var t = f.cloneNode(true); t.querySelectorAll('cite,em').forEach(function (x) { x.remove(); });
         h += '<li><b>' + esc(t.textContent.trim()) + '</b>' + (c ? '<span>' + esc(c.textContent.trim()) + '</span>' : '') + '</li>'; });
       h += '</ul>';
+    } else if (name === 'See') {
+      h += '<ul>' + [
+        ['Edited aerial photos', 'up to 25, MLS-compliant; 8 with the property lines marked'],
+        ['Edited aerial video', '60\u201390 seconds, in MLS-compliant and branded versions'],
+        ['Ground-level exterior photos', 'up to 10'],
+        ['Raw aerial video clips', 'up to 5']
+      ].map(function (r) { return '<li><b>' + esc(r[0]) + '</b><span>' + esc(r[1]) + '</span></li>'; }).join('') + '</ul>';
     } else {
       var sp = card.querySelector('.pk-t > span'); if (sp) h += '<p>' + esc(sp.textContent.trim()) + '</p>';
     }
