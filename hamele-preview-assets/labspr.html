@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>labspr</title><body style="margin:0;font:12px monospace"><pre id="o">loading</pre><canvas id="v"></canvas><script>
+(async()=>{const o=document.getElementById('o');try{
+const img=new Image();img.crossOrigin='anonymous';img.src='/listings/UCHP/peaceful-waters/img/springs.webp';await img.decode();
+const W=img.naturalWidth,H=img.naturalHeight,S=4,w=Math.ceil(W/S),h=Math.ceil(H/S);
+const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(img,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
+const lab=new Int32Array(w*h).fill(-1);const comps=[];
+for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(lab[i]>=0||d[i*4+3]<40)continue;const st=[i];lab[i]=comps.length;let n=0,x0=x,x1=x,y0=y,y1=y,r=0,gg=0,b=0;
+ while(st.length){const j=st.pop();const jx=j%w,jy=(j/w)|0;n++;r+=d[j*4];gg+=d[j*4+1];b+=d[j*4+2];if(jx<x0)x0=jx;if(jx>x1)x1=jx;if(jy<y0)y0=jy;if(jy>y1)y1=jy;
+  for(const k of [j-1,j+1,j-w,j+w]){if(k<0||k>=w*h)continue;if(Math.abs((k%w)-jx)>1)continue;if(lab[k]<0&&d[k*4+3]>=40){lab[k]=comps.length;st.push(k);}}}
+ comps.push({n,bx:[x0*S,y0*S,(x1+1)*S,(y1+1)*S],cx:((x0+x1+1)/2*S/W).toFixed(4),cy:((y0+y1+1)/2*S/H).toFixed(4),rgb:[r/n|0,gg/n|0,b/n|0]});}
+comps.sort((a,b)=>b.n-a.n);o.textContent='size '+W+'x'+H+' comps '+comps.length+'\n'+comps.slice(0,40).map(c=>JSON.stringify(c)).join('\n');
+const v=document.getElementById('v');v.width=900;v.height=Math.round(900*H/W);const vg=v.getContext('2d');vg.fillStyle='#333';vg.fillRect(0,0,v.width,v.height);vg.drawImage(img,0,0,v.width,v.height);
+}catch(e){o.textContent='ERR '+e;}})();
+</script>
