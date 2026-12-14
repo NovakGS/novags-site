@@ -113,7 +113,7 @@
       '<fieldset class="oh-fs"><legend>Package</legend><p class="oh-help">Hover over or tap a package name to see what it includes.</p><div class="oh-pks">' + pk + '</div></fieldset>' +
       '<fieldset class="oh-fs"><legend>Add or Leave Out</legend>' +
         '<label class="oh-opt" id="oh-o3d"><input type="checkbox" name="addOn3d" value="1" disabled><span><b>3D Interactive Parcel Map</b><small class="oh-o3dn">Pick See, Read, or Know to add it. Experience already includes it.</small></span><em class="oh-op" id="oh-p3d"></em></label>' +
-        '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out See (Listing Media)</b><small>For a listing where someone else is already shooting the basic aerials. Works with Read, Know, or Experience.</small></span><em class="oh-op" id="oh-psee">&minus;2/3 of See</em></label>' +
+        '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out See (Listing Media)</b><small>For a listing where someone else is already shooting the basic aerials. Works with Read, Know, or Experience.</small></span><em class="oh-op" id="oh-psee">&minus; 67% of &quot;See&quot; Package</em></label>' +
         '<label class="oh-opt" id="oh-ognd"><input type="checkbox" name="noGroundPhotos" value="1"><span><b>No ground-level photos</b><small>Can&rsquo;t be combined with leaving out See.</small></span><em class="oh-op">&minus;$50</em></label>' +
       '</fieldset>' +
       '<fieldset class="oh-fs"><legend>Your Information</legend><div class="oh-g3">' +
@@ -158,7 +158,7 @@
     f.addOn3d.dataset.wasIncl = is3dIncl ? '1' : '';
     pord.querySelector('#oh-o3d').classList.toggle('dis', f.addOn3d.disabled);
     pord.querySelector('.oh-o3dn').textContent = is3dIncl ? 'Included with Experience.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' : 'Pick See, Read, or Know to add it. Experience already includes it.';
-    pord.querySelector('#oh-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus;2/3 of See';
+    pord.querySelector('#oh-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus; 67% of &quot;See&quot; Package';
     pord.querySelector('#oh-p3d').textContent = is3dIncl ? 'Included' : ac ? '+' + usd(priceOf(P3D, ac)) : '+' + rateTxt(P3D);
     f.skipSee.disabled = !p || p.key === 'see'; if (f.skipSee.disabled) f.skipSee.checked = false;
     pord.querySelector('#oh-osee').classList.toggle('dis', f.skipSee.disabled);
