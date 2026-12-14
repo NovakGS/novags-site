@@ -54,15 +54,21 @@ const REPL = {
   ]
  ]
 };
+// Travis only (Gregg, Dec 14 02:07 UTC): Step 1 goes back to an orange 1, no Done tag, no Request a Quote button.
+const RX = { travis: [
+  [/<li class="hs-done"><b>Fill Out the Requested Packages &amp; Services Form <em class="hs-tag">Done<\/em><\/b>/g, '<li><b>Fill Out the Requested Packages &amp; Services Form</b>'],
+  [/\n?<div class="pk-go"><a class="btn-or" id="pk-req"[\s\S]*?<\/p><\/div>/g, ''],
+] };
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const json = (o, s = 200) => new Response(JSON.stringify(o, null, 1), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
 const md5 = async (s) => hex(await crypto.subtle.digest('MD5', new TextEncoder().encode(s)));
 
-function change(html, pairs) {
+function change(html, pairs, rx = []) {
   const counts = pairs.map(([a]) => html.split(a).length - 1);
   if (counts.some((c) => c !== 1)) return { counts };
   let out = html;
   for (const [a, b] of pairs) out = out.split(a).join(b);
+  for (const [re, b] of rx) { const n = (out.match(re) || []).length; counts.push('rx' + n); if (n !== 1) return { counts }; out = out.replace(re, b); }
   return { counts, out };
 }
 
@@ -82,7 +88,7 @@ export async function onRequest({ request, env }) {
     const html = await o.text();
     const before = await md5(html);
     const skip = (url.searchParams.get('skip') || '').split(',').filter(Boolean).map(Number);
-    const r = change(html, REPL[who].filter((_, i) => !skip.includes(i)));
+    const r = change(html, REPL[who].filter((_, i) => !skip.includes(i)), RX[who] || []);
     if (op === 'preview' && r.out) {
       const slug = key.split('/')[0];
       const fixed = r.out.split('/clients/' + slug + '/').join('https://novakgs.com/clients/' + slug + '/');
