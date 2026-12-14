@@ -185,7 +185,7 @@ export function welcomePage(base, access, { email = '', portal = false, error = 
   ${notice === 'preview' ? PREVIEW_NOTE : ''}
   <form method="post" action="${base}_account/" style="display: flex; flex-direction: column; gap: 14px">
     <div><label for="em">Email for Password Resets <span class="opt">(optional)</span></label><input id="em" name="email" type="email" autocomplete="email" value="${esc(email)}" maxlength="160"></div>
-    <p class="sec">New Password <span class="opt">(optional, 8+ characters)</span></p>
+    <p class="sec">Choose Your Own Password <span class="opt">(optional, 8+ characters)</span></p>
     <div><label for="pw1">New Password</label><input id="pw1" name="password" type="password" autocomplete="new-password" minlength="8"></div>
     <div><label for="pw2">Confirm New Password</label><input id="pw2" name="password2" type="password" autocomplete="new-password" minlength="8"></div>
     ${errLine(error)}
@@ -945,20 +945,20 @@ export function adminPasswordCard(job, pw, account = {}) {
       <span class="muted">Set ${fmtTime(pw._uploaded)}${pw.by ? ' from ' + esc(pw.by) : ''}</span>`
     : `<span class="muted">Not on file (set before this page existed). Reset it below to keep it here.</span>`;
   const first = account.offered ? `Answered ${when(account.offered)}` : 'Not yet. They’ll see it the next time they sign in.';
-  return `<div class="card"><div class="pw"><span class="muted">Current password</span>
+  return `<div class="card"><div class="pw"><span class="muted">Current Password</span>
     ${current}</div>
     <form class="reset" method="post" action="/clients/admin/${job}/password">
       <input name="password" type="text" minlength="8" placeholder="New password (8+ characters)" autocomplete="off" spellcheck="false">
       <button class="pill o" type="submit">Set Password</button>
       <button class="pill" type="submit" name="generate" value="1" formnovalidate>Generate One</button>
       <span class="muted">Takes effect immediately and signs out anyone using the old password. The client is offered a password change again at their next sign-in.</span></form>
-    <div class="pw" style="margin-top:14px"><span class="muted">Reset email</span>
+    <div class="pw" style="margin-top:14px"><span class="muted">Reset Email</span>
     ${account.email ? `<b>${esc(account.email)}</b>` : '<span class="muted">None on file. Without one, the client can’t reset a lost password themselves.</span>'}</div>
     <form class="reset" method="post" action="/clients/admin/${job}/email">
       <input name="email" type="email" maxlength="160" placeholder="client@example.com" value="${esc(account.email || '')}" autocomplete="off" spellcheck="false">
       <button class="pill o" type="submit">Save Email</button>
       <span class="muted">Where “Forgot Your Password?” sends a one-hour reset link. Leave it blank and save to remove it.</span></form>
-    <div class="pw" style="margin-top:14px"><span class="muted">First sign-in screen</span><span>${first}</span></div></div>`;
+    <div class="pw" style="margin-top:14px"><span class="muted">First Sign-In Screen</span><span>${first}</span></div></div>`;
 }
 
 async function adminJob(env, bucket, job, cookie, flash) {
