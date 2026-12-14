@@ -136,6 +136,14 @@
         sp.textContent = 'Edited aerial photos, ground-level exterior photos, and the aerial video play right in the browser, full size, with no app to install. Photos and videos are delivered in both MLS-compliant versions and full-resolution versions, for the listing gallery, social posts, and email.';
     });
   })();
+  // No Intro tab: drop it and its pane, and open on the tab after it (Gregg, Dec 14)
+  (function () {
+    var t = document.querySelector('.ptab[data-pane="note"]'), pane = document.getElementById('pp-note');
+    if (!t) return;
+    var wasOn = t.classList.contains('on'), next = t.nextElementSibling;
+    t.remove(); if (pane) pane.remove();
+    if (wasOn && next && next.click) next.click();
+  })();
   var cur = 0;
   function show(i, user) {
     cur = i;
