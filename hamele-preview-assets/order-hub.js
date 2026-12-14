@@ -85,7 +85,7 @@
     else {
       var b = li.querySelector('b'), s = li.querySelector('span');
       v.innerHTML = '<div class="phead"><div><p class="kick">Step ' + (i + 1) + ' of ' + lis.length + '</p><h1>' + esc(b ? b.textContent.trim() : '') + '</h1></div></div>' +
-        '<div class="oh-card"><p>' + (s ? s.innerHTML : '') + '</p><p class="oh-soon">The fields for this step come next.</p></div>';
+        '<div class="oh-card"><p>' + (s ? s.innerHTML : '') + '</p></div>';
     }
     pord.appendChild(v); views.push(v);
     function open(e) { if (e && e.target.closest('a,button,input,select,textarea')) return; show(i, true); }
