@@ -73,6 +73,14 @@
     v.className = 'oh-view'; v.id = 'oh-v' + (i + 1); v.hidden = true;
     if (i === 0) v.innerHTML = formHTML();
     else if (i === 1) v.innerHTML = accessHTML(li);
+    else if (i === lis.length - 1 && document.getElementById('hosting')) {
+      // last step: the hosting steps themselves, the same section the left pane's link opens
+      var hb = li.querySelector('b'), hs = document.getElementById('hosting').cloneNode(true);
+      hs.removeAttribute('id'); hs.querySelectorAll('[id]').forEach(function (x) { x.removeAttribute('id'); });
+      hs.classList.add('oh-host');
+      v.innerHTML = '<div class="phead"><div><p class="kick">Step ' + (i + 1) + ' of ' + lis.length + '</p><h1>' + esc(hb ? hb.textContent.trim() : '') + '</h1></div></div>';
+      v.appendChild(hs);
+    }
     else {
       var b = li.querySelector('b'), s = li.querySelector('span');
       v.innerHTML = '<div class="phead"><div><p class="kick">Step ' + (i + 1) + ' of ' + lis.length + '</p><h1>' + esc(b ? b.textContent.trim() : '') + '</h1></div></div>' +
