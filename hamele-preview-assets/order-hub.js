@@ -3,6 +3,7 @@
   'use strict';
   var pilot = document.getElementById('pp-pilot');
   var stepsEl = pilot && pilot.querySelector('.hsteps');
+  var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf', CUR_THUMB = '/land-intelligence/comparison-thumb.webp';
   var main = document.querySelector('.pstage:not(.psample)');
   var sample = document.querySelector('.psample');
   if (!pilot || !stepsEl || !main) return;
@@ -114,7 +115,6 @@
   // ---- link to the page's package comparison PDF, with a small picture of it ----
   // The current chart (See, Read, Know, Experience; Dec 13) lives with the Land Intelligence page on novakgs.com.
   // A client page published earlier can carry an older copy, so both the hub link and the page's own PDF bar point here.
-  var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf', CUR_THUMB = '/land-intelligence/comparison-thumb.webp';
   (function () {
     var r = document.querySelector('[aria-label="Package comparison (PDF)"]'); if (!r) return;
     r.querySelectorAll('a[href$=".pdf"]').forEach(function (a) { a.setAttribute('href', CUR_PDF); });
