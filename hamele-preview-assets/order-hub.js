@@ -105,6 +105,15 @@
     li.addEventListener('click', open);
     li.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === li) { e.preventDefault(); show(i, true); } });
   });
+  // The hosting steps live in the last step's right pane, so the How It Works tab drops its own copy (Gregg, Dec 14)
+  (function () {
+    var hs = document.getElementById('hosting'), last = lis.length - 1;
+    if (!hs || !views[last] || !views[last].querySelector('.oh-host')) return;
+    hs.style.display = 'none';
+    lis[last].querySelectorAll('a[href="#hosting"]').forEach(function (a) {
+      a.addEventListener('click', function (e) { e.preventDefault(); show(last, true); });
+    });
+  })();
   var cur = 0;
   function show(i, user) {
     cur = i;
