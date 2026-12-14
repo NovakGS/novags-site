@@ -63,6 +63,35 @@ export async function onRequest({ request, env, params }) {
     }
     return new Response(out, { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
   }
+  if (rest[0] === '_lsrc' || rest[0] === '_listing') {   // the public Peaceful Waters listing, read-only, for the thermal palette preview
+    const LK = '_listings/UCHP/peaceful-waters/';
+    const sub = rest.slice(1).join('/');
+    const isDir = !sub || url.pathname.endsWith('/');
+    const k = LK + (sub ? sub + (isDir ? '/index.html' : '') : 'index.html');
+    if (rest[0] === '_listing' && rest.length === 1 && !url.pathname.endsWith('/')) return Response.redirect(url.origin + base + '_listing/', 301);
+    const o = await b.get(k);
+    if (!o) return new Response('Not found.', { status: 404, headers: H });
+    if (rest[0] === '_lsrc') {
+      const t = await o.text(); let out;
+      if (url.searchParams.get('q')) {
+        const q = url.searchParams.get('q'); const c = Number(url.searchParams.get('c') || 300); const hits = [];
+        let i = t.indexOf(q); while (i >= 0 && hits.length < 30) { hits.push('@' + i + ': ' + t.slice(Math.max(0, i - c), i + q.length + c)); i = t.indexOf(q, i + 1); }
+        out = 'len ' + t.length + '\n' + hits.join('\n\n=====\n\n');
+      } else { const f = Number(url.searchParams.get('from') || 0); out = t.slice(f, f + Number(url.searchParams.get('len') || 40000)); }
+      return new Response(out, { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
+    }
+    const ext = (k.split('.').pop() || '').toLowerCase();
+    const h = new Headers(H); o.writeHttpMetadata(h); if (!h.get('Content-Type')) h.set('Content-Type', TYPES[ext] || 'application/octet-stream');
+    h.set('Cache-Control', 'no-store');
+    if (ext === 'html') {
+      const v = Date.now();
+      let t = await o.text();
+      t = t.replace(/<\/body>(?![\s\S]*<\/body>)/, '<script src="/hamele-preview-assets/thermal-palettes.js?v=' + v + '"></script></body>');
+      h.set('Content-Type', TYPES.html); h.delete('Content-Length');
+      return new Response(t, { headers: h });
+    }
+    return new Response(o.body, { headers: h });
+  }
   const dir = rest.length === 0 || url.pathname.endsWith('/');
   const key = JOB + '/' + (rest.length ? rest.join('/') + (dir ? '/index.html' : '') : 'index.html');
   if (key.split('/').some((p) => p.startsWith('_'))) return new Response('Not found.', { status: 404, headers: H });
