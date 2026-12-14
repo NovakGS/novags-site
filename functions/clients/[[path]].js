@@ -21,7 +21,7 @@
 // Saved file links (table go_links) are added from this admin page. The label stays here.
 
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
-import { readPackageOrder, packageOrderLines, savePackageOrder, QuoteUserError } from '../api/quote.js';
+import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError } from '../api/quote.js';
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
@@ -878,15 +878,47 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const at = new Date().toISOString();
     const rec = { at, job, admin, order, lines: packageOrderLines(order), sharepoint: null };
     // always keep a copy in R2 first, so an order is never lost if SharePoint or email is down
-    const key = `_orders/${job}/${at.replace(/[:.]/g, '-')}-${newSid()}.json`;
+    const ref = `${at.replace(/[:.]/g, '-')}-${newSid()}`;
+    const key = `_orders/${job}/${ref}.json`;
     await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } });
     if (!admin) waitUntil(logEvents(env, request, job, sid, [['order', `${order.pkg}${order.addOn3d ? ' + 3D' : ''} · ${order.name}`]]));
-    if (admin) return jsonOut({ ok: true, test: true });   // Gregg testing from the admin view: saved in R2 only, no list item or email
+    if (admin) return jsonOut({ ok: true, test: true, ref });   // Gregg testing from the admin view: saved in R2 only, no list item or email
     try {
       rec.sharepoint = await savePackageOrder(env, job, title, order);
     } catch (e) {
       rec.sharepoint = { ok: false, reason: String(e && e.message || e).slice(0, 300) };
       console.error('package order to SharePoint failed:', rec.sharepoint.reason);
+    }
+    try { await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } }); } catch {}
+    return jsonOut({ ok: true, ref });
+  }
+  // Step 2 land access details (How It Works, Step 2). Signed-in clients only. Goes onto the Step 1 request's list item.
+  if (rest.length === 1 && rest[0] === '_access') {
+    const jsonOut = (body, status = 200) => new Response(JSON.stringify(body), { status,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
+    if (request.method !== 'POST') return plain(405, 'Not allowed.');
+    if (!signedIn) return jsonOut({ ok: false, error: 'Your session ended. Reload the page and sign in again.' }, 401);
+    let fd;
+    try { fd = await request.formData(); } catch { return jsonOut({ ok: false, error: 'Unsupported form submission.' }, 400); }
+    if (String(fd.get('website') || '').trim()) return jsonOut({ ok: true });   // honeypot
+    const acc = readPackageAccess(fd);
+    const ref = String(fd.get('orderRef') || '').trim();
+    let itemId = '';
+    if (/^[\w-]{10,80}$/.test(ref)) {
+      try { const o = await bucket.get(`_orders/${job}/${ref}.json`); if (o) { const j = await o.json(); itemId = String(j?.sharepoint?.id || ''); } } catch {}
+    }
+    let title = '';
+    try { const m = await bucket.get(`${job}/manifest.json`); if (m) { const j = await m.json(); title = String(j.site || j.title || ''); } } catch {}
+    const at = new Date().toISOString();
+    const rec = { at, job, admin, orderRef: ref, access: acc, lines: packageAccessLines(acc), sharepoint: null };
+    const key = `_access/${job}/${at.replace(/[:.]/g, '-')}-${newSid()}.json`;
+    await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } });
+    if (admin) return jsonOut({ ok: true, test: true });   // admin view: R2 only
+    try {
+      rec.sharepoint = await savePackageAccess(env, job, title, itemId, acc);
+    } catch (e) {
+      rec.sharepoint = { ok: false, reason: String(e && e.message || e).slice(0, 300) };
+      console.error('access details to SharePoint failed:', rec.sharepoint.reason);
     }
     try { await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } }); } catch {}
     return jsonOut({ ok: true });

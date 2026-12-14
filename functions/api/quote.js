@@ -626,6 +626,7 @@ export function readPackageOrder(fd) {
     skipSee: ['1', 'yes', 'on', 'true'].includes(str(fd, 'skipSee', 8).toLowerCase()),
     noGroundPhotos: ['1', 'yes', 'on', 'true'].includes(str(fd, 'noGroundPhotos', 8).toLowerCase()),
     name: str(fd, 'name', 120),
+    company: str(fd, 'company', 160),
     phone: str(fd, 'phone', 40),
     email: str(fd, 'email', 160),
     address: str(fd, 'address', 255),
@@ -680,7 +681,7 @@ export async function savePackageOrder(env, job, title, o) {
   const siteLocation = o.address || (o.parcel ? `Parcel ${o.parcel}` : '') || (o.lat != null ? `${o.lat.toFixed(6)}, ${o.lng.toFixed(6)}` : '');
   const fields = omitEmpty({
     Title: o.name,
-    Company: title || '',
+    Company: o.company || title || '',
     Email: o.email,
     Phone: o.phone,
     ClientType: 'Realtor or landowner',
@@ -707,7 +708,7 @@ async function sendOrderAlert(env, token, list, job, title, o, lines) {
   if (!to || to.toLowerCase() === 'off') return;
   const from = String(env.QUOTE_ALERT_FROM || 'info@novakgs.com').trim();
   try {
-    const rows = [['Name', o.name], ['Email', o.email], ['Phone', o.phone], ...lines, ['Notes', o.notes]].filter(([, v]) => v);
+    const rows = [['Name', o.name], ['Company/Business', o.company], ['Email', o.email], ['Phone', o.phone], ...lines, ['Notes', o.notes]].filter(([, v]) => v);
     const link = list && list.webUrl ? `<p><a href="${escHtml(list.webUrl)}">Open the quote list in SharePoint</a></p>` : '';
     const html = `<p>New package order from the client page ${escHtml(title || job)} (/clients/${escHtml(job)}/).</p>`
       + `<table cellpadding="4">${rows.map(([k, v]) => `<tr><td><b>${escHtml(k)}</b></td><td>${escHtml(v)}</td></tr>`).join('')}</table>${link}`;
@@ -721,6 +722,76 @@ async function sendOrderAlert(env, token, list, job, title, o, lines) {
     if (!res.ok) console.error('order alert failed:', res.status, JSON.stringify(res.data));
   } catch (err) {
     console.error('order alert failed:', err && err.message ? err.message : err);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Step 2 land access details from a signed-in client page (POST /clients/<job>/_access). When the page knows which
+// Step 1 request they belong to, they are written onto that request's "Quote Requests" item (three text columns,
+// added to the list the first time). Without a matching item, Gregg gets a short email instead, so nothing is lost.
+const ACCESS_COLUMNS = [
+  { name: 'Landowner', text: {} },
+  { name: 'NotifyBeforeVisits', text: {} },
+  { name: 'AccessNotes', text: { allowMultipleLines: true, linesForEditing: 6 } },
+];
+export function readPackageAccess(fd) {
+  const na = ['1', 'yes', 'on', 'true'].includes(str(fd, 'notesNA', 8).toLowerCase());
+  return {
+    forProperty: str(fd, 'forProperty', 300),
+    landowner: str(fd, 'landowner', 200),
+    notify: ['1', 'yes', 'on', 'true'].includes(str(fd, 'notifyBeforeVisits', 8).toLowerCase()),
+    notes: na ? 'N/A' : str(fd, 'accessNotes', 4000),
+  };
+}
+export function packageAccessLines(a) {
+  return [
+    ['For', a.forProperty],
+    ['Landowner', a.landowner],
+    ['Notify before visits', a.notify ? 'Yes' : 'No'],
+    ['Access notes', a.notes],
+  ].filter(([, v]) => v);
+}
+async function ensureAccessColumns(env, token, list) {
+  const cols = await graph(token, 'GET', `${site(env)}/lists/${list.id}/columns?$select=name`);
+  if (!cols.ok) throw new Error(`Column lookup failed (${cols.status})`);
+  const have = new Set((cols.data.value || []).map((c) => c.name));
+  for (const c of ACCESS_COLUMNS) {
+    if (have.has(c.name)) continue;
+    const made = await graph(token, 'POST', `${site(env)}/lists/${list.id}/columns`, { name: c.name, displayName: c.name, text: c.text });
+    if (!made.ok && made.status !== 409) throw new Error(`Column create failed (${made.status}): ${JSON.stringify(made.data)}`);
+  }
+}
+export async function savePackageAccess(env, job, title, itemId, a) {
+  if (!env.MS_TENANT_ID || !env.MS_CLIENT_ID || !env.SP_SITE_ID || !env.GRAPH_CLIENT_SECRET) return { ok: false, reason: 'sharepoint-not-configured' };
+  const token = await getToken(env);
+  const list = await ensureList(env, token);
+  if (itemId) {
+    await ensureAccessColumns(env, token, list);
+    const fields = { Landowner: a.landowner, NotifyBeforeVisits: a.notify ? 'Yes' : 'No', AccessNotes: a.notes };
+    const res = await graph(token, 'PATCH', `${site(env)}/lists/${list.id}/items/${encodeURIComponent(itemId)}/fields`, fields);
+    if (res.ok) return { ok: true, id: String(itemId) };
+    console.error('access details to SharePoint failed:', res.status, JSON.stringify(res.data));
+  }
+  await sendAccessAlert(env, token, list, job, title, a);
+  return { ok: false, reason: itemId ? 'item-update-failed' : 'no-request-item', emailed: true };
+}
+async function sendAccessAlert(env, token, list, job, title, a) {
+  const to = String(env.QUOTE_ALERT_TO || 'info@novakgs.com').trim();
+  if (!to || to.toLowerCase() === 'off') return;
+  const from = String(env.QUOTE_ALERT_FROM || 'info@novakgs.com').trim();
+  try {
+    const rows = packageAccessLines(a);
+    const html = `<p>Land access details from the client page ${escHtml(title || job)} (/clients/${escHtml(job)}/). They didn't match a request in the quote list, so here they are.</p>`
+      + `<table cellpadding="4">${rows.map(([k, v]) => `<tr><td><b>${escHtml(k)}</b></td><td>${escHtml(v)}</td></tr>`).join('')}</table>`;
+    const message = {
+      subject: `Land access details: ${title || job}`,
+      body: { contentType: 'HTML', content: html },
+      toRecipients: to.split(/[,;]\s*/).filter(Boolean).map((address) => ({ emailAddress: { address } })),
+    };
+    const res = await graph(token, 'POST', `/users/${encodeURIComponent(from)}/sendMail`, { message, saveToSentItems: false });
+    if (!res.ok) console.error('access alert failed:', res.status, JSON.stringify(res.data));
+  } catch (err) {
+    console.error('access alert failed:', err && err.message ? err.message : err);
   }
 }
 
