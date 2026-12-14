@@ -44,8 +44,11 @@ const SERVICES = [
   // Older short labels, still accepted from pages cached before the Dec 2026 rename.
   'Mapping & photos', 'Volumes & cut-fill', 'Thermal', 'Real estate listing',
   // Land Intelligence packages
+  'Land Intelligence: See Package', 'Land Intelligence: Read Package', 'Land Intelligence: Know Package',
+  'Land Intelligence: Experience Package', 'Land Intelligence: Help me choose',
+  // Pre-Dec 13 2026 package names, still accepted from cached pages
   'Land Intelligence: Essentials', 'Land Intelligence: Hunting & Recreation', 'Land Intelligence: Due Diligence',
-  'Complete Land Intelligence Package', 'Land Intelligence: Help me choose',
+  'Complete Land Intelligence Package',
   // Thermal (deer recovery has its own request flow)
   'Thermal: Roof moisture scan', 'Thermal: Solar panel scan', 'Thermal: Heat loss check', 'Thermal: Heat loss survey', 'Thermal: Rooftop HVAC check',
   'Thermal: Ice dam & roof heat loss', 'Thermal: Snowmelt system check',

@@ -74,6 +74,7 @@
     display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px;
     border: 1.5px solid var(--line); border-radius: 999px; cursor: pointer; background: #fff; font-size: 15px;
   }
+  .chip span small { font-size: 12px; font-weight: 400; opacity: .7; margin-left: 2px; }
   .chip span::before { content: ""; width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid #9aa4ae; flex-shrink: 0; }
   .chip.radio span::before { border-radius: 50%; }
   .chip input:checked + span { border-color: var(--navy); background: #eef3f8; }
@@ -358,10 +359,10 @@
     <div data-for="land">
       <div class="q" id="pkg-label">Package <span class="hint">Not sure? Pick "Help me choose" and we'll recommend one.</span></div>
       <div class="chips" role="group" aria-labelledby="pkg-label">
-        <label class="chip"><input type="checkbox" name="services" value="Land Intelligence: Essentials"><span>Essentials</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="Land Intelligence: Hunting &amp; Recreation"><span>Hunting &amp; Recreation</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="Land Intelligence: Due Diligence"><span>Due Diligence</span></label>
-        <label class="chip"><input type="checkbox" name="services" value="Complete Land Intelligence Package"><span>Complete package</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Land Intelligence: See Package"><span>See <small>Listing Media</small></span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Land Intelligence: Read Package"><span>Read <small>Mapped &amp; Measured</small></span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Land Intelligence: Know Package"><span>Know <small>Acreage &amp; Buildability</small></span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Land Intelligence: Experience Package"><span>Experience <small>Recreation &amp; Complete Land</small></span></label>
         <label class="chip"><input type="checkbox" name="services" value="Land Intelligence: Help me choose"><span>Help me choose</span></label>
       </div>
       <div class="q">The property</div>
