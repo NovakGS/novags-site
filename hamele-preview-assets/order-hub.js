@@ -145,6 +145,24 @@
     t.hidden = true; t.style.display = 'none'; if (pane) pane.style.display = 'none';
     if (wasOn && next && next.click) next.click();
   })();
+  // Founding Partner card: Novak|GS logo on top, "Prepared for", then Travis's two logos; no 40% line (Gregg, Dec 14)
+  (function () {
+    var card = document.querySelector('#founding-partners .fp'); if (!card) return;
+    var pair = card.querySelector('.fp-pair');
+    if (pair) {
+      pair.querySelectorAll('.uch-x,.uch-nlogo').forEach(function (x) { x.remove(); });
+      pair.setAttribute('aria-label', 'UC Hunting Properties and United Country Midwest Lifestyle Properties');
+      var top = document.createElement('div');
+      top.className = 'oh-prep';
+      top.innerHTML = '<span class="oh-prep-n" role="img" aria-label="Novak Geospatial Solutions">' +
+        '<picture class="ucb-w"><source srcset="/logo-dark-v2.webp" type="image/webp"><img src="/logo-dark-v2.png" alt="" width="1200" height="555"></picture>' +
+        '<picture class="ucb-d"><source srcset="/logo-light-v2.webp" type="image/webp"><img src="/logo-light-v2.png" alt="" width="571" height="262"></picture></span>' +
+        '<span class="oh-prep-t">Prepared for</span>';
+      pair.parentNode.insertBefore(top, pair);
+      pair.classList.add('oh-prep-pair');
+    }
+    card.querySelectorAll('p.fp-deal').forEach(function (d) { if (/40%/.test(d.textContent)) d.remove(); });
+  })();
   var cur = 0;
   function show(i, user) {
     cur = i;
