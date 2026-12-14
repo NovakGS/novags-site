@@ -25,6 +25,11 @@ import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAcces
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
+// Client portals: a company's own address for a job's page, novakgs.com/clientportal/<name>/ (functions/clientportal).
+// The job still lives in R2 under its job slug, and its old /clients/<job>/ address sends visitors to the portal.
+export const PORTALS = { 'united-country': 'hamele-26-244' };
+const portalOf = (job) => Object.keys(PORTALS).find((n) => PORTALS[n] === job) || '';
+const jobBase = (job) => (portalOf(job) ? `/clientportal/${portalOf(job)}/` : `/clients/${job}/`);
 const COOKIE = 'nv_client';
 const TYPES = {
   html: 'text/html; charset=utf-8', json: 'application/json', geojson: 'application/geo+json',
@@ -306,7 +311,7 @@ async function generalLogin(request, env, bucket, waitUntil) {
   const candidates = recent.filter(Boolean).sort((x, y) => y.t - x.t).slice(0, MAX_JOBS);
   for (const { job, a } of candidates) {
     if (safeEqual(await pbkdf2(given, a.salt, a.iter || 100000), a.hash)) {
-      const base = `/clients/${job}/`;
+      const base = jobBase(job);
       const s = newSid();
       waitUntil(logEvents(env, request, job, s, [['login', 'Client Login page']]));
       return redirect(base, [`${COOKIE}=${await sessionToken(a, job)}; Path=${base}; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`, sidCookie(s, base)]);
@@ -821,7 +826,7 @@ const ADMIN_BAR = (job) => `<style>body:has(#app){display:flex;flex-direction:co
 .nv-admin b{color:#e8711a;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:11px}</style>
 <div class="nv-admin"><a href="/clients/admin/">← Back to Admin</a><a href="/clients/admin/${job}/">Activity &amp; Password</a><b>Admin view · not tracked</b></div>`;
 
-export async function onRequest({ request, env, params, waitUntil }) {
+export async function onRequest({ request, env, params, waitUntil }, opts = {}) {
   const bucket = env.CLIENT_DATA;
   if (!bucket) return plain(503, 'Client pages are not available right now.');
   waitUntil = waitUntil || ((p) => p);
@@ -832,7 +837,8 @@ export async function onRequest({ request, env, params, waitUntil }) {
   if (job === 'admin') return adminRoute(request, env, bucket, parts.slice(1));
   if (!SLUG_RE.test(job)) return plain(404, 'Not found.');
   const url = new URL(request.url);
-  const base = `/clients/${job}/`;
+  const base = opts.base || `/clients/${job}/`;
+  const oldBase = `/clients/${job}/`;
   if (parts.length === 1 && !url.pathname.endsWith('/')) return Response.redirect(url.origin + base, 301);
   const rest = parts.slice(1);
 
@@ -844,6 +850,9 @@ export async function onRequest({ request, env, params, waitUntil }) {
   const expected = await sessionToken(access, job);
   const admin = await isAdmin(request, env);
   const signedIn = admin || safeEqual(readCookie(request, COOKIE), expected);
+  // a portal job's old address: visitors go to the portal (the admin keeps viewing here, where the admin cookie works)
+  if (!opts.base && portalOf(job) && !admin && (request.method === 'GET' || request.method === 'HEAD'))
+    return Response.redirect(url.origin + jobBase(job) + url.pathname.slice(oldBase.length) + url.search, 302);
   const sid = readCookie(request, 'nv_sid');
 
   // activity reports from the page (never from the admin)
@@ -977,7 +986,18 @@ export async function onRequest({ request, env, params, waitUntil }) {
       waitUntil(logEvents(env, request, job, s, [['page', rest.filter((x) => x !== 'index.html').join('/')]]));
       rw = new HTMLRewriter().on('body', { element(el) { el.append(BEACON(base), { html: true }); } });
     }
+    if (base !== oldBase) {   // portal: the page's own links to /clients/<job>/ point at the portal address
+      const text = (await obj.text()).split(oldBase).join(base);
+      return rw.transform(new Response(text, { status: 200, headers: h }));
+    }
     return rw.transform(new Response(obj.body, { status: 200, headers: h }));
+  }
+  if (base !== oldBase && !range && ['css', 'js', 'json'].includes(ext) && size < 2e6) {
+    const obj = await bucket.get(key);
+    if (!obj) return plain(404, 'Not found.');
+    if (admin) h.append('Set-Cookie', await adminCookie(env, request));
+    h.delete('ETag');
+    return new Response((await obj.text()).split(oldBase).join(base), { status: 200, headers: h });
   }
 
   const isDownload = rest[0] === 'downloads' || (rest.length > 1 && rest[rest.length - 2] === 'files');

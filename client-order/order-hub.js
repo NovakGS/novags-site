@@ -4,6 +4,7 @@
   var pilot = document.getElementById('pp-pilot');
   var stepsEl = pilot && pilot.querySelector('.hsteps');
   var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf', CUR_THUMB = '/land-intelligence/comparison-thumb.webp';
+  var HUB_BASE = (document.currentScript && document.currentScript.src) ? new URL('.', document.currentScript.src).href : '/client-order/';
   var main = document.querySelector('.pstage:not(.psample)');
   var sample = document.querySelector('.psample');
   if (!pilot || !stepsEl || !main) return;
@@ -105,6 +106,63 @@
     li.addEventListener('click', open);
     li.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === li) { e.preventDefault(); show(i, true); } });
   });
+  // The hosting steps live in the last step's right pane, so the How It Works tab drops its own copy (Gregg, Dec 14)
+  (function () {
+    var hs = document.getElementById('hosting'), last = lis.length - 1;
+    if (!hs || !views[last] || !views[last].querySelector('.oh-host')) return;
+    hs.style.display = 'none';
+    // capture on the window, so the page's own #hosting link handler (which leaves the steps) never runs
+    window.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href="#hosting"]');
+      if (!a || !lis[last].contains(a)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); show(last, true);
+    }, true);
+  })();
+  // What You Get: Gregg's wording, a picture of the customer page's Contact tab, and both media versions (Gregg, Dec 14)
+  (function () {
+    var sec = document.getElementById('delivered'); if (!sec) return;
+    var p = sec.querySelector('p.body');
+    if (p) {
+      p.textContent = 'Your customer-facing package arrives branded using whichever branding/logos you choose, along with calls-to-action (CTA) buttons leading them directly to calling/texting or emailing you. Novak|GS information is completely absent from the customer-facing page except for some text-only information on the Contact tab as seen below.';
+      var fig = document.createElement('figure');
+      fig.className = 'oh-ctab';
+      fig.innerHTML = '<img src="' + HUB_BASE + 'contact-tab.webp" width="392" height="687" loading="lazy" alt="The Contact tab of a customer page: the listing agent card with Call, Email, and Text buttons, and a text-only Property Mapping card for Novak Geospatial Solutions">' +
+        '<figcaption>The Contact tab on a customer page</figcaption>';
+      p.parentNode.insertBefore(fig, p.nextSibling);
+    }
+    sec.querySelectorAll('.card').forEach(function (c) {
+      var t = c.querySelector('strong'), sp = c.querySelector('span');
+      if (t && sp && /Aerial Photos and Video/i.test(t.textContent))
+        sp.textContent = 'Edited aerial photos, ground-level exterior photos, and the aerial video play right in the browser, full size, with no app to install. Photos and videos are delivered in both MLS-compliant versions and full-resolution versions, for the listing gallery, social posts, and email.';
+    });
+  })();
+  // No Intro tab: drop it and its pane, and open on the tab after it (Gregg, Dec 14)
+  (function () {
+    var t = document.querySelector('.ptab[data-pane="note"]'), pane = document.getElementById('pp-note');
+    if (!t) return;
+    var wasOn = t.classList.contains('on'), next = t.nextElementSibling;
+    // hidden, not removed: the page's own tab script still looks the pane up by id
+    t.hidden = true; t.style.display = 'none'; if (pane) pane.style.display = 'none';
+    if (wasOn && next && next.click) next.click();
+  })();
+  // Founding Partner card: Novak|GS logo on top, "Prepared for", then Travis's two logos; no 40% line (Gregg, Dec 14)
+  (function () {
+    var card = document.querySelector('#founding-partners .fp'); if (!card) return;
+    var pair = card.querySelector('.fp-pair');
+    if (pair) {
+      pair.querySelectorAll('.uch-x,.uch-nlogo').forEach(function (x) { x.remove(); });
+      pair.setAttribute('aria-label', 'UC Hunting Properties and United Country Midwest Lifestyle Properties');
+      var top = document.createElement('div');
+      top.className = 'oh-prep';
+      top.innerHTML = '<span class="oh-prep-n" role="img" aria-label="Novak Geospatial Solutions">' +
+        '<picture class="ucb-w"><source srcset="/logo-dark-v2.webp" type="image/webp"><img src="/logo-dark-v2.png" alt="" width="1200" height="555"></picture>' +
+        '<picture class="ucb-d"><source srcset="/logo-light-v2.webp" type="image/webp"><img src="/logo-light-v2.png" alt="" width="571" height="262"></picture></span>' +
+        '<span class="oh-prep-t">Prepared For</span>';
+      pair.parentNode.insertBefore(top, pair);
+      pair.classList.add('oh-prep-pair');
+    }
+    card.querySelectorAll('p.fp-deal').forEach(function (d) { if (/40%/.test(d.textContent)) d.remove(); });
+  })();
   var cur = 0;
   function show(i, user) {
     cur = i;
