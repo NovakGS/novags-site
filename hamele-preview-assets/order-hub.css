@@ -108,3 +108,8 @@
 /* How It Works list: headers only; the clicked step opens (Gregg, Dec 14) */
 .oh-step:not(.oh-on)>span{display:none}
 .oh-step.oh-on>b::after{transform:rotate(90deg)}
+
+/* What You Get: picture of the customer page's Contact tab (Gregg, Dec 14) */
+.oh-ctab{margin:14px 0 18px;max-width:260px}
+.oh-ctab img{display:block;width:100%;height:auto;border:1px solid var(--line,#ddd);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.oh-ctab figcaption{font-size:12px;opacity:.7;margin-top:6px}

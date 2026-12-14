@@ -4,6 +4,7 @@
   var pilot = document.getElementById('pp-pilot');
   var stepsEl = pilot && pilot.querySelector('.hsteps');
   var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf', CUR_THUMB = '/land-intelligence/comparison-thumb.webp';
+  var HUB_BASE = (document.currentScript && document.currentScript.src) ? new URL('.', document.currentScript.src).href : '/client-order/';
   var main = document.querySelector('.pstage:not(.psample)');
   var sample = document.querySelector('.psample');
   if (!pilot || !stepsEl || !main) return;
@@ -110,8 +111,29 @@
     var hs = document.getElementById('hosting'), last = lis.length - 1;
     if (!hs || !views[last] || !views[last].querySelector('.oh-host')) return;
     hs.style.display = 'none';
-    lis[last].querySelectorAll('a[href="#hosting"]').forEach(function (a) {
-      a.addEventListener('click', function (e) { e.preventDefault(); show(last, true); });
+    // capture on the window, so the page's own #hosting link handler (which leaves the steps) never runs
+    window.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href="#hosting"]');
+      if (!a || !lis[last].contains(a)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); show(last, true);
+    }, true);
+  })();
+  // What You Get: Gregg's wording, a picture of the customer page's Contact tab, and both media versions (Gregg, Dec 14)
+  (function () {
+    var sec = document.getElementById('delivered'); if (!sec) return;
+    var p = sec.querySelector('p.body');
+    if (p) {
+      p.textContent = 'Your customer-facing package arrives branded using whichever branding/logos you choose, along with calls-to-action (CTA) buttons leading them directly to calling/texting or emailing you. Novak|GS information is completely absent from the customer-facing page except for some text-only information on the Contact tab as seen below.';
+      var fig = document.createElement('figure');
+      fig.className = 'oh-ctab';
+      fig.innerHTML = '<img src="' + HUB_BASE + 'contact-tab.webp" width="392" height="687" loading="lazy" alt="The Contact tab of a customer page: the listing agent card with Call, Email, and Text buttons, and a text-only Property Mapping card for Novak Geospatial Solutions">' +
+        '<figcaption>The Contact tab on a customer page</figcaption>';
+      p.parentNode.insertBefore(fig, p.nextSibling);
+    }
+    sec.querySelectorAll('.card').forEach(function (c) {
+      var t = c.querySelector('strong'), sp = c.querySelector('span');
+      if (t && sp && /Aerial Photos and Video/i.test(t.textContent))
+        sp.textContent = 'Edited aerial photos, ground-level exterior photos, and the aerial video play right in the browser, full size, with no app to install. Photos and videos are delivered in both MLS-compliant versions and full-resolution versions, for the listing gallery, social posts, and email.';
     });
   })();
   var cur = 0;
