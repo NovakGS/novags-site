@@ -641,6 +641,10 @@ export function readPackageOrder(fd) {
     propertyTypeOther: str(fd, 'propertyTypeOther', 120),
     estimate: str(fd, 'estimate', 40),
     notes: str(fd, 'notes', 4000),
+    // Land Access Consent fields (Step 1, Dec 14)
+    landowner: str(fd, 'landowner', 200),
+    notify: ['1', 'yes', 'on', 'true'].includes(str(fd, 'notifyBeforeVisits', 8).toLowerCase()),
+    accessNotes: ['1', 'yes', 'on', 'true'].includes(str(fd, 'notesNA', 8).toLowerCase()) ? 'N/A' : str(fd, 'accessNotes', 4000),
   };
   const hasPin = Number.isFinite(o.lat) && Number.isFinite(o.lng) && Math.abs(o.lat) <= 90 && Math.abs(o.lng) <= 180 && o.lat !== 0 && o.lng !== 0;
   if (!hasPin) { o.lat = null; o.lng = null; }
@@ -673,6 +677,12 @@ export function packageOrderLines(o) {
   ].filter(([, v]) => v);
 }
 
+// Land Access Consent lines for the alert email (only when the form had the access section).
+function orderAccessLines(o) {
+  if (!('landowner' in o)) return [];
+  return [['Landowner', o.landowner || '(blank)'], ['Notify before visits', o.notify ? 'Yes' : 'No'], ['Access notes', o.accessNotes || '(blank)']];
+}
+
 export async function savePackageOrder(env, job, title, o) {
   if (!env.MS_TENANT_ID || !env.MS_CLIENT_ID || !env.SP_SITE_ID || !env.GRAPH_CLIENT_SECRET) return { ok: false, reason: 'sharepoint-not-configured' };
   const lines = packageOrderLines(o);
@@ -697,6 +707,10 @@ export async function savePackageOrder(env, job, title, o) {
   });
   if (o.lat != null) { fields.Latitude = Math.round(o.lat * 1e6) / 1e6; fields.Longitude = Math.round(o.lng * 1e6) / 1e6; }
   if (o.listDate) fields.TargetDate = `${o.listDate}T12:00:00Z`;
+  try {   // the three access columns are added to the list the first time; if that fails the order still saves and the email carries them
+    await ensureAccessColumns(env, token, list);
+    Object.assign(fields, omitEmpty({ Landowner: o.landowner, NotifyBeforeVisits: o.notify ? 'Yes' : 'No', AccessNotes: o.accessNotes }));
+  } catch (err) { console.error('access columns:', err && err.message ? err.message : err); }
   const item = await graph(token, 'POST', `${site(env)}/lists/${list.id}/items`, { fields });
   if (!item.ok) throw new Error(`Order item create failed (${item.status}): ${JSON.stringify(item.data)}`);
   await sendOrderAlert(env, token, list, job, title, o, lines);
@@ -708,7 +722,7 @@ async function sendOrderAlert(env, token, list, job, title, o, lines) {
   if (!to || to.toLowerCase() === 'off') return;
   const from = String(env.QUOTE_ALERT_FROM || 'info@novakgs.com').trim();
   try {
-    const rows = [['Name', o.name], ['Company/Business', o.company], ['Email', o.email], ['Phone', o.phone], ...lines, ['Notes', o.notes]].filter(([, v]) => v);
+    const rows = [['Name', o.name], ['Company/Business', o.company], ['Email', o.email], ['Phone', o.phone], ...lines, ['Notes', o.notes], ...orderAccessLines(o)].filter(([, v]) => v);
     const link = list && list.webUrl ? `<p><a href="${escHtml(list.webUrl)}">Open the quote list in SharePoint</a></p>` : '';
     const html = `<p>New package order from the client page ${escHtml(title || job)} (/clients/${escHtml(job)}/).</p>`
       + `<table cellpadding="4">${rows.map(([k, v]) => `<tr><td><b>${escHtml(k)}</b></td><td>${escHtml(v)}</td></tr>`).join('')}</table>${link}`;
