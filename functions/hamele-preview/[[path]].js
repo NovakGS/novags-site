@@ -1,0 +1,53 @@
+// TEMPORARY preview for Travis's 26-244 page (How It Works order hub). Delete this branch after use.
+// /hamele-preview/<token>/...  serves the R2 copy of hamele-26-244 with the order-hub script added.
+// The token is checked against a SHA-256 hash; nothing here writes to R2.
+const HASH = '34e17b51e0680056bb14b3f2232c6c2b915fdea3d0fdc6801d78b72052502d57';
+const JOB = 'hamele-26-244';
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', geojson: 'application/geo+json',
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', pdf: 'application/pdf', tif: 'image/tiff', tiff: 'image/tiff',
+  mp4: 'video/mp4', glb: 'model/gltf-binary', b3dm: 'application/octet-stream', kmz: 'application/vnd.google-earth.kmz', zip: 'application/zip' };
+const H = { 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' };
+export async function onRequest({ request, env, params }) {
+  const parts = (Array.isArray(params.path) ? params.path : [params.path || '']).filter(Boolean);
+  const tok = parts[0] || '';
+  if (!tok || hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tok))) !== HASH) return new Response('Not found.', { status: 404, headers: H });
+  const url = new URL(request.url);
+  const base = '/hamele-preview/' + tok + '/';
+  if (parts.length === 1 && !url.pathname.endsWith('/')) return Response.redirect(url.origin + base, 301);
+  const rest = parts.slice(1).map(decodeURIComponent);
+  const b = env.CLIENT_DATA;
+  if (rest[0] === '_order') return new Response(JSON.stringify({ ok: true, preview: true }), { headers: { ...H, 'Content-Type': 'application/json' } });
+  if (rest[0] === '_list') {
+    const l = await b.list({ prefix: JOB + '/', limit: 1000 });
+    return new Response(l.objects.filter((o) => !o.key.includes('/_')).map((o) => o.size + '\t' + o.key).join('\n'), { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
+  if (rest[0] === '_src') {   // _src/<file>?from=&len=  or ?q=text (lines around matches)
+    const o = await b.get(JOB + '/' + (rest.slice(1).join('/') || 'index.html'));
+    if (!o) return new Response('none', { status: 404, headers: H });
+    const t = await o.text();
+    let out;
+    if (url.searchParams.get('q')) {
+      const q = url.searchParams.get('q'); const c = Number(url.searchParams.get('c') || 300); const hits = [];
+      let i = t.indexOf(q); while (i >= 0 && hits.length < 30) { hits.push('@' + i + ': ' + t.slice(Math.max(0, i - c), i + q.length + c)); i = t.indexOf(q, i + 1); }
+      out = 'len ' + t.length + '\n' + hits.join('\n\n=====\n\n');
+    } else {
+      const f = Number(url.searchParams.get('from') || 0); out = t.slice(f, f + Number(url.searchParams.get('len') || 40000));
+    }
+    return new Response(out, { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
+  const dir = rest.length === 0 || url.pathname.endsWith('/');
+  const key = JOB + '/' + (rest.length ? rest.join('/') + (dir ? '/index.html' : '') : 'index.html');
+  if (key.split('/').some((p) => p.startsWith('_'))) return new Response('Not found.', { status: 404, headers: H });
+  const o = await b.get(key);
+  if (!o) return new Response('Not found.', { status: 404, headers: H });
+  const ext = (key.split('.').pop() || '').toLowerCase();
+  const h = new Headers(H); o.writeHttpMetadata(h); if (!h.get('Content-Type')) h.set('Content-Type', TYPES[ext] || 'application/octet-stream');
+  h.set('Cache-Control', 'no-store');
+  const res = new Response(o.body, { headers: h });
+  if (ext === 'html' && !rest.length) {
+    return new HTMLRewriter().on('head', { element(el) { el.append('<link rel="stylesheet" href="/hamele-preview-assets/order-hub.css?v=' + Date.now() + '">', { html: true }); } })
+      .on('body', { element(el) { el.append('<script src="/hamele-preview-assets/order-hub.js?v=' + Date.now() + '"></script>', { html: true }); } }).transform(res);
+  }
+  return res;
+}
