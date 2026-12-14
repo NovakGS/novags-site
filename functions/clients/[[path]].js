@@ -21,6 +21,7 @@
 // Saved file links (table go_links) are added from this admin page. The label stays here.
 
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
+import { readPackageOrder, packageOrderLines, savePackageOrder, QuoteUserError } from '../api/quote.js';
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
@@ -348,7 +349,7 @@ function dur(sec) {
 const place = (r) => [r.city, r.region, r.country && r.country !== 'US' ? r.country : ''].filter(Boolean).join(', ') || 'Unknown';
 const KIND_LABEL = { view: 'Quick View', tab: 'Panel Tab', layer: 'Layer', opacity: 'Opacity', base: 'Base Map', tool: 'Tool',
   results: 'Results', map: 'Map', click: 'Clicked', download: 'Download', login: 'Signed In', page: 'Opened the Page', time: 'Time', screen: 'Screen',
-  source: 'Came From' };
+  source: 'Came From', order: 'Package Order' };
 const srcName = (code) => (code && QR_CODES[code] ? QR_CODES[code].name : code) || 'Direct (no tracked link)';
 
 const ADMIN_CSS = `
@@ -631,6 +632,15 @@ async function adminJob(env, bucket, job, cookie, flash) {
         FROM events e WHERE e.job = ? AND e.ts > ? AND e.kind = 'download' ORDER BY e.ts DESC LIMIT 200`).bind(job, since),
     ])).map((r) => r.results || []);
   }
+  // package orders sent from the page (newest first), kept in R2 under _orders/<job>/
+  let orders = [];
+  if (!sample) {
+    try {
+      const l = await bucket.list({ prefix: `_orders/${job}/`, limit: 100 });
+      orders = (await Promise.all((l.objects || []).map(async (o) => { const r = await bucket.get(o.key); return r ? r.json().catch(() => null) : null; })))
+        .filter(Boolean).sort((x, y) => String(y.at).localeCompare(String(x.at)));
+    } catch {}
+  }
   const bySid = {};
   events.forEach((e) => { (bySid[e.sid] = bySid[e.sid] || []).push(e); });
   const devices = new Set(sessions.map((s) => s.iph + s.device + s.browser)).size;
@@ -688,6 +698,11 @@ async function adminJob(env, bucket, job, cookie, flash) {
   ${flash ? `<p class="note ok">${flash}</p>` : ''}
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
   ${sample ? '' : `<h2>Password</h2>${pwBlock}`}
+  ${orders.length ? `<h2>Package Orders</h2><p class="sub">Sent from the order form on this page. Each one also goes to your Quote Requests list and alert email${orders.some((o) => o.admin) ? '; ones marked Test were sent from your own admin view and went nowhere else' : ''}.</p>
+  <div class="card"><table><tbody>${orders.map((o) => `<tr><td><details><summary><span class="chev">›</span><b>${fmtTime(Date.parse(o.at))}</b>
+    <span class="muted"> · ${esc(o.order && o.order.name)} · ${esc(o.order && o.order.pkg)}${o.order && o.order.addOn3d ? ' + 3D' : ''}${o.admin ? ' · Test' : ''}${!o.admin && o.sharepoint && !o.sharepoint.ok ? ' · not in SharePoint' : ''}</span></summary>
+    <ul class="tl">${[['Email', o.order && o.order.email], ['Phone', o.order && o.order.phone], ...(o.lines || []), ['Notes', o.order && o.order.notes]]
+      .filter(([, v]) => v).map(([k, v]) => `<li><span class="k">${esc(k)}</span> · ${esc(v)}</li>`).join('')}</ul></details></td></tr>`).join('')}</tbody></table></div>` : ''}
   <h2>Overview</h2>${tiles}${byLink}
   <h2>Visits</h2><p class="sub">Click a visit to see everything they did, in order. Last 180 days. Your own visits are not counted.
    Locations are approximate, from the visitor's internet connection.</p>
@@ -843,6 +858,38 @@ export async function onRequest({ request, env, params, waitUntil }) {
         Math.abs((Number(ts) || 0) - Date.now()) < 864e5 ? Number(ts) : Date.now()]);
     waitUntil(logEvents(env, request, job, sid, list));
     return new Response(null, { status: 204 });
+  }
+  // package order from the page's order form (How It Works, Step 1). Signed-in clients only, never the admin bar.
+  if (rest.length === 1 && rest[0] === '_order') {
+    const jsonOut = (body, status = 200) => new Response(JSON.stringify(body), { status,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
+    if (request.method !== 'POST') return plain(405, 'Not allowed.');
+    if (!signedIn) return jsonOut({ ok: false, error: 'Your session ended. Reload the page and sign in again.' }, 401);
+    let fd;
+    try { fd = await request.formData(); } catch { return jsonOut({ ok: false, error: 'Unsupported form submission.' }, 400); }
+    if (String(fd.get('website') || '').trim()) return jsonOut({ ok: true });   // honeypot
+    let order;
+    try { order = readPackageOrder(fd); } catch (e) {
+      if (e instanceof QuoteUserError) return jsonOut({ ok: false, error: e.message }, 400);
+      throw e;
+    }
+    let title = '';
+    try { const m = await bucket.get(`${job}/manifest.json`); if (m) { const j = await m.json(); title = String(j.site || j.title || ''); } } catch {}
+    const at = new Date().toISOString();
+    const rec = { at, job, admin, order, lines: packageOrderLines(order), sharepoint: null };
+    // always keep a copy in R2 first, so an order is never lost if SharePoint or email is down
+    const key = `_orders/${job}/${at.replace(/[:.]/g, '-')}-${newSid()}.json`;
+    await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } });
+    if (!admin) waitUntil(logEvents(env, request, job, sid, [['order', `${order.pkg}${order.addOn3d ? ' + 3D' : ''} · ${order.name}`]]));
+    if (admin) return jsonOut({ ok: true, test: true });   // Gregg testing from the admin view: saved in R2 only, no list item or email
+    try {
+      rec.sharepoint = await savePackageOrder(env, job, title, order);
+    } catch (e) {
+      rec.sharepoint = { ok: false, reason: String(e && e.message || e).slice(0, 300) };
+      console.error('package order to SharePoint failed:', rec.sharepoint.reason);
+    }
+    try { await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } }); } catch {}
+    return jsonOut({ ok: true });
   }
   if (rest.some((p) => p.startsWith('_') || p.startsWith('.') || p === '..')) return plain(404, 'Not found.');
 
