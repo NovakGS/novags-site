@@ -1,6 +1,7 @@
 // TEMPORARY preview for Travis's 26-244 page (How It Works order hub). Delete this branch after use.
 // /hamele-preview/<token>/...  serves the R2 copy of hamele-26-244 with the order-hub script added.
 // The token is checked against a SHA-256 hash; nothing here writes to R2.
+import { readPackageOrder, packageOrderLines, QuoteUserError } from '../api/quote.js';
 const HASH = '34e17b51e0680056bb14b3f2232c6c2b915fdea3d0fdc6801d78b72052502d57';
 const JOB = 'hamele-26-244';
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -17,7 +18,16 @@ export async function onRequest({ request, env, params }) {
   if (parts.length === 1 && !url.pathname.endsWith('/')) return Response.redirect(url.origin + base, 301);
   const rest = parts.slice(1).map(decodeURIComponent);
   const b = env.CLIENT_DATA;
-  if (rest[0] === '_order') return new Response(JSON.stringify({ ok: true, preview: true }), { headers: { ...H, 'Content-Type': 'application/json' } });
+  if (rest[0] === '_order') {   // reads the form exactly as the live page does, then sends back what would be saved; nothing is stored or sent
+    const out = (b, st = 200) => new Response(JSON.stringify(b), { status: st, headers: { ...H, 'Content-Type': 'application/json' } });
+    if (request.method !== 'POST') return out({ ok: false, error: 'Not allowed.' }, 405);
+    let order;
+    try { order = readPackageOrder(await request.formData()); } catch (e) {
+      if (e instanceof QuoteUserError) return out({ ok: false, error: e.message }, 400);
+      throw e;
+    }
+    return out({ ok: true, preview: true, lines: [['Name', order.name], ['Phone', order.phone], ['Email', order.email], ...packageOrderLines(order), ['Notes', order.notes]].filter(([, v]) => v) });
+  }
   if (rest[0] === '_list') {
     const l = await b.list({ prefix: JOB + '/', limit: 1000 });
     return new Response(l.objects.filter((o) => !o.key.includes('/_')).map((o) => o.size + '\t' + o.key).join('\n'), { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });

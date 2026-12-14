@@ -236,7 +236,7 @@
         done.innerHTML = '<div class="oh-card oh-thx"><h2>Thanks, your request is in.</h2><p>I&rsquo;ll be in touch soon.</p>' +
           '<p class="oh-sum"><b>' + esc(p.name + ': ' + p.full) + '</b>' + (f.estimate.value ? ' &middot; estimate ' + esc(f.estimate.value) : '') + '<br>' +
           esc(f.address.value || (f.parcel.value ? 'Parcel ' + f.parcel.value : 'Map pin ' + f.lat.value + ', ' + f.lng.value)) + '</p>' +
-          (x.j.preview ? '<p class="oh-prev">Preview only: nothing was sent.</p>' : '') +
+          (x.j.preview ? '<p class="oh-prev">Preview only: nothing was sent.</p>' + (x.j.lines ? '<div class="oh-sum" style="text-align:left;margin-top:10px"><b>What you would get (SharePoint row and alert email):</b><br>' + x.j.lines.map(function (l) { return esc(l[0]) + ': ' + esc(l[1]); }).join('<br>') + '</div>' : '') : '') +
           '<button type="button" class="btn-ol oh-again">Start Another Request</button></div>';
         form.hidden = true; done.hidden = false; pord.scrollTop = 0; done.scrollIntoView({ block: 'nearest' });
         done.querySelector('.oh-again').addEventListener('click', function () { form.reset(); if (pin) { map.removeLayer(pin); pin = null; } pord.querySelector('#oh-pin').textContent = 'No pin yet.'; pord.querySelector('#oh-clr').hidden = true; update(); done.hidden = true; form.hidden = false; });
