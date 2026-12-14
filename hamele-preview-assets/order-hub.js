@@ -56,6 +56,13 @@
   (sample || main).insertAdjacentElement('afterend', pord);
 
   var lis = [].slice.call(stepsEl.children).filter(function (x) { return x.tagName === 'LI'; });
+  // Step 3 wording (Gregg, Dec 14)
+  (function (li) {
+    if (!li) return;
+    var b = li.querySelector('b'), sp = li.querySelector('span');
+    if (b) b.textContent = 'Flight(s)';
+    if (sp) sp.innerHTML = 'I monitor weather to fly on the next best weather day possible.<br><br>&ldquo;Experience&rdquo; package includes a separate thermal flight, which will take place either same day or another day, about 2-3 hours after darkness.';
+  })(lis[2]);
   var views = [];
   lis.forEach(function (li, i) {
     li.classList.add('oh-step');
@@ -96,6 +103,17 @@
   new MutationObserver(sync).observe(pilot, { attributes: true, attributeFilter: ['class'] });
   sync();
 
+  // ---- link to the page's package comparison PDF, with a small picture of it ----
+  function pdfHTML() {
+    var r = document.querySelector('[aria-label="Package comparison (PDF)"]');
+    var a = r && r.querySelector('a[href$=".pdf"]');
+    if (!a) return '';
+    var th = r.querySelector('a[href$=".pdf"]:not(:has(svg))') || a, img = th.querySelector('img');
+    var pic = img ? '<img src="' + esc(img.currentSrc || img.getAttribute('src')) + '" alt="" loading="lazy">' : '';
+    return '<a class="oh-pdf" href="' + esc(a.getAttribute('href')) + '" target="_blank" rel="noopener">' + pic +
+      '<span><b>Package Comparison Chart</b><small>PDF &middot; Every feature in each package, side by side</small></span><em>Open the PDF</em></a>';
+  }
+
   // ---- Step 1 form ----
   function formHTML() {
     var pk = PK.map(function (o) {
@@ -110,14 +128,15 @@
     return '<div class="phead"><div><p class="kick">Step 1 of ' + lis.length + '</p><h1>Requested Package/Service</h1>' +
       '<p class="sub">Pick the package for this listing and fill in what you know about the property. Prices update as you go.</p></div></div>' +
       '<form class="oh-form" novalidate>' +
-      '<fieldset class="oh-fs"><legend>Package</legend><p class="oh-help">Hover over or tap a package name to see what it includes.</p><div class="oh-pks">' + pk + '</div></fieldset>' +
+      '<fieldset class="oh-fs"><legend>Package</legend>' + pdfHTML() + '<p class="oh-help">Hover over or tap a package name to see what it includes.</p><div class="oh-pks">' + pk + '</div></fieldset>' +
       '<fieldset class="oh-fs"><legend>Add or Leave Out</legend>' +
         '<label class="oh-opt" id="oh-o3d"><input type="checkbox" name="addOn3d" value="1" disabled><span><b>3D Interactive Parcel Map</b><small class="oh-o3dn">Pick See, Read, or Know to add it. Experience already includes it.</small></span><em class="oh-op" id="oh-p3d"></em></label>' +
         '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out See (Listing Media)</b><small>For a listing where someone else is already shooting the basic aerials. Works with Read, Know, or Experience.</small></span><em class="oh-op" id="oh-psee">&minus; 67% of &quot;See&quot; Package</em></label>' +
         '<label class="oh-opt" id="oh-ognd"><input type="checkbox" name="noGroundPhotos" value="1"><span><b>No ground-level photos</b><small>Can&rsquo;t be combined with leaving out See.</small></span><em class="oh-op">&minus;$50</em></label>' +
       '</fieldset>' +
-      '<fieldset class="oh-fs"><legend>Your Information</legend><div class="oh-g3">' +
+      '<fieldset class="oh-fs"><legend>Your Information</legend><div class="oh-g2">' +
         '<label class="oh-f"><span>Name <i>*</i></span><input name="name" autocomplete="name" required></label>' +
+        '<label class="oh-f"><span>Company/Business Name</span><input name="company" autocomplete="organization"></label>' +
         '<label class="oh-f"><span>Phone</span><input name="phone" type="tel" autocomplete="tel"></label>' +
         '<label class="oh-f"><span>Email <i>*</i></span><input name="email" type="email" autocomplete="email" required></label>' +
       '</div></fieldset>' +

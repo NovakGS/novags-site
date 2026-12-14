@@ -26,7 +26,7 @@ export async function onRequest({ request, env, params }) {
       if (e instanceof QuoteUserError) return out({ ok: false, error: e.message }, 400);
       throw e;
     }
-    return out({ ok: true, preview: true, lines: [['Name', order.name], ['Phone', order.phone], ['Email', order.email], ...packageOrderLines(order), ['Notes', order.notes]].filter(([, v]) => v) });
+    return out({ ok: true, preview: true, lines: [['Name', order.name], ['Company/Business', order.company], ['Phone', order.phone], ['Email', order.email], ...packageOrderLines(order), ['Notes', order.notes]].filter(([, v]) => v) });
   }
   if (rest[0] === '_access') {   // Step 2 land access details: preview shows what would be saved; nothing is stored or sent
     const out = (b, st = 200) => new Response(JSON.stringify(b), { status: st, headers: { ...H, 'Content-Type': 'application/json' } });

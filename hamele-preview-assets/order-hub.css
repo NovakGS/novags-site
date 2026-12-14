@@ -94,3 +94,12 @@
 .oh-next{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 .oh-next .btn-or,.oh-next .btn-ol{cursor:pointer;border:0}
 .oh-next .btn-ol{border:1px solid var(--edge)}
+
+.oh-pdf{display:flex;align-items:center;gap:12px;margin:2px 0 12px;padding:8px 12px 8px 8px;border:1px solid var(--line,#e2e2e2);border-radius:10px;background:var(--card,#fff);color:inherit;text-decoration:none;transition:border-color .15s}
+.oh-pdf:hover{border-color:var(--or,#e8721c)}
+.oh-pdf img{width:64px;height:46px;object-fit:cover;object-position:top left;border:1px solid var(--line,#e2e2e2);border-radius:4px;background:#fff;flex:none}
+.oh-pdf span{display:flex;flex-direction:column;min-width:0;flex:1}
+.oh-pdf b{font-size:.95em}
+.oh-pdf small{opacity:.75}
+.oh-pdf em{font-style:normal;font-weight:700;color:var(--or,#e8721c);white-space:nowrap}
+@media (max-width:560px){.oh-pdf em{display:none}}
