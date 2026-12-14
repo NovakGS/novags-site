@@ -624,6 +624,7 @@ export function readPackageOrder(fd) {
     pkg: str(fd, 'package', 80),
     addOn3d: ['1', 'yes', 'on', 'true'].includes(str(fd, 'addOn3d', 8).toLowerCase()),
     skipSee: ['1', 'yes', 'on', 'true'].includes(str(fd, 'skipSee', 8).toLowerCase()),
+    noGroundPhotos: ['1', 'yes', 'on', 'true'].includes(str(fd, 'noGroundPhotos', 8).toLowerCase()),
     name: str(fd, 'name', 120),
     phone: str(fd, 'phone', 40),
     email: str(fd, 'email', 160),
@@ -658,6 +659,7 @@ export function packageOrderLines(o) {
   return [
     ['Package', o.pkg + (o.skipSee ? ' (leave out See / Listing Media)' : '')],
     ['Add-on', o.addOn3d ? '3D Interactive Parcel Map' : ''],
+    ['Options', o.noGroundPhotos && !o.skipSee ? 'No ground-level photos (-$50)' : ''],
     ['Estimate shown', o.estimate],
     ['Address / location', o.address],
     ['Parcel number', o.parcel],
