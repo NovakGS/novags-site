@@ -106,3 +106,161 @@ var INF='00000401000501010601010802010a02020c02020e03021004031204031405041706041
   decorate();
 })();
 })();
+
+/* Peaceful Waters listing additions (preview): 3D shows the Drone Model only; deer card gets the
+   212-spot review chart and examples; Warm Water tags say they come from the thermal flight and open
+   a pop-up with thermal close-ups; thermal-based layers and quick views are marked Experience-only. */
+(function () {
+  'use strict';
+  var BASE = (document.currentScript && document.currentScript.src) ? new URL('pw/', document.currentScript.src).href : '/hamele-preview-assets/pw/';
+  var XP = 'Only available with the Experience package (adds the night thermal flight)';
+  var css = document.createElement('style');
+  css.textContent =
+    '.pw-rv{margin:14px 0 4px}.pw-rh{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--or,#556d3d);margin:0 0 8px}' +
+    '.pw-bar{display:grid;grid-template-columns:96px 1fr 30px;align-items:center;gap:8px;font-size:13px;margin:3px 0}.pw-bar b{font-weight:700}' +
+    '.pw-bar span{height:10px;border-radius:6px;background:rgba(127,127,127,.15);overflow:hidden}.pw-bar span i{display:block;height:100%;border-radius:6px}' +
+    '.pw-bar em{font-style:normal;font-weight:800;text-align:right}' +
+    '.pw-ex{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pw-ex figure{margin:0;display:flex;gap:8px;align-items:flex-start}' +
+    '.pw-ex img{width:64px;height:64px;flex:none;border-radius:6px;object-fit:cover;background:#111}' +
+    '.pw-ex figcaption{font-size:12.5px;line-height:1.35}.pw-ex figcaption b{display:block}' +
+    '.pw-exn{font-size:11.5px;color:var(--muted,#666);margin:-4px 0 8px}' +
+    '@media (max-width:420px){.pw-ex{grid-template-columns:1fr}}' +
+    '.pw-xp{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:rgba(var(--or-rgb,85,109,61),.16);color:var(--or,#556d3d);vertical-align:1px;white-space:nowrap}' +
+    '.pw-xpn{font-size:11.5px;color:var(--muted,#666);margin:6px 0 10px}' +
+    '.pre .pw-ast{color:var(--or,#556d3d);font-weight:800;margin-left:1px}' +
+    '.pw-wl{position:absolute;inset:0;pointer-events:none}' +
+    '.pw-wt{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;border:0;border-radius:.35em;background:#1d2024;color:#fff;font-weight:700;line-height:1;padding:.3em .55em;white-space:nowrap;box-shadow:0 0 0 1px rgba(255,255,255,.55);font-family:inherit}' +
+    '.pw-wt:hover,.pw-wt:focus-visible{background:#2f5f86;outline:none}' +
+    '.pw-wp{position:absolute;right:12px;top:12px;z-index:45;width:340px;max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;background:#fff;color:#1a1a1a;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);padding:14px 14px 12px;font-size:13.5px;line-height:1.45}' +
+    '.pw-wp h5{margin:0 26px 6px 0;font-size:15px}.pw-wp p{margin:0 0 8px}.pw-wp .pw-x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:#555}' +
+    '.pw-wi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px}.pw-wi figure{margin:0}.pw-wi canvas{width:100%;aspect-ratio:1;border-radius:6px;display:block;background:#111}' +
+    '.pw-wi figcaption{font-size:11.5px;color:#555;margin-top:3px}.pw-wp small{display:block;color:#666;font-size:11.5px}';
+  document.head.appendChild(css);
+
+  // ---- 3D: the Drone Model only (no Draped Aerial switch) ----
+  var MESH = 'https://maps.novakgs.com/pw-uchp-view-3mjdgxdbtwj7/viewer/index.html?data=https://maps.novakgs.com/pw-uchp-3d-8isw68evzxvz/';
+  var note3 = document.getElementById('m3d-note');
+  if (note3) note3.innerHTML = '<b>Drone Model:</b> the 3D model built from 9,427 drone photos on December 3, 2026. Bare winter trees show as thin trunks. Drag to orbit, scroll or pinch to zoom, and measure distance and area on the model. <a id="m3d-full" href="' + MESH + '" target="_blank" rel="noopener">Open full screen &rarr;</a>';
+  var o3 = document.getElementById('ov-3d');
+  function only3d() {
+    if (!o3) return;
+    var sw = o3.querySelector('.m3sw'); if (!sw) return;
+    var mb = sw.querySelector('button[data-k="mesh"]');
+    if (mb && mb.getAttribute('aria-checked') !== 'true') mb.click();
+    sw.remove();
+    var f = o3.querySelector('iframe'); if (f && f.src !== MESH) f.src = MESH;
+    var a = document.getElementById('m3d-full'); if (a) a.href = MESH;
+  }
+  if (o3) { new MutationObserver(only3d).observe(o3, { childList: true }); only3d(); }
+
+  // ---- deer card: 212 spots reviewed by eye, and examples from the review ----
+  (function () {
+    var mcb = document.querySelector('.mapcard[data-view="thermal"] .mcb'); if (!mcb || mcb.querySelector('.pw-rv')) return;
+    var R = [['Confirmed', 56, '#2fbf71'], ['Likely', 34, '#4db3dc'], ['Possible', 36, '#e5a823'], ['Inconclusive', 60, '#9aa3ab'], ['Not a deer', 26, '#cfd4d9']];
+    var max = 60, X = [
+      ['confirmed', 'Confirmed', 'Long body, distinct head; in 4 photos.'],
+      ['likely', 'Likely', 'Deer-sized and warm, shape less clear.'],
+      ['possible', 'Possible', 'Could be a deer; not counted.'],
+      ['notdeer', 'Not a deer', 'Warm spot ruled out on review.']];
+    var d = document.createElement('div'); d.className = 'pw-rv';
+    d.innerHTML = '<p class="pw-rh">212 Spots Reviewed by Eye</p>' +
+      R.map(function (r) { return '<div class="pw-bar"><b>' + r[0] + '</b><span><i style="width:' + (r[1] / max * 100).toFixed(1) + '%;background:' + r[2] + '"></i></span><em>' + r[1] + '</em></div>'; }).join('') +
+      '<p class="pw-rh" style="margin-top:14px">Examples from the Review</p><p class="pw-exn">Each about 20 ft across; the ring marks the reviewed spot.</p>' +
+      '<div class="pw-ex">' + X.map(function (x) { return '<figure><img src="' + BASE + 'ex-' + x[0] + '.webp" width="136" height="136" alt="Thermal close-up: ' + x[1] + '" loading="lazy"><figcaption><b>' + x[1] + '.</b>' + x[2] + '</figcaption></figure>'; }).join('') + '</div>';
+    var btn = mcb.querySelector('.mc-btn'); mcb.insertBefore(d, btn || null);
+  })();
+
+  // ---- Experience-only marks on thermal-based layers and quick views ----
+  (function () {
+    var first = null;
+    ['thermal', 'deer', 'springs', 'bedding'].forEach(function (k) {
+      var inp = document.querySelector('.row input[data-k="' + k + '"]'); if (!inp) return;
+      var sp = inp.parentNode.querySelector('span'); if (!sp || sp.querySelector('.pw-xp')) return;
+      if (k === 'springs') sp.innerHTML = 'Warm Water (Thermal: Springs &amp; Seeps)';
+      var t = document.createElement('em'); t.className = 'pw-xp'; t.textContent = 'Experience'; t.title = XP; sp.appendChild(t);
+      if (!first) first = inp.closest('.grp');
+    });
+    ['thermal,deer,springs,boundary', 'aerial,bedding,stands,routes,pinch,deer,boundary'].forEach(function (p) {
+      var b = document.querySelector('.pre[data-p="' + p + '"]'); if (!b || b.querySelector('.pw-ast')) return;
+      b.insertAdjacentHTML('beforeend', '<span class="pw-ast" aria-hidden="true">*</span>'); b.title = XP; b.setAttribute('aria-label', b.textContent.replace('*', '') + ' (Experience package)');
+    });
+    if (first && first.parentNode && !first.parentNode.querySelector('.pw-xpn')) {
+      var n = document.createElement('p'); n.className = 'pw-xpn';
+      n.innerHTML = 'Layers tagged <em class="pw-xp" style="margin-left:0">Experience</em>, and Quick Views marked *, use the night thermal flight. They are only available with the Experience package.';
+      first.parentNode.insertBefore(n, first);
+    }
+  })();
+
+  // ---- Warm Water tags: say they come from the thermal flight; a tap opens thermal close-ups ----
+  (function () {
+    var stack = document.querySelector('.stack'); if (!stack) return;
+    var FW = 3600, FH = 6770, pop = null;
+    function scan(img, done) {   // find the dark label boxes baked into the layer picture
+      var s = 0.5, w = Math.round(img.naturalWidth * s), h = Math.round(img.naturalHeight * s);
+      if (!w || !h) return done([]);
+      var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d');
+      try { x.drawImage(img, 0, 0, w, h); var px = x.getImageData(0, 0, w, h).data; } catch (e) { return done([]); }
+      var G = 3, gw = Math.ceil(w / G), gh = Math.ceil(h / G), cell = new Uint8Array(gw * gh);
+      for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { var p = (yy * w + xx) * 4; if (px[p + 3] > 200 && px[p] + px[p + 1] + px[p + 2] < 150) cell[((yy / G) | 0) * gw + ((xx / G) | 0)] = 1; }
+      var seen = new Uint8Array(gw * gh), boxes = [];
+      for (var i = 0; i < cell.length; i++) {
+        if (!cell[i] || seen[i]) continue;
+        var q = [i], x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, n = 0; seen[i] = 1;
+        while (q.length) { var j = q.pop(), cx = j % gw, cy = (j / gw) | 0; n++; if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cy < y0) y0 = cy; if (cy > y1) y1 = cy;
+          [j - 1, j + 1, j - gw, j + gw, j - gw - 1, j - gw + 1, j + gw - 1, j + gw + 1].forEach(function (k) { if (k >= 0 && k < cell.length && cell[k] && !seen[k] && Math.abs((k % gw) - cx) <= 1) { seen[k] = 1; q.push(k); } }); }
+        var bw = (x1 - x0 + 1) * G / s, bh = (y1 - y0 + 1) * G / s;   // in picture pixels
+        if (bw > 60 && bw < 900 && bh > 14 && bh < 160 && bw > bh * 1.8 && n > 0.45 * (x1 - x0 + 1) * (y1 - y0 + 1))
+          boxes.push({ cx: ((x0 + x1 + 1) / 2) * G / s / img.naturalWidth, cy: ((y0 + y1 + 1) / 2) * G / s / img.naturalHeight, w: bw / img.naturalWidth, h: bh / img.naturalHeight });
+      }
+      done(boxes);
+    }
+    function crop(cv, src, fx, fy, half) {   // a square from the night thermal picture around (fx, fy), with a ring at the spot
+      var im = new Image(); im.onload = function () {
+        if (Math.abs(im.naturalWidth / im.naturalHeight - FW / FH) > 0.02) { cv.parentNode.remove(); return; }
+        var W = im.naturalWidth, H = im.naturalHeight, r = half * W, sx = fx * W - r, sy = fy * H - r, S = 360;
+        cv.width = S; cv.height = S; var g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
+        g.drawImage(im, sx, sy, 2 * r, 2 * r, 0, 0, S, S);
+        g.strokeStyle = '#3df2ea'; g.lineWidth = 3; g.beginPath(); g.arc(S / 2, S / 2, Math.max(14, S * 0.012 / half), 0, Math.PI * 2); g.stroke();
+      }; im.src = src;
+    }
+    function open(b, src) {
+      if (pop) pop.remove();
+      var host = stack.closest('.viewer') || stack.parentNode;
+      pop = document.createElement('div'); pop.className = 'pw-wp'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Warm Water (Thermal)');
+      pop.innerHTML = '<button class="pw-x" type="button" aria-label="Close">&times;</button><h5>Warm Water (Thermal)</h5>' +
+        '<p>On the night thermal flight (December 7, 2026), the water here read warmer than the ground around it. Water from springs and seeps comes out of the ground at about the same temperature all year, so on a cold night it shows up warm in the thermal photos.</p>' +
+        '<div class="pw-wi"><figure><canvas></canvas><figcaption>Night thermal, close up</figcaption></figure><figure><canvas></canvas><figcaption>Night thermal, wider view</figcaption></figure></div>' +
+        '<p>Open, unfrozen water like this is where deer and other wildlife drink in winter.</p><small>Read from the thermal photos, not checked on the ground. ' + XP + '.</small>';
+      host.appendChild(pop);
+      var cvs = pop.querySelectorAll('canvas');
+      crop(cvs[0], src, b.cx, b.cy, 0.025); crop(cvs[1], src, b.cx, b.cy, 0.08);
+      pop.querySelector('.pw-x').addEventListener('click', function () { pop.remove(); pop = null; });
+    }
+    ['streams', 'springs'].forEach(function (k) {
+      var img = stack.querySelector('img[data-k="' + k + '"]'); if (!img) return;
+      var layer = null;
+      function build() {
+        if (layer || !img.naturalWidth) return;
+        scan(img, function (boxes) {
+          if (!boxes.length) return;
+          var thermalSrc = img.src.replace(/img\/[^/?#]+(\?.*)?$/, 'img/thermal_s.jpg');
+          layer = document.createElement('div'); layer.className = 'pw-wl'; layer.setAttribute('data-k', k); layer.hidden = img.hidden;
+          boxes.forEach(function (b) {
+            var t = document.createElement('button'); t.type = 'button'; t.className = 'pw-wt'; t.textContent = 'Warm Water (Thermal)';
+            t.style.left = (b.cx * 100) + '%'; t.style.top = (b.cy * 100) + '%'; t.style.minWidth = (b.w * 100 * 1.04) + '%';
+            t.dataset.h = b.h;
+            t.addEventListener('click', function (e) { e.stopPropagation(); open(b, thermalSrc); });
+            t.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+            layer.appendChild(t);
+          });
+          img.insertAdjacentElement('afterend', layer); size();
+          if (/[?&]tpdebug/.test(location.search)) { var dbg = document.createElement('div'); dbg.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;background:#000;color:#0f0;font:12px monospace;padding:4px'; dbg.textContent = k + ' tags: ' + boxes.length; document.body.appendChild(dbg); }
+        });
+      }
+      function size() { if (!layer) return; var H = stack.offsetHeight || stack.getBoundingClientRect().height; layer.querySelectorAll('.pw-wt').forEach(function (t) { t.style.fontSize = Math.max(3, +t.dataset.h * H * 0.5) + 'px'; t.style.height = (+t.dataset.h * H * 1.12) + 'px'; }); }
+      new MutationObserver(function () { if (layer) layer.hidden = img.hidden; if (!img.hidden) { if (img.complete) build(); } }).observe(img, { attributes: true, attributeFilter: ['hidden'] });
+      img.addEventListener('load', build); if (img.complete) build();
+      if (window.ResizeObserver) new ResizeObserver(size).observe(stack);
+    });
+  })();
+})();
