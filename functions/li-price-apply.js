@@ -29,6 +29,10 @@ const REPL = {
   [
    "Package 3 is $1,895 at the standard price.<br/><span class=\"fp-or\">You get it for <b>$417</b>, a savings of $1,478.</span>",
    "Package 3 is $1,276 at the standard price.<br/><span class=\"fp-or\">You get it for <b>$368</b>, a savings of $908.</span>"
+  ],
+  [
+   "Package 3 is $1,276 at the standard price.<br/><span class=\"fp-or\">You get it for <b>$368</b>, a savings of $908.</span>",
+   "Package 3 is $1,895 at the standard price.<br/><span class=\"fp-or\">You get it for <b>$417</b>, a savings of $1,478.</span>"
   ]
  ],
  "travis": [
