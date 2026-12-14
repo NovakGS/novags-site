@@ -157,7 +157,7 @@
       top.innerHTML = '<span class="oh-prep-n" role="img" aria-label="Novak Geospatial Solutions">' +
         '<picture class="ucb-w"><source srcset="/logo-dark-v2.webp" type="image/webp"><img src="/logo-dark-v2.png" alt="" width="1200" height="555"></picture>' +
         '<picture class="ucb-d"><source srcset="/logo-light-v2.webp" type="image/webp"><img src="/logo-light-v2.png" alt="" width="571" height="262"></picture></span>' +
-        '<span class="oh-prep-t">Prepared for</span>';
+        '<span class="oh-prep-t">Prepared For</span>';
       pair.parentNode.insertBefore(top, pair);
       pair.classList.add('oh-prep-pair');
     }

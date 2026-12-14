@@ -121,3 +121,9 @@
 .fp .fp-pair.oh-prep-pair{justify-content:center;align-self:stretch;margin:0 auto 14px}
 .fp .fp-pair.oh-prep-pair{flex-direction:column;align-items:center;gap:14px}
 .fp .fp-pair.oh-prep-pair .uch-bar{display:none}
+/* "Prepared For": bold, larger, set off with rules on both sides and space above the client's logos (Gregg, Dec 14) */
+.oh-prep{gap:14px;margin:4px 0 22px}
+.oh-prep-t{display:flex;align-items:center;gap:14px;align-self:stretch;max-width:360px;margin:0 auto;width:100%;font-size:15px;font-weight:700;letter-spacing:.2em;color:inherit;white-space:nowrap}
+.oh-prep-t::before,.oh-prep-t::after{content:"";flex:1 1 0;height:1px;min-width:24px;background:currentColor;opacity:.28}
+.fp .fp-pair.oh-prep-pair{margin-top:4px}
+@media (max-width:420px){.oh-prep-t{font-size:14px;letter-spacing:.16em;gap:10px}}
