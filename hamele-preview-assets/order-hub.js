@@ -71,6 +71,12 @@
     if (b) b.textContent = 'Flights & Packages are Processed';
     if (sp) sp.innerHTML = 'Processing time increases with both size of property being flown and the level of resolution for the product. Higher-resolution products including 3D inspection-quality products may double processing time.<br><br>Generally, turnaround time for small to medium projects will be a week or less from flight to delivery. Larger parcels (75+ acres) will be about 2 weeks or less.';
   })(lis[3]);
+  // Step 5 wording (Gregg, Dec 14)
+  (function (li) {
+    if (!li) return;
+    var sp = li.querySelector('span');
+    if (sp) sp.innerHTML = 'The package arrives via a link and password to your own page on novakgs.com. That page will have two components:<br><br>1) Your personal page with all data, quality checks, and files for your records. Both MLS-ready and full-resolution site media (aerial photographs, videos, etc.).<br><br>2) The link to the buyer/client-facing portion of the package. This is what your customers will use to explore the media and maps themselves, and will be hosted on Novak|GS servers-- saving you storage space and headache-- but accessible on your company\'s URL and under your website logos and branding.';
+  })(lis[4]);
   var views = [];
   lis.forEach(function (li, i) {
     li.classList.add('oh-step');
