@@ -254,3 +254,6 @@ img.oh-lt{object-position:100% 50%!important}
 .puc .uc-t .dv-b{margin-top:4px!important;align-self:flex-start;padding:6px 14px!important;font-size:14px!important;min-height:0!important}
 .puc .uc-e{padding:10px 16px!important}
 @media (max-width:700px){.puc .uc-c{grid-template-columns:1fr}.puc .uc-i{height:auto}.puc .uc-top .uc-a{margin:0!important}}
+
+/* Step 1 Property: the "at least one" instruction stands out (Gregg, Dec 14) */
+.oh-help.oh-help1{font-size:15px!important;font-weight:700!important;color:var(--ink)!important;padding:8px 12px;border-left:4px solid var(--or);background:rgba(var(--or-rgb,85,109,61),.10);border-radius:6px;margin:2px 0 12px!important;line-height:1.4}

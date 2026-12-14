@@ -430,7 +430,7 @@
         '<label class="oh-f"><span>Phone</span><input name="phone" type="tel" autocomplete="tel"></label>' +
         '<label class="oh-f"><span>Email <i>*</i></span><input name="email" type="email" autocomplete="email" required></label>' +
       '</div></fieldset>' +
-      '<fieldset class="oh-fs"><legend>Property</legend><p class="oh-help">Give at least one: the address or location, the parcel number, or a pin on the map.</p><div class="oh-g2">' +
+      '<fieldset class="oh-fs"><legend>Property</legend><p class="oh-help oh-help1">Give at least one: the address or location, the parcel number, or a pin on the map.</p><div class="oh-g2">' +
         '<label class="oh-f"><span>Address or location</span><input name="address" placeholder="Street address, or road and town"></label>' +
         '<label class="oh-f"><span>Parcel number</span><input name="parcel"></label></div>' +
         '<div class="oh-mapw"><div class="oh-maph"><span>GPS mark: tap the map to drop a pin</span><button type="button" class="oh-lnk" id="oh-clr" hidden>Clear the pin</button></div><div id="oh-map" class="oh-map" aria-label="Map for dropping a pin on the property"></div><p class="oh-pin" id="oh-pin">No pin yet.</p>' +
