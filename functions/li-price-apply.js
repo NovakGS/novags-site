@@ -81,13 +81,14 @@ export async function onRequest({ request, env }) {
     if (!o) return json({ error: 'no page' }, 404);
     const html = await o.text();
     const before = await md5(html);
-    const r = change(html, REPL[who]);
+    const skip = (url.searchParams.get('skip') || '').split(',').filter(Boolean).map(Number);
+    const r = change(html, REPL[who].filter((_, i) => !skip.includes(i)));
     if (op === 'preview' && r.out) {
       const slug = key.split('/')[0];
       const fixed = r.out.split('/clients/' + slug + '/').join('https://novakgs.com/clients/' + slug + '/');
       return new Response(fixed, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
     }
-    const res = { key, size: html.length, md5: before, uploaded: o.uploaded, counts: r.counts, ok: !!r.out };
+    const res = { key, skip, size: html.length, md5: before, uploaded: o.uploaded, counts: r.counts, ok: !!r.out };
     if (op === 'apply') {
       if (!r.out) return json({ ...res, error: 'not every change found exactly once; nothing written' }, 409);
       const want = url.searchParams.get('md5');
