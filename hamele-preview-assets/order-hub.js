@@ -141,7 +141,8 @@
     var t = document.querySelector('.ptab[data-pane="note"]'), pane = document.getElementById('pp-note');
     if (!t) return;
     var wasOn = t.classList.contains('on'), next = t.nextElementSibling;
-    t.remove(); if (pane) pane.remove();
+    // hidden, not removed: the page's own tab script still looks the pane up by id
+    t.hidden = true; t.style.display = 'none'; if (pane) pane.style.display = 'none';
     if (wasOn && next && next.click) next.click();
   })();
   var cur = 0;
