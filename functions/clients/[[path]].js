@@ -5,6 +5,7 @@
 //   <job>/index.html, manifest.json, model/ ...         a 3D model page (Make 3D Client Page tool; viewer at /viewer3d/v1/)
 //   <job>/downloads/<file>                            the deliverable files
 //   <job>/_access.json                                the password check (salted PBKDF2 hash), never served
+//   <job>/_account.json                               the client's own settings (see "client accounts" below), never served
 // The plugin's "Client Page" button uploads all of it; no website change is needed per job.
 //
 // A visitor without a valid session sees a Novak-branded password screen. The right password sets an
@@ -21,7 +22,8 @@
 // Saved file links (table go_links) are added from this admin page. The label stays here.
 
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
-import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError } from '../api/quote.js';
+import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError,
+  sendSiteMail, EMAIL_OK } from '../api/quote.js';
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
@@ -83,24 +85,8 @@ function plain(status, text) {
   });
 }
 
-function loginPage(base, access, status, error) {
-  const general = !!access.general;
-  const title = esc(access.title || 'Project Deliverables');
-  const sub = esc(access.subtitle || '');
-  const html = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>${title} | Novak Geospatial Solutions</title>
-<link rel="icon" href="/favicon.ico" sizes="any">
-${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
-<script src="/track.js?v=20261208"></script>
-<script src="/topo-fine.js" defer></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
-<style>
+// The Novak-branded card every sign-in screen uses (login, first sign-in, lost password).
+const CARD_CSS = `
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
@@ -114,37 +100,142 @@ ${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
   .sub { margin: -8px 0 0; color: #a4adb6; font-size: 14px; }
   p { margin: 0; color: #bec6ce; font-size: 15px; line-height: 1.55; }
   label { font-family: "Roboto Mono", Consolas, monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #c3cad1; }
+  .opt { font-family: Roboto, system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: #8d97a1; font-size: 12px; }
   input { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25);
     background: #05070a; color: #eef1f3; font: 16px Roboto, system-ui, sans-serif; margin-top: 6px; }
-  input:focus-visible, button:focus-visible { outline: 2px solid #e8711a; outline-offset: 2px; }
+  input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid #e8711a; outline-offset: 2px; }
   button { min-height: 48px; border: 0; border-radius: 999px; background: #e8711a; color: #12161c; font: 600 15px Roboto, system-ui, sans-serif; cursor: pointer; }
+  button.alt { background: transparent; color: #eef1f3; border: 1px solid rgba(255,255,255,.3); }
+  button.alt:hover { border-color: #e8711a; }
+  .btns { display: flex; flex-direction: column; gap: 10px; }
   .err { color: #ffb38a; font-size: 14px; }
+  .ok { color: #a8e0b6; font-size: 15px; }
+  .note { font-size: 13px; line-height: 1.5; color: #d5dbe0; background: rgba(232,113,26,.1); border: 1px solid rgba(232,113,26,.4); border-radius: 10px; padding: 10px 12px; }
   .help { font-size: 13px; color: #a4adb6; }
   .help a { color: #eef1f3; }
-</style>
+  .sec { margin: 4px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #eef1f3; }
+`;
+function cardPage({ status = 200, title, kicker, heading, sub = '', body, canonical = '', cookies = [] }) {
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>${title} | Novak Geospatial Solutions</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+${canonical ? `<link rel="canonical" href="${canonical}">` : ''}
+<script src="/track.js?v=20261208"></script>
+<script src="/topo-fine.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
+<style>${CARD_CSS}</style>
 </head>
 <body>
 <div data-topo-fine aria-hidden="true"></div>
 <main class="card">
   <img src="/logo-dark.png" alt="Novak Geospatial Solutions">
-  <p class="kicker">${general ? 'Client Login' : 'Private Project Deliverables'}</p>
-  <h1>${title}</h1>
+  <p class="kicker">${kicker}</p>
+  <h1>${heading}</h1>
   ${sub ? `<p class="sub">${sub}</p>` : ''}
-  <p>${general ? 'Enter the password Novak Geospatial Solutions&trade; gave you for your project. It opens your interactive map and all of your files.' : 'This page and its files were prepared for you by Novak Geospatial Solutions&trade;. Enter the password you were given to open them.'}</p>
+  ${body}
+</main>
+</body>
+</html>`;
+  const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+  cookies.forEach((c) => h.append('Set-Cookie', c));
+  return new Response(html, { status, headers: h });
+}
+const HELP_CONTACT = '<p class="help">Need help? Call or text <a href="tel:+16088200224">(608) 820-0224</a> or email <a href="mailto:info@novakgs.com">info@novakgs.com</a>.</p>';
+const PREVIEW_NOTE = '<p class="note" role="status">Preview only: nothing was saved and no email was sent. On novakgs.com this step goes through.</p>';
+const ERRORS = {
+  locked: 'Too many tries. Please wait 15 minutes and try again.',
+  short: 'Passwords need at least 8 characters.',
+  match: 'The two passwords don’t match.',
+  taken: 'That password can’t be used here. Please choose a different one.',
+  email: 'That email address doesn’t look right.',
+  bad: 'Something went wrong with that form. Please try again.',
+  admin: 'Admin view: nothing is saved from here.',
+};
+const errLine = (e) => (e && ERRORS[e] ? `<p class="err" role="alert">${ERRORS[e]}</p>` : '');
+
+export function loginPage(base, access, status, error) {
+  const general = !!access.general;
+  const title = esc(access.title || 'Project Deliverables');
+  const sub = esc(access.subtitle || '');
+  const body = `<p>${general ? 'Enter the password Novak Geospatial Solutions&trade; gave you for your project. It opens your interactive map and all of your files.' : 'This page and its files were prepared for you by Novak Geospatial Solutions&trade;. Enter the password you were given to open them.'}</p>
   <form method="post" action="${base}" style="display: flex; flex-direction: column; gap: 14px">
     <div><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></div>
     ${error === 'locked' ? '<p class="err" role="alert">Too many tries. Please wait 15 minutes and try again.</p>' : error ? '<p class="err" role="alert">That password didn’t work. Please try again.</p>' : ''}
     <button type="submit">${general ? 'Open My Project' : 'Open the Deliverables'}</button>
   </form>
+  <p class="help"><a href="${base}_reset/">Forgot Your Password?</a></p>
   ${general ? '<p class="help"><a href="/">&larr; Back to novakgs.com</a></p>' : ''}
   <p class="help">Need the password? Call or text <a href="tel:+16088200224">(608) 820-0224</a> or email <a href="mailto:info@novakgs.com">info@novakgs.com</a>.</p>
-  <p class="help">Visits, page use, and downloads are logged for project support. <a href="/privacy/">Privacy</a></p>
-</main>
-</body>
-</html>`;
-  return new Response(html, {
-    status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' },
-  });
+  <p class="help">Visits, page use, and downloads are logged for project support. <a href="/privacy/">Privacy</a></p>`;
+  return cardPage({ status, title, kicker: general ? 'Client Login' : 'Private Project Deliverables', heading: title, sub, body,
+    canonical: general ? 'https://novakgs.com/clients/' : '' });
+}
+
+// First sign-in: the client may choose their own password and leave an email for lost-password links.
+export function welcomePage(base, access, { email = '', portal = false, error = '', notice = '', status = 200 } = {}) {
+  const title = esc(access.title || 'Project Deliverables');
+  const body = `<p>You’re signed in. You can keep the password you were given, or choose your own now. Add your email so you can reset the password yourself if it’s ever lost.</p>
+  ${portal ? '<p class="note">Everyone at your company signs in to this portal with the same password. If you change it, everyone else is signed out and will need the new one.</p>' : ''}
+  ${notice === 'preview' ? PREVIEW_NOTE : ''}
+  <form method="post" action="${base}_account/" style="display: flex; flex-direction: column; gap: 14px">
+    <div><label for="em">Email for Password Resets <span class="opt">(optional)</span></label><input id="em" name="email" type="email" autocomplete="email" value="${esc(email)}" maxlength="160"></div>
+    <p class="sec">New Password <span class="opt">(optional, 8+ characters)</span></p>
+    <div><label for="pw1">New Password</label><input id="pw1" name="password" type="password" autocomplete="new-password" minlength="8"></div>
+    <div><label for="pw2">Confirm New Password</label><input id="pw2" name="password2" type="password" autocomplete="new-password" minlength="8"></div>
+    ${errLine(error)}
+    <div class="btns"><button type="submit">Save and Continue</button>
+    <button class="alt" type="submit" name="skip" value="1" formnovalidate>Skip for Now</button></div>
+  </form>
+  ${HELP_CONTACT}`;
+  return cardPage({ status, title: 'Welcome', kicker: 'Welcome', heading: title, sub: esc(access.subtitle || ''), body });
+}
+
+// Lost password: ask for the email on file. The answer is the same whether or not it matches, so nobody learns who has an account.
+export function forgotPage(base, access, { sent = false, error = '', notice = '', status = 200 } = {}) {
+  const general = !!access.general;
+  const title = esc(general ? 'Reset Your Password' : access.title || 'Project Deliverables');
+  const body = sent
+    ? `<p class="ok" role="status">If that email is on file for a project, a reset link is on its way. It works once, for one hour.</p>
+  ${notice === 'preview' ? PREVIEW_NOTE : ''}
+  <p>Don’t see it in a few minutes? Check your spam folder, or ask again.</p>
+  <p class="help"><a href="${base}">&larr; Back to Sign In</a></p>
+  ${HELP_CONTACT}`
+    : `<p>Enter the email you saved for password resets. We’ll send you a link to choose a new password.</p>
+  <form method="post" action="${base}_reset/" style="display: flex; flex-direction: column; gap: 14px">
+    <div><label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" required autofocus maxlength="160"></div>
+    ${errLine(error)}
+    <button type="submit">Email Me a Reset Link</button>
+  </form>
+  <p class="help">No email on file? Call or text <a href="tel:+16088200224">(608) 820-0224</a> or email <a href="mailto:info@novakgs.com">info@novakgs.com</a> and we’ll set a new password for you.</p>
+  <p class="help"><a href="${base}">&larr; Back to Sign In</a></p>`;
+  return cardPage({ status, title: 'Reset Your Password', kicker: 'Reset Your Password', heading: title,
+    sub: general ? '' : esc(access.subtitle || ''), body });
+}
+
+// The page a reset link opens: choose a new password (or a note that the link no longer works).
+export function resetPage(base, access, token, { bad = false, error = '', notice = '', status = 200 } = {}) {
+  const title = esc(access.title || 'Project Deliverables');
+  const body = bad
+    ? `<p class="err" role="alert">This reset link has expired or was already used.</p>
+  <p>Reset links work once, for one hour. You can ask for a new one.</p>
+  <p class="help"><a href="${base}_reset/">Email Me a New Link</a></p>
+  ${HELP_CONTACT}`
+    : `<p>Choose a new password for this page. You’ll be signed in right after.</p>
+  ${notice === 'preview' ? PREVIEW_NOTE : ''}
+  <form method="post" action="${base}_reset/${esc(token)}" style="display: flex; flex-direction: column; gap: 14px">
+    <div><label for="pw1">New Password</label><input id="pw1" name="password" type="password" autocomplete="new-password" minlength="8" required autofocus></div>
+    <div><label for="pw2">Confirm New Password</label><input id="pw2" name="password2" type="password" autocomplete="new-password" minlength="8" required></div>
+    ${errLine(error)}
+    <button type="submit">Save and Sign In</button>
+  </form>
+  ${HELP_CONTACT}`;
+  return cardPage({ status, title: 'Reset Your Password', kicker: 'Reset Your Password', heading: title, sub: esc(access.subtitle || ''), body });
 }
 
 function parseRange(header, size) {
@@ -287,8 +378,208 @@ export const newSid = () => hex(crypto.getRandomValues(new Uint8Array(8)));
 const sidCookie = (s, base) => `nv_sid=${s}; Path=${base}; HttpOnly; Secure; SameSite=Lax`;
 export const UI_KINDS = ['click', 'tab', 'view', 'base', 'tool', 'layer', 'opacity', 'results', 'map', 'screen', 'time'];
 
+// ---------------------------------------------------------------------------------------------- client accounts
+// <job>/_account.json holds what the client sets for themselves. The QGIS plugin never writes it, so a republish keeps it.
+//   email, emailSet          where lost-password links go (the client adds it at first sign-in, or Gregg on the admin page)
+//   hash, salt, iter, pwSet  a password the client chose; it takes the place of _access.json's until Gregg sets a new one
+//   offered                  when the client answered the first sign-in screen (choose a password, add an email, or skip)
+//   reset { th, exp }        SHA-256 of a one-hour, one-use reset link's token
+//   find, fk, fh             a keyed hash of the current password, so the Client Login page finds a project with one quick
+//                            hash instead of a slow check of every project (the slow check still confirms the match)
+// On a branch preview (<branch>.novags-site.pages.dev) these screens work but nothing is written and no email is sent.
+const RESET_TTL = 60 * 60e3;
+const isPreview = (request) => /\.novags-site\.pages\.dev$/i.test(new URL(request.url).hostname);
+const nowIso = () => new Date().toISOString().slice(0, 19);
+const sha256hex = async (s) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+async function readAccount(bucket, job) {
+  const o = await bucket.get(`${job}/_account.json`);
+  if (!o) return {};
+  try { const a = await o.json(); return a && typeof a === 'object' && !Array.isArray(a) ? a : {}; } catch { return {}; }
+}
+const writeAccount = (bucket, job, a) => bucket.put(`${job}/_account.json`, JSON.stringify(a), { httpMetadata: { contentType: 'application/json' } });
+// the password check in force: the client's own if they chose one, otherwise the one Gregg set
+function effective(access, account) {
+  return account && account.hash && account.salt ? { ...access, salt: account.salt, iter: account.iter || 100000, hash: account.hash } : access;
+}
+async function finderKey(env) {
+  if (!env.ADMIN_PASSWORD) return null;
+  const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('novak-find-v1:' + env.ADMIN_PASSWORD));
+  return { id: (await sha256hex('novak-find-id:' + env.ADMIN_PASSWORD)).slice(0, 8),
+    key: await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']) };
+}
+const finderOf = async (fk, password) => hex(await crypto.subtle.sign('HMAC', fk.key, new TextEncoder().encode(password)));
+const isIndexed = (fk, account, eff) => !!(fk && account.find && account.fk === fk.id && account.fh === String(eff.hash).slice(0, 16));
+const lookupFields = async (fk, password, hash) => (fk ? { find: await finderOf(fk, password), fk: fk.id, fh: String(hash).slice(0, 16) } : {});
+// note a password that just worked, so the Client Login page finds this project quickly from now on
+async function indexPassword(env, bucket, job, password, eff, request) {
+  try {
+    if (isPreview(request)) return;
+    const fk = await finderKey(env);
+    if (!fk) return;
+    const a = await readAccount(bucket, job);
+    if (isIndexed(fk, a, eff)) return;
+    await writeAccount(bucket, job, { ...a, ...(await lookupFields(fk, password, eff.hash)) });
+  } catch (e) { /* only a speed-up; never break a sign-in */ }
+}
+// does another project already open with this password? (the Client Login page needs each one to be unique)
+async function passwordInUse(env, bucket, job, password) {
+  const fk = await finderKey(env);
+  if (!fk) return false;
+  const find = await finderOf(fk, password);
+  const jobs = (await listJobs(bucket)).filter((j) => j !== job);
+  const hits = await Promise.all(jobs.map(async (j) => {
+    const a = await readAccount(bucket, j);
+    if (a.find !== find || a.fk !== fk.id) return false;
+    const o = await bucket.get(`${j}/_access.json`);
+    if (!o) return false;
+    try { return isIndexed(fk, a, effective(await o.json(), a)); } catch { return false; }
+  }));
+  return hits.some(Boolean);
+}
+// the client's own password (first sign-in screen or a reset link). Gregg's copy in _pw.json is cleared: he never sees it.
+async function setClientPassword(env, bucket, job, password, by) {
+  const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+  const hash = await pbkdf2(password, salt, 100000);
+  const now = nowIso();
+  const a = await readAccount(bucket, job);
+  const next = { ...a, salt, iter: 100000, hash, pwSet: now, pwBy: by, offered: a.offered || now, ...(await lookupFields(await finderKey(env), password, hash)) };
+  delete next.reset;
+  await writeAccount(bucket, job, next);
+  await bucket.put(`${job}/_pw.json`, JSON.stringify({ pw: '', client: true, updated: now, by }), { httpMetadata: { contentType: 'application/json' } });
+  return next;
+}
+const sessionCookie = (token, base) => `${COOKIE}=${token}; Path=${base}; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`;
+// after a sign-in: the first-sign-in screen once, then the page itself
+const landing = (base, account) => (account && account.offered ? base : base + '_account/');
+const sameOrigin = (request) => { const o = request.headers.get('Origin'); return !o || o === new URL(request.url).origin; };
+async function readNewPassword(f) {
+  const pw = String(f.get('password') || '');
+  const pw2 = String(f.get('password2') || '');
+  if (pw.length < 8) return { error: 'short' };
+  if (pw !== pw2) return { error: 'match' };
+  return { pw };
+}
+
+// a reset link for each matching project, in one email
+async function sendResetLinks(env, request, bucket, email, matches) {
+  const origin = new URL(request.url).origin;
+  const items = [];
+  for (const { job, account, title } of matches) {
+    const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+    await writeAccount(bucket, job, { ...account, reset: { th: await sha256hex(token), exp: Date.now() + RESET_TTL } });
+    items.push({ title, link: `${origin}${jobBase(job)}_reset/${token}` });
+  }
+  if (!items.length) return;
+  const html = `<div style="font:15px/1.55 Arial,Helvetica,sans-serif;color:#1d232a">
+<p>Hi,</p>
+<p>Someone asked to reset the password for your Novak Geospatial Solutions&trade; project page. To choose a new password, open the link below. It works once, for one hour.</p>
+<ul>${items.map((x) => `<li style="margin:6px 0"><a href="${esc(x.link)}">Reset the password for ${esc(x.title)}</a></li>`).join('')}</ul>
+<p>If you didn’t ask for this, you can ignore this email. Your password stays the same.</p>
+<p>Novak Geospatial Solutions&trade;<br><a href="https://novakgs.com/">novakgs.com</a> &middot; (608) 820-0224</p></div>`;
+  const r = await sendSiteMail(env, email, 'Reset Your Novak Geospatial Solutions™ Password', html);
+  if (!r.ok) console.error('password reset email failed:', r.reason);
+}
+const projectTitle = (access, job) => String((access && access.title) || job);
+
+// /clients/_reset/ : lost password from the Client Login page. One email can be on several projects (an agent's listings).
+async function generalReset(request, env, bucket, waitUntil) {
+  const page = { general: true, title: 'Reset Your Password' };
+  if (request.method === 'GET' || request.method === 'HEAD') return forgotPage('/clients/', page);
+  if (request.method !== 'POST' || !sameOrigin(request)) return plain(405, 'Not allowed.');
+  const ip = client(request).ip;
+  if (await lockedOut(env, ip)) return forgotPage('/clients/', page, { error: 'locked', status: 429 });
+  waitUntil(noteFail(env, ip));   // every request counts toward the 15-minute limit
+  let email = '';
+  try { email = String((await request.formData()).get('email') || '').trim().slice(0, 160).toLowerCase(); } catch { return forgotPage('/clients/', page, { error: 'bad', status: 400 }); }
+  if (!EMAIL_OK.test(email)) return forgotPage('/clients/', page, { error: 'email', status: 400 });
+  if (isPreview(request)) return forgotPage('/clients/', page, { sent: true, notice: 'preview' });
+  const jobs = await listJobs(bucket);
+  const matches = (await Promise.all(jobs.map(async (job) => {
+    const account = await readAccount(bucket, job);
+    if (String(account.email || '').toLowerCase() !== email) return null;
+    const o = await bucket.get(`${job}/_access.json`);
+    if (!o) return null;
+    try { return { job, account, title: projectTitle(await o.json(), job) }; } catch { return null; }
+  }))).filter(Boolean);
+  waitUntil(sendResetLinks(env, request, bucket, email, matches));
+  return forgotPage('/clients/', page, { sent: true });
+}
+
+// <base>_account/ : the first sign-in screen
+async function accountRoute(c) {
+  const { request, env, bucket, job, base, access, account, signedIn, admin } = c;
+  if (!signedIn) return redirect(base);
+  const portal = !!portalOf(job);
+  if (request.method === 'GET' || request.method === 'HEAD') return welcomePage(base, access, { email: account.email, portal });
+  if (request.method !== 'POST' || !sameOrigin(request)) return plain(405, 'Not allowed.');
+  let f;
+  try { f = await request.formData(); } catch { return welcomePage(base, access, { portal, error: 'bad', status: 400 }); }
+  const skip = !!f.get('skip');
+  const email = String(f.get('email') || '').trim().slice(0, 160);
+  const again = (error, status = 400) => welcomePage(base, access, { email, portal, error, status });
+  if (admin) return again('admin', 200);   // Gregg viewing as admin: nothing is saved
+  let pw = '';
+  if (!skip) {
+    if (email && !EMAIL_OK.test(email)) return again('email');
+    if (f.get('password') || f.get('password2')) {
+      const r = await readNewPassword(f);
+      if (r.error) return again(r.error);
+      if (await passwordInUse(env, bucket, job, r.pw)) return again('taken');
+      pw = r.pw;
+    }
+  }
+  if (isPreview(request)) return welcomePage(base, access, { email, portal, notice: 'preview' });
+  const now = nowIso();
+  const next = { ...account, offered: account.offered || now };
+  if (!skip && email) Object.assign(next, { email, emailSet: now });
+  await writeAccount(bucket, job, next);
+  if (!pw) return redirect(base);
+  const acc = await setClientPassword(env, bucket, job, pw, 'Client (first sign-in)');
+  return redirect(base, [sessionCookie(await sessionToken(effective(access, acc), job), base)]);
+}
+
+// <base>_reset/ (ask for a link) and <base>_reset/<token> (the link itself)
+async function resetRoute(c, token) {
+  const { request, env, bucket, job, base, access, account, waitUntil } = c;
+  const ip = client(request).ip;
+  if (!token) {
+    if (request.method === 'GET' || request.method === 'HEAD') return forgotPage(base, access);
+    if (request.method !== 'POST' || !sameOrigin(request)) return plain(405, 'Not allowed.');
+    if (await lockedOut(env, ip)) return forgotPage(base, access, { error: 'locked', status: 429 });
+    waitUntil(noteFail(env, ip));
+    let email = '';
+    try { email = String((await request.formData()).get('email') || '').trim().slice(0, 160).toLowerCase(); } catch { return forgotPage(base, access, { error: 'bad', status: 400 }); }
+    if (!EMAIL_OK.test(email)) return forgotPage(base, access, { error: 'email', status: 400 });
+    if (isPreview(request)) return forgotPage(base, access, { sent: true, notice: 'preview' });
+    if (String(account.email || '').toLowerCase() === email) waitUntil(sendResetLinks(env, request, bucket, email, [{ job, account, title: projectTitle(access, job) }]));
+    return forgotPage(base, access, { sent: true });
+  }
+  const r = account.reset;
+  const valid = /^[a-f0-9]{64}$/.test(token) && r && r.th && Number(r.exp) > Date.now() && safeEqual(r.th, await sha256hex(token));
+  if (!valid) {
+    if (request.method === 'POST') waitUntil(noteFail(env, ip));
+    return resetPage(base, access, token, { bad: true, status: 410 });
+  }
+  if (request.method === 'GET' || request.method === 'HEAD') return resetPage(base, access, token);
+  if (request.method !== 'POST' || !sameOrigin(request)) return plain(405, 'Not allowed.');
+  if (await lockedOut(env, ip)) return resetPage(base, access, token, { error: 'locked', status: 429 });
+  let f;
+  try { f = await request.formData(); } catch { return resetPage(base, access, token, { error: 'bad', status: 400 }); }
+  const n = await readNewPassword(f);
+  if (n.error) return resetPage(base, access, token, { error: n.error, status: 400 });
+  if (await passwordInUse(env, bucket, job, n.pw)) return resetPage(base, access, token, { error: 'taken', status: 400 });
+  if (isPreview(request)) return resetPage(base, access, token, { notice: 'preview' });
+  const acc = await setClientPassword(env, bucket, job, n.pw, 'Client (reset link)');
+  const s = c.sid || newSid();
+  waitUntil(logEvents(env, request, job, s, [['login', 'Password reset link']]));
+  return redirect(base, [sessionCookie(await sessionToken(effective(access, acc), job), base), sidCookie(s, base)]);
+}
+
 // ---------------------------------------------------------------------------------------------- general login
-const MAX_JOBS = 40;
+// Projects with a quick lookup are found with one keyed hash, however many there are. Projects without one yet (no one has
+// signed in to them since the lookup was added, and Gregg hasn't set their password on the admin page) are checked one by
+// one, newest first, up to this many per sign-in, because each check is a deliberately slow hash.
+const MAX_UNINDEXED = 40;
 async function generalLogin(request, env, bucket, waitUntil) {
   const page = { general: true, title: 'Project Login' };
   if (request.method === 'GET' || request.method === 'HEAD') {
@@ -302,19 +593,28 @@ async function generalLogin(request, env, bucket, waitUntil) {
   try { given = String((await request.formData()).get('password') || ''); } catch { return loginPage('/clients/', page, 400, true); }
   if (!given) return loginPage('/clients/', page, 401, true);
   if (env.ADMIN_PASSWORD && safeEqual(given, env.ADMIN_PASSWORD)) return redirect('/clients/admin/', [await adminCookie(env)]);
+  const fk = await finderKey(env);
+  const find = fk ? await finderOf(fk, given) : '';
   const jobs = await listJobs(bucket);
-  const recent = await Promise.all(jobs.map(async (job) => {
-    const o = await bucket.get(`${job}/_access.json`);
+  const all = (await Promise.all(jobs.map(async (job) => {
+    const [o, account] = await Promise.all([bucket.get(`${job}/_access.json`), readAccount(bucket, job)]);
     if (!o) return null;
-    try { const a = await o.json(); return a.hash && a.salt ? { job, a, t: o.uploaded.getTime() } : null; } catch { return null; }
-  }));
-  const candidates = recent.filter(Boolean).sort((x, y) => y.t - x.t).slice(0, MAX_JOBS);
-  for (const { job, a } of candidates) {
-    if (safeEqual(await pbkdf2(given, a.salt, a.iter || 100000), a.hash)) {
-      const base = jobBase(job);
+    try {
+      const a = await o.json();
+      if (!a.hash || !a.salt) return null;
+      const eff = effective(a, account);
+      return { job, account, eff, t: o.uploaded.getTime(), ix: isIndexed(fk, account, eff) };
+    } catch { return null; }
+  }))).filter(Boolean);
+  const hinted = all.filter((x) => x.ix && x.account.find === find);
+  const unindexed = all.filter((x) => !x.ix).sort((x, y) => y.t - x.t).slice(0, MAX_UNINDEXED);
+  for (const x of [...hinted, ...unindexed]) {
+    if (safeEqual(await pbkdf2(given, x.eff.salt, x.eff.iter || 100000), x.eff.hash)) {
+      const base = jobBase(x.job);
       const s = newSid();
-      waitUntil(logEvents(env, request, job, s, [['login', 'Client Login page']]));
-      return redirect(base, [`${COOKIE}=${await sessionToken(a, job)}; Path=${base}; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`, sidCookie(s, base)]);
+      waitUntil(logEvents(env, request, x.job, s, [['login', 'Client Login page']]));
+      if (!x.ix) waitUntil(indexPassword(env, bucket, x.job, given, x.eff, request));
+      return redirect(landing(base, x.account), [sessionCookie(await sessionToken(x.eff, x.job), base), sidCookie(s, base)]);
     }
   }
   waitUntil(noteFail(env, ip));
@@ -357,7 +657,7 @@ const KIND_LABEL = { view: 'Quick View', tab: 'Panel Tab', layer: 'Layer', opaci
   source: 'Came From', order: 'Package Order' };
 const srcName = (code) => (code && QR_CODES[code] ? QR_CODES[code].name : code) || 'Direct (no tracked link)';
 
-const ADMIN_CSS = `
+export const ADMIN_CSS = `
   :root { color-scheme: light; --o:#e8711a; --ink:#151b22; --mut:#5d6873; --line:#e3e7eb; --bg:#f4f6f8; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font-family:Roboto, "Segoe UI", system-ui, Arial, sans-serif; -webkit-font-smoothing:antialiased; }
@@ -429,17 +729,38 @@ function adminShell(title, body, cookie) {
 }
 
 async function jobInfo(bucket, job) {
-  const [acc, man, pw] = await Promise.all([`${job}/_access.json`, `${job}/manifest.json`, `${job}/_pw.json`].map(async (k) => {
+  const [acc, man, pw, account] = await Promise.all([`${job}/_access.json`, `${job}/manifest.json`, `${job}/_pw.json`, `${job}/_account.json`].map(async (k) => {
     const o = await bucket.get(k);
     if (!o) return null;
     try { return { ...(await o.json()), _uploaded: o.uploaded.getTime() }; } catch { return null; }
   }));
-  return { job, acc, man, pw };
+  return { job, acc, man, pw, account: account || {} };
 }
 
-async function adminHome(env, bucket, cookie, linkNote) {
+// Give projects whose password Gregg set on this page a quick lookup for the Client Login page, a few per visit
+// (each one is first confirmed with the slow hash, so a stale copy is never indexed).
+async function backfillLookups(env, bucket, infos, request) {
+  if (isPreview(request)) return;
+  const fk = await finderKey(env);
+  if (!fk) return;
+  let n = 0;
+  for (const { job, acc, pw, account } of infos) {
+    if (n >= 8) break;
+    if (!acc || !acc.hash || !acc.salt || !pw || !pw.pw || account.hash) continue;
+    if (isIndexed(fk, account, acc)) continue;
+    n++;
+    try {
+      if (!safeEqual(await pbkdf2(pw.pw, acc.salt, acc.iter || 100000), acc.hash)) continue;
+      const fresh = await readAccount(bucket, job);
+      await writeAccount(bucket, job, { ...fresh, ...(await lookupFields(fk, pw.pw, acc.hash)) });
+    } catch {}
+  }
+}
+
+async function adminHome(env, bucket, cookie, linkNote, request, waitUntil) {
   const jobs = await listJobs(bucket);
   const infos = await Promise.all(jobs.map((j) => jobInfo(bucket, j)));
+  if (request && waitUntil) waitUntil(backfillLookups(env, bucket, infos, request));
   const d = await db(env);
   const stats = {};
   if (d) {
@@ -612,11 +933,39 @@ async function qrSection(env) {
   <th style="text-align:right">Visits</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
+// Password, reset email and first sign-in status for one project on the admin page.
+export function adminPasswordCard(job, pw, account = {}) {
+  const when = (iso) => (iso ? fmtTime(Date.parse(iso + (iso.length === 19 ? 'Z' : ''))) : '');
+  const current = account.hash
+    ? `<span>Chosen by the client${account.pwBy && /reset/i.test(account.pwBy) ? ' with a reset link' : ''}${account.pwSet ? ' ' + when(account.pwSet) : ''}.
+      It isn’t shown here. Set a new one below if they need it.</span>`
+    : pw && pw.pw ? `<code id="pwv" data-p="${esc(pw.pw)}">••••••••••</code>
+      <button class="pill" type="button" onclick="const c=document.getElementById('pwv');const s=c.textContent.startsWith('•');c.textContent=s?c.dataset.p:'••••••••••';this.textContent=s?'Hide':'Show'">Show</button>
+      <button class="pill" type="button" onclick="navigator.clipboard.writeText(document.getElementById('pwv').dataset.p);this.textContent='Copied'">Copy</button>
+      <span class="muted">Set ${fmtTime(pw._uploaded)}${pw.by ? ' from ' + esc(pw.by) : ''}</span>`
+    : `<span class="muted">Not on file (set before this page existed). Reset it below to keep it here.</span>`;
+  const first = account.offered ? `Answered ${when(account.offered)}` : 'Not yet. They’ll see it the next time they sign in.';
+  return `<div class="card"><div class="pw"><span class="muted">Current password</span>
+    ${current}</div>
+    <form class="reset" method="post" action="/clients/admin/${job}/password">
+      <input name="password" type="text" minlength="8" placeholder="New password (8+ characters)" autocomplete="off" spellcheck="false">
+      <button class="pill o" type="submit">Set Password</button>
+      <button class="pill" type="submit" name="generate" value="1" formnovalidate>Generate One</button>
+      <span class="muted">Takes effect immediately and signs out anyone using the old password. The client is offered a password change again at their next sign-in.</span></form>
+    <div class="pw" style="margin-top:14px"><span class="muted">Reset email</span>
+    ${account.email ? `<b>${esc(account.email)}</b>` : '<span class="muted">None on file. Without one, the client can’t reset a lost password themselves.</span>'}</div>
+    <form class="reset" method="post" action="/clients/admin/${job}/email">
+      <input name="email" type="email" maxlength="160" placeholder="client@example.com" value="${esc(account.email || '')}" autocomplete="off" spellcheck="false">
+      <button class="pill o" type="submit">Save Email</button>
+      <span class="muted">Where “Forgot Your Password?” sends a one-hour reset link. Leave it blank and save to remove it.</span></form>
+    <div class="pw" style="margin-top:14px"><span class="muted">First sign-in screen</span><span>${first}</span></div></div>`;
+}
+
 async function adminJob(env, bucket, job, cookie, flash) {
   const sample = SAMPLES[job];
-  const info = sample ? { acc: null, man: null, pw: null } : await jobInfo(bucket, job);
+  const info = sample ? { acc: null, man: null, pw: null, account: {} } : await jobInfo(bucket, job);
   if (!sample && !info.acc && !info.man && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
-  const { acc, man, pw } = info;
+  const { acc, man, pw, account } = info;
   const site = sample ? sample.site : (man && man.site) || (acc && acc.title) || job;
   const d = await db(env);
   let sessions = [], events = [], features = [], downloads = [];
@@ -674,17 +1023,7 @@ async function adminJob(env, bucket, job, cookie, flash) {
   const dlRows = downloads.map((x) => `<tr><td>${esc(x.detail)}<div class="muted">${sample ? esc(srcName(x.src)) + ' · ' : ''}${esc(x.device)}, ${esc(x.os)}</div></td>
     <td class="n">${fmtTime(x.ts)}</td><td>${esc(place(x))}</td></tr>`).join('');
 
-  const pwBlock = `<div class="card"><div class="pw"><span class="muted">Current password</span>
-    ${pw && pw.pw ? `<code id="pwv" data-p="${esc(pw.pw)}">••••••••••</code>
-      <button class="pill" type="button" onclick="const c=document.getElementById('pwv');const s=c.textContent.startsWith('•');c.textContent=s?c.dataset.p:'••••••••••';this.textContent=s?'Hide':'Show'">Show</button>
-      <button class="pill" type="button" onclick="navigator.clipboard.writeText(document.getElementById('pwv').dataset.p);this.textContent='Copied'">Copy</button>
-      <span class="muted">Set ${fmtTime(pw._uploaded)}${pw.by ? ' from ' + esc(pw.by) : ''}</span>`
-    : `<span class="muted">Not on file (set before this page existed). Reset it below to keep it here.</span>`}</div>
-    <form class="reset" method="post" action="/clients/admin/${job}/password">
-      <input name="password" type="text" minlength="8" placeholder="New password (8+ characters)" autocomplete="off" spellcheck="false">
-      <button class="pill o" type="submit">Set Password</button>
-      <button class="pill" type="submit" name="generate" value="1" formnovalidate>Generate One</button>
-      <span class="muted">Takes effect immediately and signs out anyone using the old password.</span></form></div>`;
+  const pwBlock = adminPasswordCard(job, pw, account);
 
   let byLink = '';
   if (sample) {
@@ -728,7 +1067,7 @@ function generatePassword() {
   const w = (i) => { const s = WORDS[r[i] % WORDS.length]; return s[0].toUpperCase() + s.slice(1); };
   return `${w(0)}-${w(1)}-${1000 + (r[2] % 9000)}`;
 }
-async function setPassword(bucket, job, password, by) {
+async function setPassword(env, bucket, job, password, by) {
   const old = await jobInfo(bucket, job);
   const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
   const now = new Date().toISOString().slice(0, 19);
@@ -737,6 +1076,10 @@ async function setPassword(bucket, job, password, by) {
     salt, iter: 100000, hash: await pbkdf2(password, salt, 100000), updated: now };
   await bucket.put(`${job}/_access.json`, JSON.stringify(acc), { httpMetadata: { contentType: 'application/json' } });
   await bucket.put(`${job}/_pw.json`, JSON.stringify({ pw: password, updated: now, by }), { httpMetadata: { contentType: 'application/json' } });
+  // Gregg's password replaces any the client chose, and the client is offered the change again at their next sign-in
+  const a = await readAccount(bucket, job);
+  ['hash', 'salt', 'iter', 'pwSet', 'pwBy', 'offered', 'reset'].forEach((k) => delete a[k]);
+  await writeAccount(bucket, job, { ...a, ...(await lookupFields(await finderKey(env), password, acc.hash)) });
 }
 
 function reservedGoSlug(slug) {
@@ -789,7 +1132,7 @@ async function adminGoLinks(request, env, cookie) {
   return redirect(`/clients/admin/?links=${code}${q}`, [cookie]);
 }
 
-async function adminRoute(request, env, bucket, rest) {
+async function adminRoute(request, env, bucket, rest, waitUntil) {
   if (rest[0] === 'logout') return redirect('/clients/', [clearAdmin]);
   if (!(await isAdmin(request, env))) return redirect('/clients/', [clearAdmin]);
   const cookie = await adminCookie(env, request);
@@ -798,7 +1141,7 @@ async function adminRoute(request, env, bucket, rest) {
     if (rest.length !== 1 || request.method !== 'POST') return plain(405, 'Not allowed.');
     return adminGoLinks(request, env, cookie);
   }
-  if (rest.length === 0) return adminHome(env, bucket, cookie, goLinkFlash(url));
+  if (rest.length === 0) return adminHome(env, bucket, cookie, goLinkFlash(url), request, waitUntil);
   const job = rest[0];
   if (!SLUG_RE.test(job)) return plain(404, 'Not found.');
   if (rest[1] === 'password' && request.method === 'POST' && !SAMPLES[job]) {
@@ -809,11 +1152,30 @@ async function adminRoute(request, env, bucket, rest) {
     let pw = String(f.get('password') || '').trim();
     if (f.get('generate') || !pw) pw = generatePassword();
     if (pw.length < 8) return redirect(`/clients/admin/${job}/?e=short`, [cookie]);
-    await setPassword(bucket, job, pw, 'Admin page');
+    if (await passwordInUse(env, bucket, job, pw)) return redirect(`/clients/admin/${job}/?e=taken`, [cookie]);
+    if (isPreview(request)) return redirect(`/clients/admin/${job}/?e=preview`, [cookie]);
+    await setPassword(env, bucket, job, pw, 'Admin page');
     return redirect(`/clients/admin/${job}/?ok=1`, [cookie]);
   }
+  if (rest[1] === 'email' && request.method === 'POST' && !SAMPLES[job]) {
+    if (!sameOrigin(request)) return plain(403, 'Not allowed.');
+    if (!(await bucket.head(`${job}/_access.json`)) && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
+    const email = String((await request.formData()).get('email') || '').trim().slice(0, 160);
+    if (email && !EMAIL_OK.test(email)) return redirect(`/clients/admin/${job}/?e=email`, [cookie]);
+    if (isPreview(request)) return redirect(`/clients/admin/${job}/?e=preview`, [cookie]);
+    const a = await readAccount(bucket, job);
+    if (email) Object.assign(a, { email, emailSet: nowIso() }); else { delete a.email; delete a.emailSet; }
+    await writeAccount(bucket, job, a);
+    return redirect(`/clients/admin/${job}/?ok=${email ? 'email' : 'noemail'}`, [cookie]);
+  }
   if (request.method !== 'GET') return plain(405, 'Not allowed.');
-  const flash = url.searchParams.get('ok') ? 'New password is set. Click Show to see it, then send it to the client.'
+  const okv = url.searchParams.get('ok');
+  const ev = url.searchParams.get('e');
+  const flash = okv === 'email' ? 'Reset email saved.' : okv === 'noemail' ? 'Reset email removed.'
+    : okv ? 'New password is set. Click Show to see it, then send it to the client.'
+    : ev === 'taken' ? 'Another project already opens with that password, and each one needs its own. Nothing was changed.'
+    : ev === 'email' ? 'That email address doesn’t look right. Nothing was changed.'
+    : ev === 'preview' ? 'Preview only: nothing was changed. This works on novakgs.com.'
     : url.searchParams.get('e') === 'short' ? 'Passwords need at least 8 characters. Nothing was changed.'
     : url.searchParams.get('e') === 'nopw' ? 'This project has no password yet, so nobody can open it. Set one below first.' : '';
   return adminJob(env, bucket, job, cookie, flash);
@@ -834,7 +1196,8 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   const parts = (Array.isArray(params.path) ? params.path : [params.path || '']).filter(Boolean);
   const job = parts[0] || '';
   if (!job) return generalLogin(request, env, bucket, waitUntil);
-  if (job === 'admin') return adminRoute(request, env, bucket, parts.slice(1));
+  if (job === '_reset' && parts.length === 1) return generalReset(request, env, bucket, waitUntil);
+  if (job === 'admin') return adminRoute(request, env, bucket, parts.slice(1), waitUntil);
   if (!SLUG_RE.test(job)) return plain(404, 'Not found.');
   const url = new URL(request.url);
   const base = opts.base || `/clients/${job}/`;
@@ -842,12 +1205,13 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   if (parts.length === 1 && !url.pathname.endsWith('/')) return Response.redirect(url.origin + base, 301);
   const rest = parts.slice(1);
 
-  const accessObj = await bucket.get(`${job}/_access.json`);
+  const [accessObj, account] = await Promise.all([bucket.get(`${job}/_access.json`), readAccount(bucket, job)]);
   if (!accessObj) return (await isAdmin(request, env)) ? redirect(`/clients/admin/${job}/?e=nopw`, [await adminCookie(env, request)]) : plain(404, 'Not found.');
   let access;
   try { access = await accessObj.json(); } catch { return plain(503, 'This page is not available right now.'); }
   if (!access.hash || !access.salt) return plain(503, 'This page is not available right now.');
-  const expected = await sessionToken(access, job);
+  const eff = effective(access, account);
+  const expected = await sessionToken(eff, job);
   const admin = await isAdmin(request, env);
   const signedIn = admin || safeEqual(readCookie(request, COOKIE), expected);
   // a portal job's old address: visitors go to the portal (the admin keeps viewing here, where the admin cookie works)
@@ -932,6 +1296,10 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     try { await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } }); } catch {}
     return jsonOut({ ok: true });
   }
+  // first sign-in screen and lost-password links (see "client accounts")
+  const ctx = { request, env, bucket, job, base, access, account, signedIn, admin, sid, waitUntil };
+  if (rest.length === 1 && rest[0] === '_account') return accountRoute(ctx);
+  if (rest[0] === '_reset' && rest.length <= 2) return resetRoute(ctx, rest[1] || '');
   if (rest.some((p) => p.startsWith('_') || p.startsWith('.') || p === '..')) return plain(404, 'Not found.');
 
   if (request.method === 'POST') {
@@ -939,11 +1307,12 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     if (await lockedOut(env, ip)) return loginPage(base, access, 429, 'locked');
     let given = '';
     try { given = String((await request.formData()).get('password') || ''); } catch { return loginPage(base, access, 400, true); }
-    const ok = given && safeEqual(await pbkdf2(given, access.salt, access.iter || 100000), access.hash);
+    const ok = given && safeEqual(await pbkdf2(given, eff.salt, eff.iter || 100000), eff.hash);
     if (!ok) { waitUntil(noteFail(env, ip)); return loginPage(base, access, 401, true); }
     const s = sid || newSid();
     waitUntil(logEvents(env, request, job, s, [['login', 'Project link']]));
-    return redirect(base, [`${COOKIE}=${expected}; Path=${base}; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`, sidCookie(s, base)]);
+    waitUntil(indexPassword(env, bucket, job, given, eff, request));
+    return redirect(landing(base, account), [sessionCookie(expected, base), sidCookie(s, base)]);
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return plain(405, 'Not allowed.');
 

@@ -810,3 +810,20 @@ async function sendAccessAlert(env, token, list, job, title, a) {
 }
 
 export { UserError as QuoteUserError };
+
+// A plain email from the site's mailbox (QUOTE_ALERT_FROM, default info@novakgs.com) through Graph, such as a client's
+// password reset link (functions/clients). A copy is kept in that mailbox's Sent Items. Returns { ok, reason }.
+export async function sendSiteMail(env, to, subject, html) {
+  if (!env.MS_TENANT_ID || !env.MS_CLIENT_ID || !env.GRAPH_CLIENT_SECRET) return { ok: false, reason: 'mail-not-configured' };
+  if (!EMAIL_OK.test(String(to || ''))) return { ok: false, reason: 'bad-address' };
+  const from = String(env.QUOTE_ALERT_FROM || 'info@novakgs.com').trim();
+  try {
+    const token = await getToken(env);
+    const message = { subject, body: { contentType: 'HTML', content: html }, toRecipients: [{ emailAddress: { address: to } }] };
+    const res = await graph(token, 'POST', `/users/${encodeURIComponent(from)}/sendMail`, { message, saveToSentItems: true });
+    return res.ok ? { ok: true } : { ok: false, reason: `graph ${res.status}` };
+  } catch (e) {
+    return { ok: false, reason: String((e && e.message) || e).slice(0, 200) };
+  }
+}
+export { EMAIL_OK };

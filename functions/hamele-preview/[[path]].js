@@ -2,6 +2,7 @@
 // /hamele-preview/<token>/...  serves the R2 copy of hamele-26-244 with the order-hub script added.
 // The token is checked against a SHA-256 hash; nothing here writes to R2.
 import { readPackageOrder, packageOrderLines, QuoteUserError } from '../api/quote.js';
+import { loginPage, welcomePage, forgotPage, resetPage, adminPasswordCard, ADMIN_CSS } from '../clients/[[path]].js';
 const HASH = '34e17b51e0680056bb14b3f2232c6c2b915fdea3d0fdc6801d78b72052502d57';
 const JOB = 'hamele-26-244';
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -44,6 +45,32 @@ export async function onRequest({ request, env, params }) {
       ['Notify before visits', fd.get('notifyBeforeVisits') ? 'Yes' : 'No'],
       ['Notes', na ? 'N/A' : (g('accessNotes', 4000) || '(blank)')],
     ] });
+  }
+  if (rest[0] === '_signin') {   // the new sign-in screens with stand-in data, for review; nothing reads or writes R2
+    const B = '/clientportal/united-country/';
+    const acc = { title: 'United Country Midwest Lifestyle Properties', subtitle: 'Founding Partner Company Portal' };
+    const T = 'a'.repeat(64);
+    const v = rest[1] || '';
+    const pages = {
+      login: () => loginPage(B, acc, 200, false),
+      'login-general': () => loginPage('/clients/', { general: true, title: 'Project Login' }, 200, false),
+      welcome: () => welcomePage(B, acc, { portal: true }),
+      'welcome-agent': () => welcomePage('/clients/peaceful-waters-agent/', { title: 'Peaceful Waters', subtitle: 'Listing Deliverables' }, {}),
+      'welcome-error': () => welcomePage(B, acc, { portal: true, email: 'agent@example.com', error: 'match' }),
+      forgot: () => forgotPage(B, acc),
+      'forgot-general': () => forgotPage('/clients/', { general: true, title: 'Reset Your Password' }),
+      sent: () => forgotPage(B, acc, { sent: true }),
+      reset: () => resetPage(B, acc, T),
+      'reset-bad': () => resetPage(B, acc, T, { bad: true }),
+      admin: () => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
+<style>${ADMIN_CSS}</style></head><body><main><h2>Password</h2>
+<p class="sub">Client chose their own:</p>${adminPasswordCard('hamele-26-244', { pw: '', client: true }, { hash: 'x', pwSet: '2026-12-14T23:10:00', pwBy: 'Client (first sign-in)', email: 'agent@example.com', offered: '2026-12-14T23:10:00' })}
+<p class="sub" style="margin-top:20px">Set by you, no email yet:</p>${adminPasswordCard('agent-listing', { pw: 'Cedar-Harbor-4821', by: 'Admin page', _uploaded: Date.now() }, {})}
+</main></body></html>`, { headers: { ...H, 'Content-Type': 'text/html; charset=utf-8' } }),
+    };
+    if (!pages[v]) return new Response(Object.keys(pages).map((k) => base + '_signin/' + k).join('\n'), { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
+    return pages[v]();
   }
   if (rest[0] === '_list') {
     const l = await b.list({ prefix: JOB + '/', limit: 1000 });
