@@ -39,6 +39,16 @@ const portalOf = (job) => Object.keys(PORTALS).find((n) => PORTALS[n] === job) |
 export const LISTINGS = {
   'uchp-peaceful-waters': { path: '/listings/UCHP/peaceful-waters/', title: 'Peaceful Waters Listing Page', subtitle: 'UC Hunting Properties · Listing' },
 };
+// Disabled projects (Gregg, Dec 15: "disable 'travis hamele - proposal example' and remove it from my list"). The files
+// stay in R2 and the old activity stays in the database, but the page answers "no longer available", its password no
+// longer opens anything, and the admin list leaves it out.
+export const DISABLED = { 'hamele-uc-hunting-cf9323': 'Travis Hamele - Proposal Example' };
+// How a project is named here, over its page's own title (Gregg, Dec 15: rename the card "UC Hunting Properties &
+// United Country Midwest Lifestyle Properties Portal"; the admin page lists it as that portal, not as the old proposal).
+export const NAMES = {
+  'hamele-26-244': { title: 'UC Hunting Properties & United Country Midwest Lifestyle Properties Portal',
+    subtitle: 'Company Portal · novakgs.com/clientportals/UCHP-UCMLP/ · Travis Hamele' },
+};
 export const listingJob = (path) => Object.keys(LISTINGS).find((j) => LISTINGS[j].path === path) || '';
 const jobBase = (job) => (LISTINGS[job] ? LISTINGS[job].path : portalOf(job) ? `${PORTAL_ROOT}${portalOf(job)}/` : `/clients/${job}/`);
 const COOKIE = 'nv_client';
@@ -341,7 +351,7 @@ async function listJobs(bucket) {
     cursor = l.truncated ? l.cursor : undefined;
   } while (cursor);
   Object.keys(LISTINGS).forEach((j) => { if (!out.includes(j)) out.push(j); });
-  return out;
+  return out.filter((j) => !DISABLED[j]);
 }
 
 // ---------------------------------------------------------------------------------------------- admin pages
@@ -465,8 +475,9 @@ async function adminHome(env, bucket, cookie, linkNote) {
   const rows = infos.map(({ job, acc, man }) => {
     const s = stats[job] || {};
     const L = LISTINGS[job];
-    const site = (man && man.site) || (acc && acc.title) || (L && L.title) || job;
-    return `<tr><td><b>${esc(site)}</b><div class="muted">${esc(man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || (L && L.subtitle) || '')}${L && !acc ? ' · open, no password yet' : ''}</div></td>
+    const N = NAMES[job];
+    const site = (N && N.title) || (man && man.site) || (acc && acc.title) || (L && L.title) || job;
+    return `<tr><td><b>${esc(site)}</b><div class="muted">${esc(N ? N.subtitle : man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || (L && L.subtitle) || '')}${L && !acc ? ' · open, no password yet' : ''}</div></td>
       <td class="hide-s">${man && man.published ? fmtDate(Date.parse(man.published + 'T12:00:00Z')) : fmtDate(man && man._uploaded)}</td>
       <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
       <td><div class="acts"><a class="pill o" href="/clients/${job}/">Open</a><a class="pill" href="/clients/admin/${job}/">Activity &amp; Password</a></div></td></tr>`;
@@ -631,7 +642,7 @@ async function adminJob(env, bucket, job, cookie, flash) {
   const L = LISTINGS[job];
   if (!sample && !L && !info.acc && !info.man && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
   const { acc, man, pw } = info;
-  const site = sample ? sample.site : (man && man.site) || (acc && acc.title) || (L && L.title) || job;
+  const site = sample ? sample.site : (NAMES[job] && NAMES[job].title) || (man && man.site) || (acc && acc.title) || (L && L.title) || job;
   const d = await db(env);
   let sessions = [], events = [], features = [], downloads = [];
   if (d) {
@@ -852,6 +863,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   if (!job) return generalLogin(request, env, bucket, waitUntil);
   if (job === 'admin') return adminRoute(request, env, bucket, parts.slice(1));
   if (!SLUG_RE.test(job)) return plain(404, 'Not found.');
+  if (DISABLED[job]) return plain(410, 'This page is no longer available.');
   if (LISTINGS[job]) return openListing(request, env, job);
   const url = new URL(request.url);
   const base = opts.base || `/clients/${job}/`;
@@ -863,6 +875,8 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   if (!accessObj) return (await isAdmin(request, env)) ? redirect(`/clients/admin/${job}/?e=nopw`, [await adminCookie(env, request)]) : plain(404, 'Not found.');
   let access;
   try { access = await accessObj.json(); } catch { return plain(503, 'This page is not available right now.'); }
+  // the sign-in screen shows the portal's own name (the stored title stays for the password record)
+  if (NAMES[job]) access = { ...access, title: NAMES[job].title, subtitle: 'Founding Partner Company Portal' };
   if (!access.hash || !access.salt) return plain(503, 'This page is not available right now.');
   const expected = await sessionToken(access, job);
   const admin = await isAdmin(request, env);

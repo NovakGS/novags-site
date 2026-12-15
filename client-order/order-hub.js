@@ -189,6 +189,8 @@
     var tp = h.querySelector('.uch-t p');
     if (tp) { tp.className = 'oh-ttl'; tp.textContent = 'Founding Partner Company Portal'; }
   });
+  // Gregg, Dec 15: the portal is named "UC Hunting Properties & United Country Midwest Lifestyle Properties Portal"
+  if (/UCHP-UCMLP|hamele-26-244/i.test(location.pathname)) document.title = 'UC Hunting Properties & United Country Midwest Lifestyle Properties Portal | Novak Geospatial Solutions\u2122';
 
   // Header: the Novak|GS tagline in Novak orange capitals under the logo, Menu and theme switch row,
   // stretched to that row's full width (Gregg, Dec 14). Main header only; the compact header stays one line.
