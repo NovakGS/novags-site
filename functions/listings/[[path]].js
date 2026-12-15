@@ -3,6 +3,7 @@
 // Files live in the private R2 bucket bound as CLIENT_DATA, under _listings/<brand>/<property>/ (the leading
 // underscore keeps them out of the /clients/ admin list). No password; every response is noindex, nofollow,
 // so nothing here shows up in search engines. Link-preview bots (Facebook, LinkedIn) can still read the pages.
+import { buildPwLayers } from '../_lib/pw-layers.js';
 const TYPES = {
   html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
   json: 'application/json', geojson: 'application/geo+json', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
@@ -53,6 +54,17 @@ export async function onRequest({ request, env, params }) {
     }
     return new Response(JSON.stringify({ videos: out }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, no-cache', 'X-Robots-Tag': NOINDEX } });
   }
+  // layers.json: the report features drawn as map layers (built from the GIS Layers download + WI DNR, cached a day)
+  if (PW_JOB && parts.length === 3 && parts[2] === 'layers.json') {
+    const cache = caches.default, ck = new Request(`${url.origin}/listings/UCHP/peaceful-waters/layers.json?v=1`);
+    let hit = await cache.match(ck);
+    if (!hit) {
+      const body = JSON.stringify(await buildPwLayers(bucket, '_listings/UCHP/peaceful-waters/files/26-244-gis-layers.zip'));
+      hit = new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400', 'X-Robots-Tag': NOINDEX } });
+      await cache.put(ck, hit.clone());
+    }
+    return new Response(hit.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': NOINDEX } });
+  }
   if (PW_JOB && parts.length === 5 && parts[2] === 'mls-video') {
     if (!PW_GROUPS.includes(parts[3]) || !/^[^/]+\.mp4$/i.test(parts[4])) return plain(404, 'Not found.');
     key = `${PW_JOB}/downloads/mls/${parts[3]}/${parts[4]}`; inline = true;
@@ -72,7 +84,7 @@ export async function onRequest({ request, env, params }) {
 
   // Per-listing script added after the page was built (Peaceful Waters: 3D shows the Drone Model only, #3d opens it).
   // Peaceful Waters also gets the photo gallery (Parcel/Clean switch, north arrows) and the map's photo pins and video flight paths.
-  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': ['/listing-fixes/peaceful-waters-3d.js?v=2', '/listing-fixes/peaceful-waters-gallery.js?v=7', '/listing-fixes/peaceful-waters-photo-map.js?v=14', '/listing-fixes/peaceful-waters-thermal.js?v=2', '/listing-fixes/peaceful-waters-3d-pins.js?v=7', '/listing-fixes/peaceful-waters-inlay.js?v=4', '/listing-fixes/peaceful-waters-panel.js?v=6', '/listing-fixes/peaceful-waters-gps.js?v=4'] };
+  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': ['/listing-fixes/peaceful-waters-3d.js?v=2', '/listing-fixes/peaceful-waters-gallery.js?v=7', '/listing-fixes/peaceful-waters-photo-map.js?v=14', '/listing-fixes/peaceful-waters-thermal.js?v=2', '/listing-fixes/peaceful-waters-3d-pins.js?v=7', '/listing-fixes/peaceful-waters-inlay.js?v=4', '/listing-fixes/peaceful-waters-panel.js?v=6', '/listing-fixes/peaceful-waters-gps.js?v=4', '/listing-fixes/peaceful-waters-layers.js?v=1'] };
   if (EXTRA[key]) {
     const obj = await bucket.get(key);
     if (!obj) return plain(404, 'Not found.');
