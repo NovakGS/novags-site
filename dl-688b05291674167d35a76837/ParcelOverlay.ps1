@@ -1,5 +1,5 @@
 ﻿<#
-  PARCEL OVERLAY  (version 1.1.3)
+  PARCEL OVERLAY  (version 1.1.4)
   Novak Geospatial Solutions™, a BUCK2NINETY LLC company
 
   Draws the parcel boundary onto a job's aerial photos (DJI DNG or JPG) before you edit them in Lightroom,
@@ -54,7 +54,7 @@
      -Photos <folder>         the photos folder (default <job>\02_Processing\Aerials)
      -Videos <folder>         another folder of videos (default <job>\02_Processing\Video, if any)
      -NoVideos                leave videos out
-     -Color FFD400            line color (hex), -Width 20  line width in pixels
+     -Color FF0000            line color (hex), -Width 20  line width in pixels
      -EachParcel              draw every parcel's outline instead of the merged outline
      -NoCheck                 skip the check window
      -NoLidar                 don't download USGS ground heights
@@ -68,7 +68,7 @@ param(
   [string]$Photos,
   [string]$Videos,
   [switch]$NoVideos,
-  [string]$Color = 'FFD400',
+  [string]$Color = 'FF0000',
   [double]$Width = 0,
   [switch]$EachParcel,
   [switch]$NoCheck,
@@ -83,7 +83,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 $AppName      = 'Parcel Overlay'
-$Version      = '1.1.3'
+$Version      = '1.1.4'
 $Active       = Join-Path $Root '01_Active'
 $Tools        = Join-Path $Root '99_Tools'
 $Installed    = Join-Path $Tools 'ParcelOverlay.ps1'
@@ -1221,7 +1221,7 @@ YW5kIHNhdmVzIGEgMTYtYml0IFRJRkYgd2l0aCB0aGUgcGhvdG8ncyBtZXRhZGF0YS4gVmlkZW9zOiBk
 cnkgb24KICAgICAgICAgZXZlcnkgZnJhbWUgZnJvbSB0aGUgY2xpcCdzIG93biBmbGlnaHQgZGF0YSBhbmQgcmUtZW5jb2RlcyBp
 dCB3aXRoIGZmbXBlZyAoc2FtZSBzaXplIGFuZCBmcmFtZSByYXRlKS4KTGluZXMgc3RhcnRpbmcgU1RFUCAvIENIRUNLOiAvIFNU
 T1BQRUQgLyBEb25lOiAvIE9VVFBVVDogYXJlIHJlYWQgYnkgdGhlIFBvd2VyU2hlbGwgbGF1bmNoZXIuCiIiIgpfX3ZlcnNpb25f
-XyA9ICIxLjEuMyIKCmltcG9ydCBqc29uCmltcG9ydCBtYXRoCmltcG9ydCBvcwppbXBvcnQgcmUKaW1wb3J0IHN0cnVjdAppbXBv
+XyA9ICIxLjEuNCIKCmltcG9ydCBqc29uCmltcG9ydCBtYXRoCmltcG9ydCBvcwppbXBvcnQgcmUKaW1wb3J0IHN0cnVjdAppbXBv
 cnQgc3lzCmltcG9ydCB0aW1lCmltcG9ydCB1cmxsaWIucmVxdWVzdAoKaW1wb3J0IG51bXB5IGFzIG5wCgp0cnk6CiAgICBmcm9t
 IG9zZ2VvIGltcG9ydCBnZGFsLCBvZ3IsIG9zcgogICAgZ2RhbC5Vc2VFeGNlcHRpb25zKCkKICAgIG9nci5Vc2VFeGNlcHRpb25z
 KCkKICAgIG9zci5Vc2VFeGNlcHRpb25zKCkKICAgIGdkYWwuUHVzaEVycm9ySGFuZGxlcigiQ1BMUXVpZXRFcnJvckhhbmRsZXIi
@@ -2624,7 +2624,7 @@ dW1lbnQoIi0tdmlkZW9zIiwgYWN0aW9uPSJhcHBlbmQiLCBkZWZhdWx0PVtdKQogICAgcDEuYWRkX2Fy
 ZGVvcyIsIGFjdGlvbj0ic3RvcmVfdHJ1ZSIpCiAgICBwMiA9IHN1Yi5hZGRfcGFyc2VyKCJyZW5kZXIiKQogICAgcDIuYWRkX2Fy
 Z3VtZW50KCItLXdvcmsiLCByZXF1aXJlZD1UcnVlKQogICAgcDIuYWRkX2FyZ3VtZW50KCItLW91dCIpCiAgICBwMi5hZGRfYXJn
 dW1lbnQoIi0td2lkdGgiLCB0eXBlPWZsb2F0LCBkZWZhdWx0PTApCiAgICBwMi5hZGRfYXJndW1lbnQoIi0tY29sb3IiLCBkZWZh
-dWx0PSJGRkQ0MDAiKQogICAgc3ViLmFkZF9wYXJzZXIoInZlcnNpb24iKQogICAgc3ViLmFkZF9wYXJzZXIoImNoZWNrcmF3IikK
+dWx0PSJGRjAwMDAiKQogICAgc3ViLmFkZF9wYXJzZXIoInZlcnNpb24iKQogICAgc3ViLmFkZF9wYXJzZXIoImNoZWNrcmF3IikK
 ICAgIGEgPSBhcC5wYXJzZV9hcmdzKGFyZ3YpCiAgICBmb3IgayBpbiAoInBob3RvcyIsICJib3VuZGFyeSIsICJ3b3JrIiwgImpv
 YiIsICJvdXQiKToKICAgICAgICBpZiBnZXRhdHRyKGEsIGssIE5vbmUpOgogICAgICAgICAgICBzZXRhdHRyKGEsIGssIG9zLnBh
 dGguYWJzcGF0aChnZXRhdHRyKGEsIGspKSkKICAgIGlmIGdldGF0dHIoYSwgInZpZGVvcyIsIE5vbmUpOgogICAgICAgIGEudmlk
