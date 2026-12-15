@@ -276,3 +276,6 @@ var INF='00000401000501010601010802010a02020c02020e03021004031204031405041706041
     });
   })();
 })();
+
+/* Preview: photo gallery (same file goes live through listing-fixes) */
+(function () { if (!document.getElementById('ov-media')) return; var s = document.createElement('script'); s.src = '/listing-fixes/peaceful-waters-gallery.js?v=1'; document.body.appendChild(s); })();

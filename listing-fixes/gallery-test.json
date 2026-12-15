@@ -1,0 +1,8 @@
+{"test":true,"groups":[
+{"id":"parceled","title":"Aerial Photos With Parcel Boundary","items":[
+{"f":"/hamele-preview-assets/fan-parcels.webp","t":"/hamele-preview-assets/fan-parcels.webp","b":12582912,"alt":"Test photo 1"},
+{"f":"/hamele-preview-assets/fan-landforms.webp","b":11010048,"alt":"Test photo 2"},
+{"f":"/hamele-preview-assets/fan-soils.webp","b":9437184,"alt":"Test photo 3"}]},
+{"id":"clean","title":"Aerial Photos","items":[
+{"f":"/hamele-preview-assets/fan-ortho.webp","b":14680064,"alt":"Test photo 4"},
+{"f":"/hamele-preview-assets/fan-thermal.webp","b":13631488,"alt":"Test photo 5"}]}]}
