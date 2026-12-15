@@ -87,25 +87,61 @@
       if (inView(it[0], it[1])) { el('circle', { cx: it[0], cy: it[1], r: 32, fill: it[3] || color, stroke: '#fff', 'stroke-width': 9 }, s); txt(s, it[0], it[1] - 58, it[2], 60); return; }
       var dx = it[0] - cx, dy = it[1] - cy, tx = dx ? ((dx > 0 ? 3480 : 120) - cx) / dx : Infinity, ty = dy ? ((dy > 0 ? 6650 : 120) - cy) / dy : Infinity, t = Math.min(tx, ty);
       out.push({ x: cx + dx * t, y: cy + dy * t, side: tx < ty ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'b' : 't'), a: Math.atan2(dy, dx), c: it[3] || color,
-        label: it[2] + ' \u00b7 ' + (it[4] != null && it[4] < 150 ? 'Adjoins the Property' : [it[4] != null ? fmt(it[4]) : away(it[0], it[1]), compass(dx, dy)].filter(Boolean).join(' ')) });
+        label: it[2], sub: it[4] != null && it[4] < 150 ? 'Adjoins the Property' : [it[4] != null ? fmt(it[4]) : away(it[0], it[1]), compass(dx, dy)].filter(Boolean).join(' ') });
     });
     // Every label and arrow gets a box; a label moves inward (top and bottom edges) or along the edge (sides) until
     // its box touches nothing already placed, so labels from different edges and layers never overlap.
-    var boxes = (reserve || []).slice(), hit = function (q) { return boxes.some(function (z) { return q[0] < z[2] && q[2] > z[0] && q[1] < z[3] && q[3] > z[1]; }); };
-    out.forEach(function (o) { boxes.push([o.x - 70, o.y - 70, o.x + 70, o.y + 70]); });
-    out.sort(function (p, q) { return p.side === 't' || p.side === 'b' ? p.x - q.x : p.y - q.y; }).forEach(function (o) {
-      var a = o.a * 180 / Math.PI, g = el('g', {}, s);
-      el('path', { d: 'M60 0L-30 -42L-30 42Z', fill: o.c, stroke: '#fff', 'stroke-width': 9, transform: 'translate(' + o.x + ' ' + o.y + ') rotate(' + a + ')' }, g);
-      var w = o.label.length * 60 * 0.6, lx, ly, bx, n = 0;
-      if (o.side === 't' || o.side === 'b') {
-        lx = Math.max(w / 2 + 40, Math.min(3560 - w / 2, o.x));
-        do { ly = o.side === 't' ? o.y + 120 + n * 82 : o.y - 70 - n * 82; bx = [lx - w / 2 - 12, ly - 52, lx + w / 2 + 12, ly + 14]; n++; } while (hit(bx) && n < 40);
-        boxes.push(bx); txt(g, lx, ly, o.label, 60);
-      } else {
-        lx = o.side === 'l' ? o.x + 70 : o.x - 70;
-        do { ly = o.y + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 82; bx = o.side === 'l' ? [lx - 12, ly - 32, lx + w + 12, ly + 34] : [lx - w - 12, ly - 32, lx + 12, ly + 34]; n++; } while (hit(bx) && n < 60);
-        boxes.push(bx); txt(g, lx, ly + 20, o.label, 60, { 'text-anchor': o.side === 'l' ? 'start' : 'end' });
+    var boxes = (reserve || []).slice(), hit = function (q) { return boxes.some(function (z) {
+      if (!z.hw) return q[0] < z[2] && q[2] > z[0] && q[1] < z[3] && q[3] > z[1];
+      // box against a turned box: no overlap if they separate along any of the four edge directions
+      var c = Math.cos(z.a), sn = Math.sin(z.a), P = [[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]];
+      var R = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(function (k) { return [z.cx + k[0] * z.hw * c - k[1] * z.hh * sn, z.cy + k[0] * z.hw * sn + k[1] * z.hh * c]; });
+      return ![[1, 0], [0, 1], [c, sn], [-sn, c]].some(function (ax) {
+        var pa = P.map(function (p) { return p[0] * ax[0] + p[1] * ax[1]; }), pb = R.map(function (p) { return p[0] * ax[0] + p[1] * ax[1]; });
+        return Math.max.apply(null, pa) < Math.min.apply(null, pb) || Math.max.apply(null, pb) < Math.min.apply(null, pa);
+      });
+    }); };
+    out.forEach(function (o) { boxes.push([o.x - 48, o.y - 48, o.x + 48, o.y + 48]); });
+    // Gregg, Dec 15: "why are the labels so far away from the markers?" Each label now starts right beside its own
+    // arrow, on the arrow's line, running inward. Only if that spot is taken does it move a row away, and then a thin
+    // line ties it back to its arrow.
+    // Arrows close together on the same edge share one label block, one line per record, placed right beside them.
+    var tb = function (o) { return o.side === 't' || o.side === 'b'; }, pos = function (o) { return tb(o) ? o.x : o.y; }, groups = [];
+    out.sort(function (p, q) { return p.side < q.side ? -1 : p.side > q.side ? 1 : pos(p) - pos(q); }).forEach(function (o) {
+      var last = groups[groups.length - 1], prev = last && last[last.length - 1];
+      if (prev && prev.side === o.side && pos(o) - pos(prev) < 200) last.push(o); else groups.push([o]);
+      var g = el('g', {}, s);
+      el('path', { d: 'M60 0L-30 -42L-30 42Z', fill: o.c, stroke: '#fff', 'stroke-width': 9, transform: 'translate(' + o.x + ' ' + o.y + ') rotate(' + o.a * 180 / Math.PI + ')' }, g);
+    });
+    var LH = 136;   // each record: its name, then a smaller line with how far and which way
+    groups.sort(function (p, q) { return q.length - p.length; }).forEach(function (gr) {
+      var side = gr[0].side, w = Math.max.apply(null, gr.map(function (o) { return Math.max(o.label.length * 60 * 0.6, o.sub.length * 50 * 0.6); })), hgt = gr.length * LH;
+      var first = gr[0], last = gr[gr.length - 1], cands = [];
+      // candidate spots: beside the group, then sliding along the edge or a row further in, nearest first
+      for (var n = 0; n < 24; n++) for (var k = 0; k < 30; k++) {
+        if (tb(first)) {
+          var top = side === 't' ? first.y - 40 + n * 80 : first.y + 40 - hgt - n * 80;
+          cands.push({ anc: 'start', x: last.x + 64 + k * 80, top: top, d: n * 80 + k * 80 * 0.7 });
+          cands.push({ anc: 'end', x: first.x - 64 - k * 80, top: top, d: n * 80 + k * 80 * 0.7 });
+        } else if (k === 0) {
+          var mid = (first.y + last.y) / 2, off = (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 80;
+          cands.push({ anc: side === 'l' ? 'start' : 'end', x: side === 'l' ? first.x + 64 : first.x - 64, top: mid - hgt / 2 + off, d: Math.abs(off) });
+        }
       }
+      cands.sort(function (p, q) { return p.d - q.d; });
+      var c = cands.filter(function (c) {
+        var x0 = c.anc === 'start' ? c.x : c.x - w, bx = [x0 - 6, c.top, x0 + w + 6, c.top + hgt];
+        c.bx = bx; return x0 > 30 && x0 + w < 3570 && !hit(bx);
+      })[0] || cands[0];
+      boxes.push(c.bx);
+      var g = el('g', {}, s);
+      gr.forEach(function (o, i) {
+        var ly = c.top + 58 + i * LH, cy = c.top + i * LH + LH / 2;
+        if (Math.abs(cy - o.y) > 70 || Math.abs(c.x - o.x) > 130)
+          el('path', { d: 'M' + o.x + ' ' + o.y + 'L' + (c.anc === 'start' ? c.x - 10 : c.x + 10) + ' ' + cy, fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: .85 }, g);
+        txt(g, c.x, ly, o.label, 60, { 'text-anchor': c.anc });
+        txt(g, c.x, ly + 60, o.sub, 50, { 'text-anchor': c.anc });
+      });
     });
   }
 
@@ -178,8 +214,9 @@
         var ang = Math.atan2(c[1] - a[1], c[0] - a[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
         var mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2;
         txt(s, mx, my - 22, Math.round(ft).toLocaleString('en-US') + ' ft', 64, { transform: 'rotate(' + ang.toFixed(1) + ' ' + mx + ' ' + my + ')' });
-        var lw = (Math.round(ft).toLocaleString('en-US') + ' ft').length * 64 * 0.6, ra = ang * Math.PI / 180, hx = Math.abs(Math.cos(ra)) * lw / 2 + Math.abs(Math.sin(ra)) * 45, hy = Math.abs(Math.sin(ra)) * lw / 2 + Math.abs(Math.cos(ra)) * 45;
-        DIMB.push([mx - hx, my - 22 - hy, mx + hx, my - 22 + hy]);
+        // the label's own turned box (center, half width, half height, angle), checked exactly by the callout layout
+        var lw = (Math.round(ft).toLocaleString('en-US') + ' ft').length * 64 * 0.58, ra = ang * Math.PI / 180;
+        DIMB.push({ cx: mx + Math.sin(ra) * 42, cy: my - Math.cos(ra) * 42, hw: lw / 2 + 8, hh: 34, a: ra });
       }
       txt(s, 1800, 6280, 'Perimeter ≈ ' + Math.round(tot).toLocaleString('en-US') + ' ft (Approx., from the Mapped Boundary)', 70);
     });
@@ -195,7 +232,7 @@
     if (!data) return;
     var w = isOn('wells'), r = isOn('rock'), items = [], seen = {};
     if (w || r) (data.wells || []).forEach(function (x) {
-      var t = [w ? 'Well ' + x[3] + ' ft Deep' : '', r ? 'Bedrock at ' + x[4] + ' ft' : ''].filter(Boolean).join(', '), key = Math.round(x[0]) + ',' + Math.round(x[1]) + t;
+      var t = w && r ? 'Well ' + x[3] + ' ft, Bedrock ' + x[4] + ' ft' : w ? 'Well ' + x[3] + ' ft Deep' : 'Bedrock at ' + x[4] + ' ft', key = Math.round(x[0]) + ',' + Math.round(x[1]) + t;
       if (seen[key]) return; seen[key] = 1; items.push([x[0], x[1], t, w ? '#29b6f6' : '#8d6e63']);
     });
     if (isOn('pland')) items = items.concat(CI.pland);
