@@ -44,7 +44,7 @@
       }
     }
     var cap = document.querySelector('.licap');
-    if (cap) cap.innerHTML = '<b>Value Listing Cap:</b> with your discount, no package costs more than 0.51% of the listing price (0.6% at standard prices).';
+    if (cap) cap.innerHTML = '<b>Value Listing Cap:</b> No package ever costs more than 0.6% of the listing price.';
     var sec = t.closest('section') || document;
     var notes = sec.querySelectorAll('p.body span');
     for (var j = 0; j < notes.length; j++) {
