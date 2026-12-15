@@ -1,4 +1,4 @@
-/* Peaceful Waters listing (Gregg, Dec 15): the aerial photos as numbered pins on the 3D Interactive Map,
+/* Peaceful Waters listing (Gregg, Dec 15): the aerial photos as numbered pins and the video flight paths on the 3D Interactive Map,
    the same pins as the 2D map's Photo Locations layer. Each pin sits on the model where the photo was taken,
    with an orange arrow for the way the camera faced. A tap opens the photo viewer (window.__pwPhotos, from
    peaceful-waters-gallery.js) with its Parcel / Clean switch. The 3D map is /viewer3d/hd/ in a same-site
@@ -7,7 +7,9 @@
   'use strict';
   var o3 = document.getElementById('ov-3d');
   if (!o3) return;
-  var SHOW = true, cur = null;
+  var SHOW = true, SHOWT = true, cur = null;
+  var COLORS = ['#e8711a', '#1f6fd1', '#9b5fd7', '#2ca25f', '#d62728', '#0fa3b1', '#c99a00', '#e754a6'];
+  function tracksOf(P) { return (P.tracks || []).filter(function (t) { return t.path && t.path.length > 1; }); }
 
   function pinImage(n) {
     var c = document.createElement('canvas'), s = 2, d = 26 * s; c.width = c.height = d + 4 * s;
@@ -34,8 +36,10 @@
     var nums = P.nums.filter(function (n) { return P.positions[n] && P.positions[n].lat != null; });
     if (!nums.length) return;
     var ds = new C.CustomDataSource('pw-photo-pins'); ds.show = SHOW;
-    v.dataSources.add(ds);
-    cur = { ds: ds, v: v };
+    var dsT = new C.CustomDataSource('pw-flight-paths'); dsT.show = SHOWT;
+    v.dataSources.add(dsT); v.dataSources.add(ds);
+    cur = { ds: ds, dsT: dsT, v: v };
+    var tracks = tracksOf(P);
     var arrow = arrowImage();
     var carts = nums.map(function (n) { var p = P.positions[n]; return C.Cartographic.fromDegrees(p.lon, p.lat); });
 
@@ -66,6 +70,32 @@
           billboard: { image: pinImage(n), width: 30, height: 30, disableDepthTestDistance: Number.POSITIVE_INFINITY, eyeOffset: new C.Cartesian3(0, 0, -2) }
         });
         e.__pwN = n;
+      });
+      // the video flight paths (Gregg, Dec 15: "those paths and photos should be on the 3D map"), at the drone's height:
+      // the takeoff ground (the middle of the ground heights under the photos) plus its height above takeoff
+      var gs = (heights || []).filter(function (x) { return x != null && isFinite(x); }).sort(function (a, b) { return a - b; });
+      var g0 = gs.length ? gs[Math.floor(gs.length / 2)] : 0;
+      function ft(m, f) { return f != null ? Math.round(f) + ' ft' : (m != null ? Math.round(m * 3.28084) + ' ft' : ''); }
+      function tag(pos, text, c) {
+        dsT.entities.add({ position: pos, label: { text: text, font: '700 12px "Open Sans",Arial,sans-serif', fillColor: C.Color.fromCssColorString('#1a1a1a'),
+          showBackground: true, backgroundColor: C.Color.WHITE.withAlpha(0.92), backgroundPadding: new C.Cartesian2(6, 3),
+          outlineWidth: 0, pixelOffset: new C.Cartesian2(0, -16), disableDepthTestDistance: Number.POSITIVE_INFINITY },
+          point: { pixelSize: 8, color: c, outlineColor: C.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+      }
+      tracks.forEach(function (t, i) {
+        var c = C.Color.fromCssColorString(COLORS[i % COLORS.length]), step = Math.max(1, Math.ceil(t.path.length / 400)), arr = [];
+        for (var k = 0; k < t.path.length; k += step) { var q = t.path[k]; if (q[2] != null && isFinite(q[2])) arr.push(q[0], q[1], g0 + q[2]); }
+        var z = t.path[t.path.length - 1]; if (z[2] != null && isFinite(z[2])) arr.push(z[0], z[1], g0 + z[2]);
+        if (arr.length < 6) return;
+        var pts = C.Cartesian3.fromDegreesArrayHeights(arr), a = pts[0], b = pts[pts.length - 1], len = 0;
+        for (var j = 1; j < pts.length; j++) len += C.Cartesian3.distance(pts[j - 1], pts[j]);
+        var n = 'V' + (i + 1);
+        if (len < 15) { tag(a, '\u25C9 ' + n + ' hover ' + ft(t.path[0][2], t.startAglFt), c); return; }
+        dsT.entities.add({ polyline: { positions: pts, width: 3, arcType: C.ArcType.NONE,
+          material: new C.PolylineDashMaterialProperty({ color: c, gapColor: C.Color.TRANSPARENT, dashLength: 18 }),
+          depthFailMaterial: new C.PolylineDashMaterialProperty({ color: c.withAlpha(0.45), gapColor: C.Color.TRANSPARENT, dashLength: 18 }) } });
+        tag(a, '\u25B6 ' + n + ' start ' + ft(t.path[0][2], t.startAglFt), c);
+        tag(b, '\u25C6 ' + n + ' end ' + ft(z[2], t.endAglFt), c);
       });
       scene.requestRender();
     }
@@ -120,13 +150,17 @@
   function addSwitch() {
     var P = window.__pwPhotos, note = document.getElementById('m3d-note');
     if (!P || !note || document.getElementById('pw3-sw')) return;
+    var nt = tracksOf(P).length;
     var k = P.nums.filter(function (x) { return P.positions[x] && P.positions[x].lat != null; }).length;
     if (!k) return;
     var css = document.createElement('style');
     css.textContent = '#pw3-sw{display:flex;align-items:center;gap:8px;margin:6px 0 0;font:600 13px/1.3 "Open Sans",Arial,sans-serif;cursor:pointer;user-select:none}' +
       '#pw3-sw input{margin:0;width:15px;height:15px;accent-color:#687d53;cursor:pointer}' +
       '#pw3-sw i{display:inline-block;width:12px;height:12px;border-radius:999px;background:#1d2a33;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}' +
-      '#pw3-sw small{font-weight:400;opacity:.8}';
+      '#pw3-sw small{font-weight:400;opacity:.8}' +
+      '#pw3-sw2{display:flex;align-items:center;gap:8px;margin:4px 0 0;font:600 13px/1.3 "Open Sans",Arial,sans-serif;cursor:pointer;user-select:none}' +
+      '#pw3-sw2 input{margin:0;width:15px;height:15px;accent-color:#687d53;cursor:pointer}' +
+      '#pw3-sw2 i{display:inline-block;width:16px;height:0;border-top:3px dashed #e8711a}#pw3-sw2 small{font-weight:400;opacity:.8}';
     document.head.appendChild(css);
     var lb = document.createElement('label'); lb.id = 'pw3-sw';
     lb.innerHTML = '<input type="checkbox" checked><i></i><span>Photo Locations (' + k + ')</span><small>Tap a circle to see the photo.</small>';
@@ -134,6 +168,14 @@
     lb.querySelector('input').addEventListener('change', function (e) {
       SHOW = e.target.checked;
       if (cur) { cur.ds.show = SHOW; try { cur.v.scene.requestRender(); } catch (x) {} }
+    });
+    if (!nt) return;
+    var l2 = document.createElement('label'); l2.id = 'pw3-sw2';
+    l2.innerHTML = '<input type="checkbox" checked><i></i><span>Video Flight Paths (' + nt + ')</span><small>Shown at the drone\'s height.</small>';
+    lb.parentNode.insertBefore(l2, lb.nextSibling);
+    l2.querySelector('input').addEventListener('change', function (e) {
+      SHOWT = e.target.checked;
+      if (cur) { cur.dsT.show = SHOWT; try { cur.v.scene.requestRender(); } catch (x) {} }
     });
   }
   if (window.__pwPhotos) { addSwitch(); hook(); }
