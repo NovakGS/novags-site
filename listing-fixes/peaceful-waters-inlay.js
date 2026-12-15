@@ -80,10 +80,20 @@
 
   function showVideo(i, ver, at) {
     var P = window.__pwPhotos, t = P && P.tracks && P.tracks[i], my = ++tok;
-    var COL = ['#e8711a', '#2b8cbe', '#d7301f', '#31a354', '#756bb1', '#c51b8a', '#e6ab02', '#1b9e77'];
+    var COL = ['#e8711a', '#1f6fd1', '#9b5fd7', '#2ca25f', '#d62728', '#0fa3b1', '#c99a00', '#e754a6', '#8c564b', '#17becf', '#7f7f00', '#393b79'];
     st = { kind: 'video', i: i, ver: ver };
     tEl.innerHTML = '<i style="background:' + COL[i % COL.length] + '"></i>Video ' + (i + 1);
     iEl.hidden = true; vEl.hidden = false; msg(''); setVer(ver); open();
+    if (t && t.src) {
+      // a December 15 flight: its own trimmed clip, with no parcel-line version
+      bP.disabled = true; bC.disabled = false; setVer('clean'); st.ver = 'clean';
+      msg('Loading video…');
+      vEl.src = t.src;
+      vEl.onloadedmetadata = function () { if (my !== tok) return; msg(''); if (at) { try { vEl.currentTime = Math.min(at, vEl.duration || at); } catch (e) {} } };
+      vEl.onerror = function () { if (my === tok) msg('This video couldn’t be loaded.'); };
+      var p0 = vEl.play(); if (p0 && p0.catch) p0.catch(function () { /* the browser wants a tap on play first */ });
+      return;
+    }
     var num = t && (t.vnum || VID[t.video]);
     if (!num) {
       stopVideo(); vEl.hidden = true; bP.disabled = bC.disabled = true;

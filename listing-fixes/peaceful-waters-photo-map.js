@@ -11,7 +11,7 @@
   // lon/lat to map fractions: the same fit the page uses for "my location"
   var U = [77.09324146597072, 0.0882868744442078, 6895.897890351774], V = [0.03416727393800113, -56.33310716293911, 2454.9507913543257];
   function uv(lon, lat) { return [U[0] * lon + U[1] * lat + U[2], V[0] * lon + V[1] * lat + V[2]]; }
-  var COLORS = ['#e8711a', '#1f6fd1', '#9b5fd7', '#2ca25f', '#d62728', '#0fa3b1', '#c99a00', '#e754a6'];
+  var COLORS = ['#e8711a', '#1f6fd1', '#9b5fd7', '#2ca25f', '#d62728', '#0fa3b1', '#c99a00', '#e754a6', '#8c564b', '#17becf', '#7f7f00', '#393b79'];
   // drop repeated points (the drone hovering) and thin the line (Douglas-Peucker, tolerance in map units)
   function simplify(pts, tol) {
     var a = []; pts.forEach(function (p) { var l = a[a.length - 1]; if (!l || Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) > 0.5) a.push(p); });
@@ -100,7 +100,7 @@
     h += '<p class="dleg">';
     if (nums.length) h += 'Numbered circle: where each aerial photo was taken' + (anyYaw ? '. Orange arrow: the way the camera faced' : '') + '. Tap a circle to see the photo.';
     if (tracks.length) {
-      h += (nums.length ? '<br>' : '') + '&#9654; start &middot; &#9670; end &middot; &#9673; hovered in place &middot; zoom in for heights in ft above ground.' + '</p><div class="pw-vk" hidden>';
+      h += (nums.length ? '<br>' : '') + '&#9654; start &middot; &#9670; end &middot; &#9673; hovered in place &middot; zoom in for heights in ft above the takeoff spot.' + '</p><div class="pw-vk" hidden>';
       tracks.forEach(function (t, i) { h += '<span><i style="border-color:' + COLORS[i % COLORS.length] + '"></i>Video ' + (i + 1) + '</span>'; });
       h += '</div>';
     } else h += '</p>';

@@ -8,7 +8,7 @@
   var o3 = document.getElementById('ov-3d');
   if (!o3) return;
   var SHOW = true, SHOWT = true, cur = null;
-  var COLORS = ['#e8711a', '#1f6fd1', '#9b5fd7', '#2ca25f', '#d62728', '#0fa3b1', '#c99a00', '#e754a6'];
+  var COLORS = ['#e8711a', '#1f6fd1', '#9b5fd7', '#2ca25f', '#d62728', '#0fa3b1', '#c99a00', '#e754a6', '#8c564b', '#17becf', '#7f7f00', '#393b79'];
   function tracksOf(P) { return (P.tracks || []).filter(function (t) { return t.path && t.path.length > 1; }); }
 
   function pinImage(n) {
