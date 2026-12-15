@@ -21,7 +21,7 @@
     ['rock', 'Public Records', 'Depth to Bedrock', 'background:#8d6e63;border-radius:50%', false],
     ['wells', 'Public Records', 'Well Records (Nearby)', 'background:#29b6f6;border-radius:50%;outline:1px solid #01579b', false],
     ['pland', 'Public Records', 'Public Land and DNR Records Nearby', 'background:rgba(76,175,80,.6);outline:1px solid #1b5e20', false],
-    ['rpp', 'Baselines', 'Repeat Photo Points', 'background:#ff8a1f;border-radius:50%;outline:1px solid #fff', true]
+    ['rpp', 'Baselines', 'Repeat Photo Points', 'background:#ff8a1f;border-radius:50%;outline:1px solid #fff', false]
   ];
   var css = document.createElement('style');
   css.textContent =
@@ -70,7 +70,14 @@
   function compass(dx, dy) { var b = (Math.atan2(dx * FX, -dy * FY) * 180 / Math.PI + 360) % 360; return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(b / 45) % 8]; }
   function away(x, y) {
     var m = Infinity; (BP || []).forEach(function (p) { var f = Math.hypot((x - p[0]) * FX, (y - p[1]) * FY); if (f < m) m = f; });
-    if (!isFinite(m)) return ''; return m < 1000 ? Math.round(m / 50) * 50 + ' ft' : (m / 5280).toFixed(1) + ' mi';
+    return fmt(m);
+  }
+  function fmt(m) { return !isFinite(m) ? '' : m < 1000 ? Math.round(m / 50) * 50 + ' ft' : (m / 5280).toFixed(1) + ' mi'; }
+  // Closest approach (ft) of a mapped area to the property boundary, from their vertices.
+  function nearest(d) {
+    var n = (d.match(/-?\d+(\.\d+)?/g) || []).map(Number), m = Infinity;
+    for (var i = 0; i + 1 < n.length; i += 2) (BP || []).forEach(function (p) { var f = Math.hypot((n[i] - p[0]) * FX, (n[i + 1] - p[1]) * FY); if (f < m) m = f; });
+    return m;
   }
   // Records off the mapped area: an arrow at the map edge pointing to each one, with what it is, how far and which way.
   function callouts(s, items, color) {
@@ -79,7 +86,7 @@
       if (inView(it[0], it[1])) { el('circle', { cx: it[0], cy: it[1], r: 32, fill: it[3] || color, stroke: '#fff', 'stroke-width': 9 }, s); txt(s, it[0], it[1] - 58, it[2], 60); return; }
       var dx = it[0] - cx, dy = it[1] - cy, tx = dx ? ((dx > 0 ? 3480 : 120) - cx) / dx : Infinity, ty = dy ? ((dy > 0 ? 6650 : 120) - cy) / dy : Infinity, t = Math.min(tx, ty);
       out.push({ x: cx + dx * t, y: cy + dy * t, side: tx < ty ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'b' : 't'), a: Math.atan2(dy, dx), c: it[3] || color,
-        label: it[2] + ' \u00b7 ' + [away(it[0], it[1]), compass(dx, dy)].filter(Boolean).join(' ') });
+        label: it[2] + ' \u00b7 ' + (it[4] != null && it[4] < 150 ? 'Adjoins the Property' : [it[4] != null ? fmt(it[4]) : away(it[0], it[1]), compass(dx, dy)].filter(Boolean).join(' ')) });
     });
     var lanes = { t: [], b: [], l: [], r: [] };
     out.sort(function (p, q) { return p.side === 't' || p.side === 'b' ? p.x - q.x : p.y - q.y; }).forEach(function (o) {
@@ -140,12 +147,22 @@
     } else if (k === 'pland') {
       var pi = [];
       (d.pland || []).forEach(function (p) { el('path', { d: p[1], fill: 'rgba(76,175,80,.3)', stroke: '#1b5e20', 'stroke-width': 10, 'fill-rule': 'evenodd' }, s);
-        if (p[2] && p[3] > 200000) { if (inView(p[2][0], p[2][1])) txt(s, p[2][0], p[2][1], p[0], 90); else pi.push([p[2][0], p[2][1], p[0]]); } });
+        if (p[2] && p[3] > 200000) { if (inView(p[2][0], p[2][1])) txt(s, p[2][0], p[2][1], p[0], 90); else pi.push([p[2][0], p[2][1], p[0], null, nearest(p[1])]); } });
       (d.cs || []).forEach(function (c) { pi.push([c[0], c[1], 'DNR Site Record: ' + c[2] + (c[3] ? ' (' + c[3] + ')' : ''), '#e53935']); });
       var sn = {}; callouts(s, pi.filter(function (x) { var q = x[2]; if (sn[q]) return false; sn[q] = 1; return true; }), '#4caf50');
     } else if (k === 'rpp') {
-      (d.rpp || []).forEach(function (p, i) { el('circle', { cx: p[0], cy: p[1], r: 40, fill: '#ff8a1f', stroke: '#fff', 'stroke-width': 10 }, s);
-        txt(s, p[0], p[1] + 20, String(i + 1), 56, { stroke: 'none' }); txt(s, p[0], p[1] - 62, p[2], 54); });
+      var boxes = [];
+      (d.rpp || []).forEach(function (p) { el('circle', { cx: p[0], cy: p[1], r: 40, fill: '#ff8a1f', stroke: '#fff', 'stroke-width': 10 }, s); boxes.push([p[0] - 45, p[1] - 45, p[0] + 45, p[1] + 45]); });
+      (d.rpp || []).forEach(function (p, i) {
+        var m = /^P?0*(\d+)\s*(.*)$/i.exec(p[2] || '') || [0, String(i + 1), p[2] || ''], no = m[1];
+        txt(s, p[0], p[1] + 20, no, 54, { stroke: 'none' });
+        var lab = 'Photo Point ' + no + (m[2] ? ': ' + m[2].replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : ''), w = lab.length * 54 * 0.56;
+        [[0, -64, 'middle'], [0, 104, 'middle'], [58, 20, 'start'], [-58, 20, 'end']].some(function (o) {
+          var x0 = o[2] === 'middle' ? p[0] - w / 2 : o[2] === 'start' ? p[0] + o[0] : p[0] + o[0] - w, y0 = p[1] + o[1] - 50, bx = [x0, y0, x0 + w, y0 + 62];
+          if (boxes.some(function (q) { return bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1]; })) return false;
+          boxes.push(bx); txt(s, p[0] + o[0], p[1] + o[1], lab, 54, { 'text-anchor': o[2] }); return true;
+        });
+      });
     }
   }
   function drawDims(s) {
@@ -163,7 +180,7 @@
         var mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2;
         txt(s, mx, my - 22, Math.round(ft).toLocaleString('en-US') + ' ft', 64, { transform: 'rotate(' + ang.toFixed(1) + ' ' + mx + ' ' + my + ')' });
       }
-      txt(s, 1800, 6560, 'Perimeter ≈ ' + Math.round(tot).toLocaleString('en-US') + ' ft (Approx., from the Mapped Boundary)', 70);
+      txt(s, 1800, 6430, 'Perimeter ≈ ' + Math.round(tot).toLocaleString('en-US') + ' ft (Approx., from the Mapped Boundary)', 70);
     });
   }
   function show(k, on, row) {
