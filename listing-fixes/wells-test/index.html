@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><title>wells test</title>
+<style>body{margin:0;background:#222;color:#eee;font:13px Arial;display:flex}#wrap{position:relative;width:700px;height:760px;overflow:hidden;background:#3b4a2f}
+#stack{position:absolute;left:170px;top:40px;width:360px;height:677px;background:#5d7a3a;transform-origin:50% 50%}.panel{width:300px;padding:10px}.grp h4{margin:8px 0 2px}.row{display:block}</style>
+<div id=wrap><div id=stack><svg class=vl viewBox="0 0 3600 6770" style="position:absolute;inset:0;width:100%;height:100%"><path d="M700 900L3000 1000L3100 5900L600 5800Z" fill=none stroke=#ff0 stroke-width=20 /></svg></div></div>
+<div class=panel><button onclick="z(1)">1x</button><button onclick="z(.35)">.35x</button><button onclick="z(.15)">.15x</button><div class=grps><div class=grp><h4>Reference</h4></div></div></div>
+<script>var st=document.getElementById('stack');function z(s){st.style.transform='scale('+s+')';st.style.setProperty('--u',(3600/st.clientWidth)/s)}z(new URLSearchParams(location.search).get('s')||1)</script>
+<script src="../peaceful-waters-layers.js"></script>
