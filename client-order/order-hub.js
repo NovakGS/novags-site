@@ -558,8 +558,8 @@
       '<li>Measurable 2D/3D maps with 2 dozen or more layers of data.</li>' +
       '<li>Full-resolution aerial photography and videos with geo-tagged flight trails on map.</li>' +
       '<li>Full suite of downloadable reports including the site&rsquo;s complete map book, online map files (OnX, HuntWise, etc.), and GIS files.</li></ul>';
-    var tw = document.createTreeWalker(document.getElementById('pp-sample') || document.body, NodeFilter.SHOW_TEXT), nd;
-    while ((nd = tw.nextNode())) if (/see three cards/.test(nd.nodeValue)) nd.nodeValue = nd.nodeValue.replace('see three cards', 'see two cards');
+    var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), nd;
+    while ((nd = tw.nextNode())) if (/see\s+three\s+cards/.test(nd.nodeValue)) nd.nodeValue = nd.nodeValue.replace(/see(\s+)three(\s+)cards/, 'see$1two$2cards');
   })();
   // Pricing tab: the Lot Series and Farm Data add-ons have no listed price, so their label says Quoted Separately (Gregg, Dec 15)
   (function () {
