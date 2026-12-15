@@ -232,10 +232,82 @@
   function usd(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+  // ---- Peaceful Waters portal package cards (Gregg, Dec 15): package name as the big title, full name as the small
+  //      label, cards about a third shorter, Peaceful Waters thumbnails, and Listing Media's three kinds of files ----
+  var PW_PORTAL = /\/clientportals\/UCHP-UCMLP\/|\/clients\/hamele-26-244\//.test(location.pathname);
+  function pkName(t) { return String(t || '').replace(/[‘’'"]/g, '').replace(/\s*Package\b[\s\S]*$/i, '').trim(); }
+  function pwCards() {
+    if (!PW_PORTAL) return;
+    var wrap = document.querySelector('.li-pk2'); if (!wrap || wrap.classList.contains('pw-pk')) return;
+    var cards = wrap.querySelectorAll('.pk'); if (!cards.length) return;
+    wrap.classList.add('pw-pk');
+    var css = document.createElement('style');
+    css.textContent =
+      '.li-pk2.pw-pk.pk-stack .pk{grid-template-columns:minmax(160px,27%) 1fr}' +
+      '.li-pk2.pw-pk .pk>img,.li-pk2.pw-pk .pk>.lmg{min-height:0!important;height:100%;max-height:100%}' +
+      '.li-pk2.pw-pk .pk>.lmg img{min-height:0!important}' +
+      '.li-pk2.pw-pk .pk-t{padding:10px 16px 11px!important;gap:3px!important}' +
+      '.li-pk2.pw-pk .pkhead>b{font-size:11.5px!important;letter-spacing:.1em}' +
+      '.li-pk2.pw-pk .pkhead>b::before,.li-pk2.pw-pk .pkhead>b::after{content:none!important}' +
+      '.li-pk2.pw-pk .pk-t strong{font-size:21px!important;line-height:1.15!important}' +
+      '.li-pk2.pw-pk .pk-base{font-size:12.5px}' +
+      '.li-pk2.pw-pk ul.pkl{margin:2px 0 0!important;column-count:2;column-gap:22px}' +
+      '.li-pk2.pw-pk ul.pkl li{break-inside:avoid;margin:0 0 3px!important;padding-top:0!important;padding-bottom:0!important;line-height:1.3!important}' +
+      '.li-pk2.pw-pk .pkf{font-size:13px!important}' +
+      '.li-pk2.pw-pk cite.pkn{font-size:11.5px!important;line-height:1.25!important}' +
+      '.li-pk2.pw-pk .pw-lm{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 0}' +
+      '.li-pk2.pw-pk .pw-lm div{border:1px solid rgba(127,127,127,.35);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.3}' +
+      '.li-pk2.pw-pk .pw-lm b{display:block;font-size:12.5px;margin-bottom:1px;color:#e8711a}' +
+      '@media(max-width:900px){.li-pk2.pw-pk ul.pkl{column-count:1}}' +
+      '@media(max-width:640px){.li-pk2.pw-pk .pk>img,.li-pk2.pw-pk .pk>.lmg{height:auto;max-height:none}.li-pk2.pw-pk .pw-lm{grid-template-columns:1fr}}';
+    document.head.appendChild(css);
+    var MAP = { Read: ['fan-parcels.webp', 'Peaceful Waters leaf-off aerial map with parcel lines'],
+                Know: ['fan-soils.webp', 'Peaceful Waters soils map'],
+                Experience: ['fan-thermal.webp', 'Peaceful Waters night thermal map'] };
+    cards.forEach(function (c) {
+      var b = c.querySelector('.pkhead b'), s = c.querySelector('.pk-t strong'); if (!b || !s) return;
+      var name = pkName(b.textContent), full = s.textContent.trim(); if (!name) return;
+      c.dataset.pkg = name;
+      s.textContent = '‘' + name + '’ Package';
+      b.textContent = full;
+      var m = MAP[name], im = null; c.querySelectorAll('img').forEach(function (x) { if (!im && !x.closest('.lmg') && !x.closest('.pk-t')) im = x; });
+      if (m && im) { im.src = HUB_BASE + m[0]; im.removeAttribute('srcset'); im.alt = m[1]; }
+      if (name === 'See' && !c.querySelector('.pw-lm')) {
+        var lm = document.createElement('div'); lm.className = 'pw-lm';
+        lm.innerHTML = '<div><b>MLS-Ready</b>Photos and videos sized and numbered to the MLS rules, ready to upload.</div>' +
+          '<div><b>Full Resolution</b>Full-size photos and videos for print, websites, and social media.</div>' +
+          '<div><b>Parcel Lines &amp; Clean</b>Versions with the property lines marked, plus clean versions without them.</div>';
+        var t = c.querySelector('.pk-t'); if (t) t.appendChild(lm);
+        pwSeeThumbs(c);
+      }
+    });
+  }
+  // 'See' card: four of the Peaceful Waters MLS photos (three clean, one with parcel lines), from the portal's own MLS files
+  function pwSeeThumbs(c) {
+    var imgs = c.querySelectorAll('.lmg img'); if (!imgs.length) return;
+    var JB = location.pathname.replace(/[^/]*$/, '');
+    fetch(JB + 'mls/mls.json', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (M) {
+      var clean = {}, parcel = {};
+      (M.groups || []).forEach(function (g) {
+        if (g.kind === 'video') return;
+        (g.items || []).forEach(function (it) {
+          var f = it.f || '', mm = f.split('/').pop().match(/-(\d{2})(?:_|\.)/); if (!mm || !it.t) return;
+          ((/parcel/i.test(f) || /parcel|property line/i.test(g.title || '')) ? parcel : clean)[mm[1]] = it.t;
+        });
+      });
+      var pick = [clean['01'], clean['02'], clean['10'], parcel['07'] || clean['07']];
+      if (pick.some(function (p) { return !p; })) return;
+      function u(p) { return /^\//.test(p) ? p : JB + p.split('/').map(encodeURIComponent).join('/'); }
+      imgs.forEach(function (im, i) { if (pick[i]) { im.src = u(pick[i]); im.removeAttribute('srcset'); im.alt = 'Aerial photo of Peaceful Waters'; } });
+    }).catch(function () {});
+  }
+  pwCards();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pwCards);
+
   // ---- features from the page's own package cards ----
   function features(name) {
     var card = null;
-    document.querySelectorAll('.li-pk2 .pk').forEach(function (c) { var b = c.querySelector('.pkhead b'); if (b && b.textContent.trim().indexOf(name + ' ') === 0) card = c; });
+    document.querySelectorAll('.li-pk2 .pk').forEach(function (c) { var b = c.querySelector('.pkhead b'); if (c.dataset.pkg ? c.dataset.pkg === name : (b && pkName(b.textContent) === name)) card = c; });
     if (!card) return '';
     var base = card.querySelector('.pk-base'), lis = card.querySelectorAll('.pkf'), h = '';
     if (base) h += '<p class="oh-pb">' + esc(base.textContent.trim()) + '</p>';
