@@ -20,20 +20,49 @@
   var vf = q.get('viewer') || 'pw-uchp-view-3mjdgxdbtwj7';
   if (!/^[a-z0-9][a-z0-9-]{3,80}$/.test(vf)) vf = 'pw-uchp-view-3mjdgxdbtwj7';
   var B = 'https://maps.novakgs.com/' + vf + '/viewer/';
-  var PATCH = '<script>(function(){var C0=window.Cesium;if(!C0)return;'
+  var PATCH = '(function(){var C0=window.Cesium;if(!C0)return;'
     + 'var q=new URLSearchParams(location.search),dp=window.devicePixelRatio||1;'
     + 'var SSE=Math.max(0.5,Math.min(8,+q.get("sse")||1.5)),DPR=Math.min(dp,Math.max(1,Math.min(3,+q.get("dpr")||2)));'
     + 'function V(el,o){var v=new C0.Viewer(el,o);v.useBrowserRecommendedResolution=false;v.resolutionScale=DPR/dp;return v;}'
     + 'var T=new Proxy(C0.Cesium3DTileset,{get:function(t,k){if(k==="fromUrl")return function(u,o){return t.fromUrl(u,Object.assign({},o,{maximumScreenSpaceError:SSE,dynamicScreenSpaceError:false,cacheBytes:768*1048576,maximumCacheOverflowBytes:512*1048576}));};return Reflect.get(t,k);}});'
     + 'window.Cesium=new Proxy(C0,{get:function(t,k){if(k==="Viewer")return V;if(k==="Cesium3DTileset")return T;return Reflect.get(t,k);}});'
-    + 'window.__sharp={sse:SSE,dpr:DPR};})();<\/script>';
+    + 'window.__sharp={sse:SSE,dpr:DPR};})();';
+  function load(src, inline) {
+    return new Promise(function (ok, bad) {
+      var e = document.createElement('script');
+      if (inline) { e.textContent = inline; document.body.appendChild(e); ok(); return; }
+      e.src = src; e.onload = ok; e.onerror = bad; document.body.appendChild(e);
+    });
+  }
   fetch(B + 'index.html', { cache: 'no-cache' }).then(function (r) {
     if (!r.ok) throw new Error(r.status);
     return r.text();
   }).then(function (t) {
-    t = t.replace(/<head>/i, '<head><base href="' + B + '">');
-    t = t.replace(/<script src="viewer\.js/, PATCH + '<script src="viewer.js');
-    document.open(); document.write(t); document.close();
+    var d = new DOMParser().parseFromString(t, 'text/html');
+    var embed = window.self !== window.top || /[?&]embed=1/.test(location.search);
+    if (embed) document.documentElement.classList.add('embed');
+    // styles: the viewer's own sheet, Cesium's and the inline style block
+    d.head.querySelectorAll('link[rel="stylesheet"], style').forEach(function (n) {
+      var c = document.importNode(n, true);
+      if (c.tagName === 'LINK') c.href = new URL(n.getAttribute('href'), B).href;
+      document.head.appendChild(c);
+    });
+    var scripts = [];
+    d.querySelectorAll('script').forEach(function (n) { scripts.push(n); n.remove(); });
+    document.body.removeAttribute('style');
+    document.body.innerHTML = d.body.innerHTML;
+    if (embed) document.querySelectorAll('.bar[data-topo], .views-wrap[data-topo], .status[data-topo], .help-bg[data-topo], .strip-wrap[data-topo]').forEach(function (e) { e.removeAttribute('data-topo'); });
+    // run the page's scripts in order; the sharp patch goes in right before viewer.js
+    var chain = Promise.resolve();
+    scripts.forEach(function (n) {
+      var src = n.getAttribute('src'), code = n.textContent;
+      if (!src && /embed/.test(code)) return;   // handled above
+      chain = chain.then(function () {
+        if (src && /^viewer\.js/.test(src)) return load(null, PATCH).then(function () { return load(new URL(src, B).href); });
+        return src ? load(new URL(src, B).href).catch(function () {}) : load(null, code);
+      });
+    });
+    return chain;
   }).catch(function () {
     document.body.innerHTML = '<p style="font:14px Arial;padding:20px">The 3D map could not load. Please refresh the page.</p>';
   });
