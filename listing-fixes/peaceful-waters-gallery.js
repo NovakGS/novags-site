@@ -96,12 +96,18 @@
     var sx = null; li.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
     li.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) show(dx < 0 ? cur + 1 : cur - 1); });
 
-    // only the flight paths that became listing videos, numbered as the listing videos are (Gregg, Dec 15:
-    // the three short night-flight clips came off the maps)
+    // the flight paths that became listing videos, numbered as the listing videos are (Gregg, Dec 15:
+    // the three short night-flight clips came off the maps), then the December 15 flights (Gregg, Dec 15: "all the JPGs
+    // and MP4's ... on the 3D map and ortho map with flight routes"), in the order they were flown, as Video 6 onward.
+    // Each December 15 path is cut to its own trimmed clip (videos/<name>_trim.mp4), which has no parcel-line version.
     function listed(ts) {
       var VID = { POI_orb_rt_rivers: 1, linear_45dwn_deerstand: 2, POI_orb_left_deer_stand: 3, POI_orb_left_deerstand_treetops: 4, linear_low_pond_to_high_trees: 5 };
-      return ts.filter(function (t) { return VID[t.video]; }).map(function (t) { t.vnum = VID[t.video]; return t; })
+      var mls = ts.filter(function (t) { return VID[t.video]; }).map(function (t) { t.vnum = VID[t.video]; return t; })
         .sort(function (a, b) { return a.vnum - b.vnum; });
+      var dec = ts.filter(function (t) { return !VID[t.video] && t.clip && /^videos\/[^/]+\.mp4$/i.test(t.clip); })
+        .sort(function (a, b) { return a.video < b.video ? -1 : a.video > b.video ? 1 : 0; });
+      dec.forEach(function (t, i) { t.vnum = 6 + i; t.src = new URL('../' + t.clip, base).href; });
+      return mls.concat(dec);
     }
     window.__pwPhotos = {
       nums: nums.slice(), positions: pos, tracks: listed((PJ && PJ.tracks) || []), yaw: yawOf,
@@ -139,7 +145,7 @@
     ];
     var vcard = document.querySelector('.mcard[data-m="videos"]');
     if (vcard) {
-      var vs = vcard.querySelector('.soon'); if (vs) { vs.className = 'pw-cnt'; vs.textContent = VIDS.length + ' Videos'; }
+      var vs = vcard.querySelector('.soon'); if (vs) { vs.className = 'pw-cnt'; vs.textContent = (VIDS.length + listed((PJ && PJ.tracks) || []).filter(function (t) { return t.src; }).length) + ' Videos'; }
     }
     var vlist = null;
     function vfiles() {
@@ -155,13 +161,21 @@
           '.pw-vids .vsw button[aria-pressed="true"]{background:#687d53;color:#fff}' +
           '.pw-vids .vl{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}' +
           '.pw-vids figure{margin:0}.pw-vids video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:8px}' +
+          '.pw-vids .vh{margin:22px 0 10px}.pw-vids .vh span{font-weight:400;opacity:.7;margin-left:6px;font-size:.8em}' +
           '.pw-vids figcaption{font:700 13.5px/1.35 \'Open Sans\',Arial,sans-serif;margin-top:6px}.pw-vids figcaption span{font-weight:400;opacity:.7;margin-left:6px}';
         document.head.appendChild(c);
       }
       var h = '<div class="pw-vids"><p class="kick">Videos</p><h2>Aerial Videos</h2><p class="body">Drone video of the river, the oxbows, and the timber by Novak Geospatial Solutions\u2122, shot in 4K. Tap play to watch, or use the full-screen button.</p>' +
         '<div class="vsw"><button type="button" data-vv="parceled">With Parcel Line</button><button type="button" data-vv="clean">Clean</button></div><div class="vl">';
       VIDS.forEach(function (v) { h += '<figure><video controls playsinline preload="metadata" data-n="' + v.n + '"></video><figcaption>' + esc(v.t) + '<span>' + v.d + '</span></figcaption></figure>'; });
-      h += '</div></div>';
+      h += '</div>';
+      var DEC = listed((PJ && PJ.tracks) || []).filter(function (t) { return t.src; });
+      if (DEC.length) {
+        h += '<h3 class="vh">December 15 Flights <span>' + DEC.length + ' videos, without the parcel line</span></h3><div class="vl">';
+        DEC.forEach(function (t) { h += '<figure><video controls playsinline preload="none" data-src="' + esc(t.src) + '#t=0.5"></video><figcaption>Video ' + t.vnum + '<span>' + dur(t.seconds) + '</span></figcaption></figure>'; });
+        h += '</div>';
+      }
+      h += '</div>';
       ovi.innerHTML = h;
       var box = ovi.querySelector('.pw-vids');
       function setv(ver) {
@@ -182,7 +196,15 @@
       // one video plays at a time
       box.addEventListener('play', function (e) { box.querySelectorAll('video').forEach(function (o) { if (o !== e.target) o.pause(); }); }, true);
       setv(vver);
+      // the December 15 clips are large, so each one loads only once it scrolls into view
+      var lazy = box.querySelectorAll('video[data-src]');
+      function load(el) { if (!el.getAttribute('src')) { el.preload = 'metadata'; el.src = el.getAttribute('data-src'); } }
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { load(e.target); io.unobserve(e.target); } }); }, { root: om, rootMargin: '200px' });
+        lazy.forEach(function (el) { io.observe(el); });
+      } else lazy.forEach(load);
     }
+    function dur(s) { s = Math.round(+s || 0); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
     // stop the videos when the media pane is closed
     new MutationObserver(function () { if (om.hidden || om.offsetParent === null) ovi.querySelectorAll('video').forEach(function (o) { o.pause(); }); })
       .observe(om, { attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
