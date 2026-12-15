@@ -102,7 +102,11 @@ export async function buildPwLayers(bucket, zipKey) {
   const obj = await bucket.get(zipKey);
   if (obj) {
     const read = await unzip(await obj.arrayBuffer());
-    const gj = async (n) => { const t = await read(n); return t ? JSON.parse(t).features || [] : []; };
+    // the GIS Layers download was regrouped Dec 15 (Essentials and Due Diligence folders gone); old names still work
+    const ALT = { 'Essentials/fema_flood_zones.geojson': 'Water/fema_flood_zones.geojson', 'Due Diligence/zoning.geojson': 'Public Records/zoning.geojson',
+      'Due Diligence/public_land.geojson': 'Public Records/public_land.geojson', 'Due Diligence/wells_bedrock_depth.geojson': 'Public Records/wells_bedrock_depth.geojson',
+      'Due Diligence/contaminated_site_records.geojson': 'Public Records/dnr_site_records.geojson', 'Essentials/tax_parcels.geojson': 'Public Records/tax_parcels.geojson' };
+    const gj = async (n) => { const t = (await read(n)) || (ALT[n] ? await read(ALT[n]) : null); return t ? JSON.parse(t).features || [] : []; };
     const fema = {};
     for (const f of await gj('Essentials/fema_flood_zones.geojson')) {
       const p = f.properties, k = p.ZONE_SUBTY === 'FLOODWAY' ? 'fw' : p.FLD_ZONE === 'AE' ? 'ae' : null;

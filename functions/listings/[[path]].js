@@ -120,7 +120,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const obj = await bucket.get(key);
     if (!obj) return plain(404, 'Not found.');
     let t = await obj.text();
-    if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwPropFacts(pwZoomOut(t));
+    if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwDownloads(pwPropFacts(pwZoomOut(t)));
     const beacon = gate && request.method === 'GET' ? gate.view(h) : '';
     t = t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${[].concat(EXTRA[key]).map((u) => `<script src="${u}"></script>`).join('')}${beacon}</body>`);
     h.delete('ETag'); h.delete('Accept-Ranges'); h.delete('Content-Length');
@@ -161,7 +161,6 @@ function pwZoomOut(t) {
   return t;
 }
 
-
 // Peaceful Waters Property tab (Gregg, Dec 15, "Take them off"): the stand-site and pinch-point counts come off,
 // since those layers are no longer on the map. The hunting button shows the layers that are on it, and the note
 // drops the stand-site sentence. Each swap applies only where its text is found once.
@@ -170,6 +169,25 @@ function pwPropFacts(t) {
     ['<dt>Stand and camera sites</dt><dd>15, each with its best winds and a walk-in route that stays off open ground</dd><dt>Cover pinch points</dt><dd>12</dd>', ''],
     ['data-show="aerial,bedding,stands,routes,pinch,deer,boundary"', 'data-show="aerial,bedding,corners,edges,deer,boundary"'],
     [' Check stand sites on the ground before hanging a stand.</p>', '</p>'],
+  ];
+  for (const [a, b] of swaps) if (t.split(a).length === 2) t = t.replace(a, () => b);
+  return t;
+}
+
+// Peaceful Waters Downloads tab (Gregg, Dec 15): the files were rebuilt from the live map's final layers,
+// so each card says what is in it now. Each swap applies only where its text is found once.
+function pwDownloads(t) {
+  const swaps = [
+    ['<span>Every map layer on 8.5 x 11, one map per page: both aerials, night thermal, elevation and 2 ft contours, shaded relief and drainage, raw LiDAR, canopy height, cover and field edges, landforms, water and floodplain, soils, and tax parcels, plus the stewardship baseline and the 1902 and 1984 USGS topos. 17 pages. 16.1 MB.</span>',
+      '<span>Every working layer of the 2D map (32 layers) on 8.5 x 11, one map per page, each with its resolution (GSD) marked: both aerials, night thermal and the deer detections, photo and video locations, elevation and 2 ft contours, shaded relief and drainage, raw LiDAR, canopy height, FEMA flood zones, wetlands and hydric soils, cover and field edges, landforms, likely bedding, soils, tax parcels, boundary and roads, zoning, wells and bedrock, public land nearby, and the 1902 and 1984 USGS topos. 24 pages. 24.8 MB.</span>'],
+    ['<span>The aerial, thermal, boundary, parcels, contours, terrain, cover, and the deer, in one file for Google Earth. 93.1 MB.</span>',
+      '<span>Both aerials, thermal, shaded relief, boundary, parcels, contours, drainage, landforms, cover, field edges, inside corners, likely bedding, and the deer, in one file for Google Earth. 88.3 MB.</span>'],
+    ['<span>Boundary, parcels, contours, ridgelines, drainage, edges, inside corners, and the hunting strategy as KML and GPX for onX, Gaia GPS, Google My Maps, and other apps. 1.6 MB.</span>',
+      '<span>Boundary, parcels, contours, drainage, field edges, inside corners, likely bedding, and the December 7 deer sightings as KML and GPX for onX, Gaia GPS, Google My Maps, and other apps. 1.1 MB.</span>'],
+    ['<strong>Comprehensive Hunting Strategy Map</strong><span>Bedding, stand and camera sites with their best winds, access routes, pinch points, travel hubs, and the night thermal deer on one 8.5 x 11 map, with the stand and bedding tables on page 2. 1.3 MB.</span>',
+      '<strong>Hunting Strategy Map</strong><span>Likely bedding, inside corners, field edges, and the night thermal deer on one 8.5 x 11 map, with the bedding table on page 2. 1.3 MB.</span>'],
+    ['<span>GeoJSON layers and CSV tables for surveyors, builders, and mapping software, including the cover types, field edges, and inside corners, with a READ ME. 1.7 MB.</span>',
+      '<span>GeoJSON layers and CSV tables for surveyors, builders, and mapping software, grouped like the 2D map: boundary, water and wetlands, cover and edges, landforms and likely bedding, thermal deer sightings, photo and video locations, and public records, with a READ ME. 2.8 MB.</span>'],
   ];
   for (const [a, b] of swaps) if (t.split(a).length === 2) t = t.replace(a, () => b);
   return t;
