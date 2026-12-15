@@ -29,6 +29,7 @@
     '.pw-ly-svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none;z-index:107}' +
     '.pw-ly-svg.pw-near{overflow:visible}.pw-ly-svg.on{display:block}' +
     '.pw-ly-svg text{font-family:"Open Sans",Arial,sans-serif;font-weight:700;paint-order:stroke;stroke:rgba(0,0,0,.75);stroke-linejoin:round;fill:#fff}' +
+    '.pw-wleg{margin:2px 0 6px 26px;font-size:11px;line-height:1.35;opacity:.8}.pw-wleg[hidden]{display:none}' +
     '.row.pw-ly .key{display:inline-block}.row.pw-ly.loading span:after{content:" (loading)";font-weight:400;opacity:.6}';
   document.head.appendChild(css);
 
@@ -178,7 +179,7 @@
         if (z[2] && inView(z[2][0], z[2][1]) && (!big[z[0]] || z[3] > big[z[0]][3])) big[z[0]] = z; });
       Object.keys(big).forEach(function (n) { var z = big[n]; txt(s, z[2][0], z[2][1], 'Zoned ' + n, 80); });
     } else if (k === 'wells' || k === 'rock') {
-      CI[k] = 1; // labels drawn together in the shared callout layer, so wells and bedrock never sit on top of each other
+      CI[k] = 1; // drawn together by drawWells(), one dot and label per record, so wells and bedrock never sit on top of each other
     } else if (k === 'pland') {
       var pi = [];
       (d.pland || []).forEach(function (p) { el('path', { d: p[1], fill: 'rgba(76,175,80,.3)', stroke: '#1b5e20', 'stroke-width': 10, 'fill-rule': 'evenodd' }, s);
@@ -223,23 +224,88 @@
   }
   // Gregg, Dec 15: "wells and bedrock overlap". Every edge callout (wells, bedrock, public land) is laid out in one layer
   // with shared lanes; with both wells and bedrock on, each record gets one label: "Well 120 ft Deep, Bedrock at 40 ft".
-  var CI = {}, co = null, DIMB = [];
+  var CI = {}, co = null, DIMB = [], wleg = null;
   function isOn(k) { var r = grps.querySelector('.pw-ly[data-ly="' + k + '"] input'); return !!(r && r.checked && svgs[k] && CI[k]); }
   function isOnRow(k) { var r = grps.querySelector('.pw-ly[data-ly="' + k + '"] input'); return !!(r && r.checked); }
   function redraw() {
     if (!co) { co = el('svg', { viewBox: '0 0 3600 6770', class: 'pw-ly-svg pw-near on' }); stack.appendChild(co); }
     while (co.firstChild) co.removeChild(co.firstChild);
-    if (!data) return;
-    var w = isOn('wells'), r = isOn('rock'), items = [], seen = {};
-    if (w || r) (data.wells || []).forEach(function (x) {
-      var t = w && r ? 'Well ' + x[3] + ' ft, Bedrock ' + x[4] + ' ft' : w ? 'Well ' + x[3] + ' ft Deep' : 'Bedrock at ' + x[4] + ' ft', key = Math.round(x[0]) + ',' + Math.round(x[1]) + t;
-      if (seen[key]) return; seen[key] = 1; items.push([x[0], x[1], t, w ? '#29b6f6' : '#8d6e63']);
-    });
+    if (!data) { drawWells(); return; }
+    var items = [];
     if (isOn('pland')) items = items.concat(CI.pland);
     // keep clear of the perimeter line when Boundary Dimensions is on
     var rs = isOnRow('dims') ? [[1800 - 1500, 6280 - 60, 1800 + 1500, 6280 + 20]].concat(DIMB) : [];
     if (items.length) callouts(co, items, '#4caf50', rs);
+    drawWells();
   }
+  // Gregg, Dec 15: the edge arrows for wells and bedrock "are not explained, nor precise", so "Plot actual wells":
+  // a dot at each well where its record places it (outside the photo too; zoom out to see them), with its label right
+  // beside it. Dot and text keep the same size on screen at any zoom, so the layer is redrawn when the zoom changes.
+  var cw = null, lastU = 0;
+  function unitsPerPx() { return parseFloat(getComputedStyle(stack).getPropertyValue('--u')) || 3600 / Math.max(1, stack.clientWidth); }
+  function inside(x, y) {
+    var c = false, P = BP || [];
+    for (var i = 0, j = P.length - 1; i < P.length; j = i++)
+      if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
+    return c;
+  }
+  function drawWells() {
+    if (!cw) { cw = el('svg', { viewBox: '0 0 3600 6770', class: 'pw-ly-svg pw-near on' }); stack.appendChild(cw); }
+    while (cw.firstChild) cw.removeChild(cw.firstChild);
+    var w = isOn('wells'), r = isOn('rock');
+    if (wleg) wleg.hidden = !(w || r);
+    if (!data || !(w || r)) return;
+    var u = unitsPerPx(); lastU = u;
+    var recs = [], seen = {};
+    (data.wells || []).forEach(function (x) {
+      var wd = x[3] != null && x[3] !== '' ? x[3] : null, bd = x[4] != null && x[4] !== '' ? x[4] : null;
+      var t = w && r ? [wd != null ? 'Well ' + wd + ' ft' : '', bd != null ? 'Bedrock ' + bd + ' ft' : ''].filter(Boolean).join(', ')
+        : w ? (wd != null ? 'Well ' + wd + ' ft Deep' : '') : (bd != null ? 'Bedrock at ' + bd + ' ft' : '');
+      if (!t) return;
+      var key = Math.round(x[0]) + ',' + Math.round(x[1]) + t; if (seen[key]) return; seen[key] = 1;
+      recs.push({ x: x[0], y: x[1], t: t });
+    });
+    // records whose dots would touch on screen share one dot and one label, a line per record
+    var R = 9 * u, groups = [];
+    recs.forEach(function (q) {
+      var g = groups.filter(function (g) { return Math.hypot(g.x - q.x, g.y - q.y) < 2.2 * R; })[0];
+      if (g) { g.list.push(q.t); g.x = (g.x * (g.list.length - 1) + q.x) / g.list.length; g.y = (g.y * (g.list.length - 1) + q.y) / g.list.length; }
+      else groups.push({ x: q.x, y: q.y, list: [q.t] });
+    });
+    var col = w ? '#29b6f6' : '#8d6e63', F1 = 12.5 * u, F2 = 11 * u, LH = 15 * u, boxes = [];
+    groups.forEach(function (g) { boxes.push([g.x - R, g.y - R, g.x + R, g.y + R]); });
+    var hit = function (b) { return boxes.some(function (z) { return b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]; }); };
+    groups.forEach(function (g) {
+      el('circle', { cx: g.x, cy: g.y, r: 6.5 * u, fill: col, stroke: '#fff', 'stroke-width': 2.2 * u }, cw);
+      el('circle', { cx: g.x, cy: g.y, r: 8 * u, fill: 'none', stroke: 'rgba(0,0,0,.55)', 'stroke-width': 1 * u }, cw);
+    });
+    groups.forEach(function (g) {
+      var sub = inside(g.x, g.y) ? 'On the Property' : [away(g.x, g.y), compass(g.x - 1800, g.y - 3385)].filter(Boolean).join(' ') + ' of the Property';
+      var lines = g.list.length > 4 ? g.list.slice(0, 3).concat(['+' + (g.list.length - 3) + ' More Records Here']) : g.list;
+      var wd = Math.max.apply(null, lines.map(function (t) { return t.length * F1 * 0.6; }).concat([sub.length * F2 * 0.58])), ht = lines.length * LH + 14 * u;
+      // right, left, above, below the dot, then the same a step further out
+      var spots = [], gap = R + 4 * u;
+      for (var k = 0; k < 4; k++) {
+        var o = k * 16 * u;
+        spots.push([g.x + gap + o, g.y - ht / 2, 'start'], [g.x - gap - o, g.y - ht / 2, 'end'],
+          [g.x, g.y - gap - o - ht, 'middle'], [g.x, g.y + gap + o, 'middle'],
+          [g.x + gap + o, g.y - gap - o - ht + 4 * u, 'start'], [g.x - gap - o, g.y + gap + o - 4 * u, 'end']);
+      }
+      var box = function (s) { var x0 = s[2] === 'start' ? s[0] : s[2] === 'end' ? s[0] - wd : s[0] - wd / 2; return [x0 - 3 * u, s[1] - 2 * u, x0 + wd + 3 * u, s[1] + ht + 2 * u]; };
+      var sp = spots.filter(function (s) { return !hit(box(s)); })[0] || spots[0];
+      boxes.push(box(sp));
+      var gg = el('g', {}, cw), bx = box(sp);
+      if (Math.hypot((bx[0] + bx[2]) / 2 - g.x, (bx[1] + bx[3]) / 2 - g.y) > gap + wd / 2 + ht + 10 * u)
+        el('line', { x1: g.x, y1: g.y, x2: Math.max(bx[0], Math.min(bx[2], g.x)), y2: Math.max(bx[1], Math.min(bx[3], g.y)), stroke: '#fff', 'stroke-width': 1.5 * u }, gg);
+      lines.forEach(function (t, i) { txt(gg, sp[0], sp[1] + F1 + i * LH, t, F1, { 'text-anchor': sp[2], 'stroke-width': F1 / 4.5 }); });
+      txt(gg, sp[0], sp[1] + F1 + lines.length * LH, sub, F2, { 'text-anchor': sp[2], 'stroke-width': F2 / 4.5, fill: '#e3f2fd' });
+    });
+  }
+  var wpend = 0;
+  new MutationObserver(function () {
+    if (wpend || !cw || !cw.firstChild) return;
+    wpend = requestAnimationFrame(function () { wpend = 0; if (Math.abs(unitsPerPx() - lastU) > lastU * 0.03) drawWells(); });
+  }).observe(stack, { attributes: true, attributeFilter: ['style'] });
   function show(k, on, row) {
     var s = svgs[k];
     if (!on) { if (s) s.classList.remove('on'); redraw(); return; }
@@ -262,10 +328,17 @@
     lb.querySelector('i').setAttribute('style', x[3]); lb.querySelector('span').textContent = x[2];
     var rows = g.querySelectorAll('.row:not(.pw-nf)'), last = rows[rows.length - 1];
     if (last) g.insertBefore(lb, last.nextSibling); else g.appendChild(lb);
+    if (x[0] === 'wells') {
+      wleg = document.createElement('p'); wleg.className = 'pw-wleg'; wleg.hidden = true;
+      wleg.textContent = 'Dots: wells within 1 mile, placed where the state\u2019s well records put them, with each well\u2019s depth and the depth to bedrock on record. ' +
+        'Older records are often placed by survey section rather than GPS, so a dot can be a few hundred feet off. Zoom out to see them all.';
+    }
     lb.querySelector('input').addEventListener('change', function (e) { show(x[0], e.target.checked, lb); });
     // Gregg, Dec 15: "default these on"
     if (ON.indexOf(x[0]) >= 0) { lb.querySelector('input').checked = true; show(x[0], true, lb); }
   });
+  // the wells legend sits right under the Well Records row
+  var wr = grps.querySelector('.pw-ly[data-ly="wells"]'); if (wleg && wr) wr.parentNode.insertBefore(wleg, wr.nextSibling);
   // Gregg, Dec 15: no Repeat Photo Points row anywhere, and no Baselines heading left empty
   Array.prototype.forEach.call(grps.querySelectorAll('.row'), function (r) { if (/repeat photo points/i.test(r.textContent)) r.remove(); });
   Array.prototype.forEach.call(grps.querySelectorAll('.grp'), function (g) {
