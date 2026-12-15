@@ -14,7 +14,8 @@
    - loads finer levels of detail (screen-space error 1.5 instead of the config's 4),
      so the model stays sharp when zoomed out.
    URL: /viewer3d/hd/?data=https://maps.novakgs.com/<model folder>/
-   Optional: &viewer=<viewer folder on maps.novakgs.com>, &sse=<number>, &dpr=<number> */
+   Optional: &viewer=<viewer folder on maps.novakgs.com>, &sse=<number>, &dpr=<number>
+   The Cesium viewer is kept as window.__nvViewer (event "nv-viewer") so a page that frames this one can add to it. */
 (function () {
   var q = new URLSearchParams(location.search);
   var vf = q.get('viewer') || 'pw-uchp-view-3mjdgxdbtwj7';
@@ -23,7 +24,7 @@
   var PATCH = '(function(){var C0=window.Cesium;if(!C0)return;'
     + 'var q=new URLSearchParams(location.search),dp=window.devicePixelRatio||1;'
     + 'var SSE=Math.max(0.5,Math.min(8,+q.get("sse")||1.5)),DPR=Math.min(dp,Math.max(1,Math.min(3,+q.get("dpr")||2)));'
-    + 'function V(el,o){var v=new C0.Viewer(el,o);v.useBrowserRecommendedResolution=false;v.resolutionScale=DPR/dp;return v;}'
+    + 'function V(el,o){var v=new C0.Viewer(el,o);v.useBrowserRecommendedResolution=false;v.resolutionScale=DPR/dp;window.__nvViewer=v;try{window.dispatchEvent(new Event("nv-viewer"));}catch(e){}return v;}'
     + 'var T=new Proxy(C0.Cesium3DTileset,{get:function(t,k){if(k==="fromUrl")return function(u,o){return t.fromUrl(u,Object.assign({},o,{maximumScreenSpaceError:SSE,dynamicScreenSpaceError:false,cacheBytes:768*1048576,maximumCacheOverflowBytes:512*1048576}));};return Reflect.get(t,k);}});'
     + 'window.Cesium=new Proxy(C0,{get:function(t,k){if(k==="Viewer")return V;if(k==="Cesium3DTileset")return T;return Reflect.get(t,k);}});'
     + 'window.__sharp={sse:SSE,dpr:DPR};})();';
