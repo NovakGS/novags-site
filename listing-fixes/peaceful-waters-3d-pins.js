@@ -44,7 +44,14 @@
         var p = P.positions[n], h = heights && heights[i];
         // no model under the point: the drone's takeoff ground (its height minus its height above takeoff)
         if (h == null || !isFinite(h)) h = (p.altAbs != null && p.altRel != null) ? p.altAbs - p.altRel : 0;
-        var pos = C.Cartesian3.fromDegrees(p.lon, p.lat, h + 1.5);
+        // the pin sits where the drone was: the ground under it plus the drone's height above takeoff (Gregg, Dec 15:
+        // "located at the altitude from which they were taken", like the silo site), with a line down to the ground
+        var lift = (p.altRel != null && isFinite(p.altRel) && p.altRel > 2) ? p.altRel : 1.5;
+        var pos = C.Cartesian3.fromDegrees(p.lon, p.lat, h + lift);
+        if (lift > 2) ds.entities.add({
+          polyline: { positions: C.Cartesian3.fromDegreesArrayHeights([p.lon, p.lat, h, p.lon, p.lat, h + lift]), width: 1.5,
+            material: C.Color.WHITE.withAlpha(0.9), depthFailMaterial: C.Color.WHITE.withAlpha(0.45), arcType: C.ArcType.NONE }
+        });
         var y = P.yaw(n);
         if (y != null) {
           var enu = C.Transforms.eastNorthUpToFixedFrame(pos), col = C.Matrix4.getColumn(enu, 1, new C.Cartesian4());
