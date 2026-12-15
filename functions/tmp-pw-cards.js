@@ -72,7 +72,7 @@ export async function onRequest({ request, env }) {
       let d = buf.subarray(st, en);
       if (/ASCII85Decode/.test(dict)) { const a = new TextDecoder('latin1').decode(d).replace(/\s/g, '').replace(/^<~/, '').replace(/~>.*$/, ''); const o2 = []; let g = 0, c5 = 0; for (const ch of a) { if (ch === 'z' && c5 === 0) { o2.push(0, 0, 0, 0); continue; } g = g * 85 + (ch.charCodeAt(0) - 33); if (++c5 === 5) { o2.push((g >>> 24) & 255, (g >>> 16) & 255, (g >>> 8) & 255, g & 255); g = 0; c5 = 0; } } if (c5) { for (let k = c5; k < 5; k++) g = g * 85 + 84; const bb = [(g >>> 24) & 255, (g >>> 16) & 255, (g >>> 8) & 255, g & 255]; o2.push(...bb.slice(0, c5 - 1)); } d = new Uint8Array(o2); }
       if (/FlateDecode/.test(dict)) { try { d = await inflate(d); } catch { re.lastIndex = en; continue; } }
-      const c = new TextDecoder('latin1').decode(d).replace(/\bBI\b[\s\S]*?\bEI\b/g, ' ');
+      const c = new TextDecoder('latin1').decode(d).replace(/\bID\s[\s\S]*?~>\s*EI\b/g, ' ').replace(/\bBI\b[\s\S]*?\bEI\b/g, ' ');
       if (!/\bBT\b/.test(c) || !/\bTf\b/.test(c)) { re.lastIndex = en; continue; }
       const txt = []; const one = (x) => x.replace(/\\([()\\])/g, '$1').replace(/\\(\d{3})/g, (_, o) => String.fromCharCode(parseInt(o, 8)));
       c.split(/\bET\b/).forEach((blk) => { const bt = blk.lastIndexOf('BT'); if (bt < 0) return; const b2 = blk.slice(bt); const parts = []; let q; const r1 = /\(((?:\\.|[^\\)])*)\)\s*(?:Tj|'|")|\[((?:\\.|[^\]])*)\]\s*TJ/g; while ((q = r1.exec(b2))) { if (q[1] != null) parts.push(one(q[1])); else { let q2; const r2 = /\(((?:\\.|[^\\)])*)\)/g; while ((q2 = r2.exec(q[2]))) parts.push(one(q2[1])); } } if (parts.length) txt.push(parts.join('')); });
