@@ -91,7 +91,16 @@
     });
     // Every label and arrow gets a box; a label moves inward (top and bottom edges) or along the edge (sides) until
     // its box touches nothing already placed, so labels from different edges and layers never overlap.
-    var boxes = (reserve || []).slice(), hit = function (q) { return boxes.some(function (z) { return q[0] < z[2] && q[2] > z[0] && q[1] < z[3] && q[3] > z[1]; }); };
+    var boxes = (reserve || []).slice(), hit = function (q) { return boxes.some(function (z) {
+      if (!z.hw) return q[0] < z[2] && q[2] > z[0] && q[1] < z[3] && q[3] > z[1];
+      // box against a turned box: no overlap if they separate along any of the four edge directions
+      var c = Math.cos(z.a), sn = Math.sin(z.a), P = [[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]];
+      var R = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(function (k) { return [z.cx + k[0] * z.hw * c - k[1] * z.hh * sn, z.cy + k[0] * z.hw * sn + k[1] * z.hh * c]; });
+      return ![[1, 0], [0, 1], [c, sn], [-sn, c]].some(function (ax) {
+        var pa = P.map(function (p) { return p[0] * ax[0] + p[1] * ax[1]; }), pb = R.map(function (p) { return p[0] * ax[0] + p[1] * ax[1]; });
+        return Math.max.apply(null, pa) < Math.min.apply(null, pb) || Math.max.apply(null, pb) < Math.min.apply(null, pa);
+      });
+    }); };
     out.forEach(function (o) { boxes.push([o.x - 48, o.y - 48, o.x + 48, o.y + 48]); });
     // Gregg, Dec 15: "why are the labels so far away from the markers?" Each label now starts right beside its own
     // arrow, on the arrow's line, running inward. Only if that spot is taken does it move a row away, and then a thin
@@ -203,8 +212,9 @@
         var ang = Math.atan2(c[1] - a[1], c[0] - a[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
         var mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2;
         txt(s, mx, my - 22, Math.round(ft).toLocaleString('en-US') + ' ft', 64, { transform: 'rotate(' + ang.toFixed(1) + ' ' + mx + ' ' + my + ')' });
-        var lw = (Math.round(ft).toLocaleString('en-US') + ' ft').length * 64 * 0.6, ra = ang * Math.PI / 180, hx = Math.abs(Math.cos(ra)) * lw / 2 + Math.abs(Math.sin(ra)) * 45, hy = Math.abs(Math.sin(ra)) * lw / 2 + Math.abs(Math.cos(ra)) * 45;
-        DIMB.push([mx - hx, my - 22 - hy, mx + hx, my - 22 + hy]);
+        // the label's own turned box (center, half width, half height, angle), checked exactly by the callout layout
+        var lw = (Math.round(ft).toLocaleString('en-US') + ' ft').length * 64 * 0.58, ra = ang * Math.PI / 180;
+        DIMB.push({ cx: mx + Math.sin(ra) * 42, cy: my - Math.cos(ra) * 42, hw: lw / 2 + 8, hh: 34, a: ra });
       }
       txt(s, 1800, 6280, 'Perimeter ≈ ' + Math.round(tot).toLocaleString('en-US') + ' ft (Approx., from the Mapped Boundary)', 70);
     });
