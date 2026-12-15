@@ -4,9 +4,26 @@ const TOK = 'bb2815c3d69d7539376d3828441894fe357f73a309ec3672341e609071b12dca';
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 export async function onRequest({ request, env }) {
   const u = new URL(request.url);
-  const t = u.searchParams.get('t') || '';
+  const ck = (request.headers.get('Cookie') || '').split(';').map((x) => x.trim()).find((x) => x.startsWith('pwc='));
+  const t = u.searchParams.get('t') || (ck ? ck.slice(4) : '');
   if (hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))) !== TOK) return new Response('no', { status: 404 });
   const b = env.CLIENT_DATA, op = u.searchParams.get('op');
+  // view: the portal page as Travis sees it, read-only, served from this preview (assets under /tmp-pw-cards/v/)
+  const vp = u.pathname.startsWith('/tmp-pw-cards/v/') ? u.pathname.slice('/tmp-pw-cards/v/'.length) : null;
+  if (vp !== null || op === 'view') {
+    const rel = decodeURIComponent(vp || '') || 'index.html';
+    if (rel.includes('..') || rel.startsWith('_')) return new Response('no', { status: 404 });
+    const o = await b.get('hamele-26-244/' + (rel.endsWith('/') ? rel + 'index.html' : rel));
+    if (!o) return new Response('not found', { status: 404 });
+    const ext = rel.split('.').pop().toLowerCase();
+    const T = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', pdf: 'application/pdf' };
+    const hh = { 'Content-Type': T[ext] || 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Set-Cookie': `pwc=${t}; Path=/; HttpOnly; Secure; SameSite=Lax` };
+    if (['html', 'js', 'css', 'json'].includes(ext) || rel === 'index.html') {
+      let x = (await o.text()).split('/clients/hamele-26-244/').join('/tmp-pw-cards/v/').split('https://novakgs.com/client-order/').join('/client-order/');
+      return new Response(x, { headers: { ...hh, 'Content-Type': T[ext] || T.html } });
+    }
+    return new Response(o.body, { headers: hh });
+  }
   const H = { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
   if (op === 'list') {
     const out = []; let cursor;
