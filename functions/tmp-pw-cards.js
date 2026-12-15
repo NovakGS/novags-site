@@ -76,7 +76,6 @@ export async function onRequest({ request, env }) {
       if (!/\bBT\b/.test(c) || !/\bTf\b/.test(c)) { re.lastIndex = en; continue; }
       const txt = []; const one = (x) => x.replace(/\\([()\\])/g, '$1').replace(/\\(\d{3})/g, (_, o) => String.fromCharCode(parseInt(o, 8)));
       c.split(/\bET\b/).forEach((blk) => { const bt = blk.lastIndexOf('BT'); if (bt < 0) return; const b2 = blk.slice(bt); const parts = []; let q; const r1 = /\(((?:\\.|[^\\)])*)\)\s*(?:Tj|'|")|\[((?:\\.|[^\]])*)\]\s*TJ/g; while ((q = r1.exec(b2))) { if (q[1] != null) parts.push(one(q[1])); else { let q2; const r2 = /\(((?:\\.|[^\\)])*)\)/g; while ((q2 = r2.exec(q[2]))) parts.push(one(q2[1])); } } if (parts.length) txt.push(parts.join('')); });
-      c.split(/\bET\b/).forEach((blk) => { const parts = []; while ((q = tr.exec(blk))) parts.push(q[0].slice(1, -1).replace(/\\([()\\])/g, '$1').replace(/\\(\d{3})/g, (_, o) => String.fromCharCode(parseInt(o, 8)))); if (parts.length) txt.push(parts.join('')); });
       if (txt.length) { pages++; out.push(`\n=== stream ${pages} ===\n` + txt.join(' | ').replace(/[^\x20-\x7e\u00a0-\u00ff]/g, '').slice(0, 6000)); }
       re.lastIndex = en;
     }
