@@ -1,5 +1,5 @@
 ﻿<#
-  MLS PHOTO PREP  (version 1.1.0)
+  MLS PHOTO PREP  (version 1.1.1)
   Novak Geospatial Solutions™, a BUCK2NINETY LLC company
 
   Copies a folder of listing photos, subfolders and all, into a new folder beside it, and makes every
@@ -67,7 +67,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 $AppName    = 'MLS Photo Prep'
-$Version    = '1.1.0'
+$Version    = '1.1.1'
 $Active     = Join-Path $Root '01_Active'
 $Tools      = Join-Path $Root '99_Tools'
 $Installed  = Join-Path $Tools 'MLSPhotoPrep.ps1'
@@ -730,7 +730,7 @@ bnVtYmVyZWQsIGRlc2NyaWJlZCBhbmQgY291bnRlZC4KICBbU10gU0NXTUxTIFN1bW1hcnkgb2YgTGlz
 YWdlbnQvY29tcGFueSBjb250YWN0IGluZm8gb3IgYnJhbmRpbmcgaW4gcGhvdG9zLCBsYWJlbHMgb3IKICAgICAgd2F0ZXJtYXJr
 cyAod2F0ZXJtYXJrIGxpbWl0ZWQgdG8gdGhlIGxpc3RpbmcgYnJva2VyJ3MgbGljZW5zZSBudW1iZXIpOyBvbmUgb3V0c2lkZSBm
 cm9udCB2aWV3CiAgICAgIGZyb20gdGhlIHN0cmVldDsgdXNlIHJpZ2h0cy4gVGhlc2UgY2FuJ3QgYmUgY2hlY2tlZCBieSBhIHBy
-b2dyYW0sIHNvIHRoZXkgZ28gaW4gdGhlIHJlcG9ydC4KIiIiCl9fdmVyc2lvbl9fID0gIjEuMS4wIgoKaW1wb3J0IGNzdgppbXBv
+b2dyYW0sIHNvIHRoZXkgZ28gaW4gdGhlIHJlcG9ydC4KIiIiCl9fdmVyc2lvbl9fID0gIjEuMS4xIgoKaW1wb3J0IGNzdgppbXBv
 cnQganNvbgppbXBvcnQgb3MKaW1wb3J0IHJlCmltcG9ydCBzdWJwcm9jZXNzCmltcG9ydCBzeXMKaW1wb3J0IHRpbWUKCmltcG9y
 dCBudW1weSBhcyBucAoKdHJ5OgogICAgZnJvbSBvc2dlbyBpbXBvcnQgZ2RhbAogICAgZ2RhbC5Vc2VFeGNlcHRpb25zKCkKICAg
 IGdkYWwuUHVzaEVycm9ySGFuZGxlcigiQ1BMUXVpZXRFcnJvckhhbmRsZXIiKQpleGNlcHQgRXhjZXB0aW9uOiAgIyBwcmFnbWE6
@@ -1202,26 +1202,22 @@ function Find-ExifTool {
 
 function Test-OldOutput([string]$name) {
   # MLS Ready folders from an earlier run (1.0 put one inside the photos folder) are not read again.
-  $n = $name.ToLower()
-  return ($n -eq 'mls ready' -or $n.StartsWith('mls ready (') -or $n.EndsWith(' mls ready') -or $n.Contains(' mls ready ('))
+  return ($name -match '^(.+ )?MLS Ready( \(\d+\))?$')
 }
 
 function Get-Photos([string]$dir) {
   # Every photo in the folder and all its subfolders, leaving out earlier MLS Ready folders.
   if (-not $dir -or -not (Test-Path -LiteralPath $dir -PathType Container)) { return @() }
-  $found = New-Object System.Collections.Generic.List[object]
-  $queue = New-Object System.Collections.Generic.Queue[string]
-  $queue.Enqueue($dir)
-  while ($queue.Count -gt 0) {
-    $d = $queue.Dequeue()
-    foreach ($f in @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue)) {
-      if ($PhotoExt -contains $f.Extension.ToLower()) { $found.Add($f) }
-    }
-    foreach ($s in @(Get-ChildItem -LiteralPath $d -Directory -ErrorAction SilentlyContinue)) {
-      if (-not (Test-OldOutput $s.Name)) { $queue.Enqueue($s.FullName) }
-    }
+  $all = @(Get-ChildItem -LiteralPath $dir -File -Recurse -ErrorAction SilentlyContinue)
+  $keep = @()
+  foreach ($f in $all) {
+    if ($PhotoExt -notcontains $f.Extension.ToLower()) { continue }
+    $rel = $f.DirectoryName.Substring($dir.Length).Trim('\')
+    $old = $false
+    if ($rel) { foreach ($seg in ($rel -split '\\')) { if (Test-OldOutput $seg) { $old = $true } } }
+    if (-not $old) { $keep += $f }
   }
-  return @($found)
+  return $keep
 }
 
 function Pick-Folder {
@@ -1238,13 +1234,13 @@ function Pick-Folder {
 
 function Get-OutFolder([string]$dir) {
   # Beside the picked folder (never inside it), so a later run never reads its own copies.
-  $parent = Split-Path -LiteralPath $dir -Parent
+  $parent = [System.IO.Path]::GetDirectoryName($dir)
   if (-not $parent) { throw "Pick a folder, not a whole drive ($dir). The MLS Ready copy goes beside the folder you pick." }
-  $leaf = Split-Path -LiteralPath $dir -Leaf
-  $out = Join-Path $parent ('{0} {1}' -f $leaf, $OutName)
+  $leaf = [System.IO.Path]::GetFileName($dir)
+  $out = Join-Path $parent ($leaf + ' ' + $OutName)
   $n = 2
   while ((Test-Path -LiteralPath $out) -and @(Get-ChildItem -LiteralPath $out -Force -ErrorAction SilentlyContinue).Count -gt 0) {
-    $out = Join-Path $parent ('{0} {1} ({2})' -f $leaf, $OutName, $n)
+    $out = Join-Path $parent ($leaf + ' ' + $OutName + ' (' + $n + ')')
     $n++
   }
   return $out
@@ -1390,6 +1386,7 @@ try {
   $ok = $false
   Write-Host ''
   Write-Host ('Stopped: {0}' -f $_.Exception.Message) -ForegroundColor Red
+  try { Write-Host ('  (line {0}: {1})' -f $_.InvocationInfo.ScriptLineNumber, $_.InvocationInfo.Line.Trim()) -ForegroundColor DarkGray } catch {}
 }
 Write-Host ''
 if ($ok -and $made -eq $true -and $script:Checks -gt 0) {
