@@ -21,7 +21,7 @@
 
     var css = document.createElement('style');
     css.textContent =
-      '.pw-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.pw-l[hidden]{display:none}' +
+      '.stack>.pw-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:25}.stack>.pw-lb{z-index:26}.stack>.pw-lp{z-index:27}.stack>.pw-l[hidden]{display:none}' +
       '.mk .pw-pin{width:24px;height:24px;padding:0;border-radius:999px;background:#1d2a33;border:2px solid #fff;color:#fff;font:800 11.5px/20px \'Open Sans\',Arial,sans-serif;text-align:center;cursor:pointer;pointer-events:auto;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 1px 4px rgba(0,0,0,.4)}' +
       '.mk .pw-pin b{position:relative;z-index:1}' +
       '.mk .pw-pin:hover,.mk .pw-pin:focus-visible{background:#687d53;outline:none}' +
@@ -33,10 +33,10 @@
     document.head.appendChild(css);
 
     // ---- the layers on the map
-    var pinL = document.createElement('div'); pinL.className = 'pw-l'; pinL.hidden = true;
+    var pinL = document.createElement('div'); pinL.className = 'pw-l pw-lp'; pinL.hidden = true;
     var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('class', 'pw-l'); svg.setAttribute('viewBox', '0 0 3600 6770'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('hidden', '');
-    var lblL = document.createElement('div'); lblL.className = 'pw-l'; lblL.hidden = true;
+    var lblL = document.createElement('div'); lblL.className = 'pw-l pw-lb'; lblL.hidden = true;
     stack.appendChild(svg); stack.appendChild(lblL); stack.appendChild(pinL);
     function mk(layer, p, html) { var d = document.createElement('div'); d.className = 'mk'; d.style.left = (p[0] * 100) + '%'; d.style.top = (p[1] * 100) + '%'; d.innerHTML = html; layer.appendChild(d); return d; }
 
