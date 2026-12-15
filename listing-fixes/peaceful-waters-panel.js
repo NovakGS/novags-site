@@ -106,3 +106,19 @@
   if (!ex || !l || ex.nextElementSibling === l) return;
   p.insertBefore(ex, l); ex.style.marginBottom = '10px'; ex.style.boxSizing = 'border-box';
 })();
+
+/* Gregg, Dec 15: "Take them off" — Stand & Camera Sites and Access Routes come off Travis's map,
+   including from the Hunting Strategy quick view, which turns them on. */
+(function () {
+  var KEYS = ['stands', 'routes'];
+  function off() {
+    KEYS.forEach(function (k) {
+      var i = document.querySelector('.panel input[data-k="' + k + '"]'); if (!i) return;
+      var r = i.closest('label'); if (r && r.style.display !== 'none') r.style.display = 'none';
+      if (i.checked) { i.checked = false; i.dispatchEvent(new Event('change', { bubbles: true })); }
+    });
+  }
+  off();
+  document.addEventListener('click', function () { setTimeout(off, 0); setTimeout(off, 250); });
+  setInterval(off, 1000);
+})();
