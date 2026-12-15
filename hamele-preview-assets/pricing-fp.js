@@ -56,7 +56,7 @@
 /* Gregg's style (Dec 14): package names in single quotes, followed by package or packages: 'Read,' 'Know,' or 'Experience' packages. */
 (function () {
   var N = '(See|Read|Know|Experience)';
-  var LQ = '‘', RQ = '’';
+  var LQ = '\u2018', RQ = '\u2019';
   function pkg(pre, word) { return /\b(with|than|to|off|of|in|for|from) (the )?$/.test(pre) ? word.toLowerCase() : word; }
   var LIST = new RegExp('(?:[Tt]he )?' + N + ', ' + N + ',? (or|and) (?:the )?' + N + ' (Packages?)\\b', 'g');
   var ONE = new RegExp('(?:[Tt]he )?' + N + ' (Packages?)\\b', 'g');
