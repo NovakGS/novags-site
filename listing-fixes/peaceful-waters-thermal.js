@@ -121,3 +121,7 @@ var INF='00000401000501010601010802010a02020c02020e03021004031204031405041706041
   decorate();
 })();
 })();
+
+/* Quick Views: no Thermal & Deer button (Gregg, Dec 15); the Thermal Map & Deer Count card in the left pane
+   opens the thermal view. The button stays in the page, hidden, because that card clicks it. */
+(function () { var s = document.createElement('style'); s.textContent = '.qv .pre[data-p="thermal,deer,springs,boundary"]{display:none!important}'; document.head.appendChild(s); })();
