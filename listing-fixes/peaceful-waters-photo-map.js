@@ -33,13 +33,13 @@
 
     var css = document.createElement('style');
     css.textContent =
-      '.stack>.pw-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:129}.stack>.pw-ll{z-index:130}.stack>.pw-lp{z-index:131}.stack>.pw-l[hidden]{display:none}' +
+      '.mapwrap.pw-th .stack>.pw-l{display:none!important}.stack>.pw-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:129}.stack>.pw-ll{z-index:130}.stack>.pw-lp{z-index:131}.stack>.pw-l[hidden]{display:none}' +
       '.mk .pw-pin{width:24px;height:24px;padding:0;border-radius:999px;background:#1d2a33;border:2px solid #fff;color:#fff;font:800 11.5px/20px \'Open Sans\',Arial,sans-serif;text-align:center;cursor:pointer;pointer-events:auto;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 1px 4px rgba(0,0,0,.4)}' +
       '.mk .pw-pin b{position:relative;z-index:1}' +
       '.mk .pw-pin:hover,.mk .pw-pin:focus-visible{background:#687d53;outline:none}' +
       '.pw-pa{position:absolute;left:50%;top:50%;width:0;height:0}' +
       '.pw-pa::before{content:"";position:absolute;left:-7px;top:-27px;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:13px solid #f28c28;filter:drop-shadow(0 0 1px rgba(0,0,0,.7))}' +
-      '.mk .pw-pl{padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.92);border:1.5px solid;color:#1a1a1a;font:700 10.5px/1.35 \'Open Sans\',Arial,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}' +
+      '.mk .pw-pl[data-v]{pointer-events:auto;cursor:pointer}.mk .pw-pl{padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.92);border:1.5px solid;color:#1a1a1a;font:700 10.5px/1.35 \'Open Sans\',Arial,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}' +
       '.mapwrap:not(.z2) .pw-x,.mapwrap:not(.z2) .pw-end{display:none}' +
       '.pw-vk{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 2px}.pw-vk[hidden]{display:none}.pw-vk span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}' +
       '.pw-vk i{display:inline-block;width:18px;height:0;border-top:3px dashed}';
@@ -80,9 +80,9 @@
       });
       var a = t.path[0], z = t.path[t.path.length - 1];
       function ft(v, fb) { return v != null ? Math.round(v) + ' ft' : (fb != null ? Math.round(fb * 3.28084) + ' ft' : ''); }
-      if (hover) { mk(lblL, uv(a[0], a[1]), '<span class="pw-pl" style="border-color:' + c + '">&#9673; V' + (i + 1) + '<span class="pw-x"> hover ' + ft(t.startAglFt, a[2]) + '</span></span>'); return; }
-      mk(lblL, uv(a[0], a[1]), '<span class="pw-pl" style="border-color:' + c + '">&#9654; V' + (i + 1) + '<span class="pw-x"> start ' + ft(t.startAglFt, a[2]) + '</span></span>');
-      mk(lblL, uv(z[0], z[1]), '<span class="pw-pl pw-end" style="border-color:' + c + '">&#9670; V' + (i + 1) + ' end ' + ft(t.endAglFt, z[2]) + '</span>');
+      if (hover) { mk(lblL, uv(a[0], a[1]), '<span class="pw-pl" data-v="' + i + '" role="button" tabindex="0" style="border-color:' + c + '">&#9673; V' + (i + 1) + '<span class="pw-x"> hover ' + ft(t.startAglFt, a[2]) + '</span></span>'); return; }
+      mk(lblL, uv(a[0], a[1]), '<span class="pw-pl" data-v="' + i + '" role="button" tabindex="0" style="border-color:' + c + '">&#9654; V' + (i + 1) + '<span class="pw-x"> start ' + ft(t.startAglFt, a[2]) + '</span></span>');
+      mk(lblL, uv(z[0], z[1]), '<span class="pw-pl pw-end" data-v="' + i + '" role="button" tabindex="0" style="border-color:' + c + '">&#9670; V' + (i + 1) + ' end ' + ft(t.endAglFt, z[2]) + '</span>');
     });
 
     var anyYaw = false;
@@ -123,10 +123,24 @@
     });
 
     // the map captures the pointer for panning, so open the pin under a tap that did not move
+    // the Thermal Map & Deer Count card shows the same 2D map: keep the photos and flight paths off it (Gregg, Dec 15)
+    function thermalOn() { var b = document.querySelector('.mch[data-for="thermal"]'); return !!(b && (b.getAttribute('aria-selected') === 'true' || b.classList.contains('on'))); }
+    function syncTh() { var on = thermalOn(); if (on !== wrap.classList.contains('pw-th')) { wrap.classList.toggle('pw-th', on); if (on && window.__pwInlay) window.__pwInlay.close(); } }
+    var mchs = document.querySelectorAll('.mch');
+    Array.prototype.forEach.call(mchs, function (b) { new MutationObserver(syncTh).observe(b, { attributes: true, attributeFilter: ['aria-selected', 'class'] }); });
+    syncTh();
     var dn = null;
-    wrap.addEventListener('pointerdown', function (e) { var t = e.target.closest && e.target.closest('.pw-pin'); dn = t && !wrap.classList.contains('measuring') ? { x: e.clientX, y: e.clientY, n: +t.getAttribute('data-n') } : null; }, true);
-    wrap.addEventListener('pointerup', function (e) { if (dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) < 6) P.open(dn.n, 'parceled'); dn = null; }, true);
-    pinL.addEventListener('keydown', function (e) { var t = e.target.closest && e.target.closest('.pw-pin'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); P.open(+t.getAttribute('data-n'), 'parceled'); } });
+    function photo(n) { if (window.__pwInlay) window.__pwInlay.photo(n); else P.open(n, 'parceled'); }
+    function video(i) { if (window.__pwInlay) window.__pwInlay.video(i); }
+    wrap.addEventListener('pointerdown', function (e) {
+      dn = null; if (wrap.classList.contains('measuring') || !e.target.closest) return;
+      var t = e.target.closest('.pw-pin'), l = e.target.closest('.pw-pl[data-v]');
+      if (t) dn = { x: e.clientX, y: e.clientY, n: +t.getAttribute('data-n') };
+      else if (l) dn = { x: e.clientX, y: e.clientY, v: +l.getAttribute('data-v') };
+    }, true);
+    wrap.addEventListener('pointerup', function (e) { if (dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) < 6) { if (dn.n != null) photo(dn.n); else video(dn.v); } dn = null; }, true);
+    pinL.addEventListener('keydown', function (e) { var t = e.target.closest && e.target.closest('.pw-pin'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); photo(+t.getAttribute('data-n')); } });
+    lblL.addEventListener('keydown', function (e) { var t = e.target.closest && e.target.closest('.pw-pl[data-v]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); video(+t.getAttribute('data-v')); } });
   }
   if (window.__pwPhotos) start(window.__pwPhotos);
   else document.addEventListener('pw-photos-ready', function () { start(window.__pwPhotos); });

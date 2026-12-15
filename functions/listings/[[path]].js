@@ -39,7 +39,24 @@ export async function onRequest({ request, env, params }) {
   if (parts.length === 2 && !url.pathname.endsWith('/')) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
 
   const dir = url.pathname.endsWith('/');
-  const key = `_listings/${parts.join('/')}${dir ? '/index.html' : ''}`;
+  let key = `_listings/${parts.join('/')}${dir ? '/index.html' : ''}`;
+  // Peaceful Waters (Gregg, Dec 15): the map plays the MLS-ready videos from Travis's package (job hamele-26-244),
+  // so they are kept in one place. videos.json lists them; mls-video/<group>/<file>.mp4 streams one.
+  const PW_JOB = parts[0] === 'UCHP' && parts[1] === 'peaceful-waters' ? 'hamele-26-244' : null;
+  const PW_GROUPS = ['videos', 'videos-parcel'];
+  let inline = false;
+  if (PW_JOB && parts.length === 3 && parts[2] === 'videos.json') {
+    const out = [];
+    for (const g of PW_GROUPS) {
+      const ls = await bucket.list({ prefix: `${PW_JOB}/downloads/mls/${g}/`, limit: 200 });
+      for (const o of ls.objects) { const name = o.key.split('/').pop(); if (/\.mp4$/i.test(name)) out.push({ g, name, b: o.size }); }
+    }
+    return new Response(JSON.stringify({ videos: out }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, no-cache', 'X-Robots-Tag': NOINDEX } });
+  }
+  if (PW_JOB && parts.length === 5 && parts[2] === 'mls-video') {
+    if (!PW_GROUPS.includes(parts[3]) || !/^[^/]+\.mp4$/i.test(parts[4])) return plain(404, 'Not found.');
+    key = `${PW_JOB}/downloads/mls/${parts[3]}/${parts[4]}`; inline = true;
+  }
   const head = await bucket.head(key);
   if (!head) return plain(404, 'Not found.');
   const ext = (key.split('.').pop() || '').toLowerCase();
@@ -47,6 +64,7 @@ export async function onRequest({ request, env, params }) {
   const h = new Headers();
   head.writeHttpMetadata(h);
   if (!h.get('Content-Type')) h.set('Content-Type', TYPES[ext] || 'application/octet-stream');
+  if (inline) h.set('Content-Disposition', 'inline');
   h.set('ETag', head.httpEtag);
   h.set('Accept-Ranges', 'bytes');
   h.set('X-Robots-Tag', NOINDEX);
@@ -54,7 +72,7 @@ export async function onRequest({ request, env, params }) {
 
   // Per-listing script added after the page was built (Peaceful Waters: 3D shows the Drone Model only, #3d opens it).
   // Peaceful Waters also gets the photo gallery (Parcel/Clean switch, north arrows) and the map's photo pins and video flight paths.
-  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': ['/listing-fixes/peaceful-waters-3d.js?v=1', '/listing-fixes/peaceful-waters-gallery.js?v=3', '/listing-fixes/peaceful-waters-photo-map.js?v=11', '/listing-fixes/peaceful-waters-thermal.js?v=2', '/listing-fixes/peaceful-waters-3d-pins.js?v=4'] };
+  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': ['/listing-fixes/peaceful-waters-3d.js?v=2', '/listing-fixes/peaceful-waters-gallery.js?v=4', '/listing-fixes/peaceful-waters-photo-map.js?v=12', '/listing-fixes/peaceful-waters-thermal.js?v=2', '/listing-fixes/peaceful-waters-3d-pins.js?v=5', '/listing-fixes/peaceful-waters-inlay.js?v=3'] };
   if (EXTRA[key]) {
     const obj = await bucket.get(key);
     if (!obj) return plain(404, 'Not found.');

@@ -95,13 +95,15 @@
           // videos shot while hovering in the same spot share one label
           var hf = ft(t.path[0][2], t.startAglFt), same = hov.filter(function (o) { return o.ft === hf && C.Cartesian3.distance(o.pos, a) < 20; })[0];
           if (same) { same.names.push(n); same.e.label.text = '\u25C9 ' + same.names.join(', ') + ' hover ' + hf; return; }
-          hov.push({ pos: a, ft: hf, names: [n], e: tag(a, '\u25C9 ' + n + ' hover ' + hf, c) }); return;
+          var he = tag(a, '\u25C9 ' + n + ' hover ' + hf, c); he.__pwV = i;
+          hov.push({ pos: a, ft: hf, names: [n], e: he }); return;
         }
-        dsT.entities.add({ polyline: { positions: pts, width: 3, arcType: C.ArcType.NONE,
+        var pl = dsT.entities.add({ polyline: { positions: pts, width: 3, arcType: C.ArcType.NONE,
           material: new C.PolylineDashMaterialProperty({ color: c, gapColor: C.Color.TRANSPARENT, dashLength: 18 }),
           depthFailMaterial: new C.PolylineDashMaterialProperty({ color: c.withAlpha(0.45), gapColor: C.Color.TRANSPARENT, dashLength: 18 }) } });
-        tag(a, '\u25B6 ' + n + ' start ' + ft(t.path[0][2], t.startAglFt), c);
-        tag(b, '\u25C6 ' + n + ' end ' + ft(z[2], t.endAglFt), c);
+        pl.__pwV = i;
+        tag(a, '\u25B6 ' + n + ' start ' + ft(t.path[0][2], t.startAglFt), c).__pwV = i;
+        tag(b, '\u25C6 ' + n + ' end ' + ft(z[2], t.endAglFt), c).__pwV = i;
       });
       scene.requestRender();
     }
@@ -121,21 +123,26 @@
 
     // a tap on a pin opens the photo; a drag still orbits the model
     var hd = new C.ScreenSpaceEventHandler(scene.canvas);
+    // a tap on a video label or path plays that video in the corner player (Gregg, Dec 15)
     hd.setInputAction(function (ev) {
-      if (!ds.show) return;
+      if (!ds.show && !dsT.show) return;
       var hits = scene.drillPick(ev.position, 5) || [];
       for (var i = 0; i < hits.length; i++) {
         var en = hits[i] && hits[i].id;
-        if (en && en.__pwN != null) {
+        var isPin = en && en.__pwN != null && ds.show, isVid = en && en.__pwV != null && dsT.show;
+        if (isPin || isVid) {
           setTimeout(function () { try { v.selectedEntity = undefined; } catch (e) {} }, 0);
-          P.open(en.__pwN, 'parceled');
+          var I = window.__pwInlay;
+          if (isPin) { if (I) I.photo(en.__pwN); else P.open(en.__pwN, 'parceled'); }
+          else if (I) I.video(en.__pwV);
           return;
         }
       }
     }, C.ScreenSpaceEventType.LEFT_CLICK);
-    // the pointer becomes a hand over a pin
+    // the pointer becomes a hand over a pin, a video label or a path
     hd.setInputAction(function (ev) {
-      var hit = ds.show && scene.pick(ev.endPosition), on = !!(hit && hit.id && hit.id.__pwN != null);
+      var hit = scene.pick(ev.endPosition), id = hit && hit.id,
+        on = !!(id && ((id.__pwN != null && ds.show) || (id.__pwV != null && dsT.show)));
       scene.canvas.style.cursor = on ? 'pointer' : '';
     }, C.ScreenSpaceEventType.MOUSE_MOVE);
   }

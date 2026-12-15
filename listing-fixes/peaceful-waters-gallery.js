@@ -99,6 +99,7 @@
     window.__pwPhotos = {
       nums: nums.slice(), positions: pos, tracks: (PJ && PJ.tracks) || [], yaw: yawOf,
       thumb: function (n) { var pr = pairs[n]; return pr ? (pr.parceled || pr.clean).thumb : null; },
+      pair: function (n) { var pr = pairs[n]; if (!pr) return null; function o(it) { return it ? { thumb: it.thumb, full: it.full } : null; } return { parceled: o(pr.parceled), clean: o(pr.clean) }; },
       open: function (n, v) { var i = nums.indexOf(+n); if (i >= 0) show(i, v); }
     };
     try { document.dispatchEvent(new CustomEvent('pw-photos-ready')); } catch (e) { }
