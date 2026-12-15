@@ -76,6 +76,20 @@ export async function onRequest({ request, env, params, waitUntil }) {
     }
     return new Response(hit.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': NOINDEX } });
   }
+  // agent-photo.jpg: Travis's headshot for the Contact tab (listing-fixes/peaceful-waters-contact.js). Copied once from
+  // his UC Hunting Properties agent page (fixed address below) into R2, then served from there.
+  if (PW_JOB && parts.length === 3 && parts[2] === 'agent-photo.jpg') {
+    const ak = '_listings/UCHP/peaceful-waters/img/agent-travis-hamele.jpg';
+    const ah = { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', 'X-Robots-Tag': NOINDEX };
+    const saved = await bucket.get(ak);
+    if (saved) return new Response(saved.body, { headers: ah });
+    const r = await fetch('https://www.uchuntingproperties.com/wp-content/uploads/2016/08/IMG_5843-2-260x0-c-default.jpg');
+    if (!r.ok || !/^image\/jpe?g/i.test(r.headers.get('Content-Type') || '')) return plain(404, 'Not found.');
+    const buf = await r.arrayBuffer();
+    if (buf.byteLength < 2000 || buf.byteLength > 2000000) return plain(404, 'Not found.');
+    await bucket.put(ak, buf, { httpMetadata: { contentType: 'image/jpeg' } });
+    return new Response(buf, { headers: ah });
+  }
   if (PW_JOB && parts.length === 5 && parts[2] === 'mls-video') {
     if (!PW_GROUPS.includes(parts[3]) || !/^[^/]+\.mp4$/i.test(parts[4])) return plain(404, 'Not found.');
     key = `${PW_JOB}/downloads/mls/${parts[3]}/${parts[4]}`; inline = true;
@@ -101,7 +115,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
 
   // Per-listing script added after the page was built (Peaceful Waters: 3D shows the Drone Model only, #3d opens it).
   // Peaceful Waters also gets the photo gallery (Parcel/Clean switch, north arrows) and the map's photo pins and video flight paths.
-  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': ['/listing-fixes/peaceful-waters-3d.js?v=2', '/listing-fixes/peaceful-waters-gallery.js?v=7', '/listing-fixes/peaceful-waters-photo-map.js?v=14', '/listing-fixes/peaceful-waters-thermal.js?v=2', '/listing-fixes/peaceful-waters-3d-pins.js?v=7', '/listing-fixes/peaceful-waters-inlay.js?v=4', '/listing-fixes/peaceful-waters-panel.js?v=11', '/listing-fixes/peaceful-waters-gps.js?v=4', '/listing-fixes/peaceful-waters-layers.js?v=15', '/listing-fixes/peaceful-waters-zoom.js?v=1', '/listing-fixes/peaceful-waters-counts.js?v=2'] };
+  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': ['/listing-fixes/peaceful-waters-3d.js?v=2', '/listing-fixes/peaceful-waters-gallery.js?v=7', '/listing-fixes/peaceful-waters-photo-map.js?v=14', '/listing-fixes/peaceful-waters-thermal.js?v=2', '/listing-fixes/peaceful-waters-3d-pins.js?v=7', '/listing-fixes/peaceful-waters-inlay.js?v=4', '/listing-fixes/peaceful-waters-panel.js?v=11', '/listing-fixes/peaceful-waters-gps.js?v=4', '/listing-fixes/peaceful-waters-layers.js?v=15', '/listing-fixes/peaceful-waters-zoom.js?v=1', '/listing-fixes/peaceful-waters-counts.js?v=2', '/listing-fixes/peaceful-waters-contact.js?v=1'] };
   if (EXTRA[key]) {
     const obj = await bucket.get(key);
     if (!obj) return plain(404, 'Not found.');
