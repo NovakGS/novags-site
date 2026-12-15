@@ -1,5 +1,5 @@
 ﻿<#
-  ROUTE DESIGNER  (version 1.0.2)
+  ROUTE DESIGNER  (version 1.0.3)
   Novak Geospatial Solutions™, a BUCK2NINETY LLC company
 
   Draw your own FlightHub 2 routes over a property: rough clicks in, smooth routes out.
@@ -54,13 +54,14 @@ param(
   [switch]$Install,
   [switch]$NoInstall,
   [switch]$NoBrowser,
+  [int]$Port = 64129,
   [string]$Root = 'C:\NovakGS_Work'
 )
 
 $ErrorActionPreference = 'Stop'
 
 $AppName     = 'Route Designer'
-$Version     = '1.0.2'
+$Version     = '1.0.3'
 $Active      = Join-Path $Root '01_Active'
 $Tools       = Join-Path $Root '99_Tools'
 $Installed   = Join-Path $Tools 'RouteDesigner.ps1'
@@ -1948,8 +1949,11 @@ button.danger{color:#b42318}
       for (var q = 1; q < hu.length - 1; q++) hs[q] = 0.25 * hu[q - 1] + 0.5 * hu[q] + 0.25 * hu[q + 1];
       hu = hs;
     }
-    var speed = Math.max(1, +r.speedMph || S.speedMph || 12) * MPH;
+    var base = Math.max(1, +r.speedMph || S.speedMph || 12);
+    var spd = (!r.speedMode || r.speedMode === 'one') ? null :
+      profile(ks, pts.map(function (p) { return p.spd === '' || p.spd == null || isNaN(+p.spd) ? base : +p.spd; }), sW, r.speedMode);
     var wps = W.map(function (w, i) {
+      var speed = (spd ? clamp(spd[i], 1, 33) : base) * MPH;
       return { x: w[0], y: w[1], h: hM[i], speed: speed, heading: norm180(hu[i]), pitch: clamp(pitches[i], -90, 0), poi: poi, turn: 'pass', actions: [] };
     });
     addRecording(wps);
@@ -2252,6 +2256,7 @@ button.danger{color:#b42318}
   var map, LG = {};
   var COLORS = ['#f26812', '#2fb7ff', '#7cdb4f', '#ff5ca8', '#b38cff', '#ffd23f', '#37e2c1', '#ff7b5c', '#9be7ff', '#e7ff6b'];
   var CAMS = [['ahead', 'Ahead (direction of travel)'], ['left', 'Left side'], ['right', 'Right side'], ['behind', 'Behind'], ['target', 'Locked on a target'], ['arrows', 'My arrows (aim each point)']];
+  var SPEEDS = [['one', 'One speed for the whole route'], ['exact', 'Each point its own (blends between)'], ['smooth', 'Each point its own, evened out'], ['ramp', 'Steady change, first to last']];
   var EVEN = [['smooth', 'Smoothed (evens out my values)'], ['exact', 'Exactly as I set them'], ['ramp', 'Steady change, first to last'], ['hold', 'Hold the first value']];
 
   function $(s) { return document.querySelector(s); }
@@ -2316,7 +2321,23 @@ button.danger{color:#b42318}
     rebuildAll();
     renderAll();
     if (!S.routes.length && !S.launches.length) $('#help').style.display = 'flex';
-    setInterval(function () { fetch('/ping', { method: 'POST', headers: { 'X-Token': TOKEN } }).catch(function () {}); }, 20000);
+    setInterval(checkWindow, 10000);
+  }
+
+  // the PC window is the only way to save: say so the moment it goes away
+  function lostBanner(show) {
+    var d = document.getElementById('lostWin');
+    if (!d && show) {
+      d = document.createElement('div'); d.id = 'lostWin';
+      d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:100000;background:#b3261e;color:#fff;padding:10px 16px;font:600 14px Segoe UI,Arial;text-align:center';
+      d.textContent = 'The Route Designer window on your PC closed, so Save and Export won\'t work. Your routes are kept in this browser: open Route Designer from the desktop shortcut and pick the same boundary to carry on.';
+      document.body.appendChild(d);
+    }
+    if (d) d.style.display = show ? 'block' : 'none';
+  }
+  function checkWindow() {
+    fetch('/ping', { method: 'POST', headers: { 'X-Token': TOKEN } })
+      .then(function (r) { lostBanner(!r.ok); }).catch(function () { lostBanner(true); });
   }
 
   // ------------------------------------------------------------------ map
@@ -2544,6 +2565,7 @@ button.danger{color:#b42318}
   function addVideoPoint(r, p, insert) {
     var n = r.pts.length, last = r.pts[n - 1];
     var np = { lat: p.lat, lon: p.lon, h: last ? last.h : 200, pitch: last ? last.pitch : -30, aim: null };
+    if (last && last.spd != null) np.spd = last.spd;
     if (insert && n >= 2) {
       var px = map.latLngToLayerPoint([p.lat, p.lon]), best = 1e9, at = -1;
       for (var i = 0; i + 1 < n; i++) {
@@ -2552,6 +2574,7 @@ button.danger{color:#b42318}
       }
       var A = r.pts[at], B = r.pts[at + 1];
       np.h = Math.round((+A.h + +B.h) / 2); np.pitch = Math.round((+A.pitch + +B.pitch) / 2);
+      if (A.spd != null && B.spd != null) np.spd = Math.round((+A.spd + +B.spd) / 2 * 10) / 10;
       if (r.camera === 'arrows' && A.aim && B.aim) np.aim = { lat: (A.aim.lat + B.aim.lat) / 2, lon: (A.aim.lon + B.aim.lon) / 2 };
       else if (r.camera === 'arrows') np.aim = defaultAim(np, A, np.h, np.pitch);
       r.pts.splice(at + 1, 0, np); sel.pt = at + 1; return;
@@ -2662,6 +2685,8 @@ button.danger{color:#b42318}
       if (r.camera === 'arrows') h.push('<div class="hint">Drag each yellow diamond onto what that point should look at. Between points the camera sweeps smoothly from one aim spot to the next.</div>');
       h.push(row('Heights', '<select data-b="r.heightMode">' + opt(EVEN, r.heightMode) + '</select>'));
       if (!((r.camera === 'target' || r.camera === 'arrows') && r.autoPitch !== false)) h.push(row('Gimbal tilts', '<select data-b="r.pitchMode">' + opt(EVEN, r.pitchMode) + '</select>'));
+      h.push(row('Speeds', '<select data-b="r.speedMode">' + opt(SPEEDS, r.speedMode || 'one') + '</select>'));
+      if (r.speedMode && r.speedMode !== 'one') h.push('<div class="hint">Set each point\'s speed below. The route speed above is used for any point you haven\'t set.</div>');
       if (r.pts.length) h.push(pointEditor(r));
       else h.push('<div class="hint">Click the map to drop rough points along the line you want, in flying order. Three or four points are enough for a curve.</div>');
     } else if (r.type === 'orbit') {
@@ -2689,6 +2714,8 @@ button.danger{color:#b42318}
       var hm = b.wps.map(function (w) { return w.h * FT; }), pm = [].concat.apply([], b.wps.map(function (w) { return w.tilts && w.tilts.length ? w.tilts : [w.pitch]; }));
       h.push('<div class="stats"><span>Waypoints <b>' + b.wps.length + '</b></span><span>Length <b>' + fmt(b.stats.distM * FT) + ' ft</b></span>' +
         '<span>Route time <b>' + mmss(b.stats.routeSec) + '</b></span><span>With takeoff/return <b>' + mmss(b.totalSec) + '</b></span>' +
+        (function () { var sm = b.wps.map(function (w) { return w.speed / 0.44704; }), lo = Math.min.apply(null, sm), hi = Math.max.apply(null, sm);
+          return hi - lo >= 0.5 ? '<span>Speeds <b>' + lo.toFixed(1) + '–' + hi.toFixed(1) + ' mph</b></span>' : ''; })() +
         '<span>Heights <b>' + fmt(Math.min.apply(null, hm)) + '–' + fmt(Math.max.apply(null, hm)) + ' ft</b></span><span>Tilts <b>' + Math.round(Math.min.apply(null, pm)) + '° to ' + Math.round(Math.max.apply(null, pm)) + '°</b></span>' +
         (b.rangeFt != null ? '<span>Farthest from launch <b>' + fmt(b.rangeFt) + ' ft</b></span>' : '') +
         (b.noflyFt != null ? '<span>Closest to no-fly <b>' + fmt(b.noflyFt) + ' ft</b></span>' : '') +
@@ -2706,6 +2733,7 @@ button.danger{color:#b42318}
     var h = '<div class="pt"><div class="ttl"><span>Point ' + (i + 1) + ' of ' + r.pts.length + '</span><span><button class="sm" data-a="prevPt">‹</button> <button class="sm" data-a="nextPt">›</button> <button class="sm danger" data-a="delPt">Delete</button></span></div>';
     h += row('Height', num('p.h', p.h, 5), 'ft above launch');
     if (!autoP) h += row('Gimbal tilt', num('p.pitch', p.pitch, 1, ' min="-90" max="0"'), '° (0 level, -90 down)');
+    if (r.speedMode && r.speedMode !== 'one') h += row('Speed', num('p.spd', p.spd != null && p.spd !== '' ? p.spd : r.speedMph, 1, ' min="1" max="33"'), 'mph');
     if (r.camera === 'arrows' && !p.aim) h += '<div class="row"><button data-a="addAim">Add aim spot</button></div>';
     return h + '</div>';
   }
@@ -2740,8 +2768,9 @@ button.danger{color:#b42318}
       if (k === 'sweepAbs') { r.sweepDeg = Math.sign(r.sweepDeg || 1) * Math.abs(+v || 180); return {}; }
       if (k === 'sweepDir') { r.sweepDeg = (v === 'cw' ? 1 : -1) * Math.abs(r.sweepDeg || 180); return {}; }
       if (k === 'autoPitch' || k === 'easeChange') { r[k] = v === 'true'; return {}; }
-      if (['name', 'launchId', 'pathMode', 'camera', 'heightMode', 'pitchMode', 'tag'].indexOf(k) >= 0) {
+      if (['name', 'launchId', 'pathMode', 'camera', 'heightMode', 'pitchMode', 'speedMode', 'tag'].indexOf(k) >= 0) {
         r[k] = v;
+        if (k === 'speedMode' && v !== 'one') (r.pts || []).forEach(function (p) { if (p.spd == null || p.spd === '') p.spd = +r.speedMph; });
         if (k === 'camera' && v === 'arrows') r.pts.forEach(function (p, i) { if (!p.aim) p.aim = defaultAim(p, r.pts[i - 1] || null, p.h, p.pitch); if (i === 0 && r.pts[1]) { var a = ll2xy(p), b = ll2xy(r.pts[1]), hd = Math.atan2(b[0] - a[0], b[1] - a[1]), d = p.h * M / Math.tan(Math.max(5, Math.abs(p.pitch)) * Math.PI / 180); p.aim = xy2ll(a[0] + d * Math.sin(hd), a[1] + d * Math.cos(hd)); } });
         if (k === 'camera' && v === 'target' && !r.target) setMode({ kind: 'target' });
         return {};
@@ -2881,7 +2910,7 @@ button.danger{color:#b42318}
       if (b.err) { L.push('   NOT EXPORTED: ' + b.err); L.push(''); return; }
       tot += b.totalSec;
       var hm = b.wps.map(function (w) { return w.h * FT; }), pm = [].concat.apply([], b.wps.map(function (w) { return w.tilts && w.tilts.length ? w.tilts : [w.pitch]; }));
-      L.push('   ' + ({ video: 'Video', orbit: 'Orbit video', photo: 'Photo stops' })[r.type] + ' from ' + (l ? l.name : 'no launch set') + ', ' + r.speedMph + ' mph');
+      L.push('   ' + ({ video: 'Video', orbit: 'Orbit video', photo: 'Photo stops' })[r.type] + ' from ' + (l ? l.name : 'no launch set') + ', ' + (function () { var sm = b.wps.map(function (w) { return w.speed / 0.44704; }), lo = Math.min.apply(null, sm), hi = Math.max.apply(null, sm); return hi - lo >= 0.5 ? lo.toFixed(1) + ' to ' + hi.toFixed(1) + ' mph' : r.speedMph + ' mph'; })());
       L.push('   ' + b.wps.length + ' waypoints, ' + fmt(b.stats.distM * FT) + ' ft, about ' + mmss(b.stats.routeSec) + ' on the route, ' + mmss(b.totalSec) + ' with takeoff and return');
       L.push('   Heights ' + fmt(Math.min.apply(null, hm)) + ' to ' + fmt(Math.max.apply(null, hm)) + ' ft; gimbal ' + Math.round(Math.min.apply(null, pm)) + '° to ' + Math.round(Math.max.apply(null, pm)) + '°' + (b.stats.photos ? '; ' + b.stats.photos + ' photos' : ''));
       if (b.rangeFt != null) L.push('   Farthest from launch ' + fmt(b.rangeFt) + ' ft' + (b.noflyFt != null ? '; closest to a no-fly line ' + fmt(b.noflyFt) + ' ft' : ''));
@@ -2939,7 +2968,7 @@ button.danger{color:#b42318}
     $('#body').addEventListener('click', onPanelClick);
     $('#body').addEventListener('change', function (e) { if (e.target.id === 'nfFile') onNoFlyFile(e); });
     $('#body').addEventListener('toggle', function (e) { if (e.target.id === 'setDet') renderPanel.openSettings = e.target.open; }, true);
-    $('#saveBtn').onclick = function () { save().catch(function (e) { alert('Couldn\'t save: ' + e.message); }); };
+    $('#saveBtn').onclick = function () { save().catch(function (e) { checkWindow(); alert('Couldn\'t save to the folder: ' + e.message + '\n\nYour routes are kept in this browser. If the Route Designer window on your PC closed, open it from the desktop shortcut and pick the same boundary.'); }); };
     $('#expBtn').onclick = exportAll;
     $('#helpBtn').onclick = function () { $('#help').style.display = 'flex'; };
     $('#help').onclick = function (e) { if (e.target.id === 'help' || e.target.getAttribute('data-close')) $('#help').style.display = 'none'; };
@@ -3185,25 +3214,36 @@ function Invoke-Request($client) {
 function Start-Designer {
   $script:Page = Get-PageBytes
   $script:Token = [guid]::NewGuid().ToString('N')
-  $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
-  $listener.Start()
+  # Same port every time, so the browser keeps your unsaved work between runs. Falls back to any free port.
+  $listener = $null
+  foreach ($try in @($Port, 0)) {
+    try {
+      $l = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $try)
+      $l.Start(); $listener = $l; break
+    } catch {
+      if ($try -ne 0) { Write-Host ("Port {0} is busy, so work you didn't save to the folder won't reopen this time." -f $try) -ForegroundColor Yellow }
+    }
+  }
+  if (-not $listener) { throw 'Could not open a local port for the map page.' }
   $script:Port = ([System.Net.IPEndPoint]$listener.LocalEndpoint).Port
   $url = 'http://127.0.0.1:{0}/?t={1}' -f $script:Port, $script:Token
   Write-Host ("Boundary: {0}" -f $script:KmlPath)
   Write-Host ("KMZs go to: {0}" -f $script:OutDir)
   Write-Host ''
   Write-Host 'The map is open in your browser. Leave this window open while you work.' -ForegroundColor Cyan
-  Write-Host 'Press Done on the page, or close this window, when you are finished.' -ForegroundColor Cyan
+  Write-Host 'Closing this window stops Save and Export. Press Done on the page when you are finished.' -ForegroundColor Cyan
   Write-Host ("If the page didn't open, paste this into your browser: {0}" -f $url) -ForegroundColor DarkGray
   Write-Host ''
   if (-not $NoBrowser) { Start-Process $url }
   $script:Running = $true
+  $script:StopReason = 'Done pressed on the page'
   $script:LastSeen = Get-Date
+  Write-Log ("Map page on port {0}" -f $script:Port)
   try {
     while ($script:Running) {
       if (-not $listener.Pending()) {
         Start-Sleep -Milliseconds 40
-        if (((Get-Date) - $script:LastSeen).TotalHours -ge 12) { break }
+        if (((Get-Date) - $script:LastSeen).TotalHours -ge 12) { $script:StopReason = 'idle 12 hours'; break }
         continue
       }
       $client = $listener.AcceptTcpClient()
@@ -3224,6 +3264,7 @@ function Invoke-Main {
   if ($script:KmlText -notmatch '<(\w+:)?coordinates') { throw ("{0} has no shapes in it. Pick the KML or KMZ with the property outline." -f [IO.Path]::GetFileName($kml)) }
   $script:OutDir = Join-Path (Split-Path -Parent $kml) $OutName
   Start-Designer
+  Write-Log ("Closed: {0}" -f $script:StopReason)
   return $true
 }
 
