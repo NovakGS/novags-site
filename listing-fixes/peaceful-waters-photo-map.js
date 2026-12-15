@@ -48,7 +48,10 @@
     // ---- the layers on the map
     var pinL = document.createElement('div'); pinL.className = 'pw-l pw-lp'; pinL.hidden = true;
     var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'pw-l'); svg.setAttribute('viewBox', '0 0 3600 6770'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('hidden', '');
+    var PX = (location.search.match(/pwx=(\w+)/) || [])[1] || '';
+    svg.setAttribute('class', PX === 'vl' ? 'vl pw-l' : 'pw-l'); if (PX === 'vl') svg.setAttribute('data-k', 'pwpaths');
+    svg.setAttribute('viewBox', '0 0 3600 6770'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('hidden', '');
+    if (PX === 'nov') svg.style.overflow = 'hidden';
     var lblL = document.createElement('div'); lblL.className = 'pw-l pw-lb'; lblL.hidden = true;
     stack.appendChild(svg); stack.appendChild(lblL); stack.appendChild(pinL);
     function mk(layer, p, html) { var d = document.createElement('div'); d.className = 'mk'; d.style.left = (p[0] * 100) + '%'; d.style.top = (p[1] * 100) + '%'; d.innerHTML = html; layer.appendChild(d); return d; }
@@ -61,7 +64,8 @@
       if (!hover) [['rgba(0,0,0,.55)', 5, null], [c, 3, '9 6']].forEach(function (s) {
         var e = document.createElementNS(NS, 'path'); e.setAttribute('d', d); e.setAttribute('fill', 'none'); e.setAttribute('stroke', s[0]);
         e.setAttribute('stroke-linecap', 'round'); e.setAttribute('stroke-linejoin', 'round');
-        e.setAttribute('style', 'stroke-width:calc(var(--u,1) * ' + s[1] + ')' + (s[2] ? ';stroke-dasharray:calc(var(--u,1) * 9) calc(var(--u,1) * 6)' : ''));
+        if (PX === 'plain') { e.setAttribute('stroke-width', s[1] * 12); if (s[2]) e.setAttribute('stroke-dasharray', '108 72'); }
+        else e.setAttribute('style', 'stroke-width:calc(var(--u,1) * ' + s[1] + ')' + (s[2] && PX !== 'nodash' ? ';stroke-dasharray:calc(var(--u,1) * 9) calc(var(--u,1) * 6)' : ''));
         svg.appendChild(e);
       });
       var a = t.path[0], z = t.path[t.path.length - 1];
