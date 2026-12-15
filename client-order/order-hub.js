@@ -13,6 +13,7 @@
     var reduce = mq('(prefers-reduced-motion: reduce)');
     var stage = ms.querySelector('.ohm-stage'), layers = ms.querySelectorAll('.ohm-layer'), handles = ms.querySelectorAll('.ohm-handle'),
         labels = ms.querySelectorAll('.ohm-label'), keys = ms.querySelectorAll('.ohm-key'), live = ms.querySelector('.ohm-sr'), reset = ms.querySelector('.ohm-reset'),
+        still = ms.hasAttribute('data-static'),
         n = layers.length, W = 1, H = 1, cur = -1, open = -2, anim = null, liveT = null, small = mq('(max-width: 640px)'), pos = [];
     function even() { var t = []; for (var j = 0; j < n - 1; j++) t.push((j + 1) / n); return t; }
     pos = even();
@@ -33,7 +34,7 @@
         h.style.left = (pos[j] * 100).toFixed(3) + '%';
         h.style.setProperty('--nudge', (x > W - 36 ? W - 36 - x : 0).toFixed(1) + 'px');
         h.classList.toggle('flat', pos[j] > 0.998);
-        r.value = Math.round(pos[j] * 1000); r.setAttribute('aria-valuetext', Math.round(pos[j] * 100) + '% from the left');
+        if (r) r.value = Math.round(pos[j] * 1000); if (r) r.setAttribute('aria-valuetext', Math.round(pos[j] * 100) + '% from the left');
       });
       var best = 0, bw = -1, second = -1;
       each(labels, function (l, k) {
@@ -65,6 +66,7 @@
       anim = requestAnimationFrame(step);
     }
     function goTo(k) { if (k >= 0 && k < n) turn(fan(k)); }
+    if (still) handles = [];
     each(handles, function (h, j) {
       var hit = h.querySelector('.ohm-hit'), r = h.querySelector('.ohm-range'), group = null, pick = -1, sx = 0, moved = false;
       hit.addEventListener('pointerdown', function (e) {
@@ -89,10 +91,10 @@
       r.addEventListener('input', function () { stop(); used(); measure(); setPos(j, r.value / 1000); });
     });
     var down = null;
-    stage.addEventListener('pointerdown', function (e) { if (e.button > 0 || e.target.closest('.ohm-hit,.ohm-reset')) return; down = { x: e.clientX, y: e.clientY }; });
+    if (!still) stage.addEventListener('pointerdown', function (e) { if (e.button > 0 || e.target.closest('.ohm-hit,.ohm-reset')) return; down = { x: e.clientX, y: e.clientY }; });
     stage.addEventListener('pointercancel', function () { down = null; });
     stage.addEventListener('pointerup', function (e) {
-      if (!down) return;
+      if (!down || still) return;
       var dx = e.clientX - down.x, dy = e.clientY - down.y; down = null;
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { goTo(dx < 0 ? cur + 1 : cur - 1); return; }
       if (Math.abs(dx) > 8 || Math.abs(dy) > 8) return;
@@ -425,28 +427,22 @@
     var bt = big.querySelector('.dv-t b'); if (bt) bt.textContent = 'Customer-Facing Listing Page';
     // Gregg, Dec 14: a wider capture that shows the whole property on the Thermal & Deer view
     // Gregg, Dec 14 (later): the picture becomes a strip of "pages", one per real Peaceful Waters map layer,
-    // like the novakgs.com home page: Ortho, Thermal, Landforms, Parcels, Soils. Only the button opens the listing.
+    // like the novakgs.com home page: Ortho, Thermal, Landforms, Parcels, Soils.
     (function () {
-      var href = big.getAttribute('href') || '/listings/UCHP/peaceful-waters/';
-      var card = document.createElement('div'); card.className = big.className;
-      while (big.firstChild) card.appendChild(big.firstChild);
-      big.parentNode.replaceChild(card, big); big = card;
-      var b = card.querySelector('.dv-b');
-      if (b) { var a = document.createElement('a'); a.className = b.className; a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.innerHTML = b.innerHTML; b.parentNode.replaceChild(a, b); }
+      // Gregg, Dec 15: the strip is a still picture now (no tapping, dragging, Reset or layer chips);
+      // the whole card is one link to the customer-facing listing page
+      var card = big; card.target = '_blank'; card.rel = 'noopener';
       var di = card.querySelector('.dv-i'); if (!di) return;
       var P = [['ortho', 'Orthomosaic', 'Ortho', 'Leaf-off drone orthomosaic of Peaceful Waters, December 3, 2026'],
                ['thermal', 'Night Thermal', 'Thermal', 'Night thermal map of Peaceful Waters, December 7, 2026'],
                ['landforms', 'Landforms', 'Landforms', 'Landforms layer over the drone aerial: ridges, shoulders, bottoms and drainages'],
                ['parcels', 'Tax Parcels', 'Parcels', 'County tax parcel lines over the drone aerial'],
                ['soils', 'Soils', 'Soils', 'NRCS soil map units over the drone aerial']];
-      var n = P.length, h = '<div class="ohm" data-ohm role="group" aria-label="Listing map layers"><div class="ohm-stage">';
+      var n = P.length, h = '<div class="ohm" data-ohm data-static role="img" aria-label="Peaceful Waters map layers: Orthomosaic, Night Thermal, Landforms, Tax Parcels, and Soils"><div class="ohm-stage">';
       P.forEach(function (p, i) { h += '<div class="ohm-layer"' + (i ? ' style="clip-path:inset(0 0 0 ' + (i / n * 100).toFixed(3) + '%)"' : '') + '><img src="' + HUB_BASE + 'fan-' + p[0] + '.webp" alt="' + p[3] + '" width="1000" height="700" decoding="async"' + (i ? ' loading="lazy"' : '') + '></div>'; });
       P.forEach(function (p, i) { h += '<span class="ohm-label" data-full="' + p[1] + '" data-short="' + p[2] + '" aria-hidden="true"><span><b>' + (i + 1) + '</b><span class="nm">' + p[1] + '</span></span></span>'; });
-      for (var i = 1; i < n; i++) h += '<div class="ohm-handle" style="left:' + (i / n * 100).toFixed(3) + '%"><span class="ohm-curve"></span><span class="ohm-corner"></span><div class="ohm-hit"></div><input class="ohm-range" type="range" min="0" max="1000" step="10" value="' + Math.round(i / n * 1000) + '" aria-label="Edge of the ' + P[i][1] + ' page"></div>';
-      h += '<span class="ohm-hint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Tap or Drag a Page</span>' +
-        '<button type="button" class="ohm-reset" aria-label="Reset the Pages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4.5V10h5.5"/></svg><span>Reset</span></button></div><div class="ohm-keys" aria-label="Turn to a map layer">';
-      P.forEach(function (p, i) { h += '<button type="button" class="ohm-key" data-name="' + p[1] + '"' + (i ? '' : ' aria-current="true"') + '><b>' + (i + 1) + '</b>' + p[1] + '</button>'; });
-      h += '</div><p class="ohm-sr" aria-live="polite"></p></div>';
+      for (var i = 1; i < n; i++) h += '<div class="ohm-handle" style="left:' + (i / n * 100).toFixed(3) + '%"><span class="ohm-curve"></span><span class="ohm-corner"></span></div>';
+      h += '</div></div>';
       var w = document.createElement('div'); w.className = 'oh-msw'; w.innerHTML = h;
       di.parentNode.replaceChild(w, di);
       ohmInit(w.querySelector('[data-ohm]'));
@@ -472,6 +468,38 @@
       h.addEventListener('click', function (e) { if (e.target.closest('a')) return; openOne(x); });
       h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOne(x); } });
     });
+  })();
+  // Peaceful Waters Listing tab: no "Peaceful Waters · Town of Caledonia" line or "Your First Listing" heading over the cards (Gregg, Dec 15)
+  (function () {
+    function drop() {
+      var root = document.querySelector('.psample') || document, hs = root.querySelectorAll('h1,h2,h3');
+      for (var i = 0; i < hs.length; i++) {
+        if (hs[i].textContent.trim() !== 'Your First Listing') continue;
+        var h = hs[i], pv = h.previousElementSibling, box = h.parentElement;
+        if (pv && /Peaceful Waters/i.test(pv.textContent) && pv.textContent.length < 120) pv.remove();
+        h.remove();
+        if (box && box !== root && !box.textContent.trim() && !box.querySelector('img,a,button')) box.remove();
+        var first = root.querySelector('.dv-g'); if (first) first.style.marginTop = '0';
+        return true;
+      }
+      return false;
+    }
+    if (!drop()) { setTimeout(drop, 300); setTimeout(drop, 1500); }
+  })();
+  // MLS rules PDFs (Gregg, Dec 15): one general SCWMLS Photo and Video Rules PDF with no realtor named, kept at
+  // /docs/mls-photo-video-rules.pdf; the separate "Summary of Listing Rules" PDF comes off the page
+  (function () {
+    var DOC = '/docs/mls-photo-video-rules.pdf';
+    function fix() {
+      var n = 0;
+      document.querySelectorAll('a').forEach(function (a) {
+        var t = a.textContent, h = a.getAttribute('href') || '';
+        if (/Summary of Listing Rules/i.test(t)) { var box = a.parentElement; (box && box.children.length === 1 && !box.matches('.smp-pdf') ? box : a).remove(); n++; }
+        else if (/SCWMLS Photo and Video Rules/i.test(t) || /SCWMLS-Photo-and-Video-Rules\.pdf/i.test(h)) { if (h !== DOC) { a.setAttribute('href', DOC); a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); } n++; }
+      });
+      return n;
+    }
+    if (!fix()) { setTimeout(fix, 300); setTimeout(fix, 1500); }
   })();
   // "Behind the Scenes & FAQ" becomes "UC Listing Pages": its content moves to the end of How It Works,
   // and its right pane lists every listing package delivered for the company, each linked (Gregg, Dec 14)

@@ -309,3 +309,9 @@ img.oh-lt{object-position:100% 50%!important}
 .dv-c.oh-big .dv-t a.dv-b:hover{filter:brightness(1.08)}
 @media (max-width:900px){.ohm-stage{flex:none;min-height:0;aspect-ratio:4/3}}
 @media (max-width:640px){.ohm{padding:10px 10px 0}.ohm-label{top:44px;font-size:12px;padding:5px 8px}.ohm-key{font-size:12.5px;padding:0 10px}}
+
+/* Still page strip on the listing card (Gregg, Dec 15): the card is one link; no hover growth or drag cursor */
+.ohm[data-static]{padding-bottom:12px}
+.ohm[data-static] .ohm-layer{cursor:inherit}
+.ohm[data-static] .ohm-handle:hover .ohm-corner{width:26px;height:26px}
+a.oh-big:hover .ohm-stage{border-color:var(--or)}
