@@ -6,6 +6,9 @@
     return '$' + (cents ? n.toFixed(n % 1 ? (Math.round(n * 100) % 1 ? 3 : 2) : 0) : Math.round(n).toLocaleString('en-US'));
   }
   function exact(n) { var s = (Math.round(n * 1000) / 1000).toString(); var p = s.split('.'); if (p[1] && p[1].length === 1) s += '0'; return '$' + Number(p[0]).toLocaleString('en-US') + (p[1] ? '.' + (p[1].length === 1 ? p[1] + '0' : p[1]) : ''); }
+  // Founding Partner prices round down to whole cents (Gregg, Dec 15): $5.50 becomes $4.67, $4.50 becomes $3.82
+  function fp(v) { return Math.floor(v * D * 100 + 1e-6) / 100; }
+  function cents(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function cell(now, was) { return '<b class="fp-now">' + now + '</b><s class="fp-std">' + was + '</s>'; }
   function run() {
     var t = document.querySelector('table.prt2');
@@ -28,7 +31,7 @@
         for (var c = 0; c < 5; c++) {
           var v = R[c][rate];
           var pre = rate ? '+' : '';
-          tds[c + 1].innerHTML = cell(pre + exact(v * D), pre + (rate ? '$' + v.toFixed(2) : exact(v)));
+          tds[c + 1].innerHTML = cell(pre + cents(fp(v)), pre + (rate ? '$' + v.toFixed(2) : exact(v)));
         }
         rate++;
         continue;
@@ -37,7 +40,7 @@
       if (!ac) continue;
       for (var k = 0; k < 5; k++) {
         var s = R[k][0] + R[k][1] * ac;
-        tds[k + 1].innerHTML = cell('$' + Math.round(s * D).toLocaleString('en-US'), '$' + Math.round(s).toLocaleString('en-US'));
+        tds[k + 1].innerHTML = cell('$' + Math.round(fp(R[k][0]) + fp(R[k][1]) * ac).toLocaleString('en-US'), '$' + Math.round(s).toLocaleString('en-US'));
       }
     }
     var cap = document.querySelector('.licap');
