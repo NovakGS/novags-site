@@ -72,6 +72,7 @@
   var shown = { na: 0, pkg: 0 };
   ROWS.forEach(function (r) {
     var st = ORDER.indexOf(r[2]) > ORDER.indexOf(PKG) ? 'pkg' : r[3];
+    if (st === 'soon') return; // Gregg, Dec 15: Soon rows come off until each one is built as a real map layer
     var g = groupFor(r[0]), lb = document.createElement('label');
     lb.className = 'row pw-nf'; lb.setAttribute('data-nf', st); lb.title = TIP[st]; lb.setAttribute('aria-disabled', 'true');
     lb.innerHTML = '<input type="checkbox" disabled><i class="key"></i><span></span>';
