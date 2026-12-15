@@ -370,7 +370,30 @@
       var t = c.querySelector('strong'), sp = c.querySelector('span');
       if (t && sp && /Aerial Photos and Video/i.test(t.textContent))
         sp.textContent = 'Edited aerial photos, ground-level exterior photos, and the aerial video play right in the browser, full size, with no app to install. Photos and videos are delivered in both MLS-compliant versions and full-resolution versions, for the listing gallery, social posts, and email.';
+      // Gregg, Dec 15: "The Interactive Maps", one chip for the 2D layered map (with a thumbnail) and one for the 3D map
+      if (t && sp && /^The Interactive Map$/i.test(t.textContent.trim()) && !c.querySelector('.oh-imc')) {
+        t.textContent = 'The Interactive Maps';
+        var box = document.createElement('div'); box.className = 'oh-imc';
+        box.innerHTML =
+          '<div class="oh-imchip"><img src="' + HUB_BASE + 'fan-ortho.webp" alt="Peaceful Waters 2D map: the leaf-off drone aerial" width="1000" height="700" loading="lazy" decoding="async">' +
+          '<div><b>2D Layered Map</b><span>The drone aerial (orthomosaic) with the terrain, contours, water, cover, soils, tax parcels, and night thermal layers on top, each switched on and off with one tap. Buyers can measure distances and areas, and at a showing, one tap shows their live location on the property.</span></div></div>' +
+          '<div class="oh-imchip oh-im3"><div><b>3D Interactive Parcel Map</b>' +
+          '<span>The whole property as a 3D model buyers can orbit and zoom, in two views: the drone aerial draped over the LiDAR ground, so the timber stands at its real height, and the 3D model built from the drone photos. Distance and area can be measured on either one.</span>' +
+          '<em class="oh-imav">Included with the &lsquo;Experience&rsquo; package, or as an add-on with &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; packages.</em></div></div>';
+        sp.replaceWith(box);
+      }
     });
+  })();
+  // How It Works: no "Together" block or its three stat cards (Gregg, Dec 15)
+  (function () {
+    var hs = pilot.querySelectorAll('h3');
+    for (var i = 0; i < hs.length; i++) {
+      if (hs[i].textContent.trim() !== 'Together') continue;
+      var box = hs[i].parentElement, nx = box && box.nextElementSibling;
+      if (nx && /drone-minus-LiDAR/.test(nx.textContent)) nx.remove();
+      if (box && box !== pilot && box.children.length <= 2) box.remove(); else hs[i].remove();
+      break;
+    }
   })();
   // Portal footer: right-justified, no tagline, no city/state or Part 107 line (Gregg, Dec 14)
   (function () {
