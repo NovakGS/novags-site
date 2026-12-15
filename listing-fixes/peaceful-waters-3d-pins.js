@@ -77,11 +77,12 @@
       var g0 = gs.length ? gs[Math.floor(gs.length / 2)] : 0;
       function ft(m, f) { return f != null ? Math.round(f) + ' ft' : (m != null ? Math.round(m * 3.28084) + ' ft' : ''); }
       function tag(pos, text, c) {
-        dsT.entities.add({ position: pos, label: { text: text, font: '700 12px "Open Sans",Arial,sans-serif', fillColor: C.Color.fromCssColorString('#1a1a1a'),
+        return dsT.entities.add({ position: pos, label: { text: text, font: '700 12px "Open Sans",Arial,sans-serif', fillColor: C.Color.fromCssColorString('#1a1a1a'),
           showBackground: true, backgroundColor: C.Color.WHITE.withAlpha(0.92), backgroundPadding: new C.Cartesian2(6, 3),
           outlineWidth: 0, pixelOffset: new C.Cartesian2(0, -16), disableDepthTestDistance: Number.POSITIVE_INFINITY },
           point: { pixelSize: 8, color: c, outlineColor: C.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
       }
+      var hov = [];
       tracks.forEach(function (t, i) {
         var c = C.Color.fromCssColorString(COLORS[i % COLORS.length]), step = Math.max(1, Math.ceil(t.path.length / 400)), arr = [];
         for (var k = 0; k < t.path.length; k += step) { var q = t.path[k]; if (q[2] != null && isFinite(q[2])) arr.push(q[0], q[1], g0 + q[2]); }
@@ -90,7 +91,12 @@
         var pts = C.Cartesian3.fromDegreesArrayHeights(arr), a = pts[0], b = pts[pts.length - 1], len = 0;
         for (var j = 1; j < pts.length; j++) len += C.Cartesian3.distance(pts[j - 1], pts[j]);
         var n = 'V' + (i + 1);
-        if (len < 15) { tag(a, '\u25C9 ' + n + ' hover ' + ft(t.path[0][2], t.startAglFt), c); return; }
+        if (len < 15) {
+          // videos shot while hovering in the same spot share one label
+          var hf = ft(t.path[0][2], t.startAglFt), same = hov.filter(function (o) { return o.ft === hf && C.Cartesian3.distance(o.pos, a) < 20; })[0];
+          if (same) { same.names.push(n); same.e.label.text = '\u25C9 ' + same.names.join(', ') + ' hover ' + hf; return; }
+          hov.push({ pos: a, ft: hf, names: [n], e: tag(a, '\u25C9 ' + n + ' hover ' + hf, c) }); return;
+        }
         dsT.entities.add({ polyline: { positions: pts, width: 3, arcType: C.ArcType.NONE,
           material: new C.PolylineDashMaterialProperty({ color: c, gapColor: C.Color.TRANSPARENT, dashLength: 18 }),
           depthFailMaterial: new C.PolylineDashMaterialProperty({ color: c.withAlpha(0.45), gapColor: C.Color.TRANSPARENT, dashLength: 18 }) } });
