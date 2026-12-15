@@ -51,7 +51,7 @@
     var t = card.querySelector('.dv-t');
     if (t) {
       var sp = t.querySelector('span:not(.dv-b)'); if (sp) sp.textContent = 'Every photo sized and numbered to the SCWMLS rules, with no logos or contact info, ready to upload: ' + parts.join(' and ') + '.';
-      var dropSoon = function () { document.querySelectorAll('button').forEach(function (bt) { if (/Card 2: MLS-Ready Media Package/.test(bt.textContent)) { bt.querySelectorAll('em').forEach(function (e) { if (/Coming Soon/i.test(e.textContent)) e.remove(); }); } }); };
+      var dropSoon = function () { document.querySelectorAll('button,[role=button],li,a').forEach(function (bt) { if (!bt.closest('.psample') && /MLS-Ready Media Package/.test(bt.textContent) && bt.textContent.length < 120) { bt.querySelectorAll('em').forEach(function (e) { if (/Coming Soon/i.test(e.textContent)) e.remove(); }); } }); };
       dropSoon(); new MutationObserver(dropSoon).observe(document.body, { childList: true, subtree: true });
       var b = t.querySelector('.dv-b'); if (b) { b.classList.remove('dv-b-off'); b.innerHTML = 'Open the MLS Package &rarr;'; }
     }
