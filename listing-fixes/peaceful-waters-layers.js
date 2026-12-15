@@ -178,13 +178,15 @@
         var ang = Math.atan2(c[1] - a[1], c[0] - a[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
         var mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2;
         txt(s, mx, my - 22, Math.round(ft).toLocaleString('en-US') + ' ft', 64, { transform: 'rotate(' + ang.toFixed(1) + ' ' + mx + ' ' + my + ')' });
+        var lw = (Math.round(ft).toLocaleString('en-US') + ' ft').length * 64 * 0.6, ra = ang * Math.PI / 180, hx = Math.abs(Math.cos(ra)) * lw / 2 + Math.abs(Math.sin(ra)) * 45, hy = Math.abs(Math.sin(ra)) * lw / 2 + Math.abs(Math.cos(ra)) * 45;
+        DIMB.push([mx - hx, my - 22 - hy, mx + hx, my - 22 + hy]);
       }
       txt(s, 1800, 6280, 'Perimeter ≈ ' + Math.round(tot).toLocaleString('en-US') + ' ft (Approx., from the Mapped Boundary)', 70);
     });
   }
   // Gregg, Dec 15: "wells and bedrock overlap". Every edge callout (wells, bedrock, public land) is laid out in one layer
   // with shared lanes; with both wells and bedrock on, each record gets one label: "Well 120 ft Deep, Bedrock at 40 ft".
-  var CI = {}, co = null;
+  var CI = {}, co = null, DIMB = [];
   function isOn(k) { var r = grps.querySelector('.pw-ly[data-ly="' + k + '"] input'); return !!(r && r.checked && svgs[k] && CI[k]); }
   function isOnRow(k) { var r = grps.querySelector('.pw-ly[data-ly="' + k + '"] input'); return !!(r && r.checked); }
   function redraw() {
@@ -198,7 +200,7 @@
     });
     if (isOn('pland')) items = items.concat(CI.pland);
     // keep clear of the perimeter line when Boundary Dimensions is on
-    var rs = isOnRow('dims') ? [[1800 - 1500, 6280 - 60, 1800 + 1500, 6280 + 20]] : [];
+    var rs = isOnRow('dims') ? [[1800 - 1500, 6280 - 60, 1800 + 1500, 6280 + 20]].concat(DIMB) : [];
     if (items.length) callouts(co, items, '#4caf50', rs);
   }
   function show(k, on, row) {
