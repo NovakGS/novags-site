@@ -32,7 +32,15 @@ const MAX_AGE = 60 * 60 * 24 * 30;
 export const PORTALS = { 'UCHP-UCMLP': 'hamele-26-244' };
 export const PORTAL_ROOT = '/clientportals/';
 const portalOf = (job) => Object.keys(PORTALS).find((n) => PORTALS[n] === job) || '';
-const jobBase = (job) => (portalOf(job) ? `${PORTAL_ROOT}${portalOf(job)}/` : `/clients/${job}/`);
+// Listing pages with their own login (Gregg, Dec 15: "this also needs to have it's own login w/ password reset, and
+// tracked on my admin page"). Each is a project here under its own slug, so the admin page lists it with its visits,
+// downloads and password. The page itself stays at its /listings/ address (functions/listings calls listingGate).
+// Until a password is set on the admin page, the listing stays open to anyone with the link, and visits are tracked.
+export const LISTINGS = {
+  'uchp-peaceful-waters': { path: '/listings/UCHP/peaceful-waters/', title: 'Peaceful Waters Listing Page', subtitle: 'UC Hunting Properties · Listing' },
+};
+export const listingJob = (path) => Object.keys(LISTINGS).find((j) => LISTINGS[j].path === path) || '';
+const jobBase = (job) => (LISTINGS[job] ? LISTINGS[job].path : portalOf(job) ? `${PORTAL_ROOT}${portalOf(job)}/` : `/clients/${job}/`);
 const COOKIE = 'nv_client';
 const TYPES = {
   html: 'text/html; charset=utf-8', json: 'application/json', geojson: 'application/geo+json',
@@ -87,7 +95,7 @@ function plain(status, text) {
 }
 
 function loginPage(base, access, status, error) {
-  const general = !!access.general;
+  const general = !!access.general, listing = access.kind === 'listing';
   const title = esc(access.title || 'Project Deliverables');
   const sub = esc(access.subtitle || '');
   const html = `<!doctype html>
@@ -130,17 +138,17 @@ ${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
 <div data-topo-fine aria-hidden="true"></div>
 <main class="card">
   <img src="/logo-dark.png" alt="Novak Geospatial Solutions">
-  <p class="kicker">${general ? 'Client Login' : 'Private Project Deliverables'}</p>
+  <p class="kicker">${general ? 'Client Login' : listing ? 'Private Listing' : 'Private Project Deliverables'}</p>
   <h1>${title}</h1>
   ${sub ? `<p class="sub">${sub}</p>` : ''}
-  <p>${general ? 'Enter the password Novak Geospatial Solutions&trade; gave you for your project. It opens your interactive map and all of your files.' : 'This page and its files were prepared for you by Novak Geospatial Solutions&trade;. Enter the password you were given to open them.'}</p>
+  <p>${listing ? 'This listing page is private. Enter the password you were given to open the maps, photos, and files.' : general ? 'Enter the password Novak Geospatial Solutions&trade; gave you for your project. It opens your interactive map and all of your files.' : 'This page and its files were prepared for you by Novak Geospatial Solutions&trade;. Enter the password you were given to open them.'}</p>
   <form method="post" action="${base}" style="display: flex; flex-direction: column; gap: 14px">
     <div><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></div>
     ${error === 'locked' ? '<p class="err" role="alert">Too many tries. Please wait 15 minutes and try again.</p>' : error ? '<p class="err" role="alert">That password didn’t work. Please try again.</p>' : ''}
-    <button type="submit">${general ? 'Open My Project' : 'Open the Deliverables'}</button>
+    <button type="submit">${general ? 'Open My Project' : listing ? 'Open the Listing' : 'Open the Deliverables'}</button>
   </form>
   ${general ? '<p class="help"><a href="/">&larr; Back to novakgs.com</a></p>' : ''}
-  <p class="help">Need the password? Call or text <a href="tel:+16088200224">(608) 820-0224</a> or email <a href="mailto:info@novakgs.com">info@novakgs.com</a>.</p>
+  ${listing ? '<p class="help">Need the password? Ask the person who sent you this link.</p>' : `<p class="help">Need the password? Call or text <a href="tel:+16088200224">(608) 820-0224</a> or email <a href="mailto:info@novakgs.com">info@novakgs.com</a>.</p>`}
   <p class="help">Visits, page use, and downloads are logged for project support. <a href="/privacy/">Privacy</a></p>
 </main>
 </body>
@@ -332,6 +340,7 @@ async function listJobs(bucket) {
     (l.delimitedPrefixes || []).forEach((p) => { const j = p.replace(/\/$/, ''); if (SLUG_RE.test(j) && j !== 'admin') out.push(j); });
     cursor = l.truncated ? l.cursor : undefined;
   } while (cursor);
+  Object.keys(LISTINGS).forEach((j) => { if (!out.includes(j)) out.push(j); });
   return out;
 }
 
@@ -455,8 +464,9 @@ async function adminHome(env, bucket, cookie, linkNote) {
   infos.sort((a, b) => ((stats[b.job] || {}).last || b.man?._uploaded || 0) - ((stats[a.job] || {}).last || a.man?._uploaded || 0));
   const rows = infos.map(({ job, acc, man }) => {
     const s = stats[job] || {};
-    const site = (man && man.site) || (acc && acc.title) || job;
-    return `<tr><td><b>${esc(site)}</b><div class="muted">${esc(man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || '')}</div></td>
+    const L = LISTINGS[job];
+    const site = (man && man.site) || (acc && acc.title) || (L && L.title) || job;
+    return `<tr><td><b>${esc(site)}</b><div class="muted">${esc(man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || (L && L.subtitle) || '')}${L && !acc ? ' · open, no password yet' : ''}</div></td>
       <td class="hide-s">${man && man.published ? fmtDate(Date.parse(man.published + 'T12:00:00Z')) : fmtDate(man && man._uploaded)}</td>
       <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
       <td><div class="acts"><a class="pill o" href="/clients/${job}/">Open</a><a class="pill" href="/clients/admin/${job}/">Activity &amp; Password</a></div></td></tr>`;
@@ -618,9 +628,10 @@ async function qrSection(env) {
 async function adminJob(env, bucket, job, cookie, flash) {
   const sample = SAMPLES[job];
   const info = sample ? { acc: null, man: null, pw: null } : await jobInfo(bucket, job);
-  if (!sample && !info.acc && !info.man && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
+  const L = LISTINGS[job];
+  if (!sample && !L && !info.acc && !info.man && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
   const { acc, man, pw } = info;
-  const site = sample ? sample.site : (man && man.site) || (acc && acc.title) || job;
+  const site = sample ? sample.site : (man && man.site) || (acc && acc.title) || (L && L.title) || job;
   const d = await db(env);
   let sessions = [], events = [], features = [], downloads = [];
   if (d) {
@@ -682,6 +693,7 @@ async function adminJob(env, bucket, job, cookie, flash) {
       <button class="pill" type="button" onclick="const c=document.getElementById('pwv');const s=c.textContent.startsWith('•');c.textContent=s?c.dataset.p:'••••••••••';this.textContent=s?'Hide':'Show'">Show</button>
       <button class="pill" type="button" onclick="navigator.clipboard.writeText(document.getElementById('pwv').dataset.p);this.textContent='Copied'">Copy</button>
       <span class="muted">Set ${fmtTime(pw._uploaded)}${pw.by ? ' from ' + esc(pw.by) : ''}</span>`
+    : L && !acc ? `<span class="muted">No password yet, so the listing is open to anyone with the link. Set one below to require a login.</span>`
     : `<span class="muted">Not on file (set before this page existed). Reset it below to keep it here.</span>`}</div>
     <form class="reset" method="post" action="/clients/admin/${job}/password">
       <input name="password" type="text" minlength="8" placeholder="New password (8+ characters)" autocomplete="off" spellcheck="false">
@@ -702,7 +714,7 @@ async function adminJob(env, bucket, job, cookie, flash) {
   }
   const body = `<p class="muted"><a href="/clients/admin/">← All Projects</a></p>
   <h1>${esc(site)}</h1><p class="sub">${sample ? `Public sample page · <a href="${esc(sample.path)}">novakgs.com${esc(sample.path)}</a>` : `${esc(man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || '')}
-   · <a href="/clients/${job}/">Open the page</a> · <a href="https://novakgs.com/clients/${job}/">novakgs.com/clients/${job}/</a>`}</p>
+   · <a href="/clients/${job}/">Open the page</a> · <a href="https://novakgs.com${L ? L.path : `/clients/${job}/`}">novakgs.com${L ? L.path : `/clients/${job}/`}</a>`}</p>
   ${flash ? `<p class="note ok">${flash}</p>` : ''}
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
   ${sample ? '' : `<h2>Password</h2>${pwBlock}`}
@@ -735,8 +747,9 @@ async function setPassword(bucket, job, password, by) {
   const old = await jobInfo(bucket, job);
   const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
   const now = new Date().toISOString().slice(0, 19);
-  const acc = { title: (old.acc && old.acc.title) || (old.man && old.man.site) || job,
-    subtitle: (old.acc && old.acc.subtitle) || (old.man && old.man.job ? `Job ${old.man.job}` : old.man && old.man.client ? `Prepared for ${old.man.client}` : ''),
+  const L = LISTINGS[job];
+  const acc = { title: (old.acc && old.acc.title) || (old.man && old.man.site) || (L && L.title) || job, ...(L ? { kind: 'listing' } : {}),
+    subtitle: (old.acc && old.acc.subtitle) || (L && L.subtitle) || (old.man && old.man.job ? `Job ${old.man.job}` : old.man && old.man.client ? `Prepared for ${old.man.client}` : ''),
     salt, iter: 100000, hash: await pbkdf2(password, salt, 100000), updated: now };
   await bucket.put(`${job}/_access.json`, JSON.stringify(acc), { httpMetadata: { contentType: 'application/json' } });
   await bucket.put(`${job}/_pw.json`, JSON.stringify({ pw: password, updated: now, by }), { httpMetadata: { contentType: 'application/json' } });
@@ -807,7 +820,7 @@ async function adminRoute(request, env, bucket, rest) {
   if (rest[1] === 'password' && request.method === 'POST' && !SAMPLES[job]) {
     const origin = request.headers.get('Origin');
     if (origin && origin !== url.origin) return plain(403, 'Not allowed.');
-    if (!(await bucket.head(`${job}/_access.json`)) && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
+    if (!LISTINGS[job] && !(await bucket.head(`${job}/_access.json`)) && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
     const f = await request.formData();
     let pw = String(f.get('password') || '').trim();
     if (f.get('generate') || !pw) pw = generatePassword();
@@ -839,6 +852,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   if (!job) return generalLogin(request, env, bucket, waitUntil);
   if (job === 'admin') return adminRoute(request, env, bucket, parts.slice(1));
   if (!SLUG_RE.test(job)) return plain(404, 'Not found.');
+  if (LISTINGS[job]) return openListing(request, env, job);
   const url = new URL(request.url);
   const base = opts.base || `/clients/${job}/`;
   const oldBase = `/clients/${job}/`;
@@ -1021,4 +1035,78 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   if (!obj) return plain(404, 'Not found.');
   h.set('Content-Length', String(size));
   return new Response(obj.body, { status: 200, headers: h });
+}
+
+// ---------------------------------------------------------------------------------------------- listing pages
+// /clients/<listing job>/ (the admin page's Open button, or an old link) goes to the listing. Gregg, signed in as
+// admin, gets a cookie for the listing's own address so he can open it without its password and is not tracked.
+const LVIEW = 'nv_lview';
+async function openListing(request, env, job) {
+  const url = new URL(request.url), L = LISTINGS[job];
+  if (!(await isAdmin(request, env))) return Response.redirect(url.origin + L.path, 302);
+  const [exp] = readCookie(request, ADMIN_COOKIE).split('.');
+  const now = Math.floor(Date.now() / 1000);
+  return redirect(L.path, [await adminCookie(env, request),
+    `${LVIEW}=${exp}.${await adminSig(env, exp)}; Path=${L.path}; Max-Age=${Math.max(0, Number(exp) - now)}; HttpOnly; Secure; SameSite=Lax`]);
+}
+
+// Called by functions/listings for every request under a listing in LISTINGS. Returns { res } to answer with
+// (login page, sign-in, activity report), or { gated, view, download } to serve the file and track it.
+export async function listingGate({ request, env, waitUntil }, job, rest) {
+  waitUntil = waitUntil || ((p) => p);
+  const bucket = env.CLIENT_DATA, base = LISTINGS[job].path;
+  const [exp, sig] = readCookie(request, LVIEW).split('.');
+  const admin = !!(env.ADMIN_PASSWORD && exp && sig && Number(exp) > Date.now() / 1000 && safeEqual(sig, await adminSig(env, exp)));
+  let access = null;
+  const o = await bucket.get(`${job}/_access.json`);
+  if (o) {
+    try { access = await o.json(); } catch {}
+    if (!access || !access.hash || !access.salt) return { res: plain(503, 'This listing is not available right now.') };
+    access = { ...access, kind: 'listing' };
+  }
+  const expected = access ? await sessionToken(access, job) : '';
+  const signedIn = admin || !access || safeEqual(readCookie(request, COOKIE), expected);
+  const sid = readCookie(request, 'nv_sid');
+
+  if (rest.length === 1 && rest[0] === '_t') {
+    if (request.method !== 'POST') return { res: plain(405, 'Not allowed.') };
+    if (!signedIn || admin) return { res: new Response(null, { status: 204 }) };
+    let list = [];
+    try { list = await request.json(); } catch {}
+    list = (Array.isArray(list) ? list : []).slice(0, 40)
+      .filter((e) => Array.isArray(e) && UI_KINDS.includes(e[0]))
+      .map(([k, d, ts]) => [k, k === 'time' ? String(Math.min(Math.max(parseInt(d, 10) || 0, 0), 7200)) : String(d || ''),
+        Math.abs((Number(ts) || 0) - Date.now()) < 864e5 ? Number(ts) : Date.now()]);
+    waitUntil(logEvents(env, request, job, sid, list));
+    return { res: new Response(null, { status: 204 }) };
+  }
+  if (request.method === 'POST' && rest.length === 0) {
+    if (!access) return { res: redirect(base) };
+    const ip = client(request).ip;
+    if (await lockedOut(env, ip)) return { res: loginPage(base, access, 429, 'locked') };
+    let given = '';
+    try { given = String((await request.formData()).get('password') || ''); } catch { return { res: loginPage(base, access, 400, true) }; }
+    const ok = given && safeEqual(await pbkdf2(given, access.salt, access.iter || 100000), access.hash);
+    if (!ok) { waitUntil(noteFail(env, ip)); return { res: loginPage(base, access, 401, true) }; }
+    const s = sid || newSid();
+    waitUntil(logEvents(env, request, job, s, [['login', 'Listing page']]));
+    return { res: redirect(base, [`${COOKIE}=${expected}; Path=${base}; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`, sidCookie(s, base)]) };
+  }
+  if (request.method !== 'GET' && request.method !== 'HEAD') return { res: plain(405, 'Not allowed.') };
+  if (!signedIn) {
+    const page = rest.length === 0 || /\.html?$/i.test(rest[rest.length - 1] || '');
+    return { res: page ? loginPage(base, access, 401, false) : plain(401, 'Not authorized.') };
+  }
+  return {
+    gated: !!access,
+    // the listing page itself: count the visit and add the activity script (never for the admin)
+    view(h) {
+      if (admin) return '';
+      let s = sid;
+      if (!s) { s = newSid(); h.append('Set-Cookie', sidCookie(s, base)); }
+      waitUntil(logEvents(env, request, job, s, [['page', '']]));
+      return BEACON(base);
+    },
+    download(name) { if (!admin) waitUntil(logEvents(env, request, job, sid, [['download', name]])); },
+  };
 }
