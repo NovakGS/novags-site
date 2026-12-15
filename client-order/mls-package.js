@@ -7,7 +7,7 @@
   var JB = location.pathname.replace(/[^/]*$/, '');
   var test = new URLSearchParams(location.search).get('mlstest') === '1';
   var MAN = test ? '/client-order/mls-test.json' : JB + 'mls/mls.json';
-  function u(p) { return /^\//.test(p) ? p : JB + p; }
+  function u(p) { return /^\//.test(p) ? p : JB + p.split('/').map(encodeURIComponent).join('/'); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function sz(b) { return !b ? '' : b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
 
