@@ -84,7 +84,7 @@
     st = { kind: 'video', i: i, ver: ver };
     tEl.innerHTML = '<i style="background:' + COL[i % COL.length] + '"></i>Video ' + (i + 1);
     iEl.hidden = true; vEl.hidden = false; msg(''); setVer(ver); open();
-    var num = t && VID[t.video];
+    var num = t && (t.vnum || VID[t.video]);
     if (!num) {
       stopVideo(); vEl.hidden = true; bP.disabled = bC.disabled = true;
       msg('Video ' + (i + 1) + ' is a few seconds from the night thermal flight, so it isn’t one of the listing videos.');
