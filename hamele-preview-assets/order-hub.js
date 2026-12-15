@@ -496,6 +496,21 @@
       h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOne(x); } });
     });
   })();
+  // MLS rules PDFs (Gregg, Dec 15): one general SCWMLS Photo and Video Rules PDF with no realtor named, kept at
+  // /docs/mls-photo-video-rules.pdf; the separate "Summary of Listing Rules" PDF comes off the page
+  (function () {
+    var DOC = '/docs/mls-photo-video-rules.pdf';
+    function fix() {
+      var n = 0;
+      document.querySelectorAll('a').forEach(function (a) {
+        var t = a.textContent, h = a.getAttribute('href') || '';
+        if (/Summary of Listing Rules/i.test(t)) { var box = a.parentElement; (box && box.children.length === 1 && !box.matches('.smp-pdf') ? box : a).remove(); n++; }
+        else if (/SCWMLS Photo and Video Rules/i.test(t) || /SCWMLS-Photo-and-Video-Rules\.pdf/i.test(h)) { if (h !== DOC) { a.setAttribute('href', DOC); a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); } n++; }
+      });
+      return n;
+    }
+    if (!fix()) { setTimeout(fix, 300); setTimeout(fix, 1500); }
+  })();
   // "Behind the Scenes & FAQ" becomes "UC Listing Pages": its content moves to the end of How It Works,
   // and its right pane lists every listing package delivered for the company, each linked (Gregg, Dec 14)
   (function () {

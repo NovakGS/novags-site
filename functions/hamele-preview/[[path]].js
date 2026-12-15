@@ -1,6 +1,7 @@
 // TEMPORARY preview for Travis's 26-244 page (How It Works order hub). Delete this branch after use.
 // /hamele-preview/<token>/...  serves the R2 copy of hamele-26-244 with the order-hub script added.
 // The token is checked against a SHA-256 hash; nothing here writes to R2.
+import { pdfText } from '../_lib/pdf-strip.js';
 import { readPackageOrder, packageOrderLines, QuoteUserError } from '../api/quote.js';
 import { loginPage, welcomePage, forgotPage, resetPage, adminPasswordCard, ADMIN_CSS } from '../clients/[[path]].js';
 const HASH = '34e17b51e0680056bb14b3f2232c6c2b915fdea3d0fdc6801d78b72052502d57';
@@ -90,13 +91,11 @@ export async function onRequest({ request, env, params }) {
     }
     return new Response(out, { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
   }
-  if (rest[0] === '_b64') {   // _b64/<file>?from=&len= : a job file as base64 text, read-only (to copy a file out for editing)
+  if (rest[0] === '_pdftext') {   // _pdftext/<file> : every text line of a job PDF, read-only (to check what it says)
     const o = await b.get(JOB + '/' + rest.slice(1).join('/'));
     if (!o) return new Response('none', { status: 404, headers: H });
-    const u = new Uint8Array(await o.arrayBuffer()); let s = '';
-    for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
-    const all = btoa(s); const f = Number(url.searchParams.get('from') || 0);
-    return new Response('len ' + all.length + '\n' + all.slice(f, f + Number(url.searchParams.get('len') || 40000)), { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
+    const t = await pdfText(new Uint8Array(await o.arrayBuffer()));
+    return new Response(t.map((p) => '== page ' + p.page + '\n' + p.blocks.map((x, i) => i + ' ' + x).join('\n')).join('\n'), { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
   }
   if (rest[0] === '_llist') {   // list the Peaceful Waters listing files (read-only)
     const P = '_listings/UCHP/peaceful-waters/' + (url.searchParams.get('p') || '');
