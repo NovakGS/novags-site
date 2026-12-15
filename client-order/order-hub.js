@@ -260,7 +260,7 @@
       '.li-pk2.pw-pk .pw-lm div{border:1px solid rgba(127,127,127,.35);border-radius:7px;padding:4px 7px;font-size:11.5px;line-height:1.25}' +
       '.li-pk2.pw-pk .pw-lm b{display:block;font-size:12px;margin-bottom:1px;color:#e8711a}' +
       '@media(max-width:900px){.li-pk2.pw-pk ul.pkl{column-count:1}}' +
-      '@media(max-width:640px){.li-pk2.pw-pk .pk>img,.li-pk2.pw-pk .pk>.lmg{height:auto;max-height:none}.li-pk2.pw-pk .pw-lm{grid-template-columns:1fr}}';
+      '@media(max-width:640px){.li-pk2.pw-pk .pk>img,.li-pk2.pw-pk .pk>.lmg{height:140px!important;max-height:140px;width:100%;object-fit:cover;overflow:hidden}.li-pk2.pw-pk .pk>.lmg img{height:100%!important;object-fit:cover}.li-pk2.pw-pk .pw-lm{grid-template-columns:1fr}}';
     document.head.appendChild(css);
     var MAP = { Read: ['fan-parcels.webp', 'Peaceful Waters leaf-off aerial map with parcel lines'],
                 Know: ['fan-soils.webp', 'Peaceful Waters soils map'],
