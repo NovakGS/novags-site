@@ -104,5 +104,5 @@
 (function () {
   var p = document.getElementById('pane-prop'), ex = p && p.querySelector('.mcard.mc-go'), l = p && p.querySelector('.mcards');
   if (!ex || !l || ex.nextElementSibling === l) return;
-  p.insertBefore(ex, l); ex.style.marginBottom = '2px';
+  p.insertBefore(ex, l); ex.style.marginBottom = '10px'; ex.style.boxSizing = 'border-box';
 })();
