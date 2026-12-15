@@ -20,8 +20,8 @@
     ['zone', 'Public Records', 'County Zoning', 'background:repeating-linear-gradient(135deg,#a1887f 0 3px,#efebe9 3px 6px)', false],
     ['rock', 'Public Records', 'Depth to Bedrock', 'background:#8d6e63;border-radius:50%', false],
     ['wells', 'Public Records', 'Well Records (Nearby)', 'background:#29b6f6;border-radius:50%;outline:1px solid #01579b', false],
-    ['pland', 'Public Records', 'Public Land and DNR Records Nearby', 'background:rgba(76,175,80,.6);outline:1px solid #1b5e20', false],
-    ['rpp', 'Baselines', 'Repeat Photo Points', 'background:#ff8a1f;border-radius:50%;outline:1px solid #fff', false]
+    ['pland', 'Public Records', 'Public Land and DNR Records Nearby', 'background:rgba(76,175,80,.6);outline:1px solid #1b5e20', false]
+    // Gregg, Dec 15: Repeat Photo Points "doesn't exist anymore", so it and the Baselines group come off
   ];
   var ON = ['dims', 'roads', 'rock', 'wells', 'pland'];
   var css = document.createElement('style');
@@ -266,4 +266,8 @@
     // Gregg, Dec 15: "default these on"
     if (ON.indexOf(x[0]) >= 0) { lb.querySelector('input').checked = true; show(x[0], true, lb); }
   });
+  // Gregg, Dec 15: no Repeat Photo Points row anywhere, and no Baselines heading left empty
+  Array.prototype.forEach.call(grps.querySelectorAll('.row'), function (r) { if (/repeat photo points/i.test(r.textContent)) r.remove(); });
+  Array.prototype.forEach.call(grps.querySelectorAll('.grp'), function (g) {
+    var h = g.querySelector('h4'); if (h && /^\s*baselines\s*$/i.test(h.textContent) && !g.querySelector('.row')) g.remove(); });
 })();
