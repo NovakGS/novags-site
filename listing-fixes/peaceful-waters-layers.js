@@ -179,7 +179,7 @@
         if (z[2] && inView(z[2][0], z[2][1]) && (!big[z[0]] || z[3] > big[z[0]][3])) big[z[0]] = z; });
       Object.keys(big).forEach(function (n) { var z = big[n]; txt(s, z[2][0], z[2][1], 'Zoned ' + n, 80); });
     } else if (k === 'wells' || k === 'rock') {
-      CI[k] = 1; // labels drawn together in the shared callout layer, so wells and bedrock never sit on top of each other
+      CI[k] = 1; // drawn together by drawWells(), one dot and label per record, so wells and bedrock never sit on top of each other
     } else if (k === 'pland') {
       var pi = [];
       (d.pland || []).forEach(function (p) { el('path', { d: p[1], fill: 'rgba(76,175,80,.3)', stroke: '#1b5e20', 'stroke-width': 10, 'fill-rule': 'evenodd' }, s);
