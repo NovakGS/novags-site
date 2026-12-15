@@ -37,6 +37,49 @@ export async function onRequest({ request, env }) {
     }
     return new Response(out.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
   }
+  // pdftext: the text in one Downloads-tab PDF, read from its content streams (read-only)
+  if (op === 'pdftext' || op === 'zls' || op === 'zget' || op === 'lfind' || op === 'lslice') {
+    const f = (u.searchParams.get('f') || '').replace(/[^\w.\-\/]/g, '');
+    const TX = { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } };
+    if (op === 'lfind' || op === 'lslice') {
+      const o = await b.get('_listings/UCHP/peaceful-waters/' + (f || 'index.html')); if (!o) return new Response('none', TX);
+      const s = await o.text();
+      if (op === 'lfind') { const q = u.searchParams.get('q') || ''; const r = []; let k = -1; while ((k = s.indexOf(q, k + 1)) >= 0 && r.length < 80) r.push(k); return new Response(s.length + '\n' + r.join(','), TX); }
+      const i = Number(u.searchParams.get('i') || 0), n = Number(u.searchParams.get('n') || 4000);
+      return new Response(s.slice(i, i + n), TX);
+    }
+    const o = await b.get('_listings/UCHP/peaceful-waters/files/' + f); if (!o) return new Response('none', TX);
+    const buf = new Uint8Array(await o.arrayBuffer());
+    const inflate = async (d, raw) => { const ds = new DecompressionStream(raw ? 'deflate-raw' : 'deflate'); const w = ds.writable.getWriter(); w.write(d); w.close(); return new Uint8Array(await new Response(ds.readable).arrayBuffer()); };
+    if (op === 'zls' || op === 'zget') {
+      const dv = new DataView(buf.buffer); let e = buf.length - 22; while (e > 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+      const cnt = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const out = [];
+      const want = u.searchParams.get('e') || '';
+      for (let k = 0; k < cnt; k++) {
+        const meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), usz = dv.getUint32(p + 24, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+        const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nl));
+        if (op === 'zls') out.push(name + ' ' + usz);
+        else if (name === want) { const ln = dv.getUint16(lo + 26, true), lx = dv.getUint16(lo + 28, true); const d = buf.subarray(lo + 30 + ln + lx, lo + 30 + ln + lx + csz); const t = meth === 8 ? await inflate(d, true) : d; const i = Number(u.searchParams.get('i') || 0), n = Number(u.searchParams.get('n') || 6000); return new Response(new TextDecoder().decode(t).slice(i, i + n), TX); }
+        p += 46 + nl + xl + cl;
+      }
+      return new Response(out.join('\n'), TX);
+    }
+    const lat = new TextDecoder('latin1').decode(buf); const out = []; const re = /stream\r?\n/g; let m, pages = 0;
+    while ((m = re.exec(lat)) && out.join('').length < 200000) {
+      const st = m.index + m[0].length, en = lat.indexOf('endstream', st); if (en < 0) break;
+      const dict = lat.slice(Math.max(0, lat.lastIndexOf('obj', m.index)), m.index);
+      if (/\/Subtype\s*\/Image/.test(dict)) { const w = (dict.match(/\/Width\s+(\d+)/) || [])[1], h = (dict.match(/\/Height\s+(\d+)/) || [])[1]; out.push(`[image ${w}x${h}]`); re.lastIndex = en; continue; }
+      let d = buf.subarray(st, en);
+      if (/FlateDecode/.test(dict)) { try { d = await inflate(d); } catch { re.lastIndex = en; continue; } }
+      const c = new TextDecoder('latin1').decode(d);
+      if (!/\bBT\b/.test(c)) { re.lastIndex = en; continue; }
+      const txt = []; const tr = /\((?:\\.|[^\\)])*\)/g; let q;
+      c.split(/\bET\b/).forEach((blk) => { const parts = []; while ((q = tr.exec(blk))) parts.push(q[0].slice(1, -1).replace(/\\([()\\])/g, '$1').replace(/\\(\d{3})/g, (_, o) => String.fromCharCode(parseInt(o, 8)))); if (parts.length) txt.push(parts.join('')); });
+      if (txt.length) { pages++; out.push(`\n=== stream ${pages} ===\n` + txt.join(' | ')); }
+      re.lastIndex = en;
+    }
+    return new Response(out.join('\n'), TX);
+  }
   if (op === 'llist') {
     const out = []; let cursor;
     do { const l = await b.list({ prefix: '_listings/UCHP/peaceful-waters/' + (u.searchParams.get('p') || ''), limit: 1000, cursor });
