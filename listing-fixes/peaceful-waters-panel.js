@@ -118,6 +118,16 @@
       if (i.checked) { i.checked = false; i.dispatchEvent(new Event('change', { bubbles: true })); }
     });
   }
+  // Gregg, Dec 15: "disable that with *" — Warm Water (Springs & Seeps) is grayed out as not present on this property
+  function gray() {
+    var i = document.querySelector('.panel input[data-k="springs"]'); if (!i) return;
+    if (i.checked) { i.checked = false; i.dispatchEvent(new Event('change', { bubbles: true })); }
+    var r = i.closest('label'); if (!r || r.classList.contains('pw-nf')) return;
+    i.disabled = true; r.classList.add('pw-nf'); r.setAttribute('data-nf', 'na'); r.setAttribute('aria-disabled', 'true');
+    r.title = 'Not present on this property';
+    var sp = r.querySelector('span'); if (sp && !sp.querySelector('sup')) { var s = document.createElement('sup'); s.textContent = '*'; sp.appendChild(s); }
+  }
+  var off0 = off; off = function () { off0(); gray(); };
   off();
   document.addEventListener('click', function () { setTimeout(off, 0); setTimeout(off, 250); });
   setInterval(off, 1000);
