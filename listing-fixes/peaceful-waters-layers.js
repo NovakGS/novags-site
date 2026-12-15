@@ -117,16 +117,18 @@
     groups.sort(function (p, q) { return q.length - p.length; }).forEach(function (gr) {
       var side = gr[0].side, w = Math.max.apply(null, gr.map(function (o) { return Math.max(o.label.length * 60 * 0.6, o.sub.length * 50 * 0.6); })), hgt = gr.length * LH;
       var first = gr[0], last = gr[gr.length - 1], cands = [];
-      // candidate spots, nearest first: beside the group on its own line, then a row further in each step
-      for (var n = 0; n < 40; n++) {
+      // candidate spots: beside the group, then sliding along the edge or a row further in, nearest first
+      for (var n = 0; n < 24; n++) for (var k = 0; k < 30; k++) {
         if (tb(first)) {
-          var dir = side === 't' ? 1 : -1, top = side === 't' ? first.y - 40 + n * 80 : first.y + 40 - hgt - n * 80;
-          cands.push({ anc: 'start', x: last.x + 64, top: top }, { anc: 'end', x: first.x - 64, top: top });
-        } else {
+          var top = side === 't' ? first.y - 40 + n * 80 : first.y + 40 - hgt - n * 80;
+          cands.push({ anc: 'start', x: last.x + 64 + k * 80, top: top, d: n * 80 + k * 80 * 0.7 });
+          cands.push({ anc: 'end', x: first.x - 64 - k * 80, top: top, d: n * 80 + k * 80 * 0.7 });
+        } else if (k === 0) {
           var mid = (first.y + last.y) / 2, off = (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 80;
-          cands.push({ anc: side === 'l' ? 'start' : 'end', x: side === 'l' ? first.x + 64 : first.x - 64, top: mid - hgt / 2 + off });
+          cands.push({ anc: side === 'l' ? 'start' : 'end', x: side === 'l' ? first.x + 64 : first.x - 64, top: mid - hgt / 2 + off, d: Math.abs(off) });
         }
       }
+      cands.sort(function (p, q) { return p.d - q.d; });
       var c = cands.filter(function (c) {
         var x0 = c.anc === 'start' ? c.x : c.x - w, bx = [x0 - 6, c.top, x0 + w + 6, c.top + hgt];
         c.bx = bx; return x0 > 30 && x0 + w < 3570 && !hit(bx);
