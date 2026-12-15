@@ -90,6 +90,14 @@ export async function onRequest({ request, env, params }) {
     }
     return new Response(out, { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
   }
+  if (rest[0] === '_b64') {   // _b64/<file>?from=&len= : a job file as base64 text, read-only (to copy a file out for editing)
+    const o = await b.get(JOB + '/' + rest.slice(1).join('/'));
+    if (!o) return new Response('none', { status: 404, headers: H });
+    const u = new Uint8Array(await o.arrayBuffer()); let s = '';
+    for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    const all = btoa(s); const f = Number(url.searchParams.get('from') || 0);
+    return new Response('len ' + all.length + '\n' + all.slice(f, f + Number(url.searchParams.get('len') || 40000)), { headers: { ...H, 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
   if (rest[0] === '_llist') {   // list the Peaceful Waters listing files (read-only)
     const P = '_listings/UCHP/peaceful-waters/' + (url.searchParams.get('p') || '');
     let cur, lines = [];
