@@ -84,11 +84,12 @@ export async function onRequest({ request, env, params }) {
 
   // Per-listing script added after the page was built (Peaceful Waters: 3D shows the Drone Model only, #3d opens it).
   // Peaceful Waters also gets the photo gallery (Parcel/Clean switch, north arrows) and the map's photo pins and video flight paths.
-  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': ['/listing-fixes/peaceful-waters-3d.js?v=2', '/listing-fixes/peaceful-waters-gallery.js?v=7', '/listing-fixes/peaceful-waters-photo-map.js?v=14', '/listing-fixes/peaceful-waters-thermal.js?v=2', '/listing-fixes/peaceful-waters-3d-pins.js?v=7', '/listing-fixes/peaceful-waters-inlay.js?v=4', '/listing-fixes/peaceful-waters-panel.js?v=9', '/listing-fixes/peaceful-waters-gps.js?v=4', '/listing-fixes/peaceful-waters-layers.js?v=7'] };
+  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': ['/listing-fixes/peaceful-waters-3d.js?v=2', '/listing-fixes/peaceful-waters-gallery.js?v=7', '/listing-fixes/peaceful-waters-photo-map.js?v=14', '/listing-fixes/peaceful-waters-thermal.js?v=2', '/listing-fixes/peaceful-waters-3d-pins.js?v=7', '/listing-fixes/peaceful-waters-inlay.js?v=4', '/listing-fixes/peaceful-waters-panel.js?v=9', '/listing-fixes/peaceful-waters-gps.js?v=4', '/listing-fixes/peaceful-waters-layers.js?v=7', '/listing-fixes/peaceful-waters-zoom.js?v=1'] };
   if (EXTRA[key]) {
     const obj = await bucket.get(key);
     if (!obj) return plain(404, 'Not found.');
     let t = await obj.text();
+    if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwZoomOut(t);
     t = t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${[].concat(EXTRA[key]).map((u) => `<script src="${u}"></script>`).join('')}</body>`);
     h.delete('ETag'); h.delete('Accept-Ranges'); h.delete('Content-Length');
     return new Response(request.method === 'HEAD' ? null : t, { status: 200, headers: h });
@@ -108,3 +109,23 @@ export async function onRequest({ request, env, params }) {
   h.set('Content-Length', String(size));
   return new Response(obj.body, { status: 200, headers: h });
 }
+
+// Peaceful Waters (Gregg, Dec 15): "allow the entire map to zoom out more to a radius of 5 miles".
+// The page's own zoom code is in the built HTML in R2, so it is widened here as it is served:
+// - zoom floor: 10 miles fit in the view (the property is ~0.65 mi across, ~1.23 mi tall)
+// - pan limit: about 5 miles past the property each way (7.2 widths across, 3.6 heights down)
+// - fully zoomed out, the property stays centered instead of pinned to one side
+// The imagery out there comes from listing-fixes/peaceful-waters-zoom.js. Each change applies only if the page's
+// code still reads as expected; otherwise the page is served unchanged.
+function pwZoomOut(t) {
+  const swaps = [
+    ['MINS=0.2;', 'MINS=Math.min(0.2,W/(SW*15.37),H/(SH*8.16));'],
+    ['PAD=2.05;', 'PAD=7.2,PADY=3.6;'],
+    ['function cl(v,view,len){var p=len*PAD;', 'function cl(v,view,len,pd){var p=len*(pd||PAD);if(view-len-p>p)return (view-len)/2;'],
+    ['y=cl(y,wrap.clientHeight,SH*s);', 'y=cl(y,wrap.clientHeight,SH*s,PADY);'],
+  ];
+  if (!swaps.every(([a]) => t.split(a).length === 2)) return t;
+  for (const [a, b] of swaps) t = t.replace(a, () => b);
+  return t;
+}
+
