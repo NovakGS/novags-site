@@ -9,7 +9,8 @@ export async function onRequest({ request, env }) {
   if (hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))) !== TOK) return new Response('no', { status: 404 });
   const b = env.CLIENT_DATA, op = u.searchParams.get('op');
   // view: the portal page as Travis sees it, read-only, served from this preview (assets under /tmp-pw-cards/v/)
-  const vp = u.pathname.startsWith('/tmp-pw-cards/v/') ? u.pathname.slice('/tmp-pw-cards/v/'.length) : null;
+  const vp = op === 'img' ? (u.searchParams.get('k') || '') : null;
+  if (op === 'sheet') { const L = await b.list({ prefix: 'hamele-26-244/mls/thumbs/photos/' }); const im = L.objects.map((o) => o.key.slice(14)).map((k) => `<figure style="display:inline-block;margin:4px"><img width=300 src="?t=${t}&op=img&k=${k}"><figcaption>${k.split('/').pop()}</figcaption></figure>`).join(''); return new Response('<body style="margin:0">' + im, { headers: { 'Content-Type': 'text/html' } }); }
   if (vp !== null || op === 'view') {
     const rel = decodeURIComponent(vp || '') || 'index.html';
     if (rel.includes('..') || rel.startsWith('_')) return new Response('no', { status: 404 });
@@ -19,7 +20,7 @@ export async function onRequest({ request, env }) {
     const T = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', pdf: 'application/pdf' };
     const hh = { 'Content-Type': T[ext] || 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Set-Cookie': `pwc=${t}; Path=/; HttpOnly; Secure; SameSite=Lax` };
     if (['html', 'js', 'css', 'json'].includes(ext) || rel === 'index.html') {
-      let x = (await o.text()).split('/clients/hamele-26-244/').join('/tmp-pw-cards/v/').split('https://novakgs.com/client-order/').join('/client-order/');
+      let x = (await o.text()).split('/clients/hamele-26-244/').join(`/tmp-pw-cards?t=${t}&op=img&k=`).split('https://novakgs.com/client-order/').join('/client-order/');
       return new Response(x, { headers: { ...hh, 'Content-Type': T[ext] || T.html } });
     }
     return new Response(o.body, { headers: hh });
