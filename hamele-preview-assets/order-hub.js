@@ -386,14 +386,18 @@
   })();
   // How It Works: no "Together" block or its three stat cards (Gregg, Dec 15)
   (function () {
-    var hs = pilot.querySelectorAll('h3');
-    for (var i = 0; i < hs.length; i++) {
-      if (hs[i].textContent.trim() !== 'Together') continue;
-      var box = hs[i].parentElement, nx = box && box.nextElementSibling;
-      if (nx && /drone-minus-LiDAR/.test(nx.textContent)) nx.remove();
-      if (box && box !== pilot && box.children.length <= 2) box.remove(); else hs[i].remove();
-      break;
+    function dropTogether() {
+      var hs = document.querySelectorAll('h3');
+      for (var i = 0; i < hs.length; i++) {
+        if (hs[i].textContent.trim() !== 'Together') continue;
+        var box = hs[i].parentElement, nx = box && box.nextElementSibling;
+        if (nx && /drone.minus.LiDAR/i.test(nx.textContent)) nx.remove();
+        if (box && box !== document.body && box.children.length <= 2) box.remove(); else hs[i].remove();
+        return true;
+      }
+      return false;
     }
+    if (!dropTogether()) { setTimeout(dropTogether, 300); setTimeout(dropTogether, 1500); }
   })();
   // Portal footer: right-justified, no tagline, no city/state or Part 107 line (Gregg, Dec 14)
   (function () {
