@@ -129,12 +129,72 @@
     });
     html += '</div>';
 
+    // ---- the Videos card (Gregg, Dec 15: "videos should be here"): the five listing videos, with and without the parcel line
+    var VIDS = [
+      { n: 1, t: 'River Orbit', d: '0:30' },
+      { n: 2, t: 'Deer Stand Approach', d: '0:21' },
+      { n: 3, t: 'Deer Stand Orbit', d: '0:34' },
+      { n: 4, t: 'Deer Stand and Treetops Orbit', d: '0:46' },
+      { n: 5, t: 'Pond to the High Timber', d: '0:42' }
+    ];
+    var vcard = document.querySelector('.mcard[data-m="videos"]');
+    if (vcard) {
+      var vs = vcard.querySelector('.soon'); if (vs) { vs.className = 'pw-cnt'; vs.textContent = VIDS.length + ' Videos'; }
+    }
+    var vlist = null;
+    function vfiles() {
+      return vlist || (vlist = fetch('/listings/UCHP/peaceful-waters/videos.json', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : { videos: [] }; }).catch(function () { return { videos: [] }; }));
+    }
+    var vver = 'parceled';
+    function videoPane() {
+      if (!document.getElementById('pw-vcss')) {
+        var c = document.createElement('style'); c.id = 'pw-vcss';
+        c.textContent = '.pw-vids .vsw{display:inline-flex;border-radius:6px;overflow:hidden;border:1px solid rgba(0,0,0,.25);margin:4px 0 14px}' +
+          '.pw-vids .vsw button{border:0;background:transparent;font:600 12px/1 \'Open Sans\',Arial,sans-serif;padding:7px 12px;cursor:pointer;color:inherit}' +
+          '.pw-vids .vsw button[aria-pressed="true"]{background:#687d53;color:#fff}' +
+          '.pw-vids .vl{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}' +
+          '.pw-vids figure{margin:0}.pw-vids video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:8px}' +
+          '.pw-vids figcaption{font:700 13.5px/1.35 \'Open Sans\',Arial,sans-serif;margin-top:6px}.pw-vids figcaption span{font-weight:400;opacity:.7;margin-left:6px}';
+        document.head.appendChild(c);
+      }
+      var h = '<div class="pw-vids"><p class="kick">Videos</p><h2>Aerial Videos</h2><p class="body">Drone video of the river, the oxbows, and the timber by Novak Geospatial Solutions\u2122, shot in 4K. Tap play to watch, or use the full-screen button.</p>' +
+        '<div class="vsw"><button type="button" data-vv="parceled">With Parcel Line</button><button type="button" data-vv="clean">Clean</button></div><div class="vl">';
+      VIDS.forEach(function (v) { h += '<figure><video controls playsinline preload="metadata" data-n="' + v.n + '"></video><figcaption>' + esc(v.t) + '<span>' + v.d + '</span></figcaption></figure>'; });
+      h += '</div></div>';
+      ovi.innerHTML = h;
+      var box = ovi.querySelector('.pw-vids');
+      function setv(ver) {
+        vver = ver;
+        box.querySelectorAll('[data-vv]').forEach(function (x) { x.setAttribute('aria-pressed', x.getAttribute('data-vv') === ver ? 'true' : 'false'); });
+        vfiles().then(function (J) {
+          var g = ver === 'clean' ? 'videos' : 'videos-parcel';
+          box.querySelectorAll('video[data-n]').forEach(function (el) {
+            var re = new RegExp('_0*' + el.getAttribute('data-n') + '\\.mp4$', 'i');
+            var hit = (J.videos || []).filter(function (x) { return x.g === g && re.test(x.name); })[0];
+            if (!hit) return;
+            var src = '/listings/UCHP/peaceful-waters/mls-video/' + g + '/' + encodeURIComponent(hit.name) + '#t=0.5';
+            if (el.getAttribute('src') !== src) { var at = el.currentTime || 0, play = !el.paused; el.src = src; if (at > 0.6) el.addEventListener('loadedmetadata', function f() { el.removeEventListener('loadedmetadata', f); el.currentTime = at; if (play) el.play(); }); }
+          });
+        });
+      }
+      box.querySelectorAll('[data-vv]').forEach(function (x) { x.addEventListener('click', function () { setv(x.getAttribute('data-vv')); }); });
+      // one video plays at a time
+      box.addEventListener('play', function (e) { box.querySelectorAll('video').forEach(function (o) { if (o !== e.target) o.pause(); }); }, true);
+      setv(vver);
+    }
+    // stop the videos when the media pane is closed
+    new MutationObserver(function () { if (om.hidden || om.offsetParent === null) ovi.querySelectorAll('video').forEach(function (o) { o.pause(); }); })
+      .observe(om, { attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+
     // the page opens the media pane for every media card: photos get the gallery, the others keep Coming Soon
     document.querySelectorAll('.mcard[data-m]').forEach(function (b) {
       b.addEventListener('click', function () {
         if (b.getAttribute('data-m') === 'photos') {
           ovi.innerHTML = html;
           ovi.querySelectorAll('.pw-mg').forEach(function (m) { m.addEventListener('click', function () { var i = nums.indexOf(+m.getAttribute('data-n')); if (i >= 0) show(i, m.getAttribute('data-v')); }); });
+        } else if (b.getAttribute('data-m') === 'videos') {
+          videoPane();
         } else {
           var t = b.querySelector('.mc-t'), name = t ? t.firstChild.nodeValue.trim() : 'Video';
           ovi.innerHTML = '<p class="kick">Coming Soon</p><h2>' + esc(name) + '</h2><p class="body">The ' + esc(name.toLowerCase()) + ' of Peaceful Waters will be here once it&rsquo;s edited. The aerial photographs are ready now.</p>';

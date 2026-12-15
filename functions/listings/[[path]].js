@@ -72,7 +72,7 @@ export async function onRequest({ request, env, params }) {
 
   // Per-listing script added after the page was built (Peaceful Waters: 3D shows the Drone Model only, #3d opens it).
   // Peaceful Waters also gets the photo gallery (Parcel/Clean switch, north arrows) and the map's photo pins and video flight paths.
-  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': ['/listing-fixes/peaceful-waters-3d.js?v=2', '/listing-fixes/peaceful-waters-gallery.js?v=5', '/listing-fixes/peaceful-waters-photo-map.js?v=13', '/listing-fixes/peaceful-waters-thermal.js?v=2', '/listing-fixes/peaceful-waters-3d-pins.js?v=6', '/listing-fixes/peaceful-waters-inlay.js?v=4'] };
+  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': ['/listing-fixes/peaceful-waters-3d.js?v=2', '/listing-fixes/peaceful-waters-gallery.js?v=7', '/listing-fixes/peaceful-waters-photo-map.js?v=13', '/listing-fixes/peaceful-waters-thermal.js?v=2', '/listing-fixes/peaceful-waters-3d-pins.js?v=6', '/listing-fixes/peaceful-waters-inlay.js?v=4'] };
   if (EXTRA[key]) {
     const obj = await bucket.get(key);
     if (!obj) return plain(404, 'Not found.');
