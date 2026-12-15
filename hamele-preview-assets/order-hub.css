@@ -318,3 +318,9 @@ img.oh-lt{object-position:100% 50%!important}
 .oh-imchip span{display:block;font-size:13.5px;line-height:1.5;color:var(--muted)}
 .oh-imchip .oh-imav{display:inline-block;margin-top:7px;font-style:normal;font-size:12.5px;font-weight:600;padding:3px 8px;border-radius:4px;background:rgba(var(--or-rgb,232,113,26),.12);border-left:3px solid var(--or);color:var(--ink)}
 @media (max-width:520px){.oh-imchip{flex-direction:column}.oh-imchip img{width:100%;height:auto;aspect-ratio:16/10;flex-basis:auto}}
+
+/* Still page strip on the listing card (Gregg, Dec 15): the card is one link; no hover growth or drag cursor */
+.ohm[data-static]{padding-bottom:12px}
+.ohm[data-static] .ohm-layer{cursor:inherit}
+.ohm[data-static] .ohm-handle:hover .ohm-corner{width:26px;height:26px}
+a.oh-big:hover .ohm-stage{border-color:var(--or)}
