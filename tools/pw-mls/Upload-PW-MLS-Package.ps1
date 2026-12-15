@@ -136,14 +136,14 @@ function Get-Files([string]$sub, [string]$pattern) {
   if (-not (Test-Path -LiteralPath $d)) { Write-Host "  (no folder: $sub)" -ForegroundColor Yellow; return @() }
   return @(Get-ChildItem -LiteralPath $d -File | Where-Object { $_.Extension -match $pattern } | Sort-Object Name)
 }
-$G = @(
+$MlsGroups = @(
   @{ id = 'photos';        kind = 'photo'; title = 'Photos Without Parcel Boundary'; zipDir = 'Photos Without Parcel Boundary'; files = (Get-Files 'Aerial Photos\Clean' '^\.jpe?g$') },
   @{ id = 'photos-parcel'; kind = 'photo'; title = 'Photos With Parcel Boundary';    zipDir = 'Photos With Parcel Boundary';    files = (Get-Files 'Aerial Photos\Parceled' '^\.jpe?g$') },
   @{ id = 'videos';        kind = 'video'; title = 'Videos Without Parcel Boundary'; zipDir = 'Videos Without Parcel Boundary'; files = (Get-Files 'MP4\Clean' '^\.mp4$') },
   @{ id = 'videos-parcel'; kind = 'video'; title = 'Videos With Parcel Boundary';    zipDir = 'Videos With Parcel Boundary';    files = (Get-Files 'MP4\Parceled' '^\.mp4$') }
 )
-foreach ($g in $G) { Write-Host ("{0}: {1} files, {2:N1} MB" -f $g.title, $g.files.Count, ((($g.files | Measure-Object Length -Sum).Sum) / 1MB)) }
-if (-not ($G | Where-Object { $_.files.Count })) { throw "Nothing found under $MlsFolder" }
+foreach ($g in $MlsGroups) { Write-Host ("{0}: {1} files, {2:N1} MB" -f $g.title, $g.files.Count, ((($g.files | Measure-Object Length -Sum).Sum) / 1MB)) }
+if (-not ($MlsGroups | Where-Object { $_.files.Count })) { throw "Nothing found under $MlsFolder" }
 
 $work = Join-Path $env:TEMP 'pw-mls'
 if (Test-Path $work) { Remove-Item -LiteralPath $work -Recurse -Force }
@@ -151,7 +151,7 @@ New-Item -ItemType Directory -Path $work -Force | Out-Null
 
 $uploads = New-Object System.Collections.ArrayList   # @{ Key; File; Type; Name }
 $mgroups = @()
-foreach ($g in $G) {
+foreach ($g in $MlsGroups) {
   if (-not $g.files.Count) { continue }
   $items = @()
   foreach ($f in $g.files) {
@@ -181,7 +181,7 @@ function New-Zip([string]$path, $groups) {
   } finally { $zip.Dispose(); $fs.Dispose() }
 }
 $zips = @()
-$zp = @($G | Where-Object { $_.kind -eq 'photo' -and $_.files.Count }); $zv = @($G | Where-Object { $_.kind -eq 'video' -and $_.files.Count })
+$zp = @($MlsGroups | Where-Object { $_.kind -eq 'photo' -and $_.files.Count }); $zv = @($MlsGroups | Where-Object { $_.kind -eq 'video' -and $_.files.Count })
 if ($zp.Count) {
   $z = Join-Path $work 'PeacefulWaters_MLS_Photos.zip'; Write-Host 'Making the photos ZIP...'; New-Zip $z $zp
   [void]$uploads.Add(@{ Key = 'downloads/mls/PeacefulWaters_MLS_Photos.zip'; File = $z; Type = 'application/zip'; Name = 'PeacefulWaters_MLS_Photos.zip' })
