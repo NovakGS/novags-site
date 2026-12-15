@@ -22,7 +22,7 @@
     'box-shadow:0 6px 24px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.12);font-family:\'Open Sans\',Arial,sans-serif;color:#fff}' +
     '#pw-in[hidden],#pw-in [hidden]{display:none!important}' +
     '#pw-in .bar{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 10px;background:#1d2a33}' +
-    '#pw-in .t{flex:1;min-width:0;font:700 12.5px/1.3 \'Open Sans\',Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#pw-in .t{flex:1;min-width:0;color:#fff;font:700 12.5px/1.3 \'Open Sans\',Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#pw-in .t i{display:inline-block;width:9px;height:9px;border-radius:999px;margin-right:6px;vertical-align:0}' +
     '#pw-in .sw{display:flex;border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,.35)}' +
     '#pw-in .sw button{border:0;background:transparent;color:#dfe6ea;font:600 11px/1 \'Open Sans\',Arial,sans-serif;padding:5px 7px;cursor:pointer}' +
