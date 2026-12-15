@@ -243,7 +243,7 @@
     wrap.classList.add('pw-pk');
     var css = document.createElement('style');
     css.textContent =
-      '.li-pk2.pw-pk.pk-stack .pk{grid-template-columns:minmax(160px,27%) 1fr}' +
+      '@media(min-width:641px){.li-pk2.pw-pk.pk-stack .pk{grid-template-columns:minmax(160px,27%) 1fr}}' +
       '.li-pk2.pw-pk .pk>img,.li-pk2.pw-pk .pk>.lmg{min-height:0!important;height:100%;max-height:100%}' +
       '.li-pk2.pw-pk .pk>.lmg img{min-height:0!important}' +
       '.li-pk2.pw-pk .pk-t{padding:10px 16px 11px!important;gap:3px!important}' +
