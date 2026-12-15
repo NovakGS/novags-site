@@ -796,3 +796,12 @@
   s.src = base + 'pricing-fp.js?v=20261215a';
   document.body.appendChild(s);
 })();
+
+/* MLS-Ready Media Package card (Gregg, Dec 15): opens the download panel once the job's mls/mls.json exists. */
+(function () {
+  if (document.querySelector('script[src*="mls-package.js"]')) return;
+  var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/';
+  var s = document.createElement('script');
+  s.src = base + 'mls-package.js?v=4';
+  document.body.appendChild(s);
+})();
