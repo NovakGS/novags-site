@@ -4,6 +4,7 @@
 // underscore keeps them out of the /clients/ admin list). No password; every response is noindex, nofollow,
 // so nothing here shows up in search engines. Link-preview bots (Facebook, LinkedIn) can still read the pages.
 import { buildPwLayers } from '../_lib/pw-layers.js';
+import { listingJob, listingGate } from '../clients/[[path]].js';
 const TYPES = {
   html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
   json: 'application/json', geojson: 'application/geo+json', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
@@ -29,9 +30,19 @@ function parseRange(header, size) {
   return { offset: start, length: end - start + 1 };
 }
 
-export async function onRequest({ request, env, params }) {
+export async function onRequest({ request, env, params, waitUntil }) {
   const bucket = env.CLIENT_DATA;
   if (!bucket) return plain(503, 'This listing is not available right now.');
+  // A listing with its own login (LISTINGS in functions/clients): password, sign-in and tracking come from there.
+  let gate = null;
+  {
+    const p0 = (Array.isArray(params.path) ? params.path : [params.path || '']).filter(Boolean).map(decodeURIComponent);
+    const lj = p0.length >= 2 && new URL(request.url).pathname.startsWith(`/listings/${p0[0]}/${p0[1]}/`) ? listingJob(`/listings/${p0[0]}/${p0[1]}/`) : '';
+    if (lj) {
+      gate = await listingGate({ request, env, waitUntil }, lj, p0.slice(2));
+      if (gate.res) return gate.res;
+    }
+  }
   if (request.method !== 'GET' && request.method !== 'HEAD') return plain(405, 'Not allowed.');
   const url = new URL(request.url);
   const parts = (Array.isArray(params.path) ? params.path : [params.path || '']).filter(Boolean).map(decodeURIComponent);
@@ -81,6 +92,12 @@ export async function onRequest({ request, env, params }) {
   h.set('Accept-Ranges', 'bytes');
   h.set('X-Robots-Tag', NOINDEX);
   h.set('Cache-Control', ['html', 'json'].includes(ext) ? 'public, no-cache' : 'public, max-age=86400');
+  if (gate && gate.gated) h.set('Cache-Control', ['html', 'json'].includes(ext) ? 'private, no-cache' : 'private, max-age=86400');
+  // downloads (the Downloads tab's files) are logged for the admin page; a resumed download counts once
+  if (gate && parts.length === 4 && parts[2] === 'files' && request.method === 'GET') {
+    const r0 = request.headers.get('Range'), m0 = /^bytes=(\d*)-/.exec(r0 || '');
+    if (!r0 || (m0 && Number(m0[1] || 0) === 0)) gate.download(parts[3]);
+  }
 
   // Per-listing script added after the page was built (Peaceful Waters: 3D shows the Drone Model only, #3d opens it).
   // Peaceful Waters also gets the photo gallery (Parcel/Clean switch, north arrows) and the map's photo pins and video flight paths.
@@ -90,7 +107,8 @@ export async function onRequest({ request, env, params }) {
     if (!obj) return plain(404, 'Not found.');
     let t = await obj.text();
     if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwZoomOut(t);
-    t = t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${[].concat(EXTRA[key]).map((u) => `<script src="${u}"></script>`).join('')}</body>`);
+    const beacon = gate && request.method === 'GET' ? gate.view(h) : '';
+    t = t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${[].concat(EXTRA[key]).map((u) => `<script src="${u}"></script>`).join('')}${beacon}</body>`);
     h.delete('ETag'); h.delete('Accept-Ranges'); h.delete('Content-Length');
     return new Response(request.method === 'HEAD' ? null : t, { status: 200, headers: h });
   }
