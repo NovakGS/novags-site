@@ -137,3 +137,18 @@
   document.addEventListener('click', function () { setTimeout(off, 0); setTimeout(off, 250); });
   setInterval(off, 1000);
 })();
+
+// Gregg, Dec 15: "essentials and due dligience reports are obsolete now": their download cards come off (the files stay).
+// "replace first line with "Experience the Land" with experience in italics": the kicker above the property name.
+(function () {
+  var GONE = ['Essentials Report', 'Buyer Due Diligence Report'];
+  function run() {
+    document.querySelectorAll('.card-grid > .card.dl').forEach(function (c) {
+      var t = c.querySelector('strong'); if (t && GONE.indexOf(t.textContent.trim()) >= 0) c.remove();
+    });
+    var k = document.querySelector('.ah-t .ah-k');
+    if (k && !k.querySelector('em')) k.innerHTML = '<em>Experience</em> the Land';
+  }
+  run();
+  document.addEventListener('DOMContentLoaded', run);
+})();
