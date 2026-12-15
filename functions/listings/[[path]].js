@@ -120,7 +120,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const obj = await bucket.get(key);
     if (!obj) return plain(404, 'Not found.');
     let t = await obj.text();
-    if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwZoomOut(t);
+    if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwPropFacts(pwZoomOut(t));
     const beacon = gate && request.method === 'GET' ? gate.view(h) : '';
     t = t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${[].concat(EXTRA[key]).map((u) => `<script src="${u}"></script>`).join('')}${beacon}</body>`);
     h.delete('ETag'); h.delete('Accept-Ranges'); h.delete('Content-Length');
@@ -161,3 +161,16 @@ function pwZoomOut(t) {
   return t;
 }
 
+
+// Peaceful Waters Property tab (Gregg, Dec 15, "Take them off"): the stand-site and pinch-point counts come off,
+// since those layers are no longer on the map. The hunting button shows the layers that are on it, and the note
+// drops the stand-site sentence. Each swap applies only where its text is found once.
+function pwPropFacts(t) {
+  const swaps = [
+    ['<dt>Stand and camera sites</dt><dd>15, each with its best winds and a walk-in route that stays off open ground</dd><dt>Cover pinch points</dt><dd>12</dd>', ''],
+    ['data-show="aerial,bedding,stands,routes,pinch,deer,boundary"', 'data-show="aerial,bedding,corners,edges,deer,boundary"'],
+    [' Check stand sites on the ground before hanging a stand.</p>', '</p>'],
+  ];
+  for (const [a, b] of swaps) if (t.split(a).length === 2) t = t.replace(a, () => b);
+  return t;
+}
