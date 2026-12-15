@@ -11,13 +11,13 @@
   // Ground size of one pixel as served on this page. Frame: 3,435.5 ft across (same frame as the well plot).
   // Leaf-off aerial 9,216 px wide, night thermal 7,200 px, NAIP and the 2020 LiDAR rasters 1,800 px.
   var GSD = {
-    aerial: ['4.5 in', 'Leaf-Off Aerial'],
-    thermal: ['5.7 in', 'Night Thermal'],
-    leafon: ['1.9 ft', 'Leaf-On Aerial (NAIP)'],
-    lidar: ['1.9 ft', 'Raw LiDAR Points'],
-    relief: ['1.9 ft', 'Shaded Relief'],
-    canopy: ['1.9 ft', 'Canopy Height'],
-    elevation: ['1.9 ft', 'Elevation']
+    aerial: ['4.5 in/pixel', 'Leaf-Off Aerial', 1],
+    thermal: ['5.7 in/pixel', 'Night Thermal', 1],
+    leafon: ['1.9 ft/pixel', 'Leaf-On Aerial (NAIP)'],
+    lidar: ['1.9 ft/pixel', 'Raw LiDAR Points'],
+    relief: ['1.9 ft/pixel', 'Shaded Relief'],
+    canopy: ['1.9 ft/pixel', 'Canopy Height'],
+    elevation: ['1.9 ft/pixel', 'Elevation']
   };
   var TIP = 'GSD (ground sample distance): the ground width of one pixel of this image as shown on this page.';
 
@@ -26,6 +26,9 @@
     '.panel .grps .row>span[data-gsd]::after{content:attr(data-gsd);display:inline-block;margin-left:6px;' +
     'padding:0 5px;border-radius:4px;background:#eef2f0;color:#3c4a42;font-size:10px;font-weight:600;line-height:16px;' +
     'letter-spacing:.02em;vertical-align:1px;white-space:nowrap}' +
+    // Gregg, Dec 15: his own drone data stands out from the public data (NAIP, LiDAR)
+    '.panel .grps .row>span[data-gsd].pw-gsd-own::after{background:#e8711a;color:#fff;font-size:11px;font-weight:800;line-height:18px;padding:0 7px}' +
+    '.pw-gsd-map b.pw-gsd-own{color:#c2560c;font-size:1.1em}' +
     '.pw-gsd-map{position:absolute;left:12px;bottom:12px;z-index:5;background:rgba(255,255,255,.94);color:#374151;' +
     'font-size:12px;font-weight:500;line-height:1.35;white-space:pre-wrap;padding:5px 9px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.18);pointer-events:auto;' +
     'max-width:calc(100% - 24px)}' +
@@ -68,6 +71,7 @@
       if (!k || !GSD[k]) return;
       var s = r.querySelector('span');
       if (s && s.getAttribute('data-gsd') !== 'GSD ' + GSD[k][0]) { s.setAttribute('data-gsd', 'GSD ' + GSD[k][0]); r.title = TIP; }
+      if (s && GSD[k][2] && !s.classList.contains('pw-gsd-own')) s.classList.add('pw-gsd-own');
       if (i.checked && !r.classList.contains('pw-nf')) on.push(k);
     });
     if (!chip) return;
@@ -78,6 +82,7 @@
       chip.appendChild(document.createTextNode(GSD[k][1] + ' GSD '));
       var b = document.createElement('b');
       b.textContent = GSD[k][0];
+      if (GSD[k][2]) b.className = 'pw-gsd-own';
       chip.appendChild(b);
     });
     chip.hidden = false;
