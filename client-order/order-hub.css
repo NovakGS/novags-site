@@ -183,7 +183,7 @@
 .uch-mini .uch-act .uch-nlogo.oh-nr img{height:36px}
 .uch-t .for{white-space:normal;max-width:100%;line-height:1.35;height:auto}
 @media (max-width:700px){.uch-act .uch-nlogo.oh-nr img{height:40px}.uch-mini .uch-act .uch-nlogo.oh-nr img{height:28px}}
-.oh-fl{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px;padding-top:16px;border-top:1px solid var(--edge)}
+.oh-fl{display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px;padding-top:16px;border-top:1px solid var(--edge)}
 .oh-flr{min-width:0;padding:12px;border:1px solid var(--edge);border-radius:10px;background:var(--panel-solid)}
 .oh-flh{margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--or)}
 .oh-flc{display:flex;align-items:center;gap:8px}
@@ -191,7 +191,7 @@
 .oh-flf img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:50% 100%;border-radius:8px;border:1px solid var(--edge)}
 .oh-flf figcaption{margin-top:6px;font-size:13px;font-weight:600;text-align:center;color:var(--ink)}
 .oh-plus{flex:none;font-size:26px;font-weight:700;line-height:1;color:var(--or);padding-bottom:22px}
-@media (max-width:700px){.oh-fl{grid-template-columns:1fr}}
+
 /* Step 5: Delivery & Review and Payment (Gregg, Dec 14) */
 .oh-s5 .oh-sh{margin:0 0 8px;font-size:17px}
 .oh-s5 .oh-sh2{margin-top:22px}
