@@ -96,8 +96,15 @@
     var sx = null; li.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
     li.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) show(dx < 0 ? cur + 1 : cur - 1); });
 
+    // only the flight paths that became listing videos, numbered as the listing videos are (Gregg, Dec 15:
+    // the three short night-flight clips came off the maps)
+    function listed(ts) {
+      var VID = { POI_orb_rt_rivers: 1, linear_45dwn_deerstand: 2, POI_orb_left_deer_stand: 3, POI_orb_left_deerstand_treetops: 4, linear_low_pond_to_high_trees: 5 };
+      return ts.filter(function (t) { return VID[t.video]; }).map(function (t) { t.vnum = VID[t.video]; return t; })
+        .sort(function (a, b) { return a.vnum - b.vnum; });
+    }
     window.__pwPhotos = {
-      nums: nums.slice(), positions: pos, tracks: (PJ && PJ.tracks) || [], yaw: yawOf,
+      nums: nums.slice(), positions: pos, tracks: listed((PJ && PJ.tracks) || []), yaw: yawOf,
       thumb: function (n) { var pr = pairs[n]; return pr ? (pr.parceled || pr.clean).thumb : null; },
       pair: function (n) { var pr = pairs[n]; if (!pr) return null; function o(it) { return it ? { thumb: it.thumb, full: it.full } : null; } return { parceled: o(pr.parceled), clean: o(pr.clean) }; },
       open: function (n, v) { var i = nums.indexOf(+n); if (i >= 0) show(i, v); }
