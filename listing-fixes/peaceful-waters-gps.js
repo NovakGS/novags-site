@@ -24,8 +24,7 @@
     '#pw-gps .c{display:flex;align-items:center;gap:8px}#pw-gps code{font:600 15px/1.3 "Roboto Mono",Consolas,monospace;user-select:all}' +
     '#pw-gps .cp{margin-left:auto;padding:5px 12px;border-radius:6px;border:0;background:#687d53;color:#fff;font:700 12px/1.2 "Open Sans",Arial,sans-serif;cursor:pointer}' +
     '#pw-gps small{color:#5d6670}' +
-    '#pw3-gps{position:absolute;top:10px;left:10px;z-index:5;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:7px;border:1px solid rgba(0,0,0,.25);background:#fff;color:#1d2a33;font:700 12px/1.2 "Open Sans",Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}' +
-    '#pw3-gps.pw-on{background:#687d53;color:#fff;border-color:#687d53}';
+    '';
   document.head.appendChild(css);
 
   // ---- the card
@@ -111,7 +110,7 @@
   if (o3) {
     var b3 = null, ent = null, cur = null;
     function set3d(on) {
-      window.__pwPick.on3d = on; if (b3) { b3.classList.toggle('pw-on', on); b3.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      window.__pwPick.on3d = on; if (b3) { b3.classList.toggle('on', on); b3.setAttribute('aria-pressed', on ? 'true' : 'false'); }
       if (cur) cur.canvas.style.cursor = on ? 'crosshair' : '';
       if (!on) off3d();
     }
@@ -120,10 +119,19 @@
     function build(w, v) {
       if (!v || v.__pwGps) return; v.__pwGps = true;
       var C = w.Cesium, scene = v.scene; cur = { v: v, canvas: scene.canvas };
-      var host = o3.querySelector('iframe').parentElement; if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-      var old = host.querySelector('#pw3-gps'); if (old) old.remove();
-      b3 = document.createElement('button'); b3.type = 'button'; b3.id = 'pw3-gps'; b3.innerHTML = PIN + '<span>GPS Point</span>'; b3.title = 'Tap the model for its GPS coordinates';
-      host.appendChild(b3); b3.addEventListener('click', function () { set3d(!window.__pwPick.on3d); });
+      // the button joins the 3D viewer's own Measure bar, after Area
+      var d = w.document, bar = d.getElementById('mtools'), old = d.getElementById('mGps'); if (old) old.remove();
+      if (!d.getElementById('pw3-gps-css')) { var st = d.createElement('style'); st.id = 'pw3-gps-css'; st.textContent = '#mGps svg{fill:currentColor;stroke:none}'; d.head.appendChild(st); }
+      b3 = d.createElement('button'); b3.className = 'tb'; b3.id = 'mGps'; b3.type = 'button'; b3.title = 'Tap the model for its GPS coordinates';
+      b3.innerHTML = PIN.replace('width="14" height="14" ', '') + 'GPS Point';
+      if (bar) bar.insertBefore(b3, d.getElementById('mUndo') || null);
+      else { b3.style.cssText = 'position:absolute;top:10px;right:60px;z-index:5'; d.body.appendChild(b3); }
+      b3.addEventListener('click', function () {
+        var on = !window.__pwPick.on3d;
+        if (on) ['mLine', 'mArea'].forEach(function (id) { var m = d.getElementById(id); if (m && (m.classList.contains('on') || m.classList.contains('active') || m.getAttribute('aria-pressed') === 'true')) m.click(); });
+        set3d(on);
+      });
+      ['mLine', 'mArea'].forEach(function (id) { var m = d.getElementById(id); if (m) m.addEventListener('click', function () { if (window.__pwPick.on3d) set3d(false); }); });
       var hd = new C.ScreenSpaceEventHandler(scene.canvas);
       hd.setInputAction(function (ev) {
         if (!window.__pwPick.on3d) return;
