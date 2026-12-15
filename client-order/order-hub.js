@@ -551,6 +551,15 @@
       h.addEventListener('click', function (e) { if (e.target.closest('a')) return; openOne(x); });
       h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOne(x); } });
     });
+    // Gregg, Dec 15: Card 3 (3D map) goes away, since it's part of Card 1 now; Card 1 reads as four bullets in his words
+    if (acc[2]) acc[2].remove(); d3.remove();
+    var c1 = acc[0] && acc[0].querySelector(':scope > span');
+    if (c1) c1.innerHTML = '<ul class="oh-c1"><li>Customer-facing interactive page hosted on Novak|GS servers under your URL, website style, and branding.</li>' +
+      '<li>Measurable 2D/3D maps with 2 dozen or more layers of data.</li>' +
+      '<li>Full-resolution aerial photography and videos with geo-tagged flight trails on map.</li>' +
+      '<li>Full suite of downloadable reports including the site&rsquo;s complete map book, online map files (OnX, HuntWise, etc.), and GIS files.</li></ul>';
+    var tw = document.createTreeWalker(document.getElementById('pp-sample') || document.body, NodeFilter.SHOW_TEXT), nd;
+    while ((nd = tw.nextNode())) if (/see three cards/.test(nd.nodeValue)) nd.nodeValue = nd.nodeValue.replace('see three cards', 'see two cards');
   })();
   // Pricing tab: the Lot Series and Farm Data add-ons have no listed price, so their label says Quoted Separately (Gregg, Dec 15)
   (function () {
