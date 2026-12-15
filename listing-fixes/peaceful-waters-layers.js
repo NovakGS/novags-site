@@ -157,7 +157,7 @@
         var m = /^P?0*(\d+)\s*(.*)$/i.exec(p[2] || '') || [0, String(i + 1), p[2] || ''], no = m[1];
         txt(s, p[0], p[1] + 20, no, 54, { stroke: 'none' });
         var lab = 'Photo Point ' + no + (m[2] ? ': ' + m[2].replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : ''), w = lab.length * 54 * 0.56;
-        [[0, -64, 'middle'], [0, 104, 'middle'], [58, 20, 'start'], [-58, 20, 'end']].some(function (o) {
+        [[0, -64, 'middle'], [0, 104, 'middle'], [58, 20, 'start'], [-58, 20, 'end'], [50, -54, 'start'], [-50, -54, 'end'], [50, 96, 'start'], [-50, 96, 'end'], [0, -134, 'middle'], [0, 174, 'middle']].some(function (o) {
           var x0 = o[2] === 'middle' ? p[0] - w / 2 : o[2] === 'start' ? p[0] + o[0] : p[0] + o[0] - w, y0 = p[1] + o[1] - 50, bx = [x0, y0, x0 + w, y0 + 62];
           if (boxes.some(function (q) { return bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1]; })) return false;
           boxes.push(bx); txt(s, p[0] + o[0], p[1] + o[1], lab, 54, { 'text-anchor': o[2] }); return true;
@@ -180,7 +180,7 @@
         var mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2;
         txt(s, mx, my - 22, Math.round(ft).toLocaleString('en-US') + ' ft', 64, { transform: 'rotate(' + ang.toFixed(1) + ' ' + mx + ' ' + my + ')' });
       }
-      txt(s, 1800, 6430, 'Perimeter ≈ ' + Math.round(tot).toLocaleString('en-US') + ' ft (Approx., from the Mapped Boundary)', 70);
+      txt(s, 1800, 6280, 'Perimeter ≈ ' + Math.round(tot).toLocaleString('en-US') + ' ft (Approx., from the Mapped Boundary)', 70);
     });
   }
   function show(k, on, row) {
