@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var grps = document.querySelector('.panel .grps');
-  if (!grps || grps.querySelector('.pw-na-note')) return;
+  if (!grps || grps.querySelector('.pw-nf-note')) return;
   // The listing's package: Complete Land Intelligence (the 'Experience' Package) includes every feature.
   var ORDER = ['see', 'read', 'know', 'experience'], PKG = 'experience';
   // [group heading, name, package that includes it, state]  state: 'na' = not present on this property, 'soon' = not a map layer yet
@@ -39,12 +39,12 @@
   var TIP = { na: 'Not present on this property', pkg: 'Not available in the selected package', soon: 'On this property and in the reports; not on the map yet' };
   var css = document.createElement('style');
   css.textContent =
-    '.pw-na-note{margin:0 0 10px;padding:8px 10px;border-radius:6px;background:#f3f1ec;border:1px solid #e2ddd2;font:12.5px/1.45 "Open Sans",Arial,sans-serif;color:#3c3a35}' +
-    '.pw-na-note b{font-weight:700}' +
-    '.row.pw-na{opacity:.45;cursor:not-allowed}.row.pw-na input{cursor:not-allowed}' +
-    '.row.pw-na .key{background:repeating-linear-gradient(135deg,#9a9a9a 0 3px,#d6d6d6 3px 6px)!important;border:0!important}' +
-    '.row.pw-na sup{margin-left:2px;font-weight:700;font-size:.85em}' +
-    '.row.pw-na em{margin-left:6px;padding:0 5px;border-radius:4px;border:1px solid #9a9a9a;font:600 10px/16px "Open Sans",Arial,sans-serif;font-style:normal;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}';
+    '.pw-nf-note{margin:0 0 10px;padding:8px 10px;border-radius:6px;background:#f3f1ec;border:1px solid #e2ddd2;font:12.5px/1.45 "Open Sans",Arial,sans-serif;color:#3c3a35}' +
+    '.pw-nf-note b{font-weight:700}' +
+    '.row.pw-nf{opacity:.45;cursor:not-allowed}.row.pw-nf input{cursor:not-allowed}' +
+    '.row.pw-nf .key{background:repeating-linear-gradient(135deg,#9a9a9a 0 3px,#d6d6d6 3px 6px)!important;border:0!important}' +
+    '.row.pw-nf sup{margin-left:2px;font-weight:700;font-size:.85em}' +
+    '.row.pw-nf em{margin-left:6px;padding:0 5px;border-radius:4px;border:1px solid #9a9a9a;font:600 10px/16px "Open Sans",Arial,sans-serif;font-style:normal;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}';
   document.head.appendChild(css);
 
   function groupFor(name) {
@@ -62,7 +62,7 @@
   ROWS.forEach(function (r) {
     var st = ORDER.indexOf(r[2]) > ORDER.indexOf(PKG) ? 'pkg' : r[3];
     var g = groupFor(r[0]), lb = document.createElement('label');
-    lb.className = 'row pw-na'; lb.setAttribute('data-na', st); lb.title = TIP[st]; lb.setAttribute('aria-disabled', 'true');
+    lb.className = 'row pw-nf'; lb.setAttribute('data-nf', st); lb.title = TIP[st]; lb.setAttribute('aria-disabled', 'true');
     lb.innerHTML = '<input type="checkbox" disabled><i class="key"></i><span></span>';
     var sp = lb.querySelector('span'); sp.textContent = r[1];
     if (st === 'na' || st === 'pkg') { var s = document.createElement('sup'); s.textContent = st === 'na' ? '*' : '^'; sp.appendChild(s); shown[st]++; }
@@ -70,7 +70,18 @@
     var rows = g.querySelectorAll('.row'), last = rows[rows.length - 1];
     if (last && last.nextSibling) g.insertBefore(lb, last.nextSibling); else if (last) g.appendChild(lb); else g.appendChild(lb);
   });
-  var note = document.createElement('p'); note.className = 'pw-na-note';
+  var note = document.createElement('p'); note.className = 'pw-nf-note';
   note.innerHTML = '<b>Grayed out</b> means the feature is not present on this property (<b>*</b>) or not available in the selected package (<b>^</b>).';
   grps.insertBefore(note, grps.firstChild);
+  // the map facts list the tools at the top of the map, now with the GPS point
+  Array.prototype.forEach.call(document.querySelectorAll('.panel dd, .panel td, .panel span, .panel div'), function (e) {
+    if (!e.children.length && e.textContent.trim() === 'Distance and area, at the top of the map') e.textContent = 'Distance, area, and GPS point, at the top of the map';
+  });
+})();
+
+/* Property tab (Gregg, Dec 15): "Explore the Maps" goes to the top of the Property Media list, above Photographs. */
+(function () {
+  var p = document.getElementById('pane-prop'), ex = p && p.querySelector('.mcard.mc-go'), l = p && p.querySelector('.mcards');
+  if (!ex || !l || ex.nextElementSibling === l) return;
+  p.insertBefore(ex, l); ex.style.marginBottom = '2px';
 })();
