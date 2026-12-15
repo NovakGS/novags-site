@@ -106,7 +106,7 @@
         .sort(function (a, b) { return a.vnum - b.vnum; });
       var dec = ts.filter(function (t) { return !VID[t.video] && t.clip && /^videos\/[^/]+\.mp4$/i.test(t.clip); })
         .sort(function (a, b) { return a.video < b.video ? -1 : a.video > b.video ? 1 : 0; });
-      dec.forEach(function (t, i) { t.vnum = 6 + i; t.src = '/listings/UCHP/peaceful-waters/' + t.clip; });
+      dec.forEach(function (t, i) { t.vnum = 6 + i; t.src = new URL('../' + t.clip, base).href; });
       return mls.concat(dec);
     }
     window.__pwPhotos = {
