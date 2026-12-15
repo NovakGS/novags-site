@@ -462,8 +462,13 @@
     // The tab becomes "Sample"; each card shows its title only and opens on a click, closing any other (Gregg, Dec 14)
     var st = document.querySelector('.ptab[data-pane="sample"]'); if (st) st.textContent = 'Sample';
     var acc = smp.querySelectorAll('.smpi');
+    // Gregg, Dec 15: the open card on the left highlights its card on the right (Card 1 the listing page, Card 2 the MLS media, Card 3 the 3D map)
+    var right = [big, mls, d3];
     var openOne = function (el) {
-      acc.forEach(function (x) { var on = x === el && !x.classList.contains('oh-open'); x.classList.toggle('oh-open', on); var h = x.querySelector(':scope > b'); if (h) h.setAttribute('aria-expanded', on ? 'true' : 'false'); });
+      acc.forEach(function (x, i) {
+        var on = x === el && !x.classList.contains('oh-open'); x.classList.toggle('oh-open', on); var h = x.querySelector(':scope > b'); if (h) h.setAttribute('aria-expanded', on ? 'true' : 'false');
+        if (right[i]) { right[i].classList.toggle('oh-hl', on); if (on && right[i].scrollIntoView) { var r = right[i].getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight) right[i].scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } }
+      });
     };
     acc.forEach(function (x) {
       var h = x.querySelector(':scope > b'); if (!h) return;

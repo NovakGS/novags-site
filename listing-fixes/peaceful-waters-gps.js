@@ -16,7 +16,7 @@
     '.ah-tool.pw-gps-b{display:inline-flex;align-items:center;gap:5px}.ah-tool.pw-gps-b.pw-on{background:#687d53;color:#fff;border-color:#687d53}' +
     '.mapwrap.pw-picking,.mapwrap.pw-picking *{cursor:crosshair!important}' +
     '.stack>.pw-gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:140}.stack>.pw-gl[hidden]{display:none}' +
-    '.pw-gm{position:absolute;width:0;height:0}.pw-gm::before{content:"";position:absolute;left:-9px;top:-9px;width:14px;height:14px;border-radius:999px;background:#e8711a;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 1px 4px rgba(0,0,0,.5)}' +
+    '.mk .pw-gm{display:block;width:16px;height:16px;border-radius:999px;background:#e8711a;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 1px 4px rgba(0,0,0,.5)}' +
     '#pw-gps{position:fixed;z-index:2147482100;display:flex;flex-direction:column;gap:6px;min-width:250px;max-width:calc(100vw - 24px);padding:10px 12px;border-radius:10px;background:#fff;color:#1d2a33;box-shadow:0 6px 24px rgba(0,0,0,.35);font:13px/1.35 "Open Sans",Arial,sans-serif}' +
     '#pw-gps[hidden]{display:none!important}#pw-gps .t{display:flex;align-items:center;gap:6px;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#687d53}' +
     '#pw-gps .t button{margin-left:auto;border:0;background:none;font-size:16px;line-height:1;cursor:pointer;color:#555;padding:0 2px}' +
@@ -59,11 +59,18 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !card.hidden) hide(); });
 
   window.__pwPick = { on2d: false, on3d: false };
+  // the card closes when its map is no longer on screen (another tab or card)
+  setInterval(function () {
+    if (card.hidden) return;
+    var m = onClose === off3dRef() ? o3 : wrap, r = m && m.getBoundingClientRect();
+    if (!r || !r.width || !r.height || (m.offsetParent === null && getComputedStyle(m).position !== 'fixed')) hide();
+  }, 400);
+  function off3dRef() { return window.__pwOff3d; }
 
   // ---- 2D map and thermal map
   if (stack && tools && wrap) {
     var layer = document.createElement('div'); layer.className = 'pw-gl'; layer.hidden = true;
-    var mark = document.createElement('div'); mark.className = 'pw-gm'; layer.appendChild(mark); stack.appendChild(layer);
+    var mark = document.createElement('div'); mark.className = 'mk'; mark.innerHTML = '<span class="pw-gm"></span>'; layer.appendChild(mark); stack.appendChild(layer);
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'ah-tool pw-gps-b'; btn.title = 'Tap the map for its GPS coordinates';
     btn.innerHTML = PIN + '<span>GPS Point</span>';
     var clr = document.getElementById('msrClear'); tools.insertBefore(btn, clr || null);
@@ -81,7 +88,8 @@
     });
     Array.prototype.forEach.call(tools.querySelectorAll('#msrLine,#msrArea'), function (b) { b.addEventListener('click', function () { if (window.__pwPick.on2d) set2d(false); }); });
     var dn = null;
-    wrap.addEventListener('pointerdown', function (e) { dn = window.__pwPick.on2d && !(e.target.closest && e.target.closest('.ah-tools,.qv-tools,button,a,input')) ? { x: e.clientX, y: e.clientY } : null; }, true);
+    wrap.addEventListener('pointerdown', function (e) { var t = e.target.closest ? e.target : null;
+      dn = window.__pwPick.on2d && t && !t.closest('.ah-tools,.qv-tools,a,input,#pw-gps') && !(t.closest('button') && !t.closest('.mk')) ? { x: e.clientX, y: e.clientY } : null; }, true);
     wrap.addEventListener('pointerup', function (e) {
       if (!dn) return; var d = dn; dn = null;
       if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 6) return;
@@ -106,6 +114,7 @@
       if (cur) cur.canvas.style.cursor = on ? 'crosshair' : '';
       if (!on) off3d();
     }
+    window.__pwOff3d = off3d;
     function off3d() { if (cur && ent) { cur.v.entities.remove(ent); ent = null; cur.v.scene.requestRender(); } if (!card.hidden && onClose === off3d) card.hidden = true; }
     function build(w, v) {
       if (!v || v.__pwGps) return; v.__pwGps = true;

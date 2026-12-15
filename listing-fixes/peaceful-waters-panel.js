@@ -79,6 +79,14 @@
   });
 })();
 
+/* Property Facts (Gregg, Dec 15): the property map is long and tall, so "The Property at a Glance" puts the facts
+   table on the left and the map on the right (phones keep one column). */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '@media (min-width:861px){#overview>.li-two{grid-template-columns:1fr 1.15fr}#overview>.li-two>div{order:-1}}';
+  document.head.appendChild(st);
+})();
+
 /* Property tab (Gregg, Dec 15): "Explore the Maps" goes to the top of the Property Media list, above Photographs. */
 (function () {
   var p = document.getElementById('pane-prop'), ex = p && p.querySelector('.mcard.mc-go'), l = p && p.querySelector('.mcards');
