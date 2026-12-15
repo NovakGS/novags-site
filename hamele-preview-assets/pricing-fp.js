@@ -66,6 +66,7 @@
     t = t.replace(LIST, function (m, a, b, c, d, w, i, all) { return LQ + a + ',' + RQ + ' ' + LQ + b + ',' + RQ + ' ' + c + ' ' + LQ + d + RQ + ' ' + pkg(all.slice(0, i), 'Packages'); });
     t = t.replace(ONE, function (m, a, w, i, all) { return LQ + a + RQ + ' ' + pkg(all.slice(0, i), w); });
     t = t.replace(PRICE, LQ + '$1' + RQ + ' package price');
+    t = t.replace(/\btake 2\/3 of (?=\u2018See\u2019 package price)/, 'take 75% of ');
     return t === o ? null : t;
   }
   function walk(root) {

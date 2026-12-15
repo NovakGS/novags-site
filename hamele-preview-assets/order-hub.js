@@ -222,7 +222,7 @@
   var P3D = { base: 149, rate: 4.50 };
   var NO_GROUND = 50;
   function priceOf(o, ac) { return Math.round(o.base + o.rate * ac); }
-  function skipSee(ac) { return Math.round(priceOf(PK[0], ac) * 2 / 3); }
+  function skipSee(ac) { return Math.round(priceOf(PK[0], ac) * 0.75); }
   function rateTxt(o) { return usd(o.base) + ' + $' + o.rate.toFixed(2) + '/acre'; }
   function acTxt(ac) { return (Math.round(ac * 100) / 100).toLocaleString('en-US') + ' acres'; }
   function usd(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
@@ -559,7 +559,7 @@
       '<fieldset class="oh-fs"><legend>Package</legend>' + pdfHTML() + '<p class="oh-help">Hover over or tap a package name to see what it includes.</p><div class="oh-pks">' + pk + '</div></fieldset>' +
       '<fieldset class="oh-fs"><legend>Add or Leave Out</legend>' +
         '<label class="oh-opt" id="oh-o3d"><input type="checkbox" name="addOn3d" value="1" disabled><span><b>3D Interactive Parcel Map</b><small class="oh-o3dn">Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; packages to add it. &lsquo;Experience&rsquo; package already includes it.</small></span><em class="oh-op" id="oh-p3d"></em></label>' +
-        '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out &lsquo;See&rsquo; package (Listing Media)</b><small>For a listing where someone else is already shooting the basic aerials. Works with &lsquo;Read,&rsquo; &lsquo;Know,&rsquo; or &lsquo;Experience&rsquo; packages.</small></span><em class="oh-op" id="oh-psee">&minus; 67% of &quot;See&quot; Package</em></label>' +
+        '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out &lsquo;See&rsquo; package (Listing Media)</b><small>Already have someone doing your standard aerial photos and videos? Works with &lsquo;Read,&rsquo; &lsquo;Know,&rsquo; or &lsquo;Experience&rsquo; packages.</small></span><em class="oh-op" id="oh-psee">&minus; 75% of &lsquo;See&rsquo; Package</em></label>' +
         '<label class="oh-opt" id="oh-ognd"><input type="checkbox" name="noGroundPhotos" value="1"><span><b>No ground-level photos</b><small>Can&rsquo;t be combined with leaving out &lsquo;See&rsquo; package.</small></span><em class="oh-op">&minus;$50</em></label>' +
       '</fieldset>' +
       '<fieldset class="oh-fs"><legend>Your Information</legend><div class="oh-g2">' +
@@ -613,7 +613,7 @@
     f.addOn3d.dataset.wasIncl = is3dIncl ? '1' : '';
     pord.querySelector('#oh-o3d').classList.toggle('dis', f.addOn3d.disabled);
     pord.querySelector('.oh-o3dn').innerHTML = is3dIncl ? 'Included with &lsquo;Experience&rsquo; package.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' : 'Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; packages to add it. &lsquo;Experience&rsquo; package already includes it.';
-    pord.querySelector('#oh-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus; 67% of &lsquo;See&rsquo; Package';
+    pord.querySelector('#oh-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus; 75% of &lsquo;See&rsquo; Package';
     pord.querySelector('#oh-p3d').textContent = is3dIncl ? 'Included' : ac ? '+' + usd(priceOf(P3D, ac)) : '+' + rateTxt(P3D);
     f.skipSee.disabled = !p || p.key === 'see'; if (f.skipSee.disabled) f.skipSee.checked = false;
     pord.querySelector('#oh-osee').classList.toggle('dis', f.skipSee.disabled);
