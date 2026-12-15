@@ -118,14 +118,19 @@
       if (i.checked) { i.checked = false; i.dispatchEvent(new Event('change', { bubbles: true })); }
     });
   }
-  // Gregg, Dec 15: "disable that with *" — Warm Water (Springs & Seeps) is grayed out as not present on this property
+  // Gregg, Dec 15: "disable that with *" (Warm Water), "same with south facing slopes and ridgelines", "and benches";
+  // "put 'soon' next to travel hubs and disable it, along with pinch points"
+  var GRAY = [['springs', 'na'], ['south', 'na'], ['ridges', 'na'], ['benches', 'na'], ['hubs', 'soon'], ['pinch', 'soon']];
+  var TIPS = { na: 'Not present on this property', soon: 'Not on the map yet' };
   function gray() {
-    var i = document.querySelector('.panel input[data-k="springs"]'); if (!i) return;
-    if (i.checked) { i.checked = false; i.dispatchEvent(new Event('change', { bubbles: true })); }
-    var r = i.closest('label'); if (!r || r.classList.contains('pw-nf')) return;
-    i.disabled = true; r.classList.add('pw-nf'); r.setAttribute('data-nf', 'na'); r.setAttribute('aria-disabled', 'true');
-    r.title = 'Not present on this property';
-    var sp = r.querySelector('span'); if (sp && !sp.querySelector('sup')) { var s = document.createElement('sup'); s.textContent = '*'; sp.appendChild(s); }
+    GRAY.forEach(function (g) {
+      var i = document.querySelector('.panel input[data-k="' + g[0] + '"]'); if (!i) return;
+      if (i.checked) { i.checked = false; i.dispatchEvent(new Event('change', { bubbles: true })); }
+      var r = i.closest('label'); if (!r || r.classList.contains('pw-nf')) return;
+      i.disabled = true; r.classList.add('pw-nf'); r.setAttribute('data-nf', g[1]); r.setAttribute('aria-disabled', 'true'); r.title = TIPS[g[1]];
+      var sp = r.querySelector('span'); if (!sp) return;
+      var m = document.createElement(g[1] === 'na' ? 'sup' : 'em'); m.textContent = g[1] === 'na' ? '*' : 'Soon'; sp.appendChild(m);
+    });
   }
   var off0 = off; off = function () { off0(); gray(); };
   off();
