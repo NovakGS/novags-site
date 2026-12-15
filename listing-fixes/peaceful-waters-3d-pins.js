@@ -125,6 +125,7 @@
     var hd = new C.ScreenSpaceEventHandler(scene.canvas);
     // a tap on a video label or path plays that video in the corner player (Gregg, Dec 15)
     hd.setInputAction(function (ev) {
+      if (window.__pwPick && window.__pwPick.on3d) return;
       if (!ds.show && !dsT.show) return;
       var hits = scene.drillPick(ev.position, 5) || [];
       for (var i = 0; i < hits.length; i++) {

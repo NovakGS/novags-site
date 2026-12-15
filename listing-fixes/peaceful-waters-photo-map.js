@@ -133,7 +133,7 @@
     function photo(n) { if (window.__pwInlay) window.__pwInlay.photo(n); else P.open(n, 'parceled'); }
     function video(i) { if (window.__pwInlay) window.__pwInlay.video(i); }
     wrap.addEventListener('pointerdown', function (e) {
-      dn = null; if (wrap.classList.contains('measuring') || !e.target.closest) return;
+      dn = null; if (wrap.classList.contains('measuring') || wrap.classList.contains('pw-picking') || !e.target.closest) return;
       var t = e.target.closest('.pw-pin'), l = e.target.closest('.pw-pl[data-v]');
       if (t) dn = { x: e.clientX, y: e.clientY, n: +t.getAttribute('data-n') };
       else if (l) dn = { x: e.clientX, y: e.clientY, v: +l.getAttribute('data-v') };
