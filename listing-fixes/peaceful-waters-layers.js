@@ -87,7 +87,7 @@
       if (inView(it[0], it[1])) { el('circle', { cx: it[0], cy: it[1], r: 32, fill: it[3] || color, stroke: '#fff', 'stroke-width': 9 }, s); txt(s, it[0], it[1] - 58, it[2], 60); return; }
       var dx = it[0] - cx, dy = it[1] - cy, tx = dx ? ((dx > 0 ? 3480 : 120) - cx) / dx : Infinity, ty = dy ? ((dy > 0 ? 6650 : 120) - cy) / dy : Infinity, t = Math.min(tx, ty);
       out.push({ x: cx + dx * t, y: cy + dy * t, side: tx < ty ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'b' : 't'), a: Math.atan2(dy, dx), c: it[3] || color,
-        label: it[2] + ' \u00b7 ' + (it[4] != null && it[4] < 150 ? 'Adjoins the Property' : [it[4] != null ? fmt(it[4]) : away(it[0], it[1]), compass(dx, dy)].filter(Boolean).join(' ')) });
+        label: it[2], sub: it[4] != null && it[4] < 150 ? 'Adjoins the Property' : [it[4] != null ? fmt(it[4]) : away(it[0], it[1]), compass(dx, dy)].filter(Boolean).join(' ') });
     });
     // Every label and arrow gets a box; a label moves inward (top and bottom edges) or along the edge (sides) until
     // its box touches nothing already placed, so labels from different edges and layers never overlap.
@@ -113,19 +113,18 @@
       var g = el('g', {}, s);
       el('path', { d: 'M60 0L-30 -42L-30 42Z', fill: o.c, stroke: '#fff', 'stroke-width': 9, transform: 'translate(' + o.x + ' ' + o.y + ') rotate(' + o.a * 180 / Math.PI + ')' }, g);
     });
-    var LH = 80;
+    var LH = 136;   // each record: its name, then a smaller line with how far and which way
     groups.sort(function (p, q) { return q.length - p.length; }).forEach(function (gr) {
-      var side = gr[0].side, w = Math.max.apply(null, gr.map(function (o) { return o.label.length * 60 * 0.6; })), hgt = gr.length * LH;
+      var side = gr[0].side, w = Math.max.apply(null, gr.map(function (o) { return Math.max(o.label.length * 60 * 0.6, o.sub.length * 50 * 0.6); })), hgt = gr.length * LH;
       var first = gr[0], last = gr[gr.length - 1], cands = [];
       // candidate spots, nearest first: beside the group on its own line, then a row further in each step
       for (var n = 0; n < 40; n++) {
         if (tb(first)) {
-          var dir = side === 't' ? 1 : -1, y0 = first.y + 20 + dir * n * LH;   // first line's baseline
-          var top = side === 't' ? y0 - 60 : y0 - 60 - (gr.length - 1) * LH;
+          var dir = side === 't' ? 1 : -1, top = side === 't' ? first.y - 40 + n * 80 : first.y + 40 - hgt - n * 80;
           cands.push({ anc: 'start', x: last.x + 64, top: top }, { anc: 'end', x: first.x - 64, top: top });
         } else {
-          var mid = (first.y + last.y) / 2, off = (n % 2 ? -1 : 1) * Math.ceil(n / 2) * LH;
-          cands.push({ anc: side === 'l' ? 'start' : 'end', x: side === 'l' ? first.x + 64 : first.x - 64, top: mid - hgt / 2 - 20 + off });
+          var mid = (first.y + last.y) / 2, off = (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 80;
+          cands.push({ anc: side === 'l' ? 'start' : 'end', x: side === 'l' ? first.x + 64 : first.x - 64, top: mid - hgt / 2 + off });
         }
       }
       var c = cands.filter(function (c) {
@@ -135,10 +134,11 @@
       boxes.push(c.bx);
       var g = el('g', {}, s);
       gr.forEach(function (o, i) {
-        var ly = c.top + 60 + i * LH;
-        if (Math.abs(ly - 20 - o.y) > 45 || Math.abs((c.anc === 'start' ? c.x : c.x) - o.x) > 130)
-          el('path', { d: 'M' + o.x + ' ' + o.y + 'L' + (c.anc === 'start' ? c.x - 10 : c.x + 10) + ' ' + (ly - 20), fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: .85 }, g);
+        var ly = c.top + 58 + i * LH, cy = c.top + i * LH + LH / 2;
+        if (Math.abs(cy - o.y) > 70 || Math.abs(c.x - o.x) > 130)
+          el('path', { d: 'M' + o.x + ' ' + o.y + 'L' + (c.anc === 'start' ? c.x - 10 : c.x + 10) + ' ' + cy, fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: .85 }, g);
         txt(g, c.x, ly, o.label, 60, { 'text-anchor': c.anc });
+        txt(g, c.x, ly + 60, o.sub, 50, { 'text-anchor': c.anc });
       });
     });
   }
