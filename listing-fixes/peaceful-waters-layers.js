@@ -23,6 +23,7 @@
     ['pland', 'Public Records', 'Public Land and DNR Records Nearby', 'background:rgba(76,175,80,.6);outline:1px solid #1b5e20', false],
     ['rpp', 'Baselines', 'Repeat Photo Points', 'background:#ff8a1f;border-radius:50%;outline:1px solid #fff', false]
   ];
+  var ON = ['dims', 'roads', 'rock', 'wells', 'pland'];
   var css = document.createElement('style');
   css.textContent =
     '.pw-ly-svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none;z-index:107}' +
@@ -138,18 +139,13 @@
         if (z[2] && inView(z[2][0], z[2][1]) && (!big[z[0]] || z[3] > big[z[0]][3])) big[z[0]] = z; });
       Object.keys(big).forEach(function (n) { var z = big[n]; txt(s, z[2][0], z[2][1], 'Zoned ' + n, 80); });
     } else if (k === 'wells' || k === 'rock') {
-      var seen = {}, items = [];
-      (d.wells || []).forEach(function (w) {
-        var t = k === 'wells' ? 'Well ' + w[3] + ' ft Deep' : 'Bedrock at ' + w[4] + ' ft', key = Math.round(w[0]) + ',' + Math.round(w[1]) + t;
-        if (seen[key]) return; seen[key] = 1; items.push([w[0], w[1], t]);
-      });
-      callouts(s, items, k === 'wells' ? '#29b6f6' : '#8d6e63');
+      CI[k] = 1; // labels drawn together in the shared callout layer, so wells and bedrock never sit on top of each other
     } else if (k === 'pland') {
       var pi = [];
       (d.pland || []).forEach(function (p) { el('path', { d: p[1], fill: 'rgba(76,175,80,.3)', stroke: '#1b5e20', 'stroke-width': 10, 'fill-rule': 'evenodd' }, s);
-        if (p[2] && p[3] > 200000) { if (inView(p[2][0], p[2][1])) txt(s, p[2][0], p[2][1], p[0], 90); else pi.push([p[2][0], p[2][1], p[0], null, nearest(p[1])]); } });
+        if (p[2] && p[3] > 200000) { if (inView(p[2][0], p[2][1])) txt(s, p[2][0], p[2][1], p[0], 90); else pi.push([p[2][0], p[2][1], p[0], '#4caf50', nearest(p[1])]); } });
       (d.cs || []).forEach(function (c) { pi.push([c[0], c[1], 'DNR Site Record: ' + c[2] + (c[3] ? ' (' + c[3] + ')' : ''), '#e53935']); });
-      var sn = {}; callouts(s, pi.filter(function (x) { var q = x[2]; if (sn[q]) return false; sn[q] = 1; return true; }), '#4caf50');
+      var sn = {}; CI.pland = pi.filter(function (x) { var q = x[2]; if (sn[q]) return false; sn[q] = 1; return true; });
     } else if (k === 'rpp') {
       var boxes = [];
       (d.rpp || []).forEach(function (p) { el('circle', { cx: p[0], cy: p[1], r: 40, fill: '#ff8a1f', stroke: '#fff', 'stroke-width': 10 }, s); boxes.push([p[0] - 45, p[1] - 45, p[0] + 45, p[1] + 45]); });
@@ -183,10 +179,26 @@
       txt(s, 1800, 6280, 'Perimeter ≈ ' + Math.round(tot).toLocaleString('en-US') + ' ft (Approx., from the Mapped Boundary)', 70);
     });
   }
+  // Gregg, Dec 15: "wells and bedrock overlap". Every edge callout (wells, bedrock, public land) is laid out in one layer
+  // with shared lanes; with both wells and bedrock on, each record gets one label: "Well 120 ft Deep, Bedrock at 40 ft".
+  var CI = {}, co = null;
+  function isOn(k) { var r = grps.querySelector('.pw-ly[data-ly="' + k + '"] input'); return !!(r && r.checked && svgs[k] && CI[k]); }
+  function redraw() {
+    if (!co) { co = el('svg', { viewBox: '0 0 3600 6770', class: 'pw-ly-svg pw-near on' }); stack.appendChild(co); }
+    while (co.firstChild) co.removeChild(co.firstChild);
+    if (!data) return;
+    var w = isOn('wells'), r = isOn('rock'), items = [], seen = {};
+    if (w || r) (data.wells || []).forEach(function (x) {
+      var t = [w ? 'Well ' + x[3] + ' ft Deep' : '', r ? 'Bedrock at ' + x[4] + ' ft' : ''].filter(Boolean).join(', '), key = Math.round(x[0]) + ',' + Math.round(x[1]) + t;
+      if (seen[key]) return; seen[key] = 1; items.push([x[0], x[1], t, w ? '#29b6f6' : '#8d6e63']);
+    });
+    if (isOn('pland')) items = items.concat(CI.pland);
+    if (items.length) callouts(co, items, '#4caf50');
+  }
   function show(k, on, row) {
     var s = svgs[k];
-    if (!on) { if (s) s.classList.remove('on'); return; }
-    if (s) { s.classList.add('on'); return; }
+    if (!on) { if (s) s.classList.remove('on'); redraw(); return; }
+    if (s) { s.classList.add('on'); redraw(); return; }
     row.classList.add('loading');
     var near = !L.filter(function (x) { return x[0] === k; })[0][4];
     s = svgs[k] = el('svg', { viewBox: '0 0 3600 6770', class: 'pw-ly-svg' + (near ? ' pw-near' : '') });
@@ -195,7 +207,7 @@
     var p = k === 'dims' ? drawDims(s) : Promise.all([load(), boundaryPts()]).then(function (r) {
       if (!BP) { var n = (r[1].match(/-?\d+(\.\d+)?/g) || []).map(Number); BP = []; for (var i = 0; i + 1 < n.length; i += 2) BP.push([n[i], n[i + 1]]); }
       draw(k, s); });
-    p.then(function () { row.classList.remove('loading'); if (row.querySelector('input').checked) s.classList.add('on'); })
+    p.then(function () { row.classList.remove('loading'); if (row.querySelector('input').checked) s.classList.add('on'); redraw(); })
       .catch(function () { row.classList.remove('loading'); row.querySelector('input').checked = false; delete svgs[k]; s.remove(); });
   }
   L.forEach(function (x) {
@@ -206,5 +218,7 @@
     var rows = g.querySelectorAll('.row:not(.pw-nf)'), last = rows[rows.length - 1];
     if (last) g.insertBefore(lb, last.nextSibling); else g.appendChild(lb);
     lb.querySelector('input').addEventListener('change', function (e) { show(x[0], e.target.checked, lb); });
+    // Gregg, Dec 15: "default these on"
+    if (ON.indexOf(x[0]) >= 0) { lb.querySelector('input').checked = true; show(x[0], true, lb); }
   });
 })();
