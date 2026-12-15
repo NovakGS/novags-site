@@ -2,7 +2,10 @@
    viewer; the Draped Aerial switch and text are gone; #3d opens the Maps tab on the 3D map. */
 (function () {
   'use strict';
-  var MESH = '/viewer3d/hd/?data=https://maps.novakgs.com/pw-uchp-3d-8isw68evzxvz/';
+  // finer detail while zoomed out (Gregg, Dec 15: "not loading higher resolution ... only does when you zoom in farther");
+  // phones get a lighter setting so the model fits in their memory
+  var SSE = (window.matchMedia && matchMedia('(pointer:coarse)').matches) ? '1' : '0.6';
+  var MESH = '/viewer3d/hd/?sse=' + SSE + '&data=https://maps.novakgs.com/pw-uchp-3d-8isw68evzxvz/';
   var ABS = new URL(MESH, location.href).href;
   var note3 = document.getElementById('m3d-note');
   if (note3) note3.innerHTML = '<b>Drone Model:</b> the 3D model built from 9,427 drone photos on December 3, 2026. Bare winter trees show as thin trunks. Drag to orbit, scroll or pinch to zoom, and measure distance and area on the model. <a id="m3d-full" href="' + MESH + '" target="_blank" rel="noopener">Open full screen &rarr;</a>';
