@@ -1,0 +1,210 @@
+/* Peaceful Waters listing (Gregg, Dec 15): features from the package reports, built as real map layers.
+   Data: layers.json (the job's GIS Layers download plus WI DNR wetlands, open water and roads), loaded the first
+   time one of these layers is turned on. Layers on the property are clipped to the boundary like the page's own;
+   "nearby" layers draw past it. */
+(function () {
+  'use strict';
+  var grps = document.querySelector('.panel .grps'), stack = document.getElementById('stack');
+  if (!grps || !stack || grps.querySelector('.pw-ly')) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var FX = 1 / (3600 * 77.09324146597072) * 111320 * Math.cos(43.516 * Math.PI / 180) * 3.28084; // ft per unit across
+  var FY = 1 / (6770 * 56.33310716293911) * 110574 * 3.28084;                                    // ft per unit down
+  var L = [
+    // [key, group, name, key style, clipped to the property]
+    ['fema', 'Water', 'FEMA Flood Zones', 'background:linear-gradient(90deg,#d9412b 50%,#3b7dd8 50%)', true],
+    ['wet', 'Water', 'Mapped Wetlands (WI DNR)', 'background:linear-gradient(90deg,#2e7d32 33%,#7cb342 33% 66%,#26a69a 66%)', true],
+    ['pond', 'Water', 'Ponds and Open Water', 'background:#1e88e5', true],
+    ['dims', 'Public Records', 'Boundary Dimensions', 'background:#fff;outline:1px solid #333;height:3px', false],
+    ['roads', 'Public Records', 'Roads', 'background:#f6c343;outline:1px solid #555;height:4px', false],
+    ['tp', 'Public Records', 'Assessment Records', 'background:transparent;outline:2px solid #ffe14d', false],
+    ['zone', 'Public Records', 'County Zoning', 'background:repeating-linear-gradient(135deg,#a1887f 0 3px,#efebe9 3px 6px)', false],
+    ['rock', 'Public Records', 'Depth to Bedrock', 'background:#8d6e63;border-radius:50%', false],
+    ['wells', 'Public Records', 'Well Records (Nearby)', 'background:#29b6f6;border-radius:50%;outline:1px solid #01579b', false],
+    ['pland', 'Public Records', 'Public Land and DNR Records Nearby', 'background:rgba(76,175,80,.6);outline:1px solid #1b5e20', false],
+    ['rpp', 'Baselines', 'Repeat Photo Points', 'background:#ff8a1f;border-radius:50%;outline:1px solid #fff', false]
+  ];
+  var css = document.createElement('style');
+  css.textContent =
+    '.pw-ly-svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none;z-index:107}' +
+    '.pw-ly-svg.pw-near{overflow:visible}.pw-ly-svg.on{display:block}' +
+    '.pw-ly-svg text{font-family:"Open Sans",Arial,sans-serif;font-weight:700;paint-order:stroke;stroke:rgba(0,0,0,.75);stroke-linejoin:round;fill:#fff}' +
+    '.row.pw-ly .key{display:inline-block}.row.pw-ly.loading span:after{content:" (loading)";font-weight:400;opacity:.6}';
+  document.head.appendChild(css);
+
+  function groupFor(name) {
+    var gs = grps.querySelectorAll('.grp');
+    for (var i = 0; i < gs.length; i++) { var h = gs[i].querySelector('h4'); if (h && h.textContent.trim().toLowerCase() === name.toLowerCase()) return gs[i]; }
+    var g = document.createElement('div'); g.className = 'grp'; g.innerHTML = '<h4></h4>'; g.querySelector('h4').textContent = name;
+    var before = null;
+    for (var k = 0; k < gs.length; k++) if (/reference/i.test((gs[k].querySelector('h4') || {}).textContent || '')) { before = gs[k]; break; }
+    grps.insertBefore(g, before); return g;
+  }
+  function el(tag, at, parent) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; }
+  function txt(parent, x, y, s, size, extra) {
+    var t = el('text', Object.assign({ x: x, y: y, 'font-size': size, 'stroke-width': size / 5, 'text-anchor': 'middle' }, extra || {}), parent);
+    t.textContent = s; return t;
+  }
+  var money = function (v) { return v == null || v === '' ? '' : '$' + Math.round(+v).toLocaleString('en-US'); };
+
+  var data = null, loading = null, svgs = {};
+  function load() {
+    if (!loading) loading = fetch('layers.json').then(function (r) { return r.json(); }).then(function (j) { data = j; return j; });
+    return loading;
+  }
+  function clipFrom() { var v = stack.querySelector('svg.vl'); return v ? getComputedStyle(v).clipPath : 'none'; }
+  function boundaryPts() {
+    var b = window.__pwVec && window.__pwVec.boundary;
+    return b ? Promise.resolve(b) : fetch('img/vec.json').then(function (r) { return r.json(); }).then(function (j) { window.__pwVec = j; return j.boundary; });
+  }
+  function dp(pts, t) {
+    if (pts.length < 3) return pts; var keep = pts.map(function () { return false; }); keep[0] = keep[pts.length - 1] = true;
+    var st = [[0, pts.length - 1]];
+    while (st.length) { var r = st.pop(), a = pts[r[0]], b = pts[r[1]], dx = b[0] - a[0], dy = b[1] - a[1], Ln = Math.hypot(dx, dy) || 1, md = 0, mi = -1;
+      for (var i = r[0] + 1; i < r[1]; i++) { var d = (dx || dy) ? Math.abs(dy * pts[i][0] - dx * pts[i][1] + b[0] * a[1] - b[1] * a[0]) / Ln : Math.hypot(pts[i][0] - a[0], pts[i][1] - a[1]); if (d > md) { md = d; mi = i; } }
+      if (md > t) { keep[mi] = true; st.push([r[0], mi], [mi, r[1]]); } }
+    return pts.filter(function (p, i) { return keep[i]; });
+  }
+
+  var BP = null;
+  function inView(x, y) { return x > 60 && x < 3540 && y > 60 && y < 6710; }
+  function compass(dx, dy) { var b = (Math.atan2(dx * FX, -dy * FY) * 180 / Math.PI + 360) % 360; return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(b / 45) % 8]; }
+  function away(x, y) {
+    var m = Infinity; (BP || []).forEach(function (p) { var f = Math.hypot((x - p[0]) * FX, (y - p[1]) * FY); if (f < m) m = f; });
+    return fmt(m);
+  }
+  function fmt(m) { return !isFinite(m) ? '' : m < 1000 ? Math.round(m / 50) * 50 + ' ft' : (m / 5280).toFixed(1) + ' mi'; }
+  // Closest approach (ft) of a mapped area to the property boundary, from their vertices.
+  function nearest(d) {
+    var n = (d.match(/-?\d+(\.\d+)?/g) || []).map(Number), m = Infinity;
+    for (var i = 0; i + 1 < n.length; i += 2) (BP || []).forEach(function (p) { var f = Math.hypot((n[i] - p[0]) * FX, (n[i + 1] - p[1]) * FY); if (f < m) m = f; });
+    return m;
+  }
+  // Records off the mapped area: an arrow at the map edge pointing to each one, with what it is, how far and which way.
+  function callouts(s, items, color) {
+    var cx = 1800, cy = 3385, out = [];
+    items.forEach(function (it) {
+      if (inView(it[0], it[1])) { el('circle', { cx: it[0], cy: it[1], r: 32, fill: it[3] || color, stroke: '#fff', 'stroke-width': 9 }, s); txt(s, it[0], it[1] - 58, it[2], 60); return; }
+      var dx = it[0] - cx, dy = it[1] - cy, tx = dx ? ((dx > 0 ? 3480 : 120) - cx) / dx : Infinity, ty = dy ? ((dy > 0 ? 6650 : 120) - cy) / dy : Infinity, t = Math.min(tx, ty);
+      out.push({ x: cx + dx * t, y: cy + dy * t, side: tx < ty ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'b' : 't'), a: Math.atan2(dy, dx), c: it[3] || color,
+        label: it[2] + ' \u00b7 ' + (it[4] != null && it[4] < 150 ? 'Adjoins the Property' : [it[4] != null ? fmt(it[4]) : away(it[0], it[1]), compass(dx, dy)].filter(Boolean).join(' ')) });
+    });
+    var lanes = { t: [], b: [], l: [], r: [] };
+    out.sort(function (p, q) { return p.side === 't' || p.side === 'b' ? p.x - q.x : p.y - q.y; }).forEach(function (o) {
+      var a = o.a * 180 / Math.PI, g = el('g', {}, s);
+      el('path', { d: 'M60 0L-30 -42L-30 42Z', fill: o.c, stroke: '#fff', 'stroke-width': 9, transform: 'translate(' + o.x + ' ' + o.y + ') rotate(' + a + ')' }, g);
+      var w = o.label.length * 60 * 0.56, lx, ly, lane = lanes[o.side];
+      if (o.side === 't' || o.side === 'b') {
+        lx = Math.max(w / 2 + 40, Math.min(3560 - w / 2, o.x)); var n = 0;
+        lane.forEach(function (p) { if (Math.abs(p[0] - lx) < (p[1] + w) / 2 + 40) n = Math.max(n, p[2] + 1); });
+        lane.push([lx, w, n]); ly = o.side === 't' ? o.y + 120 + n * 90 : o.y - 70 - n * 90;
+        txt(g, lx, ly, o.label, 60);
+      } else {
+        ly = o.y; lane.forEach(function (p) { if (Math.abs(p - ly) < 95) ly = p + 95; }); lane.push(ly);
+        lx = o.side === 'l' ? o.x + 70 : o.x - 70; txt(g, lx, ly + 20, o.label, 60, { 'text-anchor': o.side === 'l' ? 'start' : 'end' });
+      }
+    });
+  }
+
+  function draw(k, s) {
+    var d = data;
+    if (k === 'fema') {
+      if (d.fema.fw) el('path', { d: d.fema.fw, fill: 'rgba(217,65,43,.38)', stroke: '#d9412b', 'stroke-width': 6, 'fill-rule': 'evenodd' }, s);
+      if (d.fema.ae) el('path', { d: d.fema.ae, fill: 'rgba(59,125,216,.38)', stroke: '#3b7dd8', 'stroke-width': 6, 'fill-rule': 'evenodd' }, s);
+      txt(s, 1500, 3600, 'Zone AE Floodway', 90); txt(s, 1700, 380, 'Zone AE', 90);
+    } else if (k === 'wet') {
+      var C = { EM: ['#7cb342', 'Emergent (Marsh, Wet Meadow)'], FO: ['#2e7d32', 'Forested'], SS: ['#26a69a', 'Scrub-Shrub'], Pf: ['#c0ca33', 'Farmed Wetland'], UB: ['#1e88e5', 'Open Water'] };
+      Object.keys(d.wet || {}).forEach(function (c) { var col = (C[c] || ['#2e7d32'])[0];
+        el('path', { d: d.wet[c], fill: col, 'fill-opacity': .4, stroke: col, 'stroke-width': 4, 'fill-rule': 'evenodd' }, s).appendChild(document.createElementNS(NS, 'title')).textContent = (C[c] || ['', 'Wetland'])[1]; });
+    } else if (k === 'pond') {
+      el('path', { d: d.pond || '', fill: 'rgba(30,136,229,.55)', stroke: '#90caf9', 'stroke-width': 5, 'fill-rule': 'evenodd' }, s);
+    } else if (k === 'roads') {
+      var Wd = { motorway: 34, motorway_link: 16, primary: 26, secondary: 20 };
+      (d.roads || []).forEach(function (r) { el('path', { d: r[2], fill: 'none', stroke: '#333', 'stroke-width': (Wd[r[0]] || 12) + 10, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .55 }, s); });
+      (d.roads || []).forEach(function (r) { el('path', { d: r[2], fill: 'none', stroke: /motorway|primary/.test(r[0]) ? '#f6c343' : '#fff', 'stroke-width': Wd[r[0]] || 12, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, s); });
+      txt(s, 3330, 2700, 'I-39', 110); txt(s, 1500, 250, 'State Hwy 33', 100);
+    } else if (k === 'tp') {
+      (d.tp || []).forEach(function (p) {
+        el('path', { d: p[1], fill: 'rgba(255,225,77,.08)', stroke: '#ffe14d', 'stroke-width': 8 }, s);
+        if (!p[2]) return;
+        var g = el('g', {}, s), y = p[2][1] - 70;
+        txt(g, p[2][0], y, 'Parcel ' + p[0], 62);
+        txt(g, p[2][0], y + 75, (p[4] ? p[4] + ' Assessed Ac.' : '') + (p[5] != null ? '  ' + money(p[5]) : ''), 54);
+        if (p[3]) txt(g, p[2][0], y + 145, p[3], 50);
+      });
+    } else if (k === 'zone') {
+      var ZC = { 'A-1': '#a1887f', 'RR-1': '#ffb74d' }, big = {};
+      (d.zone || []).forEach(function (z) { var c = ZC[(z[0] || '').split(' ')[0]] || '#9e9e9e';
+        el('path', { d: z[1], fill: c, 'fill-opacity': .22, stroke: c, 'stroke-width': 8, 'stroke-dasharray': '30 14' }, s);
+        if (z[2] && inView(z[2][0], z[2][1]) && (!big[z[0]] || z[3] > big[z[0]][3])) big[z[0]] = z; });
+      Object.keys(big).forEach(function (n) { var z = big[n]; txt(s, z[2][0], z[2][1], 'Zoned ' + n, 80); });
+    } else if (k === 'wells' || k === 'rock') {
+      var seen = {}, items = [];
+      (d.wells || []).forEach(function (w) {
+        var t = k === 'wells' ? 'Well ' + w[3] + ' ft Deep' : 'Bedrock at ' + w[4] + ' ft', key = Math.round(w[0]) + ',' + Math.round(w[1]) + t;
+        if (seen[key]) return; seen[key] = 1; items.push([w[0], w[1], t]);
+      });
+      callouts(s, items, k === 'wells' ? '#29b6f6' : '#8d6e63');
+    } else if (k === 'pland') {
+      var pi = [];
+      (d.pland || []).forEach(function (p) { el('path', { d: p[1], fill: 'rgba(76,175,80,.3)', stroke: '#1b5e20', 'stroke-width': 10, 'fill-rule': 'evenodd' }, s);
+        if (p[2] && p[3] > 200000) { if (inView(p[2][0], p[2][1])) txt(s, p[2][0], p[2][1], p[0], 90); else pi.push([p[2][0], p[2][1], p[0], null, nearest(p[1])]); } });
+      (d.cs || []).forEach(function (c) { pi.push([c[0], c[1], 'DNR Site Record: ' + c[2] + (c[3] ? ' (' + c[3] + ')' : ''), '#e53935']); });
+      var sn = {}; callouts(s, pi.filter(function (x) { var q = x[2]; if (sn[q]) return false; sn[q] = 1; return true; }), '#4caf50');
+    } else if (k === 'rpp') {
+      var boxes = [];
+      (d.rpp || []).forEach(function (p) { el('circle', { cx: p[0], cy: p[1], r: 40, fill: '#ff8a1f', stroke: '#fff', 'stroke-width': 10 }, s); boxes.push([p[0] - 45, p[1] - 45, p[0] + 45, p[1] + 45]); });
+      (d.rpp || []).forEach(function (p, i) {
+        var m = /^P?0*(\d+)\s*(.*)$/i.exec(p[2] || '') || [0, String(i + 1), p[2] || ''], no = m[1];
+        txt(s, p[0], p[1] + 20, no, 54, { stroke: 'none' });
+        var lab = 'Photo Point ' + no + (m[2] ? ': ' + m[2].replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : ''), w = lab.length * 54 * 0.56;
+        [[0, -64, 'middle'], [0, 104, 'middle'], [58, 20, 'start'], [-58, 20, 'end'], [50, -54, 'start'], [-50, -54, 'end'], [50, 96, 'start'], [-50, 96, 'end'], [0, -134, 'middle'], [0, 174, 'middle']].some(function (o) {
+          var x0 = o[2] === 'middle' ? p[0] - w / 2 : o[2] === 'start' ? p[0] + o[0] : p[0] + o[0] - w, y0 = p[1] + o[1] - 50, bx = [x0, y0, x0 + w, y0 + 62];
+          if (boxes.some(function (q) { return bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1]; })) return false;
+          boxes.push(bx); txt(s, p[0] + o[0], p[1] + o[1], lab, 54, { 'text-anchor': o[2] }); return true;
+        });
+      });
+    }
+  }
+  function drawDims(s) {
+    return boundaryPts().then(function (b) {
+      var nums = (b.match(/-?\d+(\.\d+)?/g) || []).map(Number), pts = [];
+      for (var i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
+      if (pts.length < 3) return;
+      pts.push(pts[0]); var q = dp(pts, 12), tot = 0;
+      el('path', { d: 'M' + q.map(function (p) { return p.join(' '); }).join('L') + 'Z', fill: 'none', stroke: '#fff', 'stroke-width': 7 }, s);
+      for (var j = 0; j + 1 < q.length; j++) {
+        var a = q[j], c = q[j + 1], ft = Math.hypot((c[0] - a[0]) * FX, (c[1] - a[1]) * FY); tot += ft;
+        el('circle', { cx: a[0], cy: a[1], r: 16, fill: '#fff', stroke: '#333', 'stroke-width': 5 }, s);
+        if (ft < 220) continue;
+        var ang = Math.atan2(c[1] - a[1], c[0] - a[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180;
+        var mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2;
+        txt(s, mx, my - 22, Math.round(ft).toLocaleString('en-US') + ' ft', 64, { transform: 'rotate(' + ang.toFixed(1) + ' ' + mx + ' ' + my + ')' });
+      }
+      txt(s, 1800, 6280, 'Perimeter ≈ ' + Math.round(tot).toLocaleString('en-US') + ' ft (Approx., from the Mapped Boundary)', 70);
+    });
+  }
+  function show(k, on, row) {
+    var s = svgs[k];
+    if (!on) { if (s) s.classList.remove('on'); return; }
+    if (s) { s.classList.add('on'); return; }
+    row.classList.add('loading');
+    var near = !L.filter(function (x) { return x[0] === k; })[0][4];
+    s = svgs[k] = el('svg', { viewBox: '0 0 3600 6770', class: 'pw-ly-svg' + (near ? ' pw-near' : '') });
+    if (!near) s.style.clipPath = clipFrom();
+    stack.appendChild(s);
+    var p = k === 'dims' ? drawDims(s) : Promise.all([load(), boundaryPts()]).then(function (r) {
+      if (!BP) { var n = (r[1].match(/-?\d+(\.\d+)?/g) || []).map(Number); BP = []; for (var i = 0; i + 1 < n.length; i += 2) BP.push([n[i], n[i + 1]]); }
+      draw(k, s); });
+    p.then(function () { row.classList.remove('loading'); if (row.querySelector('input').checked) s.classList.add('on'); })
+      .catch(function () { row.classList.remove('loading'); row.querySelector('input').checked = false; delete svgs[k]; s.remove(); });
+  }
+  L.forEach(function (x) {
+    var g = groupFor(x[1]), lb = document.createElement('label');
+    lb.className = 'row pw-ly'; lb.setAttribute('data-ly', x[0]);
+    lb.innerHTML = '<input type="checkbox"><i class="key"></i><span></span>';
+    lb.querySelector('i').setAttribute('style', x[3]); lb.querySelector('span').textContent = x[2];
+    var rows = g.querySelectorAll('.row:not(.pw-nf)'), last = rows[rows.length - 1];
+    if (last) g.insertBefore(lb, last.nextSibling); else g.appendChild(lb);
+    lb.querySelector('input').addEventListener('change', function (e) { show(x[0], e.target.checked, lb); });
+  });
+})();

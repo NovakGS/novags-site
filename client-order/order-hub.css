@@ -315,3 +315,6 @@ img.oh-lt{object-position:100% 50%!important}
 .ohm[data-static] .ohm-layer{cursor:inherit}
 .ohm[data-static] .ohm-handle:hover .ohm-corner{width:26px;height:26px}
 a.oh-big:hover .ohm-stage{border-color:var(--or)}
+
+/* Gregg, Dec 15: the card on the right that matches the open card on the left */
+.dv-g.oh-flip .oh-hl{outline:3px solid #e8711a;outline-offset:3px;box-shadow:0 0 0 7px rgba(232,113,26,.18);transition:outline-color .2s,box-shadow .2s}
