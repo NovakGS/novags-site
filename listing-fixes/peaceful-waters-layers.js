@@ -92,20 +92,26 @@
     // Every label and arrow gets a box; a label moves inward (top and bottom edges) or along the edge (sides) until
     // its box touches nothing already placed, so labels from different edges and layers never overlap.
     var boxes = (reserve || []).slice(), hit = function (q) { return boxes.some(function (z) { return q[0] < z[2] && q[2] > z[0] && q[1] < z[3] && q[3] > z[1]; }); };
-    out.forEach(function (o) { boxes.push([o.x - 70, o.y - 70, o.x + 70, o.y + 70]); });
+    out.forEach(function (o) { boxes.push([o.x - 48, o.y - 48, o.x + 48, o.y + 48]); });
+    // Gregg, Dec 15: "why are the labels so far away from the markers?" Each label now starts right beside its own
+    // arrow, on the arrow's line, running inward. Only if that spot is taken does it move a row away, and then a thin
+    // line ties it back to its arrow.
     out.sort(function (p, q) { return p.side === 't' || p.side === 'b' ? p.x - q.x : p.y - q.y; }).forEach(function (o) {
       var a = o.a * 180 / Math.PI, g = el('g', {}, s);
       el('path', { d: 'M60 0L-30 -42L-30 42Z', fill: o.c, stroke: '#fff', 'stroke-width': 9, transform: 'translate(' + o.x + ' ' + o.y + ') rotate(' + a + ')' }, g);
-      var w = o.label.length * 60 * 0.6, lx, ly, bx, n = 0;
+      var w = o.label.length * 60 * 0.6, n = 0, lx, ly, bx, anc;
       if (o.side === 't' || o.side === 'b') {
-        lx = Math.max(w / 2 + 40, Math.min(3560 - w / 2, o.x));
-        do { ly = o.side === 't' ? o.y + 120 + n * 82 : o.y - 70 - n * 82; bx = [lx - w / 2 - 12, ly - 52, lx + w / 2 + 12, ly + 14]; n++; } while (hit(bx) && n < 40);
-        boxes.push(bx); txt(g, lx, ly, o.label, 60);
+        var right = o.x + 64 + w < 3560 && (o.x < 1800 || o.x - 64 - w < 40);
+        anc = right ? 'start' : 'end'; lx = right ? o.x + 64 : o.x - 64;
+        var dir = o.side === 't' ? 1 : -1;
+        do { ly = o.y + 20 + dir * n * 74; bx = right ? [lx - 6, ly - 50, lx + w + 6, ly + 14] : [lx - w - 6, ly - 50, lx + 6, ly + 14]; n++; } while (hit(bx) && n < 40);
       } else {
-        lx = o.side === 'l' ? o.x + 70 : o.x - 70;
-        do { ly = o.y + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 82; bx = o.side === 'l' ? [lx - 12, ly - 32, lx + w + 12, ly + 34] : [lx - w - 12, ly - 32, lx + 12, ly + 34]; n++; } while (hit(bx) && n < 60);
-        boxes.push(bx); txt(g, lx, ly + 20, o.label, 60, { 'text-anchor': o.side === 'l' ? 'start' : 'end' });
+        anc = o.side === 'l' ? 'start' : 'end'; lx = o.side === 'l' ? o.x + 64 : o.x - 64;
+        do { ly = o.y + 20 + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 74; bx = o.side === 'l' ? [lx - 6, ly - 50, lx + w + 6, ly + 14] : [lx - w - 6, ly - 50, lx + 6, ly + 14]; n++; } while (hit(bx) && n < 60);
       }
+      boxes.push(bx);
+      if (Math.abs(ly - 20 - o.y) > 40) el('path', { d: 'M' + o.x + ' ' + o.y + 'L' + (anc === 'start' ? lx - 8 : lx + 8) + ' ' + (ly - 18), fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: .85 }, g);
+      txt(g, lx, ly, o.label, 60, { 'text-anchor': anc });
     });
   }
 
