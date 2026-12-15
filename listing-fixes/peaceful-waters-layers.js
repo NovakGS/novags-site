@@ -96,22 +96,41 @@
     // Gregg, Dec 15: "why are the labels so far away from the markers?" Each label now starts right beside its own
     // arrow, on the arrow's line, running inward. Only if that spot is taken does it move a row away, and then a thin
     // line ties it back to its arrow.
-    out.sort(function (p, q) { return p.side === 't' || p.side === 'b' ? p.x - q.x : p.y - q.y; }).forEach(function (o) {
-      var a = o.a * 180 / Math.PI, g = el('g', {}, s);
-      el('path', { d: 'M60 0L-30 -42L-30 42Z', fill: o.c, stroke: '#fff', 'stroke-width': 9, transform: 'translate(' + o.x + ' ' + o.y + ') rotate(' + a + ')' }, g);
-      var w = o.label.length * 60 * 0.6, n = 0, lx, ly, bx, anc;
-      if (o.side === 't' || o.side === 'b') {
-        var right = o.x + 64 + w < 3560 && (o.x < 1800 || o.x - 64 - w < 40);
-        anc = right ? 'start' : 'end'; lx = right ? o.x + 64 : o.x - 64;
-        var dir = o.side === 't' ? 1 : -1;
-        do { ly = o.y + 20 + dir * n * 82; bx = right ? [lx - 6, ly - 60, lx + w + 6, ly + 20] : [lx - w - 6, ly - 60, lx + 6, ly + 20]; n++; } while (hit(bx) && n < 40);
-      } else {
-        anc = o.side === 'l' ? 'start' : 'end'; lx = o.side === 'l' ? o.x + 64 : o.x - 64;
-        do { ly = o.y + 20 + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 82; bx = o.side === 'l' ? [lx - 6, ly - 60, lx + w + 6, ly + 20] : [lx - w - 6, ly - 60, lx + 6, ly + 20]; n++; } while (hit(bx) && n < 60);
+    // Arrows close together on the same edge share one label block, one line per record, placed right beside them.
+    var tb = function (o) { return o.side === 't' || o.side === 'b'; }, pos = function (o) { return tb(o) ? o.x : o.y; }, groups = [];
+    out.sort(function (p, q) { return p.side < q.side ? -1 : p.side > q.side ? 1 : pos(p) - pos(q); }).forEach(function (o) {
+      var last = groups[groups.length - 1], prev = last && last[last.length - 1];
+      if (prev && prev.side === o.side && pos(o) - pos(prev) < 200) last.push(o); else groups.push([o]);
+      var g = el('g', {}, s);
+      el('path', { d: 'M60 0L-30 -42L-30 42Z', fill: o.c, stroke: '#fff', 'stroke-width': 9, transform: 'translate(' + o.x + ' ' + o.y + ') rotate(' + o.a * 180 / Math.PI + ')' }, g);
+    });
+    var LH = 80;
+    groups.sort(function (p, q) { return q.length - p.length; }).forEach(function (gr) {
+      var side = gr[0].side, w = Math.max.apply(null, gr.map(function (o) { return o.label.length * 60 * 0.6; })), hgt = gr.length * LH;
+      var first = gr[0], last = gr[gr.length - 1], cands = [];
+      // candidate spots, nearest first: beside the group on its own line, then a row further in each step
+      for (var n = 0; n < 40; n++) {
+        if (tb(first)) {
+          var dir = side === 't' ? 1 : -1, y0 = first.y + 20 + dir * n * LH;   // first line's baseline
+          var top = side === 't' ? y0 - 60 : y0 - 60 - (gr.length - 1) * LH;
+          cands.push({ anc: 'start', x: last.x + 64, top: top }, { anc: 'end', x: first.x - 64, top: top });
+        } else {
+          var mid = (first.y + last.y) / 2, off = (n % 2 ? -1 : 1) * Math.ceil(n / 2) * LH;
+          cands.push({ anc: side === 'l' ? 'start' : 'end', x: side === 'l' ? first.x + 64 : first.x - 64, top: mid - hgt / 2 - 20 + off });
+        }
       }
-      boxes.push(bx);
-      if (Math.abs(ly - 20 - o.y) > 40) el('path', { d: 'M' + o.x + ' ' + o.y + 'L' + (anc === 'start' ? lx - 8 : lx + 8) + ' ' + (ly - 18), fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: .85 }, g);
-      txt(g, lx, ly, o.label, 60, { 'text-anchor': anc });
+      var c = cands.filter(function (c) {
+        var x0 = c.anc === 'start' ? c.x : c.x - w, bx = [x0 - 6, c.top, x0 + w + 6, c.top + hgt];
+        c.bx = bx; return x0 > 30 && x0 + w < 3570 && !hit(bx);
+      })[0] || cands[0];
+      boxes.push(c.bx);
+      var g = el('g', {}, s);
+      gr.forEach(function (o, i) {
+        var ly = c.top + 60 + i * LH;
+        if (Math.abs(ly - 20 - o.y) > 45 || Math.abs((c.anc === 'start' ? c.x : c.x) - o.x) > 130)
+          el('path', { d: 'M' + o.x + ' ' + o.y + 'L' + (c.anc === 'start' ? c.x - 10 : c.x + 10) + ' ' + (ly - 20), fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: .85 }, g);
+        txt(g, c.x, ly, o.label, 60, { 'text-anchor': c.anc });
+      });
     });
   }
 
@@ -201,7 +220,7 @@
     if (!data) return;
     var w = isOn('wells'), r = isOn('rock'), items = [], seen = {};
     if (w || r) (data.wells || []).forEach(function (x) {
-      var t = [w ? 'Well ' + x[3] + ' ft Deep' : '', r ? 'Bedrock at ' + x[4] + ' ft' : ''].filter(Boolean).join(', '), key = Math.round(x[0]) + ',' + Math.round(x[1]) + t;
+      var t = w && r ? 'Well ' + x[3] + ' ft, Bedrock ' + x[4] + ' ft' : w ? 'Well ' + x[3] + ' ft Deep' : 'Bedrock at ' + x[4] + ' ft', key = Math.round(x[0]) + ',' + Math.round(x[1]) + t;
       if (seen[key]) return; seen[key] = 1; items.push([x[0], x[1], t, w ? '#29b6f6' : '#8d6e63']);
     });
     if (isOn('pland')) items = items.concat(CI.pland);
