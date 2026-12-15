@@ -278,4 +278,4 @@ var INF='00000401000501010601010802010a02020c02020e03021004031204031405041706041
 })();
 
 /* Preview: photo gallery (same file goes live through listing-fixes) */
-(function () { if (!document.getElementById('ov-media') && !document.getElementById('stack')) return; ['/listing-fixes/peaceful-waters-gallery.js?v=3', '/listing-fixes/peaceful-waters-photo-map.js?v=3'].forEach(function (u) { var s = document.createElement('script'); s.src = u; document.body.appendChild(s); }); })();
+(function () { if (!document.getElementById('ov-media') && !document.getElementById('stack')) return; ['/listing-fixes/peaceful-waters-gallery.js?v=3', '/listing-fixes/peaceful-waters-photo-map.js?v=4'].forEach(function (u) { var s = document.createElement('script'); s.src = u; document.body.appendChild(s); }); })();
