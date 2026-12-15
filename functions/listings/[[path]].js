@@ -52,6 +52,16 @@ export async function onRequest({ request, env, params }) {
   h.set('X-Robots-Tag', NOINDEX);
   h.set('Cache-Control', ['html', 'json'].includes(ext) ? 'public, no-cache' : 'public, max-age=86400');
 
+  // Per-listing script added after the page was built (Peaceful Waters: 3D shows the Drone Model only, #3d opens it).
+  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': '/listing-fixes/peaceful-waters-3d.js?v=1' };
+  if (EXTRA[key]) {
+    const obj = await bucket.get(key);
+    if (!obj) return plain(404, 'Not found.');
+    let t = await obj.text();
+    t = t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `<script src="${EXTRA[key]}"></script></body>`);
+    h.delete('ETag'); h.delete('Accept-Ranges'); h.delete('Content-Length');
+    return new Response(request.method === 'HEAD' ? null : t, { status: 200, headers: h });
+  }
   const range = parseRange(request.headers.get('Range'), size);
   if (range === 'bad') { h.set('Content-Range', `bytes */${size}`); return new Response(null, { status: 416, headers: h }); }
   if (request.method === 'HEAD') { h.set('Content-Length', String(size)); return new Response(null, { status: 200, headers: h }); }
