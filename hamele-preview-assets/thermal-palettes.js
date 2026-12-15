@@ -96,9 +96,24 @@ var INF='00000401000501010601010802010a02020c02020e03021004031204031405041706041
       if (/[?&]tpdebug/.test(location.search) && fit && !r.querySelector('.tp-busy')) { var dbg = document.createElement('span'); dbg.className = 'tp-busy'; dbg.textContent = 'fit ' + fit.source + ' ' + fit.avgColorError + ' (other ' + fit.other + ')'; r.appendChild(dbg); }
     });
   }
+  // the same switch in the left pane's Thermal Map & Deer Count card, above the report button (Gregg, Dec 15)
+  function leftSw() {
+    var mcb = document.querySelector('.mapcard[data-view="thermal"] .mcb'); if (!mcb) return;
+    var sw = mcb.querySelector('.tp-sw');
+    if (!sw) {
+      sw = document.createElement('div'); sw.className = 'tp-sw tp-left'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Thermal color palette');
+      sw.innerHTML = '<span class="tp-l">Thermal Palette</span>' + PALS.map(function (p) { return '<button type="button" data-tp="' + p.id + '">' + p.name + '</button>'; }).join('');
+      var btn = mcb.querySelector('.mc-btn'); mcb.insertBefore(sw, btn || mcb.firstChild);
+    }
+    Array.prototype.forEach.call(sw.querySelectorAll('button'), function (b) { var on = b.getAttribute('data-tp') === cur.id ? 'true' : 'false'; if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); });
+  }
+  var css2 = document.createElement('style');
+  css2.textContent = '.tp-left{display:flex;gap:6px;margin:12px 0 14px}.tp-left .tp-l{flex-basis:100%;font-weight:800;color:var(--ink,#2a2a2a)}.tp-left button{font-size:12px;padding:7px 10px}';
+  document.head.appendChild(css2);
+  var _dec = decorate; decorate = function () { _dec(); leftSw(); };
   new MutationObserver(decorate).observe(mkey, { childList: true, subtree: true });
-  mkey.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-tp]'); if (!b) return;
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.tp-sw [data-tp]'); if (!b) return;
     var p = PALS.filter(function (x) { return x.id === b.getAttribute('data-tp'); })[0]; if (!p || p === cur) return;
     cur = p; decorate();
     setTimeout(function () { all().forEach(recolor); setTimeout(decorate, 50); }, 0);
