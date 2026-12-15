@@ -132,8 +132,8 @@
     // ---- the Videos card (Gregg, Dec 15: "videos should be here"): the five listing videos, with and without the parcel line
     var VIDS = [
       { n: 1, t: 'River Orbit', d: '0:30' },
-      { n: 2, t: 'Deer Stand Approach', d: '0:22' },
-      { n: 3, t: 'Deer Stand Orbit', d: '0:35' },
+      { n: 2, t: 'Deer Stand Approach', d: '0:21' },
+      { n: 3, t: 'Deer Stand Orbit', d: '0:34' },
       { n: 4, t: 'Deer Stand and Treetops Orbit', d: '0:46' },
       { n: 5, t: 'Pond to the High Timber', d: '0:42' }
     ];
