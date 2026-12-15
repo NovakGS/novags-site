@@ -26,6 +26,23 @@ export async function onRequest({ request, env }) {
     return new Response(o.body, { headers: hh });
   }
   const H = { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
+  if (op === 'jobs') {
+    const out = []; const l = await b.list({ delimiter: '/', limit: 1000 });
+    for (const pre of (l.delimitedPrefixes || [])) {
+      const j = pre.replace(/\/$/, ''); const row = [j];
+      for (const f of ['manifest.json', '_access.json']) { const o = await b.get(j + '/' + f); if (!o) { row.push('-'); continue; }
+        try { const x = await o.json(); row.push(JSON.stringify({ site: x.site, title: x.title, subtitle: x.subtitle, client: x.client, job: x.job, published: x.published, disabled: x.disabled, up: o.uploaded })); } catch { row.push('?'); } }
+      const ix = await b.head(j + '/index.html'); row.push(ix ? 'index ' + ix.size + ' ' + ix.uploaded.toISOString() : 'no index');
+      out.push(row.join(' | '));
+    }
+    return new Response(out.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  }
+  if (op === 'llist') {
+    const out = []; let cursor;
+    do { const l = await b.list({ prefix: '_listings/UCHP/peaceful-waters/' + (u.searchParams.get('p') || ''), limit: 1000, cursor });
+      l.objects.forEach((o) => out.push(o.key.slice(31) + ' ' + o.size + ' ' + o.uploaded.toISOString().slice(0, 16))); cursor = l.truncated ? l.cursor : undefined; } while (cursor && out.length < 5000);
+    return new Response(out.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  }
   if (op === 'list') {
     const out = []; let cursor;
     do { const l = await b.list({ prefix: 'hamele-26-244/' + (u.searchParams.get('p') || ''), limit: 1000, cursor });
