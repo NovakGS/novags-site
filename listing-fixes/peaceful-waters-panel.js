@@ -73,10 +73,11 @@
   var note = document.createElement('p'); note.className = 'pw-nf-note';
   note.innerHTML = '<b>Grayed out</b> means the feature is not present on this property (<b>*</b>) or not available in the selected package (<b>^</b>).';
   grps.insertBefore(note, grps.firstChild);
-  // the map facts list the tools at the top of the map, now with the GPS point
-  Array.prototype.forEach.call(document.querySelectorAll('.panel dd, .panel td, .panel span, .panel div'), function (e) {
-    if (!e.children.length && e.textContent.trim() === 'Distance and area, at the top of the map') e.textContent = 'Distance, area, and GPS point, at the top of the map';
-  });
+  // the map facts list the tools at the top of the map, now with the GPS point (the page rewrites them per map card)
+  function tools() { Array.prototype.forEach.call(document.querySelectorAll('dd'), function (e) {
+    if (!e.children.length && /^Distance and area\b/.test(e.textContent)) e.textContent = e.textContent.replace(/^Distance and area\b/, 'Distance, area, and GPS point');
+  }); }
+  tools(); setInterval(tools, 700);
 })();
 
 /* Property Facts (Gregg, Dec 15): the property map is long and tall, so "The Property at a Glance" puts the facts
