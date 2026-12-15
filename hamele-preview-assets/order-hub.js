@@ -496,6 +496,23 @@
       h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOne(x); } });
     });
   })();
+  // Peaceful Waters Listing tab: no "Peaceful Waters · Town of Caledonia" line or "Your First Listing" heading over the cards (Gregg, Dec 15)
+  (function () {
+    function drop() {
+      var root = document.querySelector('.psample') || document, hs = root.querySelectorAll('h1,h2,h3');
+      for (var i = 0; i < hs.length; i++) {
+        if (hs[i].textContent.trim() !== 'Your First Listing') continue;
+        var h = hs[i], pv = h.previousElementSibling, box = h.parentElement;
+        if (pv && /Peaceful Waters/i.test(pv.textContent) && pv.textContent.length < 120) pv.remove();
+        h.remove();
+        if (box && box !== root && !box.textContent.trim() && !box.querySelector('img,a,button')) box.remove();
+        var first = root.querySelector('.dv-g'); if (first) first.style.marginTop = '0';
+        return true;
+      }
+      return false;
+    }
+    if (!drop()) { setTimeout(drop, 300); setTimeout(drop, 1500); }
+  })();
   // MLS rules PDFs (Gregg, Dec 15): one general SCWMLS Photo and Video Rules PDF with no realtor named, kept at
   // /docs/mls-photo-video-rules.pdf; the separate "Summary of Listing Rules" PDF comes off the page
   (function () {
