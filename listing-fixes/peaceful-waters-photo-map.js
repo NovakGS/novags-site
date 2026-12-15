@@ -12,6 +12,18 @@
   var U = [77.09324146597072, 0.0882868744442078, 6895.897890351774], V = [0.03416727393800113, -56.33310716293911, 2454.9507913543257];
   function uv(lon, lat) { return [U[0] * lon + U[1] * lat + U[2], V[0] * lon + V[1] * lat + V[2]]; }
   var COLORS = ['#e8711a', '#1f6fd1', '#9b5fd7', '#2ca25f', '#d62728', '#0fa3b1', '#c99a00', '#e754a6'];
+  // drop repeated points (the drone hovering) and thin the line (Douglas-Peucker, tolerance in map units)
+  function simplify(pts, tol) {
+    var a = []; pts.forEach(function (p) { var l = a[a.length - 1]; if (!l || Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) > 0.5) a.push(p); });
+    if (a.length < 3) return a.length === 1 ? [a[0], a[0]] : a;
+    var keep = new Array(a.length); keep[0] = keep[a.length - 1] = true; var st = [[0, a.length - 1]];
+    while (st.length) {
+      var r = st.pop(), s0 = a[r[0]], s1 = a[r[1]], dx = s1[0] - s0[0], dy = s1[1] - s0[1], L = Math.hypot(dx, dy) || 1e-9, best = -1, bi = 0;
+      for (var k = r[0] + 1; k < r[1]; k++) { var e = Math.abs(dy * a[k][0] - dx * a[k][1] + s1[0] * s0[1] - s1[1] * s0[0]) / L; if (e > best) { best = e; bi = k; } }
+      if (best > tol) { keep[bi] = true; st.push([r[0], bi], [bi, r[1]]); }
+    }
+    return a.filter(function (p, k) { return keep[k]; });
+  }
 
   function start(P) {
     if (start.done) return; start.done = true;
@@ -21,13 +33,14 @@
 
     var css = document.createElement('style');
     css.textContent =
-      '.stack>.pw-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:25}.stack>.pw-lb{z-index:26}.stack>.pw-lp{z-index:27}.stack>.pw-l[hidden]{display:none}' +
+      '.stack>.pw-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:129}.stack>.pw-lb{z-index:130}.stack>.pw-lp{z-index:131}.stack>.pw-l[hidden]{display:none}' +
       '.mk .pw-pin{width:24px;height:24px;padding:0;border-radius:999px;background:#1d2a33;border:2px solid #fff;color:#fff;font:800 11.5px/20px \'Open Sans\',Arial,sans-serif;text-align:center;cursor:pointer;pointer-events:auto;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 1px 4px rgba(0,0,0,.4)}' +
       '.mk .pw-pin b{position:relative;z-index:1}' +
       '.mk .pw-pin:hover,.mk .pw-pin:focus-visible{background:#687d53;outline:none}' +
       '.pw-pa{position:absolute;left:50%;top:50%;width:0;height:0}' +
       '.pw-pa::before{content:"";position:absolute;left:-7px;top:-27px;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:13px solid #f28c28;filter:drop-shadow(0 0 1px rgba(0,0,0,.7))}' +
       '.mk .pw-pl{padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.92);border:1.5px solid;color:#1a1a1a;font:700 10.5px/1.35 \'Open Sans\',Arial,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}' +
+      '.mapwrap:not(.z2) .pw-x,.mapwrap:not(.z2) .pw-end{display:none}' +
       '.pw-vk{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 2px}.pw-vk[hidden]{display:none}.pw-vk span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}' +
       '.pw-vk i{display:inline-block;width:18px;height:0;border-top:3px dashed}';
     document.head.appendChild(css);
@@ -42,7 +55,7 @@
 
     tracks.forEach(function (t, i) {
       var c = COLORS[i % COLORS.length], d = '';
-      t.path.forEach(function (q, k) { var p = uv(q[0], q[1]); d += (k ? 'L' : 'M') + (p[0] * 3600).toFixed(1) + ' ' + (p[1] * 6770).toFixed(1); });
+      simplify(t.path.map(function (q) { var p = uv(q[0], q[1]); return [p[0] * 3600, p[1] * 6770]; }), 3).forEach(function (p, k) { d += (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); });
       [['rgba(0,0,0,.55)', 5, null], [c, 3, '9 6']].forEach(function (s) {
         var e = document.createElementNS(NS, 'path'); e.setAttribute('d', d); e.setAttribute('fill', 'none'); e.setAttribute('stroke', s[0]);
         e.setAttribute('stroke-linecap', 'round'); e.setAttribute('stroke-linejoin', 'round');
@@ -51,8 +64,8 @@
       });
       var a = t.path[0], z = t.path[t.path.length - 1];
       function ft(v, fb) { return v != null ? Math.round(v) + ' ft' : (fb != null ? Math.round(fb * 3.28084) + ' ft' : ''); }
-      mk(lblL, uv(a[0], a[1]), '<span class="pw-pl" style="border-color:' + c + '">&#9654; V' + (i + 1) + ' start ' + ft(t.startAglFt, a[2]) + '</span>');
-      mk(lblL, uv(z[0], z[1]), '<span class="pw-pl" style="border-color:' + c + '">&#9670; V' + (i + 1) + ' end ' + ft(t.endAglFt, z[2]) + '</span>');
+      mk(lblL, uv(a[0], a[1]), '<span class="pw-pl" style="border-color:' + c + '">&#9654; V' + (i + 1) + '<span class="pw-x"> start ' + ft(t.startAglFt, a[2]) + '</span></span>');
+      mk(lblL, uv(z[0], z[1]), '<span class="pw-pl pw-end" style="border-color:' + c + '">&#9670; V' + (i + 1) + ' end ' + ft(t.endAglFt, z[2]) + '</span>');
     });
 
     var anyYaw = false;
@@ -87,7 +100,7 @@
           var ps = svg.querySelectorAll('path'), cs = getComputedStyle(svg), b = null; try { b = svg.getBBox(); } catch (e) {}
           var r = svg.getBoundingClientRect(), pc = ps[1] ? getComputedStyle(ps[1]) : null;
           o.textContent = 'svg disp=' + cs.display + ' z=' + cs.zIndex + ' bg=' + cs.backgroundColor + ' fill=' + cs.fill + ' rect=' + Math.round(r.width) + 'x' + Math.round(r.height) +
-            '\nbbox=' + (b ? [b.x, b.y, b.width, b.height].map(Math.round).join(',') : 'err') + ' paths=' + ps.length + ' --u=' + getComputedStyle(stack).getPropertyValue('--u') +
+            '\nbbox=' + (b ? [b.x, b.y, b.width, b.height].map(Math.round).join(',') : 'err') + ' paths=' + ps.length + ' pts=' + Array.prototype.map.call(ps, function (q) { return (q.getAttribute('d').match(/L/g) || []).length; }).filter(function (x, k) { return k % 2; }).join('/') + ' --u=' + getComputedStyle(stack).getPropertyValue('--u') +
             '\np1 sw=' + (pc && pc.strokeWidth) + ' stroke=' + (pc && pc.stroke) + ' dash=' + (pc && pc.strokeDasharray) + ' fill=' + (pc && pc.fill) +
             '\nd=' + (ps[1] ? ps[1].getAttribute('d').slice(0, 160) : '') +
             '\nkids=' + Array.prototype.map.call(stack.children, function (c) { var z = getComputedStyle(c); return c.tagName + '.' + (c.getAttribute('class') || '') + '[' + (c.getAttribute('data-k') || '') + ']z' + z.zIndex + (z.display === 'none' ? '-' : ''); }).join(' ');
