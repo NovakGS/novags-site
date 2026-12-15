@@ -319,3 +319,7 @@ a.oh-big:hover .ohm-stage{border-color:var(--or)}
 
 /* Gregg, Dec 15: the card on the right that matches the open card on the left */
 .dv-g.oh-flip .oh-hl{outline:3px solid #e8711a;outline-offset:3px;box-shadow:0 0 0 7px rgba(232,113,26,.18);transition:outline-color .2s,box-shadow .2s}
+
+/* Sample tab Card 1 as bullets (Gregg, Dec 15) */
+.smpi .oh-c1{margin:4px 0 0;padding-left:18px}
+.smpi .oh-c1 li{margin:0 0 4px}
