@@ -54,9 +54,11 @@
     function mk(layer, p, html) { var d = document.createElement('div'); d.className = 'mk'; d.style.left = (p[0] * 100) + '%'; d.style.top = (p[1] * 100) + '%'; d.innerHTML = html; layer.appendChild(d); return d; }
 
     tracks.forEach(function (t, i) {
-      var c = COLORS[i % COLORS.length], d = '';
-      simplify(t.path.map(function (q) { var p = uv(q[0], q[1]); return [p[0] * 3600, p[1] * 6770]; }), 3).forEach(function (p, k) { d += (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); });
-      [['rgba(0,0,0,.55)', 5, null], [c, 3, '9 6']].forEach(function (s) {
+      var c = COLORS[i % COLORS.length], d = '', pts = simplify(t.path.map(function (q) { var p = uv(q[0], q[1]); return [p[0] * 3600, p[1] * 6770]; }), 3), len = 0;
+      pts.forEach(function (p, k) { d += (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); if (k) len += Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]); });
+      // a video shot while hovering in one spot has no path to draw (a zero-length dashed line also renders as a black box in some browsers)
+      var hover = len < 12;
+      if (!hover) [['rgba(0,0,0,.55)', 5, null], [c, 3, '9 6']].forEach(function (s) {
         var e = document.createElementNS(NS, 'path'); e.setAttribute('d', d); e.setAttribute('fill', 'none'); e.setAttribute('stroke', s[0]);
         e.setAttribute('stroke-linecap', 'round'); e.setAttribute('stroke-linejoin', 'round');
         e.setAttribute('style', 'stroke-width:calc(var(--u,1) * ' + s[1] + ')' + (s[2] ? ';stroke-dasharray:calc(var(--u,1) * 9) calc(var(--u,1) * 6)' : ''));
@@ -64,6 +66,7 @@
       });
       var a = t.path[0], z = t.path[t.path.length - 1];
       function ft(v, fb) { return v != null ? Math.round(v) + ' ft' : (fb != null ? Math.round(fb * 3.28084) + ' ft' : ''); }
+      if (hover) { mk(lblL, uv(a[0], a[1]), '<span class="pw-pl" style="border-color:' + c + '">&#9673; V' + (i + 1) + '<span class="pw-x"> hover ' + ft(t.startAglFt, a[2]) + '</span></span>'); return; }
       mk(lblL, uv(a[0], a[1]), '<span class="pw-pl" style="border-color:' + c + '">&#9654; V' + (i + 1) + '<span class="pw-x"> start ' + ft(t.startAglFt, a[2]) + '</span></span>');
       mk(lblL, uv(z[0], z[1]), '<span class="pw-pl pw-end" style="border-color:' + c + '">&#9670; V' + (i + 1) + ' end ' + ft(t.endAglFt, z[2]) + '</span>');
     });
@@ -83,7 +86,7 @@
     h += '<p class="dleg">';
     if (nums.length) h += 'Numbered circle: where each aerial photo was taken' + (anyYaw ? '. Orange arrow: the way the camera faced' : '') + '. Tap a circle to see the photo.';
     if (tracks.length) {
-      h += (nums.length ? '<br>' : '') + '&#9654; start &middot; &#9670; end &middot; heights in ft above ground.</p><div class="pw-vk" hidden>';
+      h += (nums.length ? '<br>' : '') + '&#9654; start &middot; &#9670; end &middot; &#9673; hovered in place &middot; zoom in for heights in ft above ground.</p><div class="pw-vk" hidden>';
       tracks.forEach(function (t, i) { h += '<span><i style="border-color:' + COLORS[i % COLORS.length] + '"></i>Video ' + (i + 1) + '</span>'; });
       h += '</div>';
     } else h += '</p>';
