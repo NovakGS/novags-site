@@ -1,21 +1,35 @@
 /* Peaceful Waters listing (Gregg, Dec 15): the Photographs card opens a photo gallery of the full-resolution
    aerial photos, in two groups: with the parcel boundary and without it. The photos and gallery.json sit
-   next to the page in gallery/ (uploaded from Final Media on Gregg's PC). Nothing changes until gallery.json exists. */
+   next to the page in gallery/ (uploaded from Final Media on Gregg's PC). Nothing changes until gallery.json exists.
+   The full-size viewer has a Parcel / Clean switch between the same-numbered pair, and shows a small north arrow
+   when gallery/positions.json gives the camera direction for that photo (read from the drone's flight data).
+   The viewer is shared: the map's photo pins open it through window.__pwPhotos. */
 (function () {
   'use strict';
   var q = new URLSearchParams(location.search);
   var MAN = q.get('galtest') === '1' ? '/listing-fixes/gallery-test.json' : 'gallery/gallery.json';
+  var POS = q.get('ptest') === '1' ? '/listing-fixes/positions-test.json' : 'gallery/positions.json';
   var om = document.getElementById('ov-media'), card = document.querySelector('.mcard[data-m="photos"]');
-  if (!om || !card) return;
-  var ovi = om.querySelector('.ovi'); if (!ovi) return;
-  var SOON = ovi.innerHTML;
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function mb(b) { return b ? (b / 1048576).toFixed(1) + ' MB' : ''; }
+  function num(f) { var m = String(f).split('/').pop().match(/(\d+)(?!.*\d)/); return m ? +m[1] : null; }
+  function getJson(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
 
-  fetch(MAN, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (G) {
-    var base = new URL(MAN, location.href).href, all = [];
-    (G.groups || []).forEach(function (g) { (g.items || []).forEach(function (it) { it.full = new URL(it.f, base).href; it.thumb = new URL(it.t || it.f, base).href; it.group = g.title; all.push(it); }); });
+  Promise.all([getJson(MAN), getJson(POS).catch(function () { return null; })]).then(function (res) {
+    var G = res[0], PJ = res[1];
+    var base = new URL(MAN, location.href).href, all = [], pairs = {}, nums = [];
+    (G.groups || []).forEach(function (g) {
+      var ver = /clean|without/i.test(g.id + ' ' + g.title) ? 'clean' : 'parceled';
+      (g.items || []).forEach(function (it) {
+        it.full = new URL(it.f, base).href; it.thumb = new URL(it.t || it.f, base).href; it.group = g.title; it.ver = ver; it.n = num(it.f); all.push(it);
+        if (it.n != null) { if (!pairs[it.n]) { pairs[it.n] = {}; nums.push(it.n); } pairs[it.n][ver] = it; }
+      });
+    });
     if (!all.length) return;
+    nums.sort(function (a, b) { return a - b; });
+    var pos = {};
+    if (PJ && PJ.photos) PJ.photos.forEach(function (p) { var n = num(p.f); if (n == null || p.lat == null) return; if (!pos[n] || (pos[n].yaw == null && p.yaw != null)) pos[n] = p; });
+    function yawOf(n) { var p = pos[n]; return p && p.yaw != null && isFinite(p.yaw) ? +p.yaw : null; }
 
     var css = document.createElement('style');
     css.textContent =
@@ -23,52 +37,57 @@
       '.pw-gal h3{display:flex;align-items:baseline;gap:8px;margin:22px 0 10px;font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#1a1a1a}' +
       '.pw-gal h3 span{font-size:12px;font-weight:600;color:#777;text-transform:none;letter-spacing:0}' +
       '.pw-gal .mgrid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}' +
-      '.pw-gal .mg{aspect-ratio:16/9}.pw-gal .mg img{width:100%;height:100%;object-fit:cover;display:block}' +
-      '.pw-lb{position:fixed;inset:0;z-index:120;background:rgba(10,13,18,.94);display:flex;flex-direction:column;color:#fff;font-family:\'Open Sans\',Arial,sans-serif}' +
+      '.pw-gal .mg{aspect-ratio:16/9;position:relative}.pw-gal .mg img{width:100%;height:100%;object-fit:cover;display:block}' +
+      '.pw-na{position:absolute;left:8px;bottom:8px;width:38px;height:38px;border-radius:999px;background:rgba(10,13,18,.62);border:1px solid rgba(255,255,255,.55);pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.35)}' +
+      '.pw-na svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}' +
+      '.pw-gal .pw-na{width:30px;height:30px;left:6px;bottom:6px}' +
+      '.pw-lb{position:fixed;inset:0;z-index:2147483000;background:rgba(10,13,18,.94);display:flex;flex-direction:column;color:#fff;font-family:\'Open Sans\',Arial,sans-serif}' +
       '.pw-lb[hidden]{display:none}' +
       '.pw-lbt{display:flex;align-items:center;gap:12px;padding:10px 14px;font-size:13px}' +
       '.pw-lbt b{font-weight:700}.pw-lbt .sp{flex:1}' +
       '.pw-lbt a,.pw-lbt button{color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:7px 12px;font:600 12.5px \'Open Sans\',Arial,sans-serif;text-decoration:none;cursor:pointer}' +
       '.pw-lbt a:hover,.pw-lbt button:hover{background:rgba(255,255,255,.22)}' +
+      '.pw-sw{display:inline-flex;border:1px solid rgba(255,255,255,.35);border-radius:5px;overflow:hidden}' +
+      '.pw-lbt .pw-sw button{border:0;border-radius:0;background:transparent;padding:7px 12px}' +
+      '.pw-lbt .pw-sw button[aria-pressed="true"]{background:#687d53}' +
+      '.pw-lbt .pw-sw button[disabled]{opacity:.4;cursor:default}' +
       '.pw-lbs{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 56px 14px}' +
-      '.pw-lbs img{max-width:100%;max-height:100%;object-fit:contain}' +
+      '.pw-fr{position:relative;display:inline-block;line-height:0}' +
+      '.pw-fr img{display:block;max-width:calc(100vw - 112px);max-height:calc(100vh - 76px);object-fit:contain}' +
+      '.pw-fr .pw-na{width:52px;height:52px;left:12px;bottom:12px}' +
       '.pw-lbn{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:64px;border:0;border-radius:4px;background:rgba(255,255,255,.12);color:#fff;font-size:28px;cursor:pointer}' +
       '.pw-lbn:hover{background:rgba(255,255,255,.25)}.pw-lbp{left:8px}.pw-lbx{right:8px}' +
-      '.pw-lbl{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-size:12px;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:4px}' +
-      '@media (max-width:640px){.pw-lbs{padding:0 6px 10px}.pw-lbn{width:34px;height:52px}.pw-lbt{flex-wrap:wrap}}';
+      '.pw-lbl{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-size:12px;line-height:1.4;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:4px}' +
+      '@media (max-width:640px){.pw-lbs{padding:0 6px 10px}.pw-fr img{max-width:calc(100vw - 12px);max-height:calc(100vh - 120px)}.pw-lbn{width:34px;height:52px}.pw-lbt{flex-wrap:wrap}.pw-fr .pw-na{width:40px;height:40px;left:8px;bottom:8px}}';
     document.head.appendChild(css);
 
-    // Photographs card: a photo count in place of Coming Soon
-    var soon = card.querySelector('.soon'); if (soon) { soon.className = 'pw-cnt'; soon.textContent = all.length + ' Photos'; }
-    var sub = card.querySelector('.mc-s'); if (sub) sub.textContent = 'Full-resolution aerial photos by Novak Geospatial Solutions™, with and without the parcel boundary.';
+    // the north arrow: the photo's top points the way the camera faced, so north sits that many degrees to the left
+    function arrow(n) {
+      var y = yawOf(n); if (y == null) return '';
+      return '<span class="pw-na" title="North"><svg viewBox="-20 -20 40 40" aria-label="North arrow"><g transform="rotate(' + (-y).toFixed(1) + ')">' +
+        '<path d="M0,-11 L5,4 L0,1 L-5,4 Z" fill="#fff"/><path d="M0,11 L5,4 L0,1 L-5,4 Z" fill="rgba(255,255,255,.35)"/>' +
+        '<text x="0" y="-13" text-anchor="middle" dominant-baseline="middle" font-family="Open Sans,Arial,sans-serif" font-size="8" font-weight="800" fill="#fff" transform="rotate(' + y.toFixed(1) + ' 0 -13)">N</text></g></svg></span>';
+    }
 
-    var html = '<div class="pw-gal"><p class="kick">Photos</p><h2>Aerial Photographs</h2><p class="body">Tap a photo to see it full size. Each one can be downloaded at full resolution.</p>';
-    var n = 0;
-    (G.groups || []).forEach(function (g) {
-      if (!g.items || !g.items.length) return;
-      html += '<h3>' + esc(g.title) + ' <span>' + g.items.length + ' photos</span></h3><div class="mgrid">';
-      g.items.forEach(function (it) {
-        html += '<button type="button" class="mg pw-mg" data-i="' + n + '"><img src="' + esc(it.thumb) + '" alt="' + esc(it.alt || g.title) + '" loading="lazy" decoding="async"></button>';
-        n++;
-      });
-      html += '</div>';
-    });
-    html += '</div>';
-
+    // ---- the shared full-size viewer
     var lb = document.createElement('div'); lb.className = 'pw-lb'; lb.hidden = true; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-label', 'Photo');
-    lb.innerHTML = '<div class="pw-lbt"><b class="pw-lbg"></b><span class="pw-lbc"></span><span class="sp"></span><a class="pw-lbd" href="#" download>Download Full Resolution</a><button type="button" class="pw-lbc2">Close</button></div>' +
-      '<div class="pw-lbs"><img alt=""><button type="button" class="pw-lbn pw-lbp" aria-label="Previous photo">&lsaquo;</button><button type="button" class="pw-lbn pw-lbx" aria-label="Next photo">&rsaquo;</button><span class="pw-lbl" hidden>Loading full resolution&hellip;</span></div>';
+    lb.innerHTML = '<div class="pw-lbt"><b class="pw-lbc"></b><span class="pw-sw" role="group" aria-label="Photo version"><button type="button" data-v="parceled">Parcel</button><button type="button" data-v="clean">Clean</button></span>' +
+      '<span class="sp"></span><a class="pw-lbd" href="#" download>Download Full Resolution</a><button type="button" class="pw-lbc2">Close</button></div>' +
+      '<div class="pw-lbs"><span class="pw-fr"><img alt=""><span class="pw-nah"></span></span><button type="button" class="pw-lbn pw-lbp" aria-label="Previous photo">&lsaquo;</button><button type="button" class="pw-lbn pw-lbx" aria-label="Next photo">&rsaquo;</button><span class="pw-lbl" hidden>Loading full resolution&hellip;</span></div>';
     document.body.appendChild(lb);
-    var li = lb.querySelector('img'), ld = lb.querySelector('.pw-lbl'), cur = 0, tok = 0;
-    function show(i) {
-      cur = (i + all.length) % all.length; var it = all[cur], t = ++tok;
-      lb.querySelector('.pw-lbg').textContent = it.group;
-      lb.querySelector('.pw-lbc').textContent = (cur + 1) + ' of ' + all.length;
+    var li = lb.querySelector('img'), ld = lb.querySelector('.pw-lbl'), nah = lb.querySelector('.pw-nah'), cur = 0, ver = 'parceled', tok = 0;
+    function show(i, v) {
+      cur = (i + nums.length) % nums.length; if (v) ver = v;
+      var n = nums[cur], pr = pairs[n], it = pr[ver] || pr.parceled || pr.clean, t = ++tok; ver = it.ver;
+      lb.querySelector('.pw-lbc').textContent = 'Photo ' + n + ' of ' + nums.length;
+      lb.querySelectorAll('.pw-sw button').forEach(function (b) { var k = b.getAttribute('data-v'); b.setAttribute('aria-pressed', k === ver ? 'true' : 'false'); b.disabled = !pr[k]; });
       var d = lb.querySelector('.pw-lbd'); d.href = it.full; d.setAttribute('download', it.f.split('/').pop()); d.textContent = 'Download Full Resolution' + (it.b ? ' (' + mb(it.b) + ')' : '');
+      nah.innerHTML = arrow(n);
       li.src = it.thumb; li.alt = it.alt || it.group; ld.hidden = false;
       var im = new Image(); im.onload = function () { if (t === tok) { li.src = it.full; ld.hidden = true; } }; im.onerror = function () { if (t === tok) ld.hidden = true; }; im.src = it.full;
       lb.hidden = false;
     }
+    lb.querySelectorAll('.pw-sw button').forEach(function (b) { b.addEventListener('click', function () { show(cur, b.getAttribute('data-v')); }); });
     lb.querySelector('.pw-lbp').addEventListener('click', function () { show(cur - 1); });
     lb.querySelector('.pw-lbx').addEventListener('click', function () { show(cur + 1); });
     lb.querySelector('.pw-lbc2').addEventListener('click', function () { lb.hidden = true; });
@@ -77,12 +96,37 @@
     var sx = null; li.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
     li.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) show(dx < 0 ? cur + 1 : cur - 1); });
 
+    window.__pwPhotos = {
+      nums: nums.slice(), positions: pos, tracks: (PJ && PJ.tracks) || [], yaw: yawOf,
+      thumb: function (n) { var pr = pairs[n]; return pr ? (pr.parceled || pr.clean).thumb : null; },
+      open: function (n, v) { var i = nums.indexOf(+n); if (i >= 0) show(i, v); }
+    };
+    try { document.dispatchEvent(new CustomEvent('pw-photos-ready')); } catch (e) { }
+
+    // ---- the gallery in the media pane (only on pages with the Photographs card)
+    if (!om || !card) return;
+    var ovi = om.querySelector('.ovi'); if (!ovi) return;
+    var soon = card.querySelector('.soon'); if (soon) { soon.className = 'pw-cnt'; soon.textContent = all.length + ' Photos'; }
+    var sub = card.querySelector('.mc-s'); if (sub) sub.textContent = 'Full-resolution aerial photos by Novak Geospatial Solutions™, with and without the parcel boundary.';
+
+    var html = '<div class="pw-gal"><p class="kick">Photos</p><h2>Aerial Photographs</h2><p class="body">Tap a photo to see it full size. Each one can be downloaded at full resolution.' +
+      (Object.keys(pos).some(function (k) { return yawOf(+k) != null; }) ? ' The small arrow in the corner points north.' : '') + '</p>';
+    (G.groups || []).forEach(function (g) {
+      if (!g.items || !g.items.length) return;
+      html += '<h3>' + esc(g.title) + ' <span>' + g.items.length + ' photos</span></h3><div class="mgrid">';
+      g.items.forEach(function (it) {
+        html += '<button type="button" class="mg pw-mg" data-n="' + it.n + '" data-v="' + it.ver + '"><img src="' + esc(it.thumb) + '" alt="' + esc(it.alt || g.title) + '" loading="lazy" decoding="async">' + arrow(it.n) + '</button>';
+      });
+      html += '</div>';
+    });
+    html += '</div>';
+
     // the page opens the media pane for every media card: photos get the gallery, the others keep Coming Soon
     document.querySelectorAll('.mcard[data-m]').forEach(function (b) {
       b.addEventListener('click', function () {
         if (b.getAttribute('data-m') === 'photos') {
           ovi.innerHTML = html;
-          ovi.querySelectorAll('.pw-mg').forEach(function (m) { m.addEventListener('click', function () { show(+m.getAttribute('data-i')); }); });
+          ovi.querySelectorAll('.pw-mg').forEach(function (m) { m.addEventListener('click', function () { var i = nums.indexOf(+m.getAttribute('data-n')); if (i >= 0) show(i, m.getAttribute('data-v')); }); });
         } else {
           var t = b.querySelector('.mc-t'), name = t ? t.firstChild.nodeValue.trim() : 'Video';
           ovi.innerHTML = '<p class="kick">Coming Soon</p><h2>' + esc(name) + '</h2><p class="body">The ' + esc(name.toLowerCase()) + ' of Peaceful Waters will be here once it&rsquo;s edited. The aerial photographs are ready now.</p>';

@@ -1,0 +1,95 @@
+/* Peaceful Waters listing (Gregg, Dec 15): on the 2D map, a "Photos & Video" layer group modeled on the
+   Premiere Co-op sample: numbered photo pins with an orange arrow for the way the camera faced, and the
+   drone's video flight paths (dashed, with start and end heights). Positions come from gallery/positions.json,
+   read on Gregg's PC from the photos and the original videos. A tap on a pin opens the photo viewer
+   (window.__pwPhotos, from peaceful-waters-gallery.js) with its Parcel / Clean switch. */
+(function () {
+  'use strict';
+  var stack = document.getElementById('stack'), grps = document.querySelector('.panel .grps');
+  if (!stack || !grps) return;
+  var wrap = stack.closest('.mapwrap') || stack.parentElement;
+  // lon/lat to map fractions: the same fit the page uses for "my location"
+  var U = [77.09324146597072, 0.0882868744442078, 6895.897890351774], V = [0.03416727393800113, -56.33310716293911, 2454.9507913543257];
+  function uv(lon, lat) { return [U[0] * lon + U[1] * lat + U[2], V[0] * lon + V[1] * lat + V[2]]; }
+  var COLORS = ['#e8711a', '#1f6fd1', '#9b5fd7', '#2ca25f', '#d62728', '#0fa3b1', '#c99a00', '#e754a6'];
+
+  function start(P) {
+    if (start.done) return; start.done = true;
+    var nums = P.nums.filter(function (n) { return P.positions[n] && P.positions[n].lat != null; });
+    var tracks = (P.tracks || []).filter(function (t) { return t.path && t.path.length > 1; });
+    if (!nums.length && !tracks.length) return;
+
+    var css = document.createElement('style');
+    css.textContent =
+      '.pw-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.pw-l[hidden]{display:none}' +
+      '.mk .pw-pin{width:24px;height:24px;padding:0;border-radius:999px;background:#1d2a33;border:2px solid #fff;color:#fff;font:800 11.5px/20px \'Open Sans\',Arial,sans-serif;text-align:center;cursor:pointer;pointer-events:auto;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 1px 4px rgba(0,0,0,.4)}' +
+      '.mk .pw-pin b{position:relative;z-index:1}' +
+      '.mk .pw-pin:hover,.mk .pw-pin:focus-visible{background:#687d53;outline:none}' +
+      '.pw-pa{position:absolute;left:50%;top:50%;width:0;height:0}' +
+      '.pw-pa::before{content:"";position:absolute;left:-7px;top:-27px;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:13px solid #f28c28;filter:drop-shadow(0 0 1px rgba(0,0,0,.7))}' +
+      '.mk .pw-pl{padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.92);border:1.5px solid;color:#1a1a1a;font:700 10.5px/1.35 \'Open Sans\',Arial,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}' +
+      '.pw-vk{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 2px}.pw-vk span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}' +
+      '.pw-vk i{display:inline-block;width:18px;height:0;border-top:3px dashed}';
+    document.head.appendChild(css);
+
+    // ---- the layers on the map
+    var pinL = document.createElement('div'); pinL.className = 'pw-l'; pinL.hidden = true;
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'pw-l'); svg.setAttribute('viewBox', '0 0 3600 6770'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('hidden', '');
+    var lblL = document.createElement('div'); lblL.className = 'pw-l'; lblL.hidden = true;
+    stack.appendChild(svg); stack.appendChild(lblL); stack.appendChild(pinL);
+    function mk(layer, p, html) { var d = document.createElement('div'); d.className = 'mk'; d.style.left = (p[0] * 100) + '%'; d.style.top = (p[1] * 100) + '%'; d.innerHTML = html; layer.appendChild(d); return d; }
+
+    tracks.forEach(function (t, i) {
+      var c = COLORS[i % COLORS.length], d = '';
+      t.path.forEach(function (q, k) { var p = uv(q[0], q[1]); d += (k ? 'L' : 'M') + (p[0] * 3600).toFixed(1) + ' ' + (p[1] * 6770).toFixed(1); });
+      [['rgba(0,0,0,.55)', 5, null], [c, 3, '9 6']].forEach(function (s) {
+        var e = document.createElementNS(NS, 'path'); e.setAttribute('d', d); e.setAttribute('fill', 'none'); e.setAttribute('stroke', s[0]);
+        e.setAttribute('stroke-linecap', 'round'); e.setAttribute('stroke-linejoin', 'round');
+        e.setAttribute('style', 'stroke-width:calc(var(--u,1) * ' + s[1] + ')' + (s[2] ? ';stroke-dasharray:calc(var(--u,1) * 9) calc(var(--u,1) * 6)' : ''));
+        svg.appendChild(e);
+      });
+      var a = t.path[0], z = t.path[t.path.length - 1];
+      function ft(v, fb) { return v != null ? Math.round(v) + ' ft' : (fb != null ? Math.round(fb * 3.28084) + ' ft' : ''); }
+      mk(lblL, uv(a[0], a[1]), '<span class="pw-pl" style="border-color:' + c + '">&#9654; V' + (i + 1) + ' start ' + ft(t.startAglFt, a[2]) + '</span>');
+      mk(lblL, uv(z[0], z[1]), '<span class="pw-pl" style="border-color:' + c + '">&#9670; V' + (i + 1) + ' end ' + ft(t.endAglFt, z[2]) + '</span>');
+    });
+
+    var anyYaw = false;
+    nums.forEach(function (n) {
+      var p = P.positions[n], y = P.yaw(n); if (y != null) anyYaw = true;
+      mk(pinL, uv(p.lon, p.lat), '<button type="button" class="pw-pin" data-n="' + n + '" aria-label="Photo ' + n + '">' +
+        (y != null ? '<span class="pw-pa" style="transform:rotate(' + y.toFixed(1) + 'deg)"></span>' : '') + '<b>' + n + '</b></button>');
+    });
+
+    // ---- the layer group in the panel, right after Imagery
+    var g = document.createElement('div'); g.className = 'grp';
+    var h = '<h4>Photos &amp; Video</h4>';
+    if (nums.length) h += '<label class="row"><input type="checkbox" data-pw="photos"><i class="key" style="background:#1d2a33;border:2px solid #fff;border-radius:999px;box-shadow:0 0 0 1px rgba(0,0,0,.45);width:14px;height:14px;margin-left:3px"></i><span>Photo Locations (' + nums.length + ')</span></label>';
+    if (tracks.length) h += '<label class="row"><input type="checkbox" data-pw="paths"><i class="key l" style="background:repeating-linear-gradient(90deg,#e8711a 0 6px,transparent 6px 9px)"></i><span>Video Flight Paths (' + tracks.length + ')</span></label>';
+    h += '<p class="dleg">';
+    if (nums.length) h += 'Numbered circle: where each aerial photo was taken' + (anyYaw ? '. Orange arrow: the way the camera faced' : '') + '. Tap a circle to see the photo.';
+    if (tracks.length) {
+      h += (nums.length ? '<br>' : '') + '&#9654; start &middot; &#9670; end &middot; heights in ft above ground.</p><div class="pw-vk" hidden>';
+      tracks.forEach(function (t, i) { h += '<span><i style="border-color:' + COLORS[i % COLORS.length] + '"></i>Video ' + (i + 1) + '</span>'; });
+      h += '</div>';
+    } else h += '</p>';
+    g.innerHTML = h;
+    var first = grps.querySelector('.grp'); if (first && first.nextSibling) grps.insertBefore(g, first.nextSibling); else grps.appendChild(g);
+    var vk = g.querySelector('.pw-vk');
+    g.querySelectorAll('input[data-pw]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        if (cb.getAttribute('data-pw') === 'photos') pinL.hidden = !cb.checked;
+        else { if (cb.checked) svg.removeAttribute('hidden'); else svg.setAttribute('hidden', ''); lblL.hidden = !cb.checked; if (vk) vk.hidden = !cb.checked; }
+      });
+    });
+
+    // the map captures the pointer for panning, so open the pin under a tap that did not move
+    var dn = null;
+    wrap.addEventListener('pointerdown', function (e) { var t = e.target.closest && e.target.closest('.pw-pin'); dn = t && !wrap.classList.contains('measuring') ? { x: e.clientX, y: e.clientY, n: +t.getAttribute('data-n') } : null; }, true);
+    wrap.addEventListener('pointerup', function (e) { if (dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) < 6) P.open(dn.n, 'parceled'); dn = null; }, true);
+    pinL.addEventListener('keydown', function (e) { var t = e.target.closest && e.target.closest('.pw-pin'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); P.open(+t.getAttribute('data-n'), 'parceled'); } });
+  }
+  if (window.__pwPhotos) start(window.__pwPhotos);
+  else document.addEventListener('pw-photos-ready', function () { start(window.__pwPhotos); });
+})();
