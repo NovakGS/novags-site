@@ -33,7 +33,7 @@
 
     var css = document.createElement('style');
     css.textContent =
-      '.stack>.pw-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:129}.stack>.pw-lb{z-index:130}.stack>.pw-lp{z-index:131}.stack>.pw-l[hidden]{display:none}' +
+      '.stack>.pw-l{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:129}.stack>.pw-ll{z-index:130}.stack>.pw-lp{z-index:131}.stack>.pw-l[hidden]{display:none}' +
       '.mk .pw-pin{width:24px;height:24px;padding:0;border-radius:999px;background:#1d2a33;border:2px solid #fff;color:#fff;font:800 11.5px/20px \'Open Sans\',Arial,sans-serif;text-align:center;cursor:pointer;pointer-events:auto;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 1px 4px rgba(0,0,0,.4)}' +
       '.mk .pw-pin b{position:relative;z-index:1}' +
       '.mk .pw-pin:hover,.mk .pw-pin:focus-visible{background:#687d53;outline:none}' +
@@ -52,7 +52,7 @@
     // as a solid black box in some browsers. The picture is redrawn when the map zooms, so lines keep the same width on screen.
     svg.setAttribute('xmlns', NS); svg.setAttribute('viewBox', '0 0 3600 6770'); svg.setAttribute('preserveAspectRatio', 'none');
     var pimg = document.createElement('img'); pimg.className = 'pw-l pw-pi'; pimg.alt = ''; pimg.draggable = false; pimg.hidden = true;
-    var lblL = document.createElement('div'); lblL.className = 'pw-l pw-lb'; lblL.hidden = true;
+    var lblL = document.createElement('div'); lblL.className = 'pw-l pw-ll'; lblL.hidden = true;
     stack.appendChild(pimg); stack.appendChild(lblL); stack.appendChild(pinL);
     var lastU = 0;
     function drawPaths() {
@@ -96,11 +96,11 @@
     var g = document.createElement('div'); g.className = 'grp';
     var h = '<h4>Photos &amp; Video</h4>';
     if (nums.length) h += '<label class="row"><input type="checkbox" data-pw="photos"><i class="key" style="background:#1d2a33;border:2px solid #fff;border-radius:999px;box-shadow:0 0 0 1px rgba(0,0,0,.45);width:14px;height:14px;margin-left:3px"></i><span>Photo Locations (' + nums.length + ')</span></label>';
-    if (tracks.length && /pwpaths|pwdbg/.test(location.search)) h += '<label class="row"><input type="checkbox" data-pw="paths"><i class="key l" style="background:repeating-linear-gradient(90deg,#e8711a 0 6px,transparent 6px 9px)"></i><span>Video Flight Paths (' + tracks.length + ')</span></label>';
+    if (tracks.length) h += '<label class="row"><input type="checkbox" data-pw="paths"><i class="key l" style="background:repeating-linear-gradient(90deg,#e8711a 0 6px,transparent 6px 9px)"></i><span>Video Flight Paths (' + tracks.length + ')</span></label>';
     h += '<p class="dleg">';
     if (nums.length) h += 'Numbered circle: where each aerial photo was taken' + (anyYaw ? '. Orange arrow: the way the camera faced' : '') + '. Tap a circle to see the photo.';
     if (tracks.length) {
-      h += (/pwpaths|pwdbg/.test(location.search) ? (nums.length ? '<br>' : '') + '&#9654; start &middot; &#9670; end &middot; &#9673; hovered in place &middot; zoom in for heights in ft above ground.' : '') + '</p><div class="pw-vk" hidden>';
+      h += (nums.length ? '<br>' : '') + '&#9654; start &middot; &#9670; end &middot; &#9673; hovered in place &middot; zoom in for heights in ft above ground.' + '</p><div class="pw-vk" hidden>';
       tracks.forEach(function (t, i) { h += '<span><i style="border-color:' + COLORS[i % COLORS.length] + '"></i>Video ' + (i + 1) + '</span>'; });
       h += '</div>';
     } else h += '</p>';
