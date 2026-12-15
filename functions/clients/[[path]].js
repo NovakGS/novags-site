@@ -25,11 +25,14 @@ import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAcces
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
-// Client portals: a company's own address for a job's page, novakgs.com/clientportal/<name>/ (functions/clientportal).
+// Client portals: a company's own address for a job's page, novakgs.com/clientportals/<name>/ (functions/clientportals).
 // The job still lives in R2 under its job slug, and its old /clients/<job>/ address sends visitors to the portal.
-export const PORTALS = { 'united-country': 'hamele-26-244' };
+// Gregg, Dec 15: Travis's portal moved from /clientportal/united-country/ to /clientportals/UCHP-UCMLP/
+// (functions/clientportal now forwards the old address).
+export const PORTALS = { 'UCHP-UCMLP': 'hamele-26-244' };
+export const PORTAL_ROOT = '/clientportals/';
 const portalOf = (job) => Object.keys(PORTALS).find((n) => PORTALS[n] === job) || '';
-const jobBase = (job) => (portalOf(job) ? `/clientportal/${portalOf(job)}/` : `/clients/${job}/`);
+const jobBase = (job) => (portalOf(job) ? `${PORTAL_ROOT}${portalOf(job)}/` : `/clients/${job}/`);
 const COOKIE = 'nv_client';
 const TYPES = {
   html: 'text/html; charset=utf-8', json: 'application/json', geojson: 'application/geo+json',

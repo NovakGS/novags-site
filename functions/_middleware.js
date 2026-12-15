@@ -50,7 +50,7 @@ const STICKY_HTML = '<nav class="sticky-cta" aria-label="Contact">'
 
 export function skipStickyBar(pathname) {
   return pathname === '/clients' || pathname.startsWith('/clients/')
-    || pathname.startsWith('/clientportal/')
+    || pathname.startsWith('/clientportal/') || pathname.startsWith('/clientportals/')
     || pathname.startsWith('/client/') || pathname.startsWith('/listings/')
     || pathname === '/view' || pathname.startsWith('/view/')
     || pathname.startsWith('/viewer3d')
