@@ -100,7 +100,7 @@
     h += '<p class="dleg">';
     if (nums.length) h += 'Numbered circle: where each aerial photo was taken' + (anyYaw ? '. Orange arrow: the way the camera faced' : '') + '. Tap a circle to see the photo.';
     if (tracks.length) {
-      h += (nums.length ? '<br>' : '') + '&#9654; start &middot; &#9670; end &middot; &#9673; hovered in place &middot; zoom in for heights in ft above ground.</p><div class="pw-vk" hidden>';
+      h += (/pwpaths|pwdbg/.test(location.search) ? (nums.length ? '<br>' : '') + '&#9654; start &middot; &#9670; end &middot; &#9673; hovered in place &middot; zoom in for heights in ft above ground.' : '') + '</p><div class="pw-vk" hidden>';
       tracks.forEach(function (t, i) { h += '<span><i style="border-color:' + COLORS[i % COLORS.length] + '"></i>Video ' + (i + 1) + '</span>'; });
       h += '</div>';
     } else h += '</p>';
