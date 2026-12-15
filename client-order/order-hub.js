@@ -234,7 +234,7 @@
 
   // ---- Peaceful Waters portal package cards (Gregg, Dec 15): package name as the big title, full name as the small
   //      label, cards about a third shorter, Peaceful Waters thumbnails, and Listing Media's three kinds of files ----
-  var PW_PORTAL = /\/clientportals\/UCHP-UCMLP\/|\/clients\/hamele-26-244\//.test(location.pathname);
+  var PW_PORTAL = window.__pwPkTest || /\/clientportals\/UCHP-UCMLP\/|\/clients\/hamele-26-244\//.test(location.pathname);
   function pkName(t) { return String(t || '').replace(/[‘’'"]/g, '').replace(/\s*Package\b[\s\S]*$/i, '').trim(); }
   function pwCards() {
     if (!PW_PORTAL) return;
