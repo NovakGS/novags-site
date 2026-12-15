@@ -58,6 +58,17 @@
     grps.insertBefore(g, before);
     return g;
   }
+  // Gregg, Dec 15: "combine these groups": Terrain and Hunting Strategy become one group, Terrain & Hunting
+  (function () {
+    var t = null, h = null;
+    Array.prototype.forEach.call(grps.querySelectorAll('.grp'), function (g) { var x = (g.querySelector('h4') || {}).textContent || '';
+      if (/^\s*terrain\s*$/i.test(x)) t = g; else if (/^\s*hunting strategy\s*$/i.test(x)) h = g; });
+    if (!t || !h) return;
+    Array.prototype.forEach.call(h.querySelectorAll('.row'), function (r) { t.appendChild(r); });
+    t.querySelector('h4').textContent = 'Terrain & Hunting';
+    h.parentNode.removeChild(h);
+  })();
+  ROWS.forEach(function (r) { if (r[0] === 'Terrain') r[0] = 'Terrain & Hunting'; });
   var shown = { na: 0, pkg: 0 };
   ROWS.forEach(function (r) {
     var st = ORDER.indexOf(r[2]) > ORDER.indexOf(PKG) ? 'pkg' : r[3];
