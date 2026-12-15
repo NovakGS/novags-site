@@ -48,9 +48,23 @@
     // ---- the layers on the map
     var pinL = document.createElement('div'); pinL.className = 'pw-l pw-lp'; pinL.hidden = true;
     var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'pw-l'); svg.setAttribute('viewBox', '0 0 3600 6770'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('hidden', '');
+    // The paths are drawn as an SVG picture (an <img>), like the page's own image layers: a live <svg> layer here paints
+    // as a solid black box in some browsers. The picture is redrawn when the map zooms, so lines keep the same width on screen.
+    svg.setAttribute('xmlns', NS); svg.setAttribute('viewBox', '0 0 3600 6770'); svg.setAttribute('preserveAspectRatio', 'none');
+    var pimg = document.createElement('img'); pimg.className = 'pw-l pw-pi'; pimg.alt = ''; pimg.draggable = false; pimg.hidden = true;
     var lblL = document.createElement('div'); lblL.className = 'pw-l pw-lb'; lblL.hidden = true;
-    stack.appendChild(svg); stack.appendChild(lblL); stack.appendChild(pinL);
+    stack.appendChild(pimg); stack.appendChild(lblL); stack.appendChild(pinL);
+    var lastU = 0;
+    function drawPaths() {
+      var u = parseFloat(getComputedStyle(stack).getPropertyValue('--u')) || 1; if (Math.abs(u - lastU) < 1e-3 && pimg.src) return; lastU = u;
+      Array.prototype.forEach.call(svg.querySelectorAll('path'), function (e) {
+        e.setAttribute('stroke-width', (+e.getAttribute('data-w') * u).toFixed(2));
+        if (e.getAttribute('data-dash')) e.setAttribute('stroke-dasharray', (9 * u).toFixed(2) + ' ' + (6 * u).toFixed(2));
+      });
+      pimg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    }
+    var pend = 0;
+    new MutationObserver(function () { if (pimg.hidden || pend) return; pend = requestAnimationFrame(function () { pend = 0; drawPaths(); }); }).observe(stack, { attributes: true, attributeFilter: ['style'] });
     function mk(layer, p, html) { var d = document.createElement('div'); d.className = 'mk'; d.style.left = (p[0] * 100) + '%'; d.style.top = (p[1] * 100) + '%'; d.innerHTML = html; layer.appendChild(d); return d; }
 
     tracks.forEach(function (t, i) {
@@ -61,7 +75,7 @@
       if (!hover) [['rgba(0,0,0,.55)', 5, null], [c, 3, '9 6']].forEach(function (s) {
         var e = document.createElementNS(NS, 'path'); e.setAttribute('d', d); e.setAttribute('fill', 'none'); e.setAttribute('stroke', s[0]);
         e.setAttribute('stroke-linecap', 'round'); e.setAttribute('stroke-linejoin', 'round');
-        e.setAttribute('style', 'stroke-width:calc(var(--u,1) * ' + s[1] + ')' + (s[2] ? ';stroke-dasharray:calc(var(--u,1) * 9) calc(var(--u,1) * 6)' : ''));
+        e.setAttribute('data-w', s[1]); if (s[2]) e.setAttribute('data-dash', '1');
         svg.appendChild(e);
       });
       var a = t.path[0], z = t.path[t.path.length - 1];
@@ -82,7 +96,7 @@
     var g = document.createElement('div'); g.className = 'grp';
     var h = '<h4>Photos &amp; Video</h4>';
     if (nums.length) h += '<label class="row"><input type="checkbox" data-pw="photos"><i class="key" style="background:#1d2a33;border:2px solid #fff;border-radius:999px;box-shadow:0 0 0 1px rgba(0,0,0,.45);width:14px;height:14px;margin-left:3px"></i><span>Photo Locations (' + nums.length + ')</span></label>';
-    if (tracks.length) h += '<label class="row"><input type="checkbox" data-pw="paths"><i class="key l" style="background:repeating-linear-gradient(90deg,#e8711a 0 6px,transparent 6px 9px)"></i><span>Video Flight Paths (' + tracks.length + ')</span></label>';
+    if (tracks.length && /pwpaths|pwdbg/.test(location.search)) h += '<label class="row"><input type="checkbox" data-pw="paths"><i class="key l" style="background:repeating-linear-gradient(90deg,#e8711a 0 6px,transparent 6px 9px)"></i><span>Video Flight Paths (' + tracks.length + ')</span></label>';
     h += '<p class="dleg">';
     if (nums.length) h += 'Numbered circle: where each aerial photo was taken' + (anyYaw ? '. Orange arrow: the way the camera faced' : '') + '. Tap a circle to see the photo.';
     if (tracks.length) {
@@ -96,16 +110,13 @@
     g.querySelectorAll('input[data-pw]').forEach(function (cb) {
       cb.addEventListener('change', function () {
         if (cb.getAttribute('data-pw') === 'photos') pinL.hidden = !cb.checked;
-        else { if (cb.checked) svg.removeAttribute('hidden'); else svg.setAttribute('hidden', ''); lblL.hidden = !cb.checked; if (vk) vk.hidden = !cb.checked; }
+        else { pimg.hidden = !cb.checked; if (cb.checked) drawPaths(); lblL.hidden = !cb.checked; if (vk) vk.hidden = !cb.checked; }
         if (/pwdbg/.test(location.search)) setTimeout(function () {
           var o = document.getElementById('pwdbg') || document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'pwdbg' }));
           o.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;max-width:620px;white-space:pre-wrap;background:#fff;color:#000;font:11px monospace;padding:6px;border:2px solid red';
-          var ps = svg.querySelectorAll('path'), cs = getComputedStyle(svg), b = null; try { b = svg.getBBox(); } catch (e) {}
-          var r = svg.getBoundingClientRect(), pc = ps[1] ? getComputedStyle(ps[1]) : null;
-          o.textContent = 'svg disp=' + cs.display + ' z=' + cs.zIndex + ' bg=' + cs.backgroundColor + ' fill=' + cs.fill + ' rect=' + Math.round(r.width) + 'x' + Math.round(r.height) +
-            '\nbbox=' + (b ? [b.x, b.y, b.width, b.height].map(Math.round).join(',') : 'err') + ' paths=' + ps.length + ' pts=' + Array.prototype.map.call(ps, function (q) { return (q.getAttribute('d').match(/L/g) || []).length; }).filter(function (x, k) { return k % 2; }).join('/') + ' --u=' + getComputedStyle(stack).getPropertyValue('--u') +
-            '\np1 sw=' + (pc && pc.strokeWidth) + ' stroke=' + (pc && pc.stroke) + ' dash=' + (pc && pc.strokeDasharray) + ' fill=' + (pc && pc.fill) +
-            '\nd=' + (ps[1] ? ps[1].getAttribute('d').slice(0, 160) : '') +
+          var ps = svg.querySelectorAll('path'), cs = getComputedStyle(pimg), r = pimg.getBoundingClientRect();
+          o.textContent = 'img disp=' + cs.display + ' z=' + cs.zIndex + ' rect=' + Math.round(r.width) + 'x' + Math.round(r.height) + ' nat=' + pimg.naturalWidth + 'x' + pimg.naturalHeight + ' srclen=' + pimg.src.length +
+            ' paths=' + ps.length + ' --u=' + getComputedStyle(stack).getPropertyValue('--u') + ' sw=' + (ps[1] && ps[1].getAttribute('stroke-width')) +
             '\nkids=' + Array.prototype.map.call(stack.children, function (c) { var z = getComputedStyle(c); return c.tagName + '.' + (c.getAttribute('class') || '') + '[' + (c.getAttribute('data-k') || '') + ']z' + z.zIndex + (z.display === 'none' ? '-' : ''); }).join(' ');
         }, 400);
       });
