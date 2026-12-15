@@ -9,6 +9,7 @@
   var U = [77.09324146597072, 0.0882868744442078, 6895.897890351774], V = [0.03416727393800113, -56.33310716293911, 2454.9507913543257];
   var DET = U[0] * V[1] - U[1] * V[0];
   function lonlat(x, y) { var a = x - U[2], b = y - V[2]; return [(a * V[1] - U[1] * b) / DET, (U[0] * b - V[0] * a) / DET]; }
+  var XH = '<svg viewBox="0 0 34 34" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M17 1v11M17 22v11M1 17h11M22 17h11" stroke="rgba(0,0,0,.75)" stroke-width="4.5"/><path d="M17 1v11M17 22v11M1 17h11M22 17h11" stroke="#ff8a1f" stroke-width="2"/><circle cx="17" cy="17" r="1.6" fill="#ff8a1f" stroke="rgba(0,0,0,.75)" stroke-width="1"/></g></svg>';
   var PIN = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
 
   var css = document.createElement('style');
@@ -16,7 +17,7 @@
     '.ah-tool.pw-gps-b{display:inline-flex;align-items:center;gap:5px}.ah-tool.pw-gps-b.pw-on{background:#687d53;color:#fff;border-color:#687d53}' +
     '.mapwrap.pw-picking,.mapwrap.pw-picking *{cursor:crosshair!important}' +
     '.stack>.pw-gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:140}.stack>.pw-gl[hidden]{display:none}' +
-    '.mk .pw-gm{display:block;width:16px;height:16px;border-radius:999px;background:#e8711a;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 1px 4px rgba(0,0,0,.5)}' +
+    '.mk .pw-gm{display:block;width:34px;height:34px;pointer-events:none}.mk .pw-gm svg{display:block;width:100%;height:100%;overflow:visible}' +
     '#pw-gps{position:fixed;z-index:2147482100;display:flex;flex-direction:column;gap:6px;min-width:250px;max-width:calc(100vw - 24px);padding:10px 12px;border-radius:10px;background:#fff;color:#1d2a33;box-shadow:0 6px 24px rgba(0,0,0,.35);font:13px/1.35 "Open Sans",Arial,sans-serif}' +
     '#pw-gps[hidden]{display:none!important}#pw-gps .t{display:flex;align-items:center;gap:6px;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#687d53}' +
     '#pw-gps .t button{margin-left:auto;border:0;background:none;font-size:16px;line-height:1;cursor:pointer;color:#555;padding:0 2px}' +
@@ -70,7 +71,7 @@
   // ---- 2D map and thermal map
   if (stack && tools && wrap) {
     var layer = document.createElement('div'); layer.className = 'pw-gl'; layer.hidden = true;
-    var mark = document.createElement('div'); mark.className = 'mk'; mark.innerHTML = '<span class="pw-gm"></span>'; layer.appendChild(mark); stack.appendChild(layer);
+    var mark = document.createElement('div'); mark.className = 'mk'; mark.innerHTML = '<span class="pw-gm">' + XH + '</span>'; layer.appendChild(mark); stack.appendChild(layer);
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'ah-tool pw-gps-b'; btn.title = 'Tap the map for its GPS coordinates';
     btn.innerHTML = PIN + '<span>GPS Point</span>';
     var clr = document.getElementById('msrClear'); tools.insertBefore(btn, clr || null);
@@ -133,7 +134,7 @@
         var c = C.Cartographic.fromCartesian(p); if (!c) return;
         var lat = C.Math.toDegrees(c.latitude), lon = C.Math.toDegrees(c.longitude);
         if (ent) v.entities.remove(ent);
-        ent = v.entities.add({ position: p, point: { pixelSize: 14, color: C.Color.fromCssColorString('#e8711a'), outlineColor: C.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+        ent = v.entities.add({ position: p, billboard: { image: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(XH.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="68" height="68" ')), width: 34, height: 34, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
         setTimeout(function () { try { v.selectedEntity = undefined; } catch (x) {} }, 0);
         scene.requestRender(); onClose = off3d; show(lat, lon, o3);
       }, C.ScreenSpaceEventType.LEFT_CLICK);
