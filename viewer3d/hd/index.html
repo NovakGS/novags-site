@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>3D Viewer | Novak|GS</title>
+</head>
+<body style="margin:0;background:#e9edf1">
+<script>
+/* Novak|GS 3D viewer, sharp edition.
+   Loads the published viewer from maps.novakgs.com unchanged, and before it starts:
+   - draws at the screen's real pixel density (up to 2x) instead of Cesium's 1x default,
+   - loads finer levels of detail (screen-space error 1.5 instead of the config's 4),
+     so the model stays sharp when zoomed out.
+   URL: /viewer3d/hd/?data=https://maps.novakgs.com/<model folder>/
+   Optional: &viewer=<viewer folder on maps.novakgs.com>, &sse=<number>, &dpr=<number> */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var vf = q.get('viewer') || 'pw-uchp-view-3mjdgxdbtwj7';
+  if (!/^[a-z0-9][a-z0-9-]{3,80}$/.test(vf)) vf = 'pw-uchp-view-3mjdgxdbtwj7';
+  var B = 'https://maps.novakgs.com/' + vf + '/viewer/';
+  var PATCH = '<script>(function(){var C0=window.Cesium;if(!C0)return;'
+    + 'var q=new URLSearchParams(location.search),dp=window.devicePixelRatio||1;'
+    + 'var SSE=Math.max(0.5,Math.min(8,+q.get("sse")||1.5)),DPR=Math.min(dp,Math.max(1,Math.min(3,+q.get("dpr")||2)));'
+    + 'function V(el,o){var v=new C0.Viewer(el,o);v.useBrowserRecommendedResolution=false;v.resolutionScale=DPR/dp;return v;}'
+    + 'var T=new Proxy(C0.Cesium3DTileset,{get:function(t,k){if(k==="fromUrl")return function(u,o){return t.fromUrl(u,Object.assign({},o,{maximumScreenSpaceError:SSE,dynamicScreenSpaceError:false,cacheBytes:768*1048576,maximumCacheOverflowBytes:512*1048576}));};return Reflect.get(t,k);}});'
+    + 'window.Cesium=new Proxy(C0,{get:function(t,k){if(k==="Viewer")return V;if(k==="Cesium3DTileset")return T;return Reflect.get(t,k);}});'
+    + 'window.__sharp={sse:SSE,dpr:DPR};})();<\/script>';
+  fetch(B + 'index.html', { cache: 'no-cache' }).then(function (r) {
+    if (!r.ok) throw new Error(r.status);
+    return r.text();
+  }).then(function (t) {
+    t = t.replace(/<head>/i, '<head><base href="' + B + '">');
+    t = t.replace(/<script src="viewer\.js/, PATCH + '<script src="viewer.js');
+    document.open(); document.write(t); document.close();
+  }).catch(function () {
+    document.body.innerHTML = '<p style="font:14px Arial;padding:20px">The 3D map could not load. Please refresh the page.</p>';
+  });
+})();
+</script>
+</body>
+</html>

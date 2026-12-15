@@ -138,7 +138,7 @@ var INF='00000401000501010601010802010a02020c02020e03021004031204031405041706041
   document.head.appendChild(css);
 
   // ---- 3D: the Drone Model only (no Draped Aerial switch) ----
-  var MESH = 'https://maps.novakgs.com/pw-uchp-view-3mjdgxdbtwj7/viewer/index.html?data=https://maps.novakgs.com/pw-uchp-3d-8isw68evzxvz/';
+  var MESH = '/viewer3d/hd/?data=https://maps.novakgs.com/pw-uchp-3d-8isw68evzxvz/';
   var note3 = document.getElementById('m3d-note');
   if (note3) note3.innerHTML = '<b>Drone Model:</b> the 3D model built from 9,427 drone photos on December 3, 2026. Bare winter trees show as thin trunks. Drag to orbit, scroll or pinch to zoom, and measure distance and area on the model. <a id="m3d-full" href="' + MESH + '" target="_blank" rel="noopener">Open full screen &rarr;</a>';
   var o3 = document.getElementById('ov-3d');
@@ -152,6 +152,13 @@ var INF='00000401000501010601010802010a02020c02020e03021004031204031405041706041
     var a = document.getElementById('m3d-full'); if (a) a.href = MESH;
   }
   if (o3) { new MutationObserver(only3d).observe(o3, { childList: true }); only3d(); }
+  // #3d opens the Maps tab on the 3D Interactive Map (the portal's Sample card links here)
+  function go3d() {
+    if (location.hash !== '#3d') return;
+    var t = document.querySelector('.st[data-pane="layers"]'); if (t) t.click();
+    var h = document.querySelector('.mch[data-for="3d"]'); if (h) h.click();
+  }
+  go3d(); window.addEventListener('hashchange', go3d);
 
   // ---- deer card: 212 spots reviewed by eye, and examples from the review ----
   (function () {

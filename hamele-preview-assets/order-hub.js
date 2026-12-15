@@ -380,7 +380,7 @@
           '<div class="oh-imchip"><img src="' + HUB_BASE + 'fan-ortho.webp" alt="Peaceful Waters 2D map: the leaf-off drone aerial" width="1000" height="700" loading="lazy" decoding="async">' +
           '<div><b>2D Layered Map</b><span>The drone aerial (orthomosaic) with the terrain, contours, water, cover, soils, tax parcels, and night thermal layers on top, each switched on and off with one tap. Buyers can measure distances and areas, and at a showing, one tap shows their live location on the property.</span></div></div>' +
           '<div class="oh-imchip oh-im3"><div><b>3D Interactive Parcel Map</b>' +
-          '<span>The whole property as a 3D model buyers can orbit and zoom, in two views: the drone aerial draped over the LiDAR ground, so the timber stands at its real height, and the 3D model built from the drone photos. Distance and area can be measured on either one.</span>' +
+          '<span>The whole property as a 3D model built from the drone photos, which buyers can orbit and zoom. Distance and area can be measured right on the model.</span>' +
           '<em class="oh-imav">Included with the &lsquo;Experience&rsquo; package, or as an add-on with &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; packages.</em></div></div>';
         sp.replaceWith(box);
       }
@@ -475,6 +475,9 @@
       ohmInit(w.querySelector('[data-ohm]'));
     })();
     var hm = d3.querySelector('.dv-home'); if (hm) hm.textContent = hm.textContent.replace(/client-facing/i, 'customer-facing');
+    // Gregg, Dec 15: Card 3 opens the 3D Interactive Map on the customer-facing listing page (the Drone Model; the draped aerial is gone)
+    if (d3.tagName === 'A') { d3.href = '/listings/UCHP/peaceful-waters/#3d'; d3.target = '_blank'; d3.rel = 'noopener'; }
+    var d3i = d3.querySelector('img'); if (d3i) d3i.alt = 'Peaceful Waters in 3D: the Drone Model built from the December 2026 drone photos';
     var smp = document.querySelector('#pp-sample .smp'); if (!smp) return;
     var it = smp.querySelectorAll('.smpi'); if (it.length !== 3) return;
     var fix = function (el, from, to) { var t = el.querySelector(':scope > b'); if (t && t.firstChild) t.firstChild.nodeValue = t.firstChild.nodeValue.replace(from, to); };
