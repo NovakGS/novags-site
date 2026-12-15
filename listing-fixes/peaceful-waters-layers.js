@@ -104,10 +104,10 @@
         var right = o.x + 64 + w < 3560 && (o.x < 1800 || o.x - 64 - w < 40);
         anc = right ? 'start' : 'end'; lx = right ? o.x + 64 : o.x - 64;
         var dir = o.side === 't' ? 1 : -1;
-        do { ly = o.y + 20 + dir * n * 74; bx = right ? [lx - 6, ly - 50, lx + w + 6, ly + 14] : [lx - w - 6, ly - 50, lx + 6, ly + 14]; n++; } while (hit(bx) && n < 40);
+        do { ly = o.y + 20 + dir * n * 82; bx = right ? [lx - 6, ly - 60, lx + w + 6, ly + 20] : [lx - w - 6, ly - 60, lx + 6, ly + 20]; n++; } while (hit(bx) && n < 40);
       } else {
         anc = o.side === 'l' ? 'start' : 'end'; lx = o.side === 'l' ? o.x + 64 : o.x - 64;
-        do { ly = o.y + 20 + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 74; bx = o.side === 'l' ? [lx - 6, ly - 50, lx + w + 6, ly + 14] : [lx - w - 6, ly - 50, lx + 6, ly + 14]; n++; } while (hit(bx) && n < 60);
+        do { ly = o.y + 20 + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 82; bx = o.side === 'l' ? [lx - 6, ly - 60, lx + w + 6, ly + 20] : [lx - w - 6, ly - 60, lx + 6, ly + 20]; n++; } while (hit(bx) && n < 60);
       }
       boxes.push(bx);
       if (Math.abs(ly - 20 - o.y) > 40) el('path', { d: 'M' + o.x + ' ' + o.y + 'L' + (anc === 'start' ? lx - 8 : lx + 8) + ' ' + (ly - 18), fill: 'none', stroke: '#fff', 'stroke-width': 5, opacity: .85 }, g);
