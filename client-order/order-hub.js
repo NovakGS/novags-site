@@ -469,6 +469,36 @@
       h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOne(x); } });
     });
   })();
+  // Pricing tab: the Lot Series and Farm Data add-ons have no listed price, so their label says Quoted Separately (Gregg, Dec 15)
+  (function () {
+    function qs() {
+      var n = 0;
+      document.querySelectorAll('strong').forEach(function (b) {
+        var t = b.textContent.trim();
+        if (t !== 'Lot Series' && t !== 'Farm Data') return;
+        var k = b.previousElementSibling;
+        if (!k || !/^Add-On/i.test(k.textContent.trim())) return;
+        if (!/Quoted Separately/i.test(k.textContent)) k.textContent = 'Add-On \u00b7 Quoted Separately';
+        n++;
+      });
+      return n;
+    }
+    if (qs() < 2) { setTimeout(qs, 300); setTimeout(qs, 1500); }
+  })();
+  // How It Works: no "From My LinkedIn" section at the bottom (Gregg, Dec 15)
+  (function () {
+    function drop() {
+      var hs = document.querySelectorAll('h2');
+      for (var i = 0; i < hs.length; i++) {
+        if (hs[i].textContent.trim() !== 'From My LinkedIn') continue;
+        var box = hs[i].parentElement;
+        if (box && box.querySelectorAll('h2').length === 1) box.remove(); else hs[i].remove();
+        return true;
+      }
+      return false;
+    }
+    if (!drop()) { setTimeout(drop, 300); setTimeout(drop, 1500); }
+  })();
   // Peaceful Waters Listing tab: no "Peaceful Waters · Town of Caledonia" line or "Your First Listing" heading over the cards (Gregg, Dec 15)
   (function () {
     function drop() {
