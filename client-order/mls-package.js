@@ -47,10 +47,11 @@
     card.setAttribute('role', 'button'); card.tabIndex = 0;
     var di = card.querySelector('.dv-i');
     if (di) { di.classList.remove('dv-w', 'dv-soon'); di.innerHTML = first ? '<img src="' + esc(u(first.t)) + '" alt="MLS-ready aerial photo of Peaceful Waters" loading="lazy" decoding="async">' : ''; }
-    var parts = []; if (nPh) parts.push(nPh + ' photos'); if (nV) parts.push(nV + ' videos');
+    var parts = []; function pl(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); } if (nPh) parts.push(pl(nPh, 'photo')); if (nV) parts.push(pl(nV, 'video'));
     var t = card.querySelector('.dv-t');
     if (t) {
       var sp = t.querySelector('span:not(.dv-b)'); if (sp) sp.textContent = 'Every photo sized and numbered to the SCWMLS rules, with no logos or contact info, ready to upload: ' + parts.join(' and ') + '.';
+      document.querySelectorAll('button').forEach(function (bt) { if (/Card 2: MLS-Ready Media Package/.test(bt.textContent)) { bt.querySelectorAll('em').forEach(function (e) { if (/Coming Soon/i.test(e.textContent)) e.remove(); }); } });
       var b = t.querySelector('.dv-b'); if (b) { b.classList.remove('dv-b-off'); b.innerHTML = 'Open the MLS Package &rarr;'; }
     }
 
@@ -64,7 +65,7 @@
     }
     var VID = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
     groups.forEach(function (g) {
-      h += '<h3>' + esc(g.title) + ' <span>' + g.items.length + (g.kind === 'video' ? ' videos' : ' photos') + '</span></h3><div class="mlp-g">';
+      h += '<h3>' + esc(g.title) + ' <span>' + g.items.length + (g.kind === 'video' ? ' video' : ' photo') + (g.items.length === 1 ? '' : 's') + '</span></h3><div class="mlp-g">';
       g.items.forEach(function (it) {
         var nm = it.f.split('/').pop();
         h += '<a class="mlp-i" href="' + esc(u(it.f)) + '" download="' + esc(nm) + '">' +

@@ -816,4 +816,4 @@
 })();
 
 /* Preview: MLS-Ready Media Package card (same file goes live from /client-order/) */
-(function () { var s = document.createElement('script'); s.src = '/client-order/mls-package.js?v=1'; document.body.appendChild(s); })();
+(function () { var s = document.createElement('script'); s.src = '/client-order/mls-package.js?v=2'; document.body.appendChild(s); })();
