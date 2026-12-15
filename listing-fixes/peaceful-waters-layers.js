@@ -332,12 +332,13 @@
       wleg = document.createElement('p'); wleg.className = 'pw-wleg'; wleg.hidden = true;
       wleg.textContent = 'Dots: wells within 1 mile, placed where the state\u2019s well records put them, with each well\u2019s depth and the depth to bedrock on record. ' +
         'Older records are often placed by survey section rather than GPS, so a dot can be a few hundred feet off. Zoom out to see them all.';
-      g.insertBefore(wleg, lb.nextSibling);
     }
     lb.querySelector('input').addEventListener('change', function (e) { show(x[0], e.target.checked, lb); });
     // Gregg, Dec 15: "default these on"
     if (ON.indexOf(x[0]) >= 0) { lb.querySelector('input').checked = true; show(x[0], true, lb); }
   });
+  // the wells legend sits right under the Well Records row
+  var wr = grps.querySelector('.pw-ly[data-ly="wells"]'); if (wleg && wr) wr.parentNode.insertBefore(wleg, wr.nextSibling);
   // Gregg, Dec 15: no Repeat Photo Points row anywhere, and no Baselines heading left empty
   Array.prototype.forEach.call(grps.querySelectorAll('.row'), function (r) { if (/repeat photo points/i.test(r.textContent)) r.remove(); });
   Array.prototype.forEach.call(grps.querySelectorAll('.grp'), function (g) {
