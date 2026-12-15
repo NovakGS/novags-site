@@ -399,9 +399,9 @@
     var d = document.createElement('div');
     d.className = 'oh-fl';
     d.innerHTML =
-      '<div class="oh-flr"><p class="oh-flh">&lsquo;See,&rsquo; &lsquo;Read,&rsquo; and &lsquo;Know&rsquo; Packages</p><div class="oh-flc">' + mapF + '</div></div>' +
+      '<div class="oh-flr"><p class="oh-flh">&lsquo;See,&rsquo; &lsquo;Read,&rsquo; and &lsquo;Know&rsquo; Packages</p><div class="oh-flc">' + mapF + '<b class="oh-fln">One day, one flight</b></div></div>' +
       '<div class="oh-flr"><p class="oh-flh">&lsquo;Experience&rsquo; Package</p><div class="oh-flc">' + mapF +
-      '<span class="oh-plus" aria-label="plus">+</span>' + fig('img/pkg/map-t3.webp', 'Peaceful Waters night thermal map', 'Thermal Flight') + '</div></div>';
+      '<span class="oh-plus" aria-label="plus">+</span>' + fig('img/pkg/map-t3.webp', 'Peaceful Waters night thermal map', 'Thermal Flight') + '<b class="oh-fln">2 flights, usually different days</b></div></div>';
     card.appendChild(d);
   })();
   // Step 5: two sections, Delivery & Review and Payment (Gregg, Dec 14)
