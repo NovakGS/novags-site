@@ -20,7 +20,7 @@
   css.textContent =
     '#pw-in{position:fixed;z-index:2147482000;width:380px;max-width:calc(100vw - 24px);background:#111820;border-radius:10px;overflow:hidden;' +
     'box-shadow:0 6px 24px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.12);font-family:\'Open Sans\',Arial,sans-serif;color:#fff}' +
-    '#pw-in[hidden]{display:none}' +
+    '#pw-in[hidden],#pw-in [hidden]{display:none!important}' +
     '#pw-in .bar{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 10px;background:#1d2a33}' +
     '#pw-in .t{flex:1;min-width:0;font:700 12.5px/1.3 \'Open Sans\',Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#pw-in .t i{display:inline-block;width:9px;height:9px;border-radius:999px;margin-right:6px;vertical-align:0}' +
@@ -60,7 +60,7 @@
     if (box.hidden) return;
     var m = mapEl(), vw = window.innerWidth, vh = window.innerHeight;
     var r = m ? m.el.getBoundingClientRect() : { left: 0, bottom: vh, width: vw };
-    var w = Math.min(380, Math.max(220, (r.width || vw) * 0.42), vw - 24);
+    var w = vw < 640 ? Math.min(340, vw - 24) : Math.min(400, vw - 24);
     box.style.width = w + 'px';
     box.style.left = Math.max(12, r.left + 12) + 'px';
     box.style.top = '';
