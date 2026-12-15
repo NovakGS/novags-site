@@ -1,0 +1,87 @@
+/* Peaceful Waters portal, Card 2 "MLS-Ready Media Package" (Gregg, Dec 15): once the MLS-ready photos and videos
+   are uploaded (hamele-26-244/mls/mls.json + downloads/mls/...), the card opens a panel to download them, one at a time
+   or all at once. Until mls.json exists the card stays Coming Soon. */
+(function () {
+  'use strict';
+  var card = document.querySelector('.psample .dv-off'); if (!card) return;
+  var JB = location.pathname.replace(/[^/]*$/, '');
+  var test = new URLSearchParams(location.search).get('mlstest') === '1';
+  var MAN = test ? '/client-order/mls-test.json' : JB + 'mls/mls.json';
+  function u(p) { return /^\//.test(p) ? p : JB + p; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function sz(b) { return !b ? '' : b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+
+  fetch(MAN, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (M) {
+    var groups = (M.groups || []).filter(function (g) { return g.items && g.items.length; }); if (!groups.length) return;
+    var nPh = 0, nV = 0, first = null;
+    groups.forEach(function (g) { if (g.kind === 'video') nV += g.items.length; else { nPh += g.items.length; if (!first && g.items[0].t) first = g.items[0]; } });
+
+    var css = document.createElement('style');
+    css.textContent =
+      '.mlp-card{cursor:pointer!important;opacity:1!important}.mlp-card:hover{transform:translateY(-2px)!important}' +
+      '.mlp-card .dv-i img{width:100%!important;height:100%!important;object-fit:cover!important;filter:none!important;opacity:1!important}' +
+      '.mlp{position:fixed;inset:0;z-index:200;background:rgba(5,7,10,.72);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:4vh 16px}' +
+      '.mlp[hidden]{display:none}' +
+      '.mlp-p{position:relative;width:100%;max-width:1080px;background:#12161c;color:#e9edf2;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:26px 28px 30px;box-shadow:0 20px 60px rgba(0,0,0,.5)}' +
+      '.mlp-x{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:7px 12px;font:600 13px inherit;cursor:pointer}' +
+      '.mlp h2{margin:2px 0 6px;font-size:24px}.mlp .mlp-k{margin:0;color:#e8711a;font:700 11px \'Roboto Mono\',Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}' +
+      '.mlp .mlp-s{margin:0 0 16px;color:#aab3bf;font-size:15px;line-height:1.5}' +
+      '.mlp-all{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 8px}' +
+      '.mlp-all a{display:inline-flex;flex-direction:column;gap:2px;padding:10px 16px;border-radius:10px;background:#e8711a;color:#12161c;text-decoration:none;font-weight:700;font-size:14px}' +
+      '.mlp-all a span{font-weight:500;font-size:12px}.mlp-all a:hover{filter:brightness(1.08)}' +
+      '.mlp h3{display:flex;align-items:baseline;gap:8px;margin:24px 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase}' +
+      '.mlp h3 span{font-weight:500;letter-spacing:0;text-transform:none;color:#aab3bf}' +
+      '.mlp-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}' +
+      '.mlp-i{display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.14);border-radius:10px;overflow:hidden;background:#0d1015;color:inherit;text-decoration:none}' +
+      '.mlp-i:hover{border-color:#e8711a}' +
+      '.mlp-i .th{aspect-ratio:4/3;background:#1a1f26 center/cover no-repeat;display:grid;place-items:center}' +
+      '.mlp-i .th svg{width:38px;height:38px;fill:#e8711a}' +
+      '.mlp-i .nm{padding:7px 9px 0;font-size:12.5px;font-weight:600;word-break:break-all}' +
+      '.mlp-i .dl{padding:2px 9px 8px;font-size:12px;color:#aab3bf}' +
+      '.mlp-n{margin:20px 0 0;color:#8a94a1;font-size:13px;line-height:1.5}' +
+      '@media(max-width:600px){.mlp-p{padding:20px 16px 22px}.mlp-g{grid-template-columns:repeat(2,1fr)}}';
+    document.head.appendChild(css);
+
+    // the card: live, opens the panel
+    card.classList.remove('dv-off'); card.classList.add('mlp-card'); card.removeAttribute('aria-disabled');
+    card.setAttribute('role', 'button'); card.tabIndex = 0;
+    var di = card.querySelector('.dv-i');
+    if (di) { di.classList.remove('dv-w', 'dv-soon'); di.innerHTML = first ? '<img src="' + esc(u(first.t)) + '" alt="MLS-ready aerial photo of Peaceful Waters" loading="lazy" decoding="async">' : ''; }
+    var parts = []; if (nPh) parts.push(nPh + ' photos'); if (nV) parts.push(nV + ' videos');
+    var t = card.querySelector('.dv-t');
+    if (t) {
+      var sp = t.querySelector('span:not(.dv-b)'); if (sp) sp.textContent = 'Every photo sized and numbered to the SCWMLS rules, with no logos or contact info, ready to upload: ' + parts.join(' and ') + '.';
+      var b = t.querySelector('.dv-b'); if (b) { b.classList.remove('dv-b-off'); b.innerHTML = 'Open the MLS Package &rarr;'; }
+    }
+
+    var h = '<div class="mlp-p" role="dialog" aria-modal="true" aria-label="MLS-Ready Media Package"><button type="button" class="mlp-x">Close</button>' +
+      '<p class="mlp-k">Peaceful Waters</p><h2>MLS-Ready Media Package</h2>' +
+      '<p class="mlp-s">Sized and numbered to the South Central Wisconsin MLS rules, with no logos or contact info. Download everything at once, or one file at a time.</p>';
+    if (M.zips && M.zips.length) {
+      h += '<div class="mlp-all">';
+      M.zips.forEach(function (z) { h += '<a href="' + esc(u(z.f)) + '" download>' + esc(z.label) + '<span>ZIP, ' + sz(z.b) + '</span></a>'; });
+      h += '</div>';
+    }
+    var VID = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+    groups.forEach(function (g) {
+      h += '<h3>' + esc(g.title) + ' <span>' + g.items.length + (g.kind === 'video' ? ' videos' : ' photos') + '</span></h3><div class="mlp-g">';
+      g.items.forEach(function (it) {
+        var nm = it.f.split('/').pop();
+        h += '<a class="mlp-i" href="' + esc(u(it.f)) + '" download="' + esc(nm) + '">' +
+          '<span class="th"' + (it.t ? ' style="background-image:url(\'' + esc(u(it.t)) + '\')"' : '') + '>' + (it.t ? '' : VID) + '</span>' +
+          '<span class="nm">' + esc(nm) + '</span><span class="dl">Download, ' + sz(it.b) + '</span></a>';
+      });
+      h += '</div>';
+    });
+    h += '<p class="mlp-n">Upload the photos in their numbered order. The rules these follow: <a href="/docs/mls-photo-video-rules.pdf" target="_blank" rel="noopener" style="color:#e8711a">SCWMLS Photo and Video Rules (PDF)</a>.</p></div>';
+    var ov = document.createElement('div'); ov.className = 'mlp'; ov.hidden = true; ov.innerHTML = h;
+    document.body.appendChild(ov);
+    function open() { ov.hidden = false; document.documentElement.style.overflow = 'hidden'; ov.querySelector('.mlp-x').focus(); }
+    function close() { ov.hidden = true; document.documentElement.style.overflow = ''; }
+    card.addEventListener('click', function (e) { e.preventDefault(); open(); });
+    card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    ov.querySelector('.mlp-x').addEventListener('click', close);
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    document.addEventListener('keydown', function (e) { if (!ov.hidden && e.key === 'Escape') close(); });
+  }).catch(function () { /* not uploaded yet: the card stays Coming Soon */ });
+})();

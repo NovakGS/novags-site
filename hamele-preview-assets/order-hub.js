@@ -814,3 +814,6 @@
   function rememberReq(where, pkg, ref) { try { sessionStorage.setItem(REQ_KEY, JSON.stringify({ where: where, pkg: pkg, ref: ref })); } catch (e) {} }
   function forProp() {}
 })();
+
+/* Preview: MLS-Ready Media Package card (same file goes live from /client-order/) */
+(function () { var s = document.createElement('script'); s.src = '/client-order/mls-package.js?v=1'; document.body.appendChild(s); })();

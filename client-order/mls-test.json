@@ -1,0 +1,9 @@
+{"test":true,"groups":[
+{"id":"photos-clean","kind":"photo","title":"Photos Without Parcel Boundary","items":[
+{"f":"/hamele-preview-assets/fan-ortho.webp","t":"/hamele-preview-assets/fan-ortho.webp","b":640000},
+{"f":"/hamele-preview-assets/fan-thermal.webp","t":"/hamele-preview-assets/fan-thermal.webp","b":712000}]},
+{"id":"photos-parcel","kind":"photo","title":"Photos With Parcel Boundary","items":[
+{"f":"/hamele-preview-assets/fan-parcels.webp","t":"/hamele-preview-assets/fan-parcels.webp","b":690000}]},
+{"id":"video-clean","kind":"video","title":"Videos Without Parcel Boundary","items":[
+{"f":"/img/work/3d-flythrough.mp4","b":148000000}]}],
+"zips":[{"f":"/hamele-preview-assets/fan-ortho.webp","label":"Download All Photos","b":19000000},{"f":"/img/work/3d-flythrough.mp4","label":"Download All Videos","b":1450000000}]}
