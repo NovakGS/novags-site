@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>cors test</title><pre id="o">running</pre>
+<script>
+const o=document.getElementById('o');const B='https://maps.novakgs.com/pw-uchp-3d-8isw68evzxvz/';
+(async()=>{let t='';for(const u of [B+'config.json',B+'tiles/tileset.json']){try{const r=await fetch(u,{cache:'no-cache'});const x=await r.text();t+=u+' -> '+r.status+' ACAO='+r.headers.get('access-control-allow-origin')+' len='+x.length+'\n'+x.slice(0,600)+'\n\n';}catch(e){t+=u+' -> ERR '+e+'\n\n';}}o.textContent=t;})();
+</script>
