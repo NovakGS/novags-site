@@ -70,9 +70,10 @@ export async function onRequest({ request, env }) {
       const dict = lat.slice(Math.max(0, lat.lastIndexOf('obj', m.index)), m.index);
       if (/\/Subtype\s*\/Image/.test(dict)) { const w = (dict.match(/\/Width\s+(\d+)/) || [])[1], h = (dict.match(/\/Height\s+(\d+)/) || [])[1]; out.push(`[image ${w}x${h}]`); re.lastIndex = en; continue; }
       let d = buf.subarray(st, en);
+      if (/ASCII85Decode/.test(dict)) { const a = new TextDecoder('latin1').decode(d).replace(/\s/g, '').replace(/^<~/, '').replace(/~>.*$/, ''); const o2 = []; let g = 0, c5 = 0; for (const ch of a) { if (ch === 'z' && c5 === 0) { o2.push(0, 0, 0, 0); continue; } g = g * 85 + (ch.charCodeAt(0) - 33); if (++c5 === 5) { o2.push((g >>> 24) & 255, (g >>> 16) & 255, (g >>> 8) & 255, g & 255); g = 0; c5 = 0; } } if (c5) { for (let k = c5; k < 5; k++) g = g * 85 + 84; const bb = [(g >>> 24) & 255, (g >>> 16) & 255, (g >>> 8) & 255, g & 255]; o2.push(...bb.slice(0, c5 - 1)); } d = new Uint8Array(o2); }
       if (/FlateDecode/.test(dict)) { try { d = await inflate(d); } catch { re.lastIndex = en; continue; } }
       const c = new TextDecoder('latin1').decode(d);
-      if (!/\bBT\b/.test(c)) { re.lastIndex = en; continue; }
+      if (!/\bBT\b/.test(c) || !/\bTf\b/.test(c)) { re.lastIndex = en; continue; }
       const txt = []; const tr = /\((?:\\.|[^\\)])*\)/g; let q;
       c.split(/\bET\b/).forEach((blk) => { const parts = []; while ((q = tr.exec(blk))) parts.push(q[0].slice(1, -1).replace(/\\([()\\])/g, '$1').replace(/\\(\d{3})/g, (_, o) => String.fromCharCode(parseInt(o, 8)))); if (parts.length) txt.push(parts.join('')); });
       if (txt.length) { pages++; out.push(`\n=== stream ${pages} ===\n` + txt.join(' | ')); }
