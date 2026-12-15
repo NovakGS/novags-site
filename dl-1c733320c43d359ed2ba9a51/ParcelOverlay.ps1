@@ -1,5 +1,5 @@
 ﻿<#
-  PARCEL OVERLAY  (version 1.1.4)
+  PARCEL OVERLAY  (version 1.1.5)
   Novak Geospatial Solutions™, a BUCK2NINETY LLC company
 
   Draws the parcel boundary onto a job's aerial photos (DJI DNG or JPG) before you edit them in Lightroom,
@@ -16,8 +16,9 @@
             (KML, KMZ, SHP, GPKG or GeoJSON) in the job's planning folder (01_Planning or 00_Planning).
 
    1. Double-click Parcel Overlay on your desktop.                             YOU
-   2. Pick the job, check the boundary file it picked, click Draw Boundary.     YOU
-      Faster: drag the Aerials folder (or the boundary file) onto the icon.
+   2. Pick the folder of pictures to mark (photos and any videos in it).       YOU
+      If the job has more than one boundary file, pick it, click Draw Boundary.
+      Faster: drag the pictures folder onto the icon (no question then).
    3. Reads each photo's GPS position, camera angles, laser range and lens     *automated*
       data, and each video's flight data (position, height and camera angles
       for every frame), gets ground heights (USGS lidar, else the job's DTM),
@@ -51,8 +52,8 @@
   -------------------------------------------------------------------------------------
      -Job 26-244              pick the job by number
      -Boundary <file>         the parcel boundary file
-     -Photos <folder>         the photos folder (default <job>\02_Processing\Aerials)
-     -Videos <folder>         another folder of videos (default <job>\02_Processing\Video, if any)
+     -Photos <folder>         the pictures folder (otherwise it asks)
+     -Videos <folder>         another folder of videos
      -NoVideos                leave videos out
      -Color FF0000            line color (hex), -Width 20  line width in pixels
      -EachParcel              draw every parcel's outline instead of the merged outline
@@ -83,7 +84,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 $AppName      = 'Parcel Overlay'
-$Version      = '1.1.4'
+$Version      = '1.1.5'
 $Active       = Join-Path $Root '01_Active'
 $Tools        = Join-Path $Root '99_Tools'
 $Installed    = Join-Path $Tools 'ParcelOverlay.ps1'
@@ -1221,7 +1222,7 @@ YW5kIHNhdmVzIGEgMTYtYml0IFRJRkYgd2l0aCB0aGUgcGhvdG8ncyBtZXRhZGF0YS4gVmlkZW9zOiBk
 cnkgb24KICAgICAgICAgZXZlcnkgZnJhbWUgZnJvbSB0aGUgY2xpcCdzIG93biBmbGlnaHQgZGF0YSBhbmQgcmUtZW5jb2RlcyBp
 dCB3aXRoIGZmbXBlZyAoc2FtZSBzaXplIGFuZCBmcmFtZSByYXRlKS4KTGluZXMgc3RhcnRpbmcgU1RFUCAvIENIRUNLOiAvIFNU
 T1BQRUQgLyBEb25lOiAvIE9VVFBVVDogYXJlIHJlYWQgYnkgdGhlIFBvd2VyU2hlbGwgbGF1bmNoZXIuCiIiIgpfX3ZlcnNpb25f
-XyA9ICIxLjEuNCIKCmltcG9ydCBqc29uCmltcG9ydCBtYXRoCmltcG9ydCBvcwppbXBvcnQgcmUKaW1wb3J0IHN0cnVjdAppbXBv
+XyA9ICIxLjEuNSIKCmltcG9ydCBqc29uCmltcG9ydCBtYXRoCmltcG9ydCBvcwppbXBvcnQgcmUKaW1wb3J0IHN0cnVjdAppbXBv
 cnQgc3lzCmltcG9ydCB0aW1lCmltcG9ydCB1cmxsaWIucmVxdWVzdAoKaW1wb3J0IG51bXB5IGFzIG5wCgp0cnk6CiAgICBmcm9t
 IG9zZ2VvIGltcG9ydCBnZGFsLCBvZ3IsIG9zcgogICAgZ2RhbC5Vc2VFeGNlcHRpb25zKCkKICAgIG9nci5Vc2VFeGNlcHRpb25z
 KCkKICAgIG9zci5Vc2VFeGNlcHRpb25zKCkKICAgIGdkYWwuUHVzaEVycm9ySGFuZGxlcigiQ1BMUXVpZXRFcnJvckhhbmRsZXIi
@@ -3270,7 +3271,42 @@ function Get-BoundaryFiles([string]$jobDir) {
   return @($found | Sort-Object Score, @{ Expression = { $_.File.LastWriteTime }; Descending = $true })
 }
 
-function Pick-JobAndBoundary($preJob) {
+function Ask-PhotosFolder {
+  # YOU: which folder of pictures to mark. Starts where you picked last time, else in 01_Active.
+  $mem = Join-Path $env:LOCALAPPDATA 'NovakGS\Parcel Overlay\last pictures folder.txt'
+  $start = $null
+  if (Test-Path -LiteralPath $mem) { $start = (Get-Content -LiteralPath $mem -Raw -ErrorAction SilentlyContinue) }
+  if ($start) { $start = $start.Trim() }
+  if (-not $start -or -not (Test-Path -LiteralPath $start -PathType Container)) { $start = if (Test-Path -LiteralPath $Active) { $Active } else { $Root } }
+  $owner = New-Object System.Windows.Forms.Form
+  $owner.TopMost = $true
+  $owner.ShowInTaskbar = $false
+  $owner.StartPosition = 'CenterScreen'
+  $owner.Size = New-Object System.Drawing.Size(1, 1)
+  $owner.Opacity = 0
+  $owner.Show()
+  try {
+    while ($true) {
+      $d = New-Object System.Windows.Forms.FolderBrowserDialog
+      $d.Description = 'Which folder of pictures should Parcel Overlay mark? (photos and any videos in it)'
+      $d.ShowNewFolderButton = $false
+      $d.SelectedPath = $start
+      if ($d.ShowDialog($owner) -ne [System.Windows.Forms.DialogResult]::OK) { return $null }
+      $p = $d.SelectedPath
+      if (Test-HasMedia $p) {
+        try {
+          New-Item -ItemType Directory -Force -Path (Split-Path $mem -Parent) | Out-Null
+          Set-Content -LiteralPath $mem -Value $p -Encoding UTF8
+        } catch { }
+        return $p
+      }
+      [void][System.Windows.Forms.MessageBox]::Show($owner, ("There are no photos (DNG or JPG) or videos (MP4 or MOV) in`r`n{0}`r`n`r`nPick another folder." -f $p), $AppName)
+      $start = $p
+    }
+  } finally { $owner.Close(); $owner.Dispose() }
+}
+
+function Pick-JobAndBoundary($preJob, $prePhotos, $preVideos) {
   # YOU: one window. Left, the job (newest first). Right, its boundary files (best guess picked) and the photos folder.
   $jobs = New-Object System.Collections.Generic.List[string]
   foreach ($j in @(Get-Jobs)) { $jobs.Add($j.Dir.FullName) }
@@ -3286,6 +3322,13 @@ function Pick-JobAndBoundary($preJob) {
   $script:photoFixed = $false
   $script:videoDir = $null
   $script:videoFixed = $false
+  if ($prePhotos) {
+    # the folder you picked stays as it is, whichever job is clicked
+    $script:photoDir = $prePhotos
+    $script:photoFixed = $true
+    $script:videoDir = $preVideos
+    $script:videoFixed = $true
+  }
 
   $f = New-Object System.Windows.Forms.Form
   $f.Text = $AppName
@@ -3627,6 +3670,15 @@ function Invoke-Main {
     else { $jobPath = $p }
   }
 
+  # YOU: which folder of pictures (asked unless a folder was dropped on the icon or given)
+  $asked = $false
+  if (-not $pho -and -not $vid) {
+    Write-Host 'Pick the folder of pictures in the window that just opened.' -ForegroundColor Yellow
+    $pho = Ask-PhotosFolder
+    if (-not $pho) { Write-Host 'No folder picked, so nothing was drawn.'; return $false }
+    $asked = $true
+  }
+
   $jd = $null
   if ($Job) {
     $jd = Find-JobByNumber $Job
@@ -3640,7 +3692,7 @@ function Invoke-Main {
     $jd = Resolve-JobDir $bnd
   }
   if ($jd -and -not $pho) { $pho = Find-AerialsFolder $jd.FullName }
-  if ($jd -and -not $vid -and -not $NoVideos) { $vid = Find-VideoFolder $jd.FullName }
+  if ($jd -and -not $vid -and -not $NoVideos -and -not $asked) { $vid = Find-VideoFolder $jd.FullName }
   if (-not (Test-HasMedia $pho) -and (Test-HasVideos $vid)) { $pho = $vid; $vid = $null }
 
   # YOU: the boundary and photos (picked for you when the job has exactly one boundary-looking file and an Aerials folder)
@@ -3651,7 +3703,7 @@ function Invoke-Main {
     if (-not $bnd -or -not (Test-HasMedia $pho)) {
       Write-Host 'Pick the job and the boundary in the window that just opened.' -ForegroundColor Yellow
       $pre = if ($jd) { $jd.FullName } else { $null }
-      $pk = Pick-JobAndBoundary $pre
+      $pk = if ($asked) { Pick-JobAndBoundary $pre $pho $vid } else { Pick-JobAndBoundary $pre }
       if (-not $pk) { Write-Host 'Nothing picked, so nothing was drawn.'; return $false }
       $bnd = $pk.Boundary
       $pho = $pk.Photos
@@ -3737,7 +3789,7 @@ function Invoke-Main {
 Write-Host ''
 Write-Host ("{0} {1}" -f $AppName, $Version) -ForegroundColor Cyan
 Write-Host 'Novak Geospatial Solutions™'
-Write-Host 'You pick the job and check the line. Everything else runs itself.' -ForegroundColor DarkGray
+Write-Host 'You pick the pictures folder and check the line. Everything else runs itself.' -ForegroundColor DarkGray
 Write-Host ''
 $ok = $true
 $made = $false
