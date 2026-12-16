@@ -619,6 +619,7 @@
       var d3src = d3i ? (d3i.currentSrc || d3i.src) : '';
       var SHOTS = [
         { k: 'layers', wide: 1, el: strip, h: 'Map Layers', x: 'Two dozen or more layers: the drone orthomosaic, night thermal, landforms, tax parcels, soils, and more. Buyers turn each one on and off and set how see-through it is.' },
+        { k: 'kmz', alt: 'The Peaceful Waters map in Google Earth', h: 'Google Earth Map (KMZ)', x: 'Every map layer in one Google Earth file that opens on a phone or computer with a single tap. Terrain features, cover, edges, and contours also come as GPX and KML files for outdoor apps such as onX, Gaia GPS, HuntStand, and BaseMap.' },
         { k: 'routes', h: 'Flight Routes', x: 'Each video&rsquo;s flight path is drawn on the map, so buyers see exactly where every clip was flown.' },
         { k: 'photos', h: 'Photos on the Map', x: 'Numbered pins show where each aerial photo was taken and which way the camera faced. Click one to open it on the map, with the property line drawn in.' },
         { k: 'video', h: 'Videos in the Map', x: 'Click a flight path and its aerial video plays right on the map, with the drone&rsquo;s height shown.' },
@@ -646,7 +647,7 @@
           var im = document.createElement('img');
           im.src = s.src || HUB_BASE + 'showcase/' + s.k + '.webp?v=3';
           if (s.fit) { im.style.objectFit = 'contain'; im.style.background = '#3a2e24'; }
-          im.alt = s.h.replace(/&amp;/g, '&') + ' on the interactive map'; im.loading = 'lazy'; im.decoding = 'async';
+          im.alt = s.alt || s.h.replace(/&amp;/g, '&') + ' on the interactive map'; im.loading = 'lazy'; im.decoding = 'async';
           im.addEventListener('error', function () { f.remove(); });
           f.appendChild(im);
         }
