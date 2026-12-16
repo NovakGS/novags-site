@@ -473,6 +473,30 @@
     dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.classList.remove('on'); });
     nameIn.onkeydown = function (e) { if (e.key === 'Enter') $('pwmGo').click(); if (e.key === 'Escape') dlg.classList.remove('on'); };
 
+    // "Prepared for": the brokerage logos the listing page itself shows (UC Hunting Properties, UC Midwest Lifestyle Properties)
+    var CLIENT = 'UC Hunting Properties  |  United Country Midwest Lifestyle Properties';
+    function ucLogos() {
+      var seen = {}, out = [];
+      Array.prototype.forEach.call(document.querySelectorAll('img'), function (im) {
+        var t = (im.alt || '') + ' ' + (im.title || '') + ' ' + (im.getAttribute('src') || '');
+        if (!/united\s*country|\buc\b|uchp|ucmlp|uc[-_ ]?hunting|hunting\s*properties|lifestyle/i.test(t) || /novak/i.test(t) || /agent|headshot|travis/i.test(t)) return;
+        var src = im.currentSrc || im.src; if (!src || seen[src]) return; seen[src] = 1; out.push(src);
+      });
+      return out.slice(0, 2);
+    }
+    // a logo as a JPEG on white, or on navy when it is a light logo made for a dark header
+    function logoJpg(img) {
+      if (!img) return null;
+      var w0 = img.naturalWidth || 600, h0 = img.naturalHeight || 200, kz = Math.min(1, 600 / w0), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w0 * kz)); c.height = Math.max(1, Math.round(h0 * kz)); var x = c.getContext('2d');
+      x.drawImage(img, 0, 0, c.width, c.height);
+      var light = false;
+      try { var d = x.getImageData(0, 0, c.width, c.height).data, n = 0, lt = 0, clear = 0; for (var i = 0; i < d.length; i += 16) { if (d[i + 3] < 40) { clear++; continue; } if (d[i + 3] > 128) { n++; if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] > 190) lt++; } }
+        light = clear > d.length / 16 * 0.1 && n > 0 && lt / n > 0.4; } catch (e) { return null; }
+      var o = document.createElement('canvas'); o.width = c.width; o.height = c.height; var y = o.getContext('2d');
+      y.fillStyle = light ? '#17324F' : '#fff'; y.fillRect(0, 0, o.width, o.height); y.drawImage(c, 0, 0);
+      return { data: o.toDataURL('image/jpeg', 0.92), w: o.width, h: o.height, light: light };
+    }
     function loadScript(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
     function loadImg(src) { return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }); }
     function toJpg(img, maxW) { if (!img) return null; var kz = Math.min(1, maxW / img.naturalWidth), c = document.createElement('canvas');
@@ -555,12 +579,12 @@
       try { localStorage.setItem('novakgs-report-name', who); } catch (e) {}
       var when = stamp(), go = $('pwmGo'), say = function (t) { $('pwmMsg').textContent = t; };
       go.disabled = true;
-      var keepSel = PROF, LOGO = null, caps = [];
+      var keepSel = PROF, LOGO = null, CLOGOS = [], caps = [];
       say('Loading the PDF maker…');
       (window.jspdf ? Promise.resolve() : loadScript('/listing-fixes/vendor/jspdf-2.5.2.umd.min.js'))
-        .then(function () { return Promise.all([loadImg('/img/brand/novak-logo-light.png'), loadDem()]); })
+        .then(function () { return Promise.all([loadImg('/img/brand/novak-logo-light.png'), loadDem(), Promise.all(ucLogos().map(loadImg))]); })
         .then(function (r) {
-          LOGO = toJpg(r[0], 600);
+          LOGO = toJpg(r[0], 600); CLOGOS = (r[2] || []).map(logoJpg).filter(Boolean);
           var chain = Promise.resolve();
           MLOG.forEach(function (m, i) {
             chain = chain.then(function () {
@@ -630,6 +654,22 @@
             doc.text(doc.splitTextToSize(plain(m.name), 200)[0], X0 + 46, ry + 12); doc.text(typeName(m), X0 + 256, ry + 12); doc.text(plain(value(m)), X0 + 316, ry + 12);
             doc.text(s.low != null ? num(s.low, 1) + ' to ' + num(s.high, 1) + ' ft' : '-', X0 + 436, ry + 12); });
           var coverRows = caps.map(function (c, i) { return rowsY + i * 18 + 12; });
+          // prepared for: the brokerage, as on the silo report's cover
+          y = rowsY + caps.length * 18 + 34;
+          if (y < PH - 170) {
+            doc.setFont('helvetica', 'italic'); doc.setFontSize(10); doc.setTextColor(NAVY); doc.text('Prepared for', PW / 2, y, { align: 'center' });
+            if (CLOGOS.length) {
+              var LH = 52, gap = 28, ws = CLOGOS.map(function (L) { return Math.min(CW * (CLOGOS.length > 1 ? 0.42 : 0.5), L.w / L.h * LH); });
+              var tw = ws.reduce(function (a, b) { return a + b; }, 0) + gap * (CLOGOS.length - 1), lx = PW / 2 - tw / 2;
+              CLOGOS.forEach(function (L, i) {
+                var lw = ws[i], lh = lw * L.h / L.w, ly = y + 12 + (LH - lh) / 2;
+                if (L.light) { doc.setFillColor('#17324F'); doc.roundedRect(lx - 8, ly - 6, lw + 16, lh + 12, 4, 4, 'F'); }
+                doc.addImage(L.data, 'JPEG', lx, ly, lw, lh);
+                if (i < CLOGOS.length - 1) { doc.setDrawColor('#c5ccd5'); doc.setLineWidth(0.75); doc.line(lx + lw + gap / 2, y + 14, lx + lw + gap / 2, y + 10 + LH); }
+                lx += lw + gap;
+              });
+            } else { doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(CLIENT, PW / 2, y + 22, { align: 'center' }); }
+          }
 
           // one section per measurement
           caps.forEach(function (cp, i) {
