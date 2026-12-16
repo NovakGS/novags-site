@@ -107,13 +107,6 @@
       return b.id !== 'portal-tour-btn' && (/^(☰\s*)?menu$/i.test(txt(b)) || /^menu$/i.test(b.getAttribute('aria-label') || ''));
     })[0] || null;
   }
-  function themeBtn(scope) {
-    scope = scope || headerOf();
-    if (!scope) return null;
-    return $('.theme-toggle', scope) || $$('button,[role="button"]', scope).filter(function (b) {
-      return /theme|dark|light/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.title || ''));
-    })[0] || null;
-  }
   function both(a, b) { return function () { return [a(), b()].filter(Boolean); }; }
   // Step 1 of the order form must be the one showing for the form steps
   function form1() {
@@ -171,8 +164,8 @@
       x: function () { return 'In the <b>' + tabName('sample', 'Sample') + '</b> tab: download your listing&rsquo;s MLS-ready photos and videos here, one at a time or all at once.'; } },
     { h: 'Your Listings', pane: 'how', t: ['.puc .uc-l', '.puc', '.ptab[data-pane="how"]'],
       x: function () { return 'Finished listings show up in the <b>' + tabName('how', 'UC Listing Pages') + '</b> tab, each with a link to its buyer-facing listing page.'; } },
-    { h: 'Menu and Light/Dark', t: [both(menuBtn, themeBtn), menuBtn, themeBtn],
-      x: 'Use <b>Menu</b> to get around the portal. The sun button beside it switches between light and dark.' },
+    { h: 'Menu', t: [menuBtn],
+      x: 'Use <b>Menu</b> to get around the portal.' },
     { h: 'That&rsquo;s the Tour', soft: 1, t: ['#portal-tour-btn'],
       x: 'Click <b>Tour</b> at the top any time to see this again. Questions? Email <a href="mailto:info@novakgs.com">info@novakgs.com</a>.' }
   ];
@@ -341,7 +334,7 @@
   function init() {
     addButton(headerOf(), 'portal-tour-btn');
     addButton($('#uch-mini'), 'portal-tour-btn-mini');
-    // the light/dark switch changes Menu's colors: copy them again once its transition is over
+    // if the page's theme ever changes, Menu's colors change: copy them again once its transition is over
     if (window.MutationObserver) new MutationObserver(function () { setTimeout(syncAll, 30); setTimeout(syncAll, 450); })
       .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncAll);

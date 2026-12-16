@@ -904,6 +904,25 @@
   document.body.appendChild(s);
 })();
 
+/* Company Portal: light only (Gregg, Dec 16: "the portal should not have a dark toggle option. default light only").
+   The light/dark switch in the header is hidden, and the page is kept on its light theme even if a dark choice was saved. */
+(function () {
+  if (!/^\/clientportals\/|^\/clients\/hamele-26-244\//i.test(location.pathname)) return;
+  var root = document.documentElement;
+  function light() { if (root.getAttribute('data-theme') !== 'light') root.setAttribute('data-theme', 'light'); }
+  light();
+  if (window.MutationObserver) new MutationObserver(light).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  var st = document.createElement('style');
+  st.textContent = '.oh-nodark{display:none!important}';
+  document.head.appendChild(st);
+  ['uch', 'uch-mini'].forEach(function (id) {
+    var h = document.getElementById(id); if (!h) return;
+    [].forEach.call(h.querySelectorAll('.theme-toggle,button,[role="button"]'), function (b) {
+      if (b.classList.contains('theme-toggle') || /theme|dark mode|light mode/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.title || ''))) b.classList.add('oh-nodark');
+    });
+  });
+})();
+
 /* Company Portal tour (Gregg, Dec 16): a click-through tour of the portal, with a Tour button beside Menu. */
 (function () {
   if (!document.getElementById('pp-pilot') || document.querySelector('script[src*="portal-tour.js"]')) return;
