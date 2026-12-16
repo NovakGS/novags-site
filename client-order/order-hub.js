@@ -635,7 +635,7 @@
       var show = document.createElement('section');
       show.className = 'oh-show'; show.setAttribute('aria-label', 'The interactive map, feature by feature');
       show.innerHTML = '<div class="oh-show-h"><div><h2>The Interactive Map</h2><p>What buyers explore on the customer-facing listing page.</p></div>' +
-        (href ? '<a class="dv-b" href="' + esc(href) + '" target="_blank" rel="noopener">Open the Sample Listing Page &rarr;</a>' : '') + '</div><div class="oh-shots"></div>';
+        (href ? '<a class="dv-b" href="' + esc(href) + '" target="_blank" rel="noopener">Open the Peaceful Waters Listing Page &rarr;</a>' : '') + '</div><div class="oh-shots"></div>';
       var grid = show.querySelector('.oh-shots');
       SHOTS.forEach(function (s) {
         var f = document.createElement('figure');
