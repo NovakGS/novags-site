@@ -43,7 +43,11 @@
     '#pw-in .ht{flex:none;padding:2px 7px;border-radius:5px;background:#f28c28;color:#fff;font:700 11.5px/1.35 \'Open Sans\',Arial,sans-serif;white-space:nowrap}' +
     '#pw-in .ht[hidden]{display:none}' +
     '#pw-in .ic.sz{width:auto;min-width:26px;padding:0 6px;font:700 12px/26px \'Open Sans\',Arial,sans-serif}' +
-    '#pw-in .ic.sz[aria-pressed="true"]{background:#687d53}';
+    '#pw-in .ic.sz[aria-pressed="true"]{background:#687d53}' +
+    // left/right arrows to step through the map's photos without closing the player (Gregg, Dec 16)
+    '#pw-in .nv{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:34px;height:34px;border:0;border-radius:999px;padding:0;cursor:pointer;' +
+    'background:rgba(0,0,0,.55);color:#fff;font:700 22px/34px Arial,sans-serif;text-align:center;box-shadow:0 0 0 1px rgba(255,255,255,.35)}' +
+    '#pw-in .nv:hover{background:rgba(0,0,0,.8)}#pw-in .nv.pv{left:8px}#pw-in .nv.nx{right:8px}';
   document.head.appendChild(css);
 
   var box = document.createElement('div'); box.id = 'pw-in'; box.hidden = true;
@@ -53,11 +57,22 @@
     '<button type="button" class="ic sz" data-act="size" title="Twice as large" aria-label="Twice as large" aria-pressed="false">2&times;</button>' +
     '<button type="button" class="ic" data-act="full" title="Full screen" aria-label="Full screen">&#x26F6;</button>' +
     '<button type="button" class="ic" data-act="close" title="Close" aria-label="Close">&#x2715;</button></div>' +
-    '<div class="bd"><video controls playsinline preload="metadata"></video><img alt=""><div class="msg" hidden></div></div>';
+    '<div class="bd"><video controls playsinline preload="metadata"></video><img alt=""><div class="msg" hidden></div>' +
+    '<button type="button" class="nv pv" data-act="prev" title="Previous photo" aria-label="Previous photo" hidden>&#x2039;</button>' +
+    '<button type="button" class="nv nx" data-act="next" title="Next photo" aria-label="Next photo" hidden>&#x203A;</button></div>';
   document.body.appendChild(box);
   var tEl = box.querySelector('.t'), vEl = box.querySelector('video'), iEl = box.querySelector('img'), mEl = box.querySelector('.msg');
   var bP = box.querySelector('[data-ver="parceled"]'), bC = box.querySelector('[data-ver="clean"]'), bS = box.querySelector('[data-act="size"]'), big = false;
-  var st = null, tok = 0, hEl = box.querySelector('.ht');
+  var st = null, tok = 0, hEl = box.querySelector('.ht'), nvs = box.querySelectorAll('.nv');
+  function navShow(on) { for (var k = 0; k < nvs.length; k++) nvs[k].hidden = !on; }
+  // the photos the maps show (those with a position), in number order; the arrows step through them and wrap around
+  function mapNums() { var P = window.__pwPhotos; if (!P || !P.nums) return []; return P.nums.filter(function (x) { return P.positions && P.positions[x] && P.positions[x].lat != null; }); }
+  function step(d) {
+    if (!st || st.kind !== 'photo') return;
+    var L = mapNums(); if (!L.length) return;
+    var i = L.indexOf(+st.n); i = i < 0 ? 0 : (i + d + L.length) % L.length;
+    showPhoto(L[i], st.ver);
+  }
 
   // ---- where the drone is at this moment of the video. The path's points are evenly spaced in time over the
   // flight's recording (every few frames), so the video's time picks a spot between two points.
@@ -132,7 +147,7 @@
     var COL = ['#e8711a', '#1f6fd1', '#9b5fd7', '#2ca25f', '#d62728', '#0fa3b1', '#c99a00', '#e754a6', '#8c564b', '#17becf', '#7f7f00', '#393b79'];
     st = { kind: 'video', i: i, ver: ver };
     tEl.innerHTML = '<i style="background:' + COL[i % COL.length] + '"></i>Video ' + (i + 1);
-    iEl.hidden = true; vEl.hidden = false; msg(''); setVer(ver); open();
+    iEl.hidden = true; vEl.hidden = false; navShow(false); msg(''); setVer(ver); open();
     hEl.hidden = true; kick();
     if (t && t.src) {
       // a December 15 flight: its own trimmed clip, with no parcel-line version
@@ -172,6 +187,7 @@
     st = { kind: 'photo', n: n, ver: ver };
     stopVideo(); vEl.hidden = true; iEl.hidden = false; msg(''); hEl.hidden = true; send(null);
     tEl.textContent = 'Photo ' + n;
+    navShow(mapNums().length > 1);
     bP.disabled = !pr.parceled; bC.disabled = !pr.clean; setVer(ver);
     var it = pr[ver];
     iEl.src = it.thumb; iEl.alt = 'Aerial photo ' + n;
@@ -195,10 +211,22 @@
   }
   box.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-act]');
-    if (b) { var a = b.getAttribute('data-act'); if (a === 'close') close(); else if (a === 'size') setBig(!big); else full(); }
+    if (b) { var a = b.getAttribute('data-act'); if (a === 'close') close(); else if (a === 'size') setBig(!big); else if (a === 'prev') step(-1); else if (a === 'next') step(1); else full(); }
   });
   iEl.addEventListener('click', full);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden && !document.fullscreenElement) close(); });
+  document.addEventListener('keydown', function (e) {
+    if (box.hidden || document.fullscreenElement) return;
+    if (e.key === 'Escape') close();
+    else if (st && st.kind === 'photo' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      var lbo = document.querySelector('.pw-lb'); if (lbo && !lbo.hidden) return;
+      var tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+      e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1);
+    }
+  });
+  // swipe on the photo to step too, on phones
+  var sx = null;
+  iEl.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
+  iEl.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) { e.preventDefault(); step(dx < 0 ? 1 : -1); } });
   // close the player when the map it belongs to is hidden (another tab or map picked)
   setInterval(function () { if (!box.hidden && !mapEl()) close(); else place(); }, 700);
 

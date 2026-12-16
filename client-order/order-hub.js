@@ -184,10 +184,19 @@
     var nl = h.querySelector('.uch-pair .uch-nlogo'), act = h.querySelector('.uch-act');
     if (nl && act) { nl.classList.add('oh-nr'); act.insertBefore(nl, act.firstChild); }
     var pill = h.querySelector('.uch-t .for');
-    if (pill) pill.innerHTML = '<i></i>Founding Partner - UC Hunting Properties &amp; United Country Midwest Lifestyle Properties';
+    // Gregg, Dec 16: the pill reads just "Founding Partner"; the title is "Company Portal", with the two company
+    // names under it as a smaller sub-title in the UCHP green (main header only; the compact header keeps one line)
+    if (pill) pill.innerHTML = '<i></i>Founding Partner';
     // Gregg, Dec 14: the text beside the pill becomes one large bold title
     var tp = h.querySelector('.uch-t p');
-    if (tp) { tp.className = 'oh-ttl'; tp.textContent = 'Founding Partner Company Portal'; }
+    if (tp) {
+      tp.className = 'oh-ttl'; tp.textContent = 'Company Portal';
+      if (id === 'uch' && !h.querySelector('.oh-sttl')) {
+        var st = document.createElement('p'); st.className = 'oh-sttl';
+        st.textContent = 'UC Hunting Properties & United Country Midwest Lifestyle Properties';
+        tp.parentNode.insertBefore(st, tp.nextSibling);
+      }
+    }
   });
   // Gregg, Dec 15: the portal is named "UC Hunting Properties & United Country Midwest Lifestyle Properties Portal"
   if (/UCHP-UCMLP|hamele-26-244/i.test(location.pathname)) document.title = 'UC Hunting Properties & United Country Midwest Lifestyle Properties Portal | Novak Geospatial Solutions\u2122';

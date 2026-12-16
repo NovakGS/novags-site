@@ -3,12 +3,93 @@
    with an orange arrow for the way the camera faced. A tap opens the photo viewer (window.__pwPhotos, from
    peaceful-waters-gallery.js) with its Parcel / Clean switch. The 3D map is /viewer3d/hd/ in a same-site
    frame, which keeps its Cesium viewer as window.__nvViewer. While a video plays in the corner player, an orange dot
-   follows the drone along its flight path at the drone's height (Gregg, Dec 16, like the silo example). */
+   follows the drone along its flight path at the drone's height (Gregg, Dec 16, like the silo example).
+   Contours (Gregg, Dec 16: "add contours as a toggle on the 3d map"): the 2D map's contour lines (img/vec.json, the same
+   2 ft lines with every 10 ft index line heavier), draped on the model; off until the switch is ticked. */
 (function () {
   'use strict';
   var o3 = document.getElementById('ov-3d');
   if (!o3) return;
-  var SHOW = true, SHOWT = true, cur = null;
+  var SHOW = true, SHOWT = true, SHOWC = false, cur = null;
+  // map fraction to lon/lat: the inverse of the fit the 2D map uses (peaceful-waters-photo-map.js); map units are 3600 x 6770
+  var U = [77.09324146597072, 0.0882868744442078, 6895.897890351774], V = [0.03416727393800113, -56.33310716293911, 2454.9507913543257];
+  var DET = U[0] * V[1] - U[1] * V[0];
+  function lonLat(x, y) { var a = x / 3600 - U[2], b = y / 6770 - V[2]; return [(a * V[1] - U[1] * b) / DET, (U[0] * b - V[0] * a) / DET]; }
+  function thin(pts, t) {
+    if (pts.length < 3) return pts; var keep = pts.map(function () { return false; }); keep[0] = keep[pts.length - 1] = true;
+    var st = [[0, pts.length - 1]];
+    while (st.length) {
+      var r = st.pop(), a = pts[r[0]], b = pts[r[1]], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), md = 0, mi = -1;
+      for (var i = r[0] + 1; i < r[1]; i++) { var d = L ? Math.abs(dy * pts[i][0] - dx * pts[i][1] + b[0] * a[1] - b[1] * a[0]) / L : Math.hypot(pts[i][0] - a[0], pts[i][1] - a[1]); if (d > md) { md = d; mi = i; } }
+      if (md > t) { keep[mi] = true; st.push([r[0], mi], [mi, r[1]]); }
+    }
+    return pts.filter(function (p, i) { return keep[i]; });
+  }
+  // one path string ("M x y x y ... [Z] M ...") to lines of map points
+  function lines(d) {
+    var out = [];
+    String(d || '').split(/[Mm]/).forEach(function (seg) {
+      var z = /[Zz]/.test(seg), nums = seg.replace(/[A-Za-z]/g, ' ').trim().split(/[\s,]+/).map(Number), pts = [];
+      for (var i = 0; i + 1 < nums.length; i += 2) if (isFinite(nums[i]) && isFinite(nums[i + 1])) pts.push([nums[i], nums[i + 1]]);
+      if (z && pts.length > 2) pts.push(pts[0]);
+      if (pts.length > 1) out.push(pts);
+    });
+    return out;
+  }
+  var vecP = null;
+  function vec() {
+    if (window.__pwVec && window.__pwVec.contours) return Promise.resolve(window.__pwVec);
+    if (!vecP) vecP = fetch('img/vec.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { if (!window.__pwVec) window.__pwVec = j; return j; });
+    return vecP;
+  }
+  function contours(c) {
+    if (!c || c.cont || c.contBusy) return;
+    var w = c.w, C = w.Cesium, scene = c.v.scene;
+    try { if (C.GroundPolylinePrimitive.isSupported && !C.GroundPolylinePrimitive.isSupported(scene)) return; } catch (x) {}
+    c.contBusy = true;
+    vec().then(function (j) {
+      var gi = { i: [], m: [] };
+      // like the 2D map, only inside the property boundary: each line is cut into its runs inside the boundary
+      var rings = lines(j.boundary), bx = [Infinity, Infinity, -Infinity, -Infinity];
+      rings.forEach(function (r) { r.forEach(function (p) { bx[0] = Math.min(bx[0], p[0]); bx[1] = Math.min(bx[1], p[1]); bx[2] = Math.max(bx[2], p[0]); bx[3] = Math.max(bx[3], p[1]); }); });
+      function inside(x, y) {
+        if (!rings.length) return true;
+        if (x < bx[0] || x > bx[2] || y < bx[1] || y > bx[3]) return false;
+        var c = false;
+        for (var r = 0; r < rings.length; r++) { var R = rings[r];
+          for (var i = 0, k = R.length - 1; i < R.length; k = i++) { var a = R[i], b = R[k];
+            if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } }
+        return c;
+      }
+      function runs(pts) { var out = [], cur = []; pts.forEach(function (p) { if (inside(p[0], p[1])) cur.push(p); else { if (cur.length > 1) out.push(cur); cur = []; } }); if (cur.length > 1) out.push(cur); return out; }
+      (j.contours || []).forEach(function (f) {
+        var k = f[0] === 'i' ? 'i' : 'm';
+        [].concat.apply([], lines(f[1]).map(runs)).forEach(function (pts) {
+          pts = thin(pts, 2.5).filter(function (p, i, A) { return !i || p[0] !== A[i - 1][0] || p[1] !== A[i - 1][1]; }); if (pts.length < 2) return;
+          var deg = [];
+          pts.forEach(function (p) { var ll = lonLat(p[0], p[1]); deg.push(ll[0], ll[1]); });
+          gi[k].push(new C.GeometryInstance({ geometry: new C.GroundPolylineGeometry({ positions: C.Cartesian3.fromDegreesArray(deg), width: k === 'i' ? 2.5 : 1.3 }) }));
+        });
+      });
+      function prim(list, css) {
+        if (!list.length) return null;
+        return scene.groundPrimitives.add(new C.GroundPolylinePrimitive({
+          geometryInstances: list, classificationType: C.ClassificationType.CESIUM_3D_TILE, asynchronous: true,
+          appearance: new C.PolylineMaterialAppearance({ material: C.Material.fromType('Color', { color: C.Color.fromCssColorString(css) }) })
+        }));
+      }
+      // cream lines: the 2D map's brown is lost on the brown winter model; the 10 ft index lines are heavier and brighter
+      c.cont = [prim(gi.m, 'rgba(255,236,190,0.7)'), prim(gi.i, 'rgba(255,244,215,0.95)')].filter(Boolean);
+      c.cont.forEach(function (p) { p.show = SHOWC; });
+      c.contBusy = false; try { scene.requestRender(); } catch (x) {}
+    }).catch(function () { c.contBusy = false; });
+  }
+  function showC() {
+    if (!cur) return;
+    if (SHOWC && !cur.cont) contours(cur);
+    (cur.cont || []).forEach(function (p) { p.show = SHOWC; });
+    try { cur.v.scene.requestRender(); } catch (x) {}
+  }
   var COLORS = ['#e8711a', '#1f6fd1', '#9b5fd7', '#2ca25f', '#d62728', '#0fa3b1', '#c99a00', '#e754a6', '#8c564b', '#17becf', '#7f7f00', '#393b79'];
   function tracksOf(P) { return (P.tracks || []).filter(function (t) { return t.path && t.path.length > 1; }); }
 
@@ -40,7 +121,8 @@
     var dsT = new C.CustomDataSource('pw-flight-paths'); dsT.show = SHOWT;
     var dsD = new C.CustomDataSource('pw-video-dot');
     v.dataSources.add(dsT); v.dataSources.add(ds); v.dataSources.add(dsD);
-    cur = { ds: ds, dsT: dsT, v: v };
+    cur = { ds: ds, dsT: dsT, v: v, w: w };
+    if (SHOWC) showC();
     // the drone's spot while its video plays (sent by peaceful-waters-inlay.js), at the same height as the paths
     var G0 = 0, dotE = null;
     window.addEventListener('pw-vpos', function (e) {
@@ -190,7 +272,10 @@
       '#pw3-sw small{font-weight:400;opacity:.8}' +
       '#pw3-sw2{display:flex;align-items:center;gap:8px;margin:4px 0 0;font:600 13px/1.3 "Open Sans",Arial,sans-serif;cursor:pointer;user-select:none}' +
       '#pw3-sw2 input{margin:0;width:15px;height:15px;accent-color:#687d53;cursor:pointer}' +
-      '#pw3-sw2 i{display:inline-block;width:16px;height:0;border-top:3px dashed #e8711a}#pw3-sw2 small{font-weight:400;opacity:.8}';
+      '#pw3-sw2 i{display:inline-block;width:16px;height:0;border-top:3px dashed #e8711a}#pw3-sw2 small{font-weight:400;opacity:.8}' +
+      '#pw3-sw3{display:flex;align-items:center;gap:8px;margin:4px 0 0;font:600 13px/1.3 "Open Sans",Arial,sans-serif;cursor:pointer;user-select:none}' +
+      '#pw3-sw3 input{margin:0;width:15px;height:15px;accent-color:#687d53;cursor:pointer}' +
+      '#pw3-sw3 i{display:inline-block;width:16px;height:7px;border-top:2.5px solid #f3e4c0;border-bottom:1.3px solid #f3e4c0;background:#6b5a46;box-sizing:content-box}#pw3-sw3 small{font-weight:400;opacity:.8}';
     document.head.appendChild(css);
     var lb = document.createElement('label'); lb.id = 'pw3-sw';
     lb.innerHTML = '<input type="checkbox" checked><i></i><span>Photo Locations (' + k + ')</span><small>Tap a circle to see the photo.</small>';
@@ -199,14 +284,20 @@
       SHOW = e.target.checked;
       if (cur) { cur.ds.show = SHOW; try { cur.v.scene.requestRender(); } catch (x) {} }
     });
-    if (!nt) return;
-    var l2 = document.createElement('label'); l2.id = 'pw3-sw2';
-    l2.innerHTML = '<input type="checkbox" checked><i></i><span>Video Flight Paths (' + nt + ')</span><small>Shown at the drone\'s height.</small>';
-    lb.parentNode.insertBefore(l2, lb.nextSibling);
-    l2.querySelector('input').addEventListener('change', function (e) {
-      SHOWT = e.target.checked;
-      if (cur) { cur.dsT.show = SHOWT; try { cur.v.scene.requestRender(); } catch (x) {} }
-    });
+    var last = lb;
+    if (nt) {
+      var l2 = document.createElement('label'); l2.id = 'pw3-sw2';
+      l2.innerHTML = '<input type="checkbox" checked><i></i><span>Video Flight Paths (' + nt + ')</span><small>Shown at the drone\'s height.</small>';
+      lb.parentNode.insertBefore(l2, lb.nextSibling); last = l2;
+      l2.querySelector('input').addEventListener('change', function (e) {
+        SHOWT = e.target.checked;
+        if (cur) { cur.dsT.show = SHOWT; try { cur.v.scene.requestRender(); } catch (x) {} }
+      });
+    }
+    var l3 = document.createElement('label'); l3.id = 'pw3-sw3';
+    l3.innerHTML = '<input type="checkbox"><i></i><span>Contours (2 ft, 10 ft Index)</span><small>Draped on the model.</small>';
+    last.parentNode.insertBefore(l3, last.nextSibling);
+    l3.querySelector('input').addEventListener('change', function (e) { SHOWC = e.target.checked; showC(); });
   }
   if (window.__pwPhotos) { addSwitch(); hook(); }
   document.addEventListener('pw-photos-ready', function () { addSwitch(); hook(); });
