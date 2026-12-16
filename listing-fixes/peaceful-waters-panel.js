@@ -44,6 +44,7 @@
     '.panel .grps .pw-nf-note{padding:10px 12px;border:1px solid #e2c9a8;border-left:4px solid #e8711a;background:#fdf6ee;font-size:13.5px;line-height:1.5;color:#2f2b26}' +
     '.pw-nf-note .pw-nf-h{display:block;margin-bottom:4px;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#b4540f}' +
     '.pw-nf-note .pw-nf-l{display:block}.pw-nf-note .pw-nf-l b{display:inline-block;min-width:14px;font-size:15px;font-weight:800;color:#111}' +
+    '.pw-nf-note .pw-nf-n{display:block;margin-top:6px;font-size:12.5px;line-height:1.45}.pw-nf-note .pw-nf-n b{font-weight:700}' +
     '.row.pw-nf{opacity:.45;cursor:not-allowed}.row.pw-nf input{cursor:not-allowed}' +
     '.row.pw-nf .key{background:repeating-linear-gradient(135deg,#9a9a9a 0 3px,#d6d6d6 3px 6px)!important;border:0!important}' +
     '.row.pw-nf sup{margin-left:2px;font-weight:700;font-size:.85em}' +
@@ -87,7 +88,7 @@
   });
   var note = document.createElement('p'); note.className = 'pw-nf-note';
   // Gregg, Dec 15: more prominent; each symbol in bold on its own line, then a dash and the definition
-  note.innerHTML = '<span class="pw-nf-h">Grayed-Out Layers</span><span class="pw-nf-l"><b>*</b> &ndash; Not present on this property</span><span class="pw-nf-l"><b>^</b> &ndash; Not available in the selected package</span>';
+  note.innerHTML = '<span class="pw-nf-h">Grayed-Out Layers</span><span class="pw-nf-l"><b>*</b> &ndash; Not present on this property</span><span class="pw-nf-l"><b>^</b> &ndash; Not available in the selected package</span><span class="pw-nf-n"><b>Note:</b> This entire tract has only about 9 ft of relief and lies within the floodplain, so it lacks most of the terrain features shown on other properties&rsquo; maps.</span>';
   grps.insertBefore(note, grps.firstChild);
   // the map facts list the tools at the top of the map, now with the GPS point (the page rewrites them per map card)
   function tools() { Array.prototype.forEach.call(document.querySelectorAll('dd'), function (e) {
