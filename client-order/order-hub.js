@@ -903,3 +903,12 @@
   s.src = base + 'mls-package.js?v=4';
   document.body.appendChild(s);
 })();
+
+/* Company Portal tour (Gregg, Dec 16): a click-through tour of the portal, with a Tour button beside Menu. */
+(function () {
+  if (!document.getElementById('pp-pilot') || document.querySelector('script[src*="portal-tour.js"]')) return;
+  var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/';
+  var s = document.createElement('script');
+  s.src = base + 'portal-tour.js?v=1';
+  document.body.appendChild(s);
+})();
