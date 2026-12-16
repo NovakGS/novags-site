@@ -3,7 +3,7 @@
   'use strict';
   var pilot = document.getElementById('pp-pilot');
   var stepsEl = pilot && pilot.querySelector('.hsteps');
-  var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf', CUR_THUMB = '/land-intelligence/comparison-thumb.webp';
+  var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=3', CUR_THUMB = '/land-intelligence/comparison-thumb.webp?v=3';
   var HUB_BASE = (document.currentScript && document.currentScript.src) ? new URL('.', document.currentScript.src).href : '/client-order/';
   // Page strip (same behaviour as the home page's service books): drag an edge, tap or swipe a page, or pick a key
   function ohmInit(ms) {
