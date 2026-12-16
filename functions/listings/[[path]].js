@@ -67,7 +67,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
   }
   // layers.json: the report features drawn as map layers (built from the GIS Layers download + WI DNR, cached a day)
   if (PW_JOB && parts.length === 3 && parts[2] === 'layers.json') {
-    const cache = caches.default, ck = new Request(`${url.origin}/listings/UCHP/peaceful-waters/layers.json?v=1`);
+    const cache = caches.default, ck = new Request(`${url.origin}/listings/UCHP/peaceful-waters/layers.json?v=2`);
     let hit = await cache.match(ck);
     if (!hit) {
       const body = JSON.stringify(await buildPwLayers(bucket, '_listings/UCHP/peaceful-waters/files/26-244-gis-layers.zip'));
@@ -120,7 +120,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const obj = await bucket.get(key);
     if (!obj) return plain(404, 'Not found.');
     let t = await obj.text();
-    if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwFooter(pwPropFacts(pwZoomOut(t)));
+    if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwDownloads(pwFooter(pwPropFacts(pwZoomOut(t))));
     const beacon = gate && request.method === 'GET' ? gate.view(h) : '';
     t = t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${[].concat(EXTRA[key]).map((u) => `<script src="${u}"></script>`).join('')}${beacon}</body>`);
     h.delete('ETag'); h.delete('Accept-Ranges'); h.delete('Content-Length');
@@ -182,4 +182,23 @@ function pwFooter(t) {
   const a = '<span>Mapping by <b>Novak Geospatial Solutions&trade;</b>, a BUCK2NINETY LLC company</span>';
   const b = '<span>Maps, imagery and video &copy; 2026 <b>Novak Geospatial Solutions&trade;</b>, a BUCK2NINETY LLC company</span>';
   return t.split(a).length === 2 ? t.replace(a, () => b) : t;
+}
+
+// Peaceful Waters Downloads tab (Gregg, Dec 16, "Swap them in"): the 4 rebuilt files went live, so each card
+// says what is in it now. Each swap applies only where its text is found once.
+function pwDownloads(t) {
+  const swaps = [
+    ['<span>Every map layer on 8.5 x 11, one map per page: both aerials, night thermal, elevation and 2 ft contours, shaded relief and drainage, raw LiDAR, canopy height, cover and field edges, landforms, water and floodplain, soils, and tax parcels, plus the stewardship baseline and the 1902 and 1984 USGS topos. 17 pages. 16.1 MB.</span>',
+      '<span>Every working layer of the 2D map (32 layers) on 8.5 x 11, one map per page: both aerials, night thermal and the December 7 deer detections, photo and video locations, elevation and 2 ft contours, shaded relief and drainage, raw LiDAR, canopy height, FEMA flood zones, wetlands, ponds, and hydric soils, cover types, field edges, and inside corners, landforms, likely bedding, soils, tax parcels, boundary dimensions and roads, zoning, wells and bedrock, public land and DNR records nearby, and the 1902 and 1984 USGS topos. 24 pages. 25.9 MB.</span>'],
+    ['<span>The aerial, thermal, boundary, parcels, contours, terrain, cover, and the deer, in one file for Google Earth. 93.1 MB.</span>',
+      '<span>The aerial, thermal, boundary, parcels, contours, terrain, cover, and the deer, in one file for Google Earth. 90.8 MB.</span>'],
+    ['<span>Boundary, parcels, contours, ridgelines, drainage, edges, inside corners, and the hunting strategy as KML and GPX for onX, Gaia GPS, Google My Maps, and other apps. 1.6 MB.</span>',
+      '<span>Boundary, tax and adjoining parcels, 2 ft contours, drainage paths, field edges, inside corners, likely bedding, and the December 7 deer sightings as KML and GPX for onX, Gaia GPS, Google My Maps, and other apps. 0.6 MB.</span>'],
+    ['<span>Bedding, pinch points, travel hubs, and the night thermal deer on one 8.5 x 11 map, with the bedding table on page 2. 1.3 MB.</span>',
+      '<span>Likely bedding, inside corners, field edges, and the night thermal deer on one 8.5 x 11 map, with the bedding and inside corner GPS tables on page 2. 1.3 MB.</span>'],
+    ['<span>GeoJSON layers and CSV tables for surveyors, builders, and mapping software, including the cover types, field edges, and inside corners, with a READ ME. 1.7 MB.</span>',
+      '<span>GeoJSON layers and CSV tables for surveyors, builders, and mapping software: boundary, water and wetlands, cover types, field edges, and inside corners, landforms and likely bedding, the December 7 deer sightings, photo and video locations, and public records, with a READ ME. 2.1 MB.</span>'],
+  ];
+  for (const [a, b] of swaps) if (t.split(a).length === 2) t = t.replace(a, () => b);
+  return t;
 }
