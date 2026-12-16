@@ -25,12 +25,14 @@ import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAcces
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
-// Client portals: a company's own address for a job's page, novakgs.com/clientportals/<name>/ (functions/clientportals).
+// Client portals: a company's own address for a job's page, novakgs.com/client-portals/<name>/ (functions/client-portals).
 // The job still lives in R2 under its job slug, and its old /clients/<job>/ address sends visitors to the portal.
-// Gregg, Dec 15: Travis's portal moved from /clientportal/united-country/ to /clientportals/UCHP-UCMLP/
-// (functions/clientportal now forwards the old address).
-export const PORTALS = { 'UCHP-UCMLP': 'hamele-26-244' };
-export const PORTAL_ROOT = '/clientportals/';
+// Gregg, Dec 15: Travis's portal moved from /clientportal/united-country/ to /clientportals/UCHP-UCMLP/.
+// Gregg, Dec 16: it moved again, to /client-portals/uchp-ucmlp/. Both older addresses forward there
+// (functions/clientportal and functions/clientportals), and a realtor already signed in stays signed in.
+// Portal names are lowercase. The admin opens a portal at its own address too, and the admin page lists portals apart.
+export const PORTALS = { 'uchp-ucmlp': 'hamele-26-244' };
+export const PORTAL_ROOT = '/client-portals/';
 const portalOf = (job) => Object.keys(PORTALS).find((n) => PORTALS[n] === job) || '';
 // Listing pages with their own login (Gregg, Dec 15: "this also needs to have it's own login w/ password reset, and
 // tracked on my admin page"). Each is a project here under its own slug, so the admin page lists it with its visits,
@@ -47,7 +49,7 @@ export const DISABLED = { 'hamele-uc-hunting-cf9323': 'Travis Hamele - Proposal 
 // United Country Midwest Lifestyle Properties Portal"; the admin page lists it as that portal, not as the old proposal).
 export const NAMES = {
   'hamele-26-244': { title: 'UC Hunting Properties & United Country Midwest Lifestyle Properties Portal',
-    subtitle: 'Company Portal · novakgs.com/clientportals/UCHP-UCMLP/ · Travis Hamele' },
+    subtitle: 'Company Portal · novakgs.com/client-portals/uchp-ucmlp/ · Travis Hamele' },
 };
 export const listingJob = (path) => Object.keys(LISTINGS).find((j) => LISTINGS[j].path === path) || '';
 const jobBase = (job) => (LISTINGS[job] ? LISTINGS[job].path : portalOf(job) ? `${PORTAL_ROOT}${portalOf(job)}/` : `/clients/${job}/`);
@@ -209,13 +211,15 @@ async function isAdmin(request, env) {
 // The cookie is kept by the browser (Max-Age) until the signed expiry, so one sign-in per browser lasts 24 hours,
 // across browser restarts. Pass the request of an already verified admin to re-send the cookie with the same
 // expiry; without it (a fresh password sign-in) a new 24-hour window starts. Activity never extends the window.
-async function adminCookie(env, request) {
+async function adminCookie(env, request, path = '/clients/') {
   const now = Math.floor(Date.now() / 1000);
   let exp = request ? Number(readCookie(request, ADMIN_COOKIE).split('.')[0]) : 0;
   if (!(exp > now) || exp > now + ADMIN_TTL) exp = now + ADMIN_TTL;
-  return `${ADMIN_COOKIE}=${exp}.${await adminSig(env, exp)}; Path=/clients/; Max-Age=${exp - now}; HttpOnly; Secure; SameSite=Lax`;
+  return `${ADMIN_COOKIE}=${exp}.${await adminSig(env, exp)}; Path=${path}; Max-Age=${exp - now}; HttpOnly; Secure; SameSite=Lax`;
 }
-const clearAdmin = `${ADMIN_COOKIE}=; Path=/clients/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+// signing out ends the admin cookie both under /clients/ and under the portal addresses
+const clearAdmin = [`${ADMIN_COOKIE}=; Path=/clients/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`,
+  `${ADMIN_COOKIE}=; Path=${PORTAL_ROOT}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`];
 
 function redirect(location, cookies = []) {
   const h = new Headers({ Location: location, 'Cache-Control': 'no-store' });
@@ -305,6 +309,15 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('pagehide',flush);setInterval(()=>{if(document.visibilityState==='visible')flush()},120000)})();</script>`;
 // one visit = one browser session (the cookie ends when the browser closes)
 export const newSid = () => hex(crypto.getRandomValues(new Uint8Array(8)));
+// A portal that moved: the sign-in and visit cookies of its old address are set again for the new one (and cleared at the
+// old one), so a realtor already signed in stays signed in. The values are only copied; the new address checks them as usual.
+export function movePortalCookies(request, oldBase, newBase) {
+  const out = [], tok = readCookie(request, COOKIE), sid = readCookie(request, 'nv_sid');
+  if (/^[0-9a-f]{64}$/.test(tok)) out.push(`${COOKIE}=${tok}; Path=${newBase}; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,
+    `${COOKIE}=; Path=${oldBase}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+  if (/^[0-9a-f]{16}$/.test(sid)) out.push(sidCookie(sid, newBase), `nv_sid=; Path=${oldBase}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+  return out;
+}
 const sidCookie = (s, base) => `nv_sid=${s}; Path=${base}; HttpOnly; Secure; SameSite=Lax`;
 export const UI_KINDS = ['click', 'tab', 'view', 'base', 'tool', 'layer', 'opacity', 'results', 'map', 'screen', 'time'];
 
@@ -472,7 +485,8 @@ async function adminHome(env, bucket, cookie, linkNote) {
   }
   const qrBlock = await qrSection(env);
   infos.sort((a, b) => ((stats[b.job] || {}).last || b.man?._uploaded || 0) - ((stats[a.job] || {}).last || a.man?._uploaded || 0));
-  const rows = infos.map(({ job, acc, man }) => {
+  const portals = infos.filter((x) => portalOf(x.job)), projects = infos.filter((x) => !portalOf(x.job));
+  const rows = projects.map(({ job, acc, man }) => {
     const s = stats[job] || {};
     const L = LISTINGS[job];
     const N = NAMES[job];
@@ -482,14 +496,30 @@ async function adminHome(env, bucket, cookie, linkNote) {
       <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
       <td><div class="acts"><a class="pill o" href="/clients/${job}/">Open</a><a class="pill" href="/clients/admin/${job}/">Activity &amp; Password</a></div></td></tr>`;
   }).join('');
-  const body = `<h1>Client Projects</h1><p class="sub">${infos.length} project${infos.length === 1 ? '' : 's'} on novakgs.com. Times are Central.</p>
+  const body = `<h1>Client Projects</h1><p class="sub">${projects.length} project${projects.length === 1 ? '' : 's'} on novakgs.com. Times are Central.</p>
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing), so visits and downloads show as 0.</p>'}
   <div class="card"><table><thead><tr><th>Project</th><th class="hide-s">Published</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
   <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'}</tbody></table></div>
+  ${portalRows(portals, stats)}
   ${sampleRows(stats)}
   ${qrBlock}
   ${await goSection(env, linkNote)}`;
   return adminShell('Client Projects', body, cookie);
+}
+
+// Company portals (Gregg, Dec 16: "i want company portals tracked under a different section on my admin page")
+function portalRows(portals, stats) {
+  if (!portals.length) return '';
+  const rows = portals.map(({ job, acc, man }) => {
+    const s = stats[job] || {}, N = NAMES[job], base = jobBase(job);
+    const site = (N && N.title) || (man && man.site) || (acc && acc.title) || job;
+    return `<tr><td><b>${esc(site)}</b><div class="muted">novakgs.com${esc(base)}${N && N.subtitle ? ' · ' + esc(N.subtitle.split(' · ').pop()) : ''}</div></td>
+      <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
+      <td><div class="acts"><a class="pill o" href="/clients/${job}/">Open</a><a class="pill" href="/clients/admin/${job}/">Activity &amp; Password</a></div></td></tr>`;
+  }).join('');
+  return `<h2>Company Portals</h2><p class="sub">Each partner company's own portal: who opened it, what they used, and the package orders sent from it.</p>
+  <div class="card"><table><thead><tr><th>Portal</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
+  <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function sampleRows(stats) {
@@ -817,8 +847,8 @@ async function adminGoLinks(request, env, cookie) {
 }
 
 async function adminRoute(request, env, bucket, rest) {
-  if (rest[0] === 'logout') return redirect('/clients/', [clearAdmin]);
-  if (!(await isAdmin(request, env))) return redirect('/clients/', [clearAdmin]);
+  if (rest[0] === 'logout') return redirect('/clients/', clearAdmin);
+  if (!(await isAdmin(request, env))) return redirect('/clients/', clearAdmin);
   const cookie = await adminCookie(env, request);
   const url = new URL(request.url);
   if (rest[0] === 'go-links') {
@@ -881,9 +911,12 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   const expected = await sessionToken(access, job);
   const admin = await isAdmin(request, env);
   const signedIn = admin || safeEqual(readCookie(request, COOKIE), expected);
-  // a portal job's old address: visitors go to the portal (the admin keeps viewing here, where the admin cookie works)
-  if (!opts.base && portalOf(job) && !admin && (request.method === 'GET' || request.method === 'HEAD'))
-    return Response.redirect(url.origin + jobBase(job) + url.pathname.slice(oldBase.length) + url.search, 302);
+  // a portal job's old address: visitors go to the portal. The admin goes there too (Gregg, Dec 16), carrying an admin
+  // cookie for the portal addresses, since the usual one only reaches /clients/.
+  if (!opts.base && portalOf(job) && (request.method === 'GET' || request.method === 'HEAD')) {
+    const to = url.origin + jobBase(job) + url.pathname.slice(oldBase.length) + url.search;
+    return admin ? redirect(to, [await adminCookie(env, request, PORTAL_ROOT)]) : Response.redirect(to, 302);
+  }
   const sid = readCookie(request, 'nv_sid');
 
   // activity reports from the page (never from the admin)

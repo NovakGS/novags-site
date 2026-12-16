@@ -243,7 +243,7 @@
 
   // ---- Peaceful Waters portal package cards (Gregg, Dec 15): package name as the big title, full name as the small
   //      label, cards about a third shorter, Peaceful Waters thumbnails, and Listing Media's three kinds of files ----
-  var PW_PORTAL = /\/clientportals\/UCHP-UCMLP\/|\/clients\/hamele-26-244\//.test(location.pathname);
+  var PW_PORTAL = /\/client-portals\/uchp-ucmlp\/|\/clientportals\/UCHP-UCMLP\/|\/clients\/hamele-26-244\//i.test(location.pathname);
   function pkName(t) { return String(t || '').replace(/[‘’'"]/g, '').replace(/\s*Package\b[\s\S]*$/i, '').trim(); }
   function pwCards() {
     if (!PW_PORTAL) return;
@@ -907,7 +907,7 @@
 /* Company Portal: light only (Gregg, Dec 16: "the portal should not have a dark toggle option. default light only").
    The light/dark switch in the header is hidden, and the page is kept on its light theme even if a dark choice was saved. */
 (function () {
-  if (!/^\/clientportals\/|^\/clients\/hamele-26-244\//i.test(location.pathname)) return;
+  if (!/^\/client-portals\/|^\/clientportals\/|^\/clients\/hamele-26-244\//i.test(location.pathname)) return;
   var root = document.documentElement;
   function light() { if (root.getAttribute('data-theme') !== 'light') root.setAttribute('data-theme', 'light'); }
   light();
