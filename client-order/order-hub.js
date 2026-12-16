@@ -643,7 +643,7 @@
         else {
           // a feature without its picture yet (client-order/showcase/<key>.webp) is left out until the file is there
           var im = document.createElement('img');
-          im.src = s.src || HUB_BASE + 'showcase/' + s.k + '.webp?v=2';
+          im.src = s.src || HUB_BASE + 'showcase/' + s.k + '.webp?v=3';
           if (s.fit) { im.style.objectFit = 'contain'; im.style.background = '#3a2e24'; }
           im.alt = s.h.replace(/&amp;/g, '&') + ' on the interactive map'; im.loading = 'lazy'; im.decoding = 'async';
           im.addEventListener('error', function () { f.remove(); });
