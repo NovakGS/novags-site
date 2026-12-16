@@ -622,7 +622,8 @@
         { k: 'routes', h: 'Flight Routes', x: 'Each video&rsquo;s flight path is drawn on the map, so buyers see exactly where every clip was flown.' },
         { k: 'photos', h: 'Photos on the Map', x: 'Numbered pins show where each aerial photo was taken and which way the camera faced. Click one to open it on the map, with the property line drawn in.' },
         { k: 'video', h: 'Videos in the Map', x: 'Click a flight path and its aerial video plays right on the map, with the drone&rsquo;s height shown.' },
-        { k: 'measure', h: 'Measuring Tools', x: 'Measure a distance or an area, drop a GPS point, and swing the view north, south, east, west or straight down.' },
+        { k: 'measure', fit: 1, h: 'Measuring &amp; Elevations', x: 'Measure a distance, an area or an ellipse, or drop a GPS point. Every shape gets an elevation chart (a profile along a line; high and low spots, relief and volume inside an area), and the list exports as CSV or a PDF report.' },
+        { k: 'mreport', h: 'Measurement Report (PDF)', x: 'One click turns every measurement into a branded PDF: a map of each shape with numbered points, its elevation profile or chart, the numbers, and the GPS position of every point, signed with a name and timestamp.' },
         { k: 'thermal', h: 'Night Thermal &amp; Deer Count', x: 'A night thermal flight finds the deer. Each sighting is pinned on the map with its clearest heat photo, the time, and how much warmer it was than the ground.' },
         { k: 'report', h: 'Deer Count Report', x: 'A printable report goes with the thermal map: the confirmed count, how repeat sightings of the same deer were merged, and every sighting plotted.' },
         { k: 'gallery', h: 'Aerial Photo Gallery', x: 'Every aerial photo with the parcel boundary drawn in and a north arrow in the corner. Buyers tap one to see it full size and download it at full resolution.' },
@@ -643,7 +644,8 @@
         else {
           // a feature without its picture yet (client-order/showcase/<key>.webp) is left out until the file is there
           var im = document.createElement('img');
-          im.src = s.src || HUB_BASE + 'showcase/' + s.k + '.webp';
+          im.src = s.src || HUB_BASE + 'showcase/' + s.k + '.webp?v=3';
+          if (s.fit) { im.style.objectFit = 'contain'; im.style.background = '#3a2e24'; }
           im.alt = s.h.replace(/&amp;/g, '&') + ' on the interactive map'; im.loading = 'lazy'; im.decoding = 'async';
           im.addEventListener('error', function () { f.remove(); });
           f.appendChild(im);
