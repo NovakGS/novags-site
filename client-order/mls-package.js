@@ -68,6 +68,8 @@
       var dropSoon = function () { document.querySelectorAll('button,[role=button],li,a').forEach(function (bt) { if (!bt.closest('.psample') && bt !== card && /MLS-Ready Media Package/.test(bt.textContent) && bt.textContent.length < 120) { bt.querySelectorAll('em').forEach(function (e) { if (/Coming Soon/i.test(e.textContent)) e.remove(); }); } }); };
       dropSoon(); new MutationObserver(dropSoon).observe(document.body, { childList: true, subtree: true });
       var b = t.querySelector('.dv-b'); if (b) { b.classList.remove('dv-b-off'); b.innerHTML = 'Open the MLS Package &rarr;'; }
+      // Gregg, Dec 16: the card's title reads "Sample MLS-Ready Media Package"
+      var tb = t.querySelector('b,strong,h3'); if (tb && /^MLS-Ready/.test(tb.textContent.trim())) tb.textContent = 'Sample ' + tb.textContent.trim();
     }
 
     var h = '<div class="mlp-p" role="dialog" aria-modal="true" aria-label="MLS-Ready Media Package"><button type="button" class="mlp-x">Close</button>' +
