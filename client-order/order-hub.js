@@ -543,8 +543,8 @@
     fix(it[0], /Card 1:/, 'Card 2:'); txt(it[0], 'The first (top) card will take you', 'The top card on the right will take you');
     fix(it[2], /Card 3:/, 'Card 3:'); txt(it[2], 'The third card will open', 'The bottom card on the right will open');
     smp.insertBefore(it[1], it[0]);
-    // The tab becomes "Sample"; each card shows its title only and opens on a click, closing any other (Gregg, Dec 14)
-    var st = document.querySelector('.ptab[data-pane="sample"]'); if (st) st.textContent = 'Sample';
+    // The tab becomes "What You Get" (Gregg, Dec 16; was "Sample", Dec 14); each card shows its title only and opens on a click, closing any other
+    var st = document.querySelector('.ptab[data-pane="sample"]'); if (st) st.textContent = 'What You Get';
     var acc = smp.querySelectorAll('.smpi');
     // Gregg, Dec 15: the open card on the left highlights its card on the right (Card 1 the listing page, Card 2 the MLS media, Card 3 the 3D map)
     var right = [big, mls, d3];
@@ -598,7 +598,7 @@
       var h2 = pane.querySelector('h2');
       if (h2) {
         var kick = h2.previousElementSibling, desc = h2.nextElementSibling;
-        if (kick && kick.textContent.trim().length < 40) kick.textContent = 'Sample';
+        if (kick && kick.textContent.trim().length < 40 && kick.tagName === 'P') kick.remove();   // no "Sample" kicker (Gregg, Dec 16)
         h2.textContent = 'What Every Listing Gets';
         if (desc && desc.tagName === 'P') desc.innerHTML = 'Each Land Package is delivered in two parts: the customer-facing listing page your buyers explore, and MLS-ready media for your listing. The pictures on this tab come from a delivered listing; yours is flown and built for your property.';
       }
@@ -634,7 +634,7 @@
       ];
       var show = document.createElement('section');
       show.className = 'oh-show'; show.setAttribute('aria-label', 'The interactive map, feature by feature');
-      show.innerHTML = '<div class="oh-show-h"><div><p class="kick">Sample</p><h2>The Interactive Map</h2><p>What buyers explore on the customer-facing listing page.</p></div>' +
+      show.innerHTML = '<div class="oh-show-h"><div><h2>The Interactive Map</h2><p>What buyers explore on the customer-facing listing page.</p></div>' +
         (href ? '<a class="dv-b" href="' + esc(href) + '" target="_blank" rel="noopener">Open the Sample Listing Page &rarr;</a>' : '') + '</div><div class="oh-shots"></div>';
       var grid = show.querySelector('.oh-shots');
       SHOTS.forEach(function (s) {
@@ -988,7 +988,7 @@
   if (document.querySelector('script[src*="mls-package.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/';
   var s = document.createElement('script');
-  s.src = base + 'mls-package.js?v=6';
+  s.src = base + 'mls-package.js?v=7';
   document.body.appendChild(s);
 })();
 
