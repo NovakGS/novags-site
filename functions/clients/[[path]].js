@@ -755,7 +755,7 @@ async function adminJob(env, bucket, job, cookie, flash) {
   }
   const body = `<p class="muted"><a href="/clients/admin/">← All Projects</a></p>
   <h1>${esc(site)}</h1><p class="sub">${sample ? `Public sample page · <a href="${esc(sample.path)}">novakgs.com${esc(sample.path)}</a>` : `${esc(man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || '')}
-   · <a href="/clients/${job}/">Open the page</a> · <a href="https://novakgs.com${L ? L.path : `/clients/${job}/`}">novakgs.com${L ? L.path : `/clients/${job}/`}</a>`}</p>
+   · <a href="/clients/${job}/">Open the page</a> · <a href="https://novakgs.com${jobBase(job)}">novakgs.com${jobBase(job)}</a>`}</p>
   ${flash ? `<p class="note ok">${flash}</p>` : ''}
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
   ${sample ? '' : `<h2>Password</h2>${pwBlock}`}
