@@ -2,7 +2,8 @@
    Premiere Co-op sample: numbered photo pins with an orange arrow for the way the camera faced, and the
    drone's video flight paths (dashed, with start and end heights). Positions come from gallery/positions.json,
    read on Gregg's PC from the photos and the original videos. A tap on a pin opens the photo viewer
-   (window.__pwPhotos, from peaceful-waters-gallery.js) with its Parcel / Clean switch. */
+   (window.__pwPhotos, from peaceful-waters-gallery.js) with its Parcel / Clean switch. While a video plays in the corner player, an orange dot follows the drone along
+   its flight path (Gregg, Dec 16, like the silo example). */
 (function () {
   'use strict';
   var stack = document.getElementById('stack'), grps = document.querySelector('.panel .grps');
@@ -42,7 +43,10 @@
       '.mk .pw-pl[data-v]{pointer-events:auto;cursor:pointer}.mk .pw-pl{padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.92);border:1.5px solid;color:#1a1a1a;font:700 10.5px/1.35 \'Open Sans\',Arial,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}' +
       '.mapwrap:not(.z2) .pw-x,.mapwrap:not(.z2) .pw-end{display:none}' +
       '.pw-vk{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 2px}.pw-vk[hidden]{display:none}.pw-vk span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}' +
-      '.pw-vk i{display:inline-block;width:18px;height:0;border-top:3px dashed}';
+      '.pw-vk i{display:inline-block;width:18px;height:0;border-top:3px dashed}' +
+      '.stack>.pw-ld{z-index:132}.mk .pw-dot{display:block;width:16px;height:16px;border-radius:999px;background:#f28c28;border:2.5px solid #fff;box-sizing:border-box;pointer-events:none;' +
+      'box-shadow:0 0 0 1px rgba(0,0,0,.55),0 1px 5px rgba(0,0,0,.5);animation:pwdot 1.6s ease-out infinite}' +
+      '@keyframes pwdot{0%{box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 0 0 rgba(242,140,40,.75)}100%{box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 0 14px rgba(242,140,40,0)}}';
     document.head.appendChild(css);
 
     // ---- the layers on the map
@@ -53,7 +57,8 @@
     svg.setAttribute('xmlns', NS); svg.setAttribute('viewBox', '0 0 3600 6770'); svg.setAttribute('preserveAspectRatio', 'none');
     var pimg = document.createElement('img'); pimg.className = 'pw-l pw-pi'; pimg.alt = ''; pimg.draggable = false; pimg.hidden = true;
     var lblL = document.createElement('div'); lblL.className = 'pw-l pw-ll'; lblL.hidden = true;
-    stack.appendChild(pimg); stack.appendChild(lblL); stack.appendChild(pinL);
+    var dotL = document.createElement('div'); dotL.className = 'pw-l pw-ld'; dotL.hidden = true;
+    stack.appendChild(pimg); stack.appendChild(lblL); stack.appendChild(pinL); stack.appendChild(dotL);
     var lastU = 0;
     function drawPaths() {
       var u = parseFloat(getComputedStyle(stack).getPropertyValue('--u')) || 1; if (Math.abs(u - lastU) < 1e-3 && pimg.src) return; lastU = u;
@@ -83,6 +88,17 @@
       if (hover) { mk(lblL, uv(a[0], a[1]), '<span class="pw-pl" data-v="' + i + '" role="button" tabindex="0" style="border-color:' + c + '">&#9673; V' + (i + 1) + '<span class="pw-x"> hover ' + ft(t.startAglFt, a[2]) + '</span></span>'); return; }
       mk(lblL, uv(a[0], a[1]), '<span class="pw-pl" data-v="' + i + '" role="button" tabindex="0" style="border-color:' + c + '">&#9654; V' + (i + 1) + '<span class="pw-x"> start ' + ft(t.startAglFt, a[2]) + '</span></span>');
       mk(lblL, uv(z[0], z[1]), '<span class="pw-pl pw-end" data-v="' + i + '" role="button" tabindex="0" style="border-color:' + c + '">&#9670; V' + (i + 1) + ' end ' + ft(t.endAglFt, z[2]) + '</span>');
+    });
+
+    // the drone's spot while its video plays (sent by peaceful-waters-inlay.js)
+    var dot = null;
+    window.addEventListener('pw-vpos', function (e) {
+      var d = e.detail;
+      if (!d || d.lon == null || d.lat == null) { dotL.hidden = true; return; }
+      var p = uv(d.lon, d.lat);
+      if (!dot) dot = mk(dotL, p, '<span class="pw-dot" title="The drone, at this moment of the video"></span>');
+      dot.style.left = (p[0] * 100) + '%'; dot.style.top = (p[1] * 100) + '%';
+      dotL.hidden = false;
     });
 
     var anyYaw = false;

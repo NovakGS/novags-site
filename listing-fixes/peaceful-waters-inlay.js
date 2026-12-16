@@ -2,7 +2,10 @@
    with the option to expand to full screen", "same with all videos", "and pictures".
    A tap on a video's start, end or hover label (or its path on the 3D map) plays that listing video in a small player
    at the bottom left of the map; a tap on a photo pin shows that photo there. Each has a Parcel / Clean switch,
-   a full-screen button and a close button. Used by peaceful-waters-photo-map.js (2D) and -3d-pins.js (3D). */
+   a full-screen button and a close button. Used by peaceful-waters-photo-map.js (2D) and -3d-pins.js (3D).
+   Gregg, Dec 16: "the silo example has a dot that follows the flight path to correspond to the video as it plays.
+   i want that on this map". While a video plays, its spot on the flight path is sent to both maps as a 'pw-vpos'
+   event (detail {i, t, lon, lat, alt}, or null when the video stops), and the player shows the drone's height. */
 (function () {
   'use strict';
   var BASE = '/listings/UCHP/peaceful-waters/';
@@ -33,12 +36,14 @@
     '#pw-in video,#pw-in img{display:block;width:100%;height:100%;object-fit:contain;background:#000}' +
     '#pw-in img{cursor:zoom-in}' +
     '#pw-in .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;text-align:center;font:600 13px/1.45 \'Open Sans\',Arial,sans-serif;color:#dfe6ea}' +
-    '#pw-in .msg[hidden]{display:none}';
+    '#pw-in .msg[hidden]{display:none}' +
+    '#pw-in .ht{flex:none;padding:2px 7px;border-radius:5px;background:#f28c28;color:#fff;font:700 11.5px/1.35 \'Open Sans\',Arial,sans-serif;white-space:nowrap}' +
+    '#pw-in .ht[hidden]{display:none}';
   document.head.appendChild(css);
 
   var box = document.createElement('div'); box.id = 'pw-in'; box.hidden = true;
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Video and photo player');
-  box.innerHTML = '<div class="bar"><span class="t"></span>' +
+  box.innerHTML = '<div class="bar"><span class="t"></span><span class="ht" hidden title="The drone\'s height above its takeoff spot"></span>' +
     '<span class="sw"><button type="button" data-ver="parceled" aria-pressed="true">Parcel</button><button type="button" data-ver="clean" aria-pressed="false">Clean</button></span>' +
     '<button type="button" class="ic" data-act="full" title="Full screen" aria-label="Full screen">&#x26F6;</button>' +
     '<button type="button" class="ic" data-act="close" title="Close" aria-label="Close">&#x2715;</button></div>' +
@@ -46,7 +51,35 @@
   document.body.appendChild(box);
   var tEl = box.querySelector('.t'), vEl = box.querySelector('video'), iEl = box.querySelector('img'), mEl = box.querySelector('.msg');
   var bP = box.querySelector('[data-ver="parceled"]'), bC = box.querySelector('[data-ver="clean"]');
-  var st = null, tok = 0;
+  var st = null, tok = 0, hEl = box.querySelector('.ht');
+
+  // ---- where the drone is at this moment of the video. The path's points are evenly spaced in time over the
+  // flight's recording (every few frames), so the video's time picks a spot between two points.
+  function at(t, sec) {
+    var p = t && t.path; if (!p || !p.length) return null;
+    var dur = t.seconds || (isFinite(vEl.duration) ? vEl.duration : 0); if (!(dur > 0)) return null;
+    var f = Math.max(0, Math.min(1, sec / dur)) * (p.length - 1), k = Math.min(p.length - 2, Math.floor(f)), r = f - k;
+    if (p.length === 1) return { lon: p[0][0], lat: p[0][1], alt: p[0][2] };
+    var a = p[k], b = p[k + 1], alt = (a[2] != null && b[2] != null) ? a[2] + (b[2] - a[2]) * r : (a[2] != null ? a[2] : b[2]);
+    return { lon: a[0] + (b[0] - a[0]) * r, lat: a[1] + (b[1] - a[1]) * r, alt: alt };
+  }
+  var last = null, raf = 0;
+  function send(d) {
+    if (!d && !last) return; last = d;
+    var ev; try { ev = new CustomEvent('pw-vpos', { detail: d }); } catch (e) { ev = document.createEvent('CustomEvent'); ev.initCustomEvent('pw-vpos', false, false, d); }
+    window.dispatchEvent(ev);
+  }
+  function tick() {
+    raf = 0;
+    if (!st || st.kind !== 'video' || vEl.hidden || !vEl.getAttribute('src')) { hEl.hidden = true; send(null); return; }
+    var P = window.__pwPhotos, t = P && P.tracks && P.tracks[st.i], q = at(t, vEl.currentTime || 0);
+    if (!q) { hEl.hidden = true; send(null); return; }
+    if (q.alt != null && isFinite(q.alt)) { hEl.textContent = '~' + Math.round(q.alt * 3.28084) + ' ft'; hEl.hidden = false; } else hEl.hidden = true;
+    send({ i: st.i, t: t, lon: q.lon, lat: q.lat, alt: q.alt });
+    if (!vEl.paused && !vEl.ended) raf = requestAnimationFrame(tick);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(tick); }
+  ['play', 'playing', 'seeked', 'seeking', 'timeupdate', 'loadedmetadata', 'pause', 'ended'].forEach(function (n) { vEl.addEventListener(n, kick); });
 
   // sit at the bottom left of whichever map is showing, above the 3D map's credit line
   function mapEl() {
@@ -76,7 +109,7 @@
   function msg(t) { mEl.textContent = t; mEl.hidden = !t; }
   function stopVideo() { try { vEl.pause(); } catch (e) {} vEl.removeAttribute('src'); try { vEl.load(); } catch (e) {} }
   function open() { box.hidden = false; place(); }
-  function close() { stopVideo(); box.hidden = true; st = null; }
+  function close() { stopVideo(); box.hidden = true; st = null; hEl.hidden = true; send(null); }
 
   function showVideo(i, ver, at) {
     var P = window.__pwPhotos, t = P && P.tracks && P.tracks[i], my = ++tok;
@@ -84,6 +117,7 @@
     st = { kind: 'video', i: i, ver: ver };
     tEl.innerHTML = '<i style="background:' + COL[i % COL.length] + '"></i>Video ' + (i + 1);
     iEl.hidden = true; vEl.hidden = false; msg(''); setVer(ver); open();
+    hEl.hidden = true; kick();
     if (t && t.src) {
       // a December 15 flight: its own trimmed clip, with no parcel-line version
       bP.disabled = true; bC.disabled = false; setVer('clean'); st.ver = 'clean';
@@ -96,7 +130,7 @@
     }
     var num = t && (t.vnum || VID[t.video]);
     if (!num) {
-      stopVideo(); vEl.hidden = true; bP.disabled = bC.disabled = true;
+      stopVideo(); vEl.hidden = true; bP.disabled = bC.disabled = true; kick();
       msg('Video ' + (i + 1) + ' is a few seconds from the night thermal flight, so it isn’t one of the listing videos.');
       return;
     }
@@ -120,7 +154,7 @@
     if (!pr) { if (P && P.open) P.open(n, ver); return; }
     if (!pr[ver]) ver = pr.parceled ? 'parceled' : 'clean';
     st = { kind: 'photo', n: n, ver: ver };
-    stopVideo(); vEl.hidden = true; iEl.hidden = false; msg('');
+    stopVideo(); vEl.hidden = true; iEl.hidden = false; msg(''); hEl.hidden = true; send(null);
     tEl.textContent = 'Photo ' + n;
     bP.disabled = !pr.parceled; bC.disabled = !pr.clean; setVer(ver);
     var it = pr[ver];
@@ -155,6 +189,7 @@
   window.__pwInlay = {
     video: function (i, ver) { showVideo(+i, ver || 'parceled', 0); },
     photo: function (n, ver) { showPhoto(+n, ver || 'parceled'); },
-    close: close
+    close: close,
+    at: at
   };
 })();
