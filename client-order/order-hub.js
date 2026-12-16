@@ -585,7 +585,7 @@
         '.oh-show-h a.dv-b{flex:none;text-decoration:none}' +
         '.oh-shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}' +
         '.oh-shot{margin:0;display:flex;flex-direction:column;background:var(--panel-solid,#fff);border:1px solid var(--edge,#e3e6ea);border-radius:12px;overflow:hidden}' +
-        '.oh-shot.oh-wide{grid-column:1 / -1}' +
+        '.oh-shot.oh-wide,.oh-shot.oh-wide~.oh-shot:last-child:nth-child(even){grid-column:1 / -1}' +
         '.oh-shot>img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 50%;background:#1a1f26}' +
         '.oh-shot .oh-msw{border-bottom:1px solid var(--edge,#e3e6ea)}' +
         '.oh-shot figcaption{padding:11px 14px 13px;font-size:13.5px;line-height:1.5;color:var(--muted)}' +
@@ -620,10 +620,12 @@
       var SHOTS = [
         { k: 'layers', wide: 1, el: strip, h: 'Map Layers', x: 'Two dozen or more layers: the drone orthomosaic, night thermal, landforms, tax parcels, soils, and more. Buyers turn each one on and off and set how see-through it is.' },
         { k: 'routes', h: 'Flight Routes', x: 'Each video&rsquo;s flight path is drawn on the map, so buyers see exactly where every clip was flown.' },
-        { k: 'photos', h: 'Photos on the Map', x: 'Photo pins show where each aerial photo was taken and which way the camera faced. Click one to open it full size.' },
-        { k: 'video', h: 'Videos in the Map', x: 'The aerial videos play right on the map, inlaid where they were flown.' },
-        { k: 'measure', h: 'Measuring Tools', x: 'Measure a distance or an area right on the map, and get the GPS coordinates of any spot.' },
-        { k: 'thermal', src: HUB_BASE + 'listing-thermal.webp', h: 'Night Thermal &amp; Deer Count', x: 'A night thermal flight shows the deer on the property, with the count.' },
+        { k: 'photos', h: 'Photos on the Map', x: 'Numbered pins show where each aerial photo was taken and which way the camera faced. Click one to open it on the map, with the property line drawn in.' },
+        { k: 'video', h: 'Videos in the Map', x: 'Click a flight path and its aerial video plays right on the map, with the drone&rsquo;s height shown.' },
+        { k: 'measure', h: 'Measuring Tools', x: 'Measure a distance or an area, drop a GPS point, and swing the view north, south, east, west or straight down.' },
+        { k: 'thermal', h: 'Night Thermal &amp; Deer Count', x: 'A night thermal flight finds the deer. Each sighting is pinned on the map with its clearest heat photo, the time, and how much warmer it was than the ground.' },
+        { k: 'water', h: 'Water, Wet Ground &amp; Contours', x: 'Open water, wet ground and cover shaded from the survey, with elevation contours and nearby DNR records flagged.' },
+        { k: 'parcels', h: 'Parcels &amp; Soils', x: 'Tax parcel lines and numbers, soil map units, and the public land next door, all on the drone imagery.' },
         { k: '3d', src: d3src, h: '3D Interactive Parcel Map', x: 'A true-to-scale 3D model of the whole property that buyers can fly around and measure.' }
       ];
       var show = document.createElement('section');
