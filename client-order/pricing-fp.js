@@ -44,7 +44,7 @@
       }
     }
     var cap = document.querySelector('.licap');
-    if (cap) cap.innerHTML = '<b>Value Listing Cap:</b> No package ever costs more than 0.6% of the listing price.';
+    if (cap) cap.innerHTML = '<b>Value Listing Cap:</b> No Land Package ever costs more than 0.6% of the listing price.';
     var sec = t.closest('section') || document;
     var notes = sec.querySelectorAll('p.body span');
     for (var j = 0; j < notes.length; j++) {
@@ -56,20 +56,25 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
 
-/* Gregg's style (Dec 14): package names in single quotes, followed by package or packages: 'Read,' 'Know,' or 'Experience' packages. */
+/* Gregg's style (Dec 14): package names in single quotes. Dec 16: followed by Land Package or Land Packages, site-wide:
+   'Read,' 'Know,' or 'Experience' Land Packages; 'See' Land Package. */
 (function () {
   var N = '(See|Read|Know|Experience)';
   var LQ = '\u2018', RQ = '\u2019';
-  function pkg(pre, word) { return /\b(with|than|to|off|of|in|for|from) (the )?$/.test(pre) ? word.toLowerCase() : word; }
-  var LIST = new RegExp('(?:[Tt]he )?' + N + ', ' + N + ',? (or|and) (?:the )?' + N + ' (Packages?)\\b', 'g');
-  var ONE = new RegExp('(?:[Tt]he )?' + N + ' (Packages?)\\b', 'g');
+  function pkg(pre, word) { return 'Land ' + word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(); }
+  var LIST = new RegExp('([Tt]he )?' + N + ', ' + N + ',? (or|and) (?:the )?' + N + ' ([Pp]ackages?)\\b', 'g');
+  var ONE = new RegExp('([Tt]he )?' + N + ' (Packages?)\\b', 'g');
   var PRICE = new RegExp('\\bthe ' + N + ' price\\b', 'g');
+  // already in quotes, but without "Land": 'See' package, 'Know' Packages, 'Read,' package
+  var QUOTED = new RegExp('[\u2018\'](See|Read|Know|Experience)(,?)[\u2019\']\\s+(?!Land\\b)[Pp]ackage(s?)\\b', 'g');
   function fix(t) {
     var o = t;
-    t = t.replace(LIST, function (m, a, b, c, d, w, i, all) { return LQ + a + ',' + RQ + ' ' + LQ + b + ',' + RQ + ' ' + c + ' ' + LQ + d + RQ + ' ' + pkg(all.slice(0, i), 'Packages'); });
-    t = t.replace(ONE, function (m, a, w, i, all) { return LQ + a + RQ + ' ' + pkg(all.slice(0, i), w); });
-    t = t.replace(PRICE, LQ + '$1' + RQ + ' package price');
-    t = t.replace(/\btake 2\/3 of (?=\u2018See\u2019 package price)/, 'take 75% of ');
+    t = t.replace(LIST, function (m, the, a, b, c, d, w, i, all) { return (the || '') + LQ + a + ',' + RQ + ' ' + LQ + b + ',' + RQ + ' ' + c + ' ' + LQ + d + RQ + ' ' + pkg(all.slice(0, i), 'Packages'); });
+    t = t.replace(ONE, function (m, the, a, w, i, all) { return (the || '') + LQ + a + RQ + ' ' + pkg(all.slice(0, i), w); });
+    t = t.replace(PRICE, 'the ' + LQ + '$1' + RQ + ' Land Package price');
+    t = t.replace(/\btake 2\/3 of (?=the \u2018See\u2019 Land Package price)/, 'take 75% of ');
+    t = t.replace(QUOTED, function (m, a, c, s) { return LQ + a + c + RQ + ' Land Package' + s; });
+    t = t.replace(/\bRequested Package\/Service\b/g, 'Requested Land Package/Service');
     return t === o ? null : t;
   }
   function walk(root) {
