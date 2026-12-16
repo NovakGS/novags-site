@@ -323,3 +323,7 @@ a.oh-big:hover .ohm-stage{border-color:var(--or)}
 /* Sample tab Card 1 as bullets (Gregg, Dec 15) */
 .smpi .oh-c1{margin:4px 0 0;padding-left:18px}
 .smpi .oh-c1 li{margin:0 0 4px}
+/* Founding Partner Terms card: Travis's two company logos side by side with a thin divider (Gregg, Dec 16) */
+.fp .fp-pair.oh-prep-pair{flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:14px!important}
+.fp .fp-pair.oh-prep-pair .uch-bar{display:block!important;flex:none;width:1px;height:calc(var(--lh,44px)*1.1);background:currentColor;opacity:.25}
+@media (max-width:460px){.fp .fp-pair.oh-prep-pair{--lh:32px!important;gap:10px!important}}

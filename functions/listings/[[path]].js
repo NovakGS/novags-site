@@ -115,12 +115,12 @@ export async function onRequest({ request, env, params, waitUntil }) {
 
   // Per-listing script added after the page was built (Peaceful Waters: 3D shows the Drone Model only, #3d opens it).
   // Peaceful Waters also gets the photo gallery (Parcel/Clean switch, north arrows) and the map's photo pins and video flight paths.
-  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': ['/listing-fixes/peaceful-waters-3d.js?v=2', '/listing-fixes/peaceful-waters-gallery.js?v=8', '/listing-fixes/peaceful-waters-photo-map.js?v=16', '/listing-fixes/peaceful-waters-thermal.js?v=2', '/listing-fixes/peaceful-waters-3d-pins.js?v=9', '/listing-fixes/peaceful-waters-inlay.js?v=6', '/listing-fixes/peaceful-waters-panel.js?v=11', '/listing-fixes/peaceful-waters-gps.js?v=4', '/listing-fixes/peaceful-waters-layers.js?v=15', '/listing-fixes/peaceful-waters-zoom.js?v=1', '/listing-fixes/peaceful-waters-counts.js?v=2', '/listing-fixes/peaceful-waters-contact.js?v=1'] };
+  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': ['/listing-fixes/peaceful-waters-3d.js?v=2', '/listing-fixes/peaceful-waters-gallery.js?v=8', '/listing-fixes/peaceful-waters-photo-map.js?v=16', '/listing-fixes/peaceful-waters-thermal.js?v=2', '/listing-fixes/peaceful-waters-3d-pins.js?v=9', '/listing-fixes/peaceful-waters-inlay.js?v=7', '/listing-fixes/peaceful-waters-panel.js?v=12', '/listing-fixes/peaceful-waters-gps.js?v=4', '/listing-fixes/peaceful-waters-layers.js?v=15', '/listing-fixes/peaceful-waters-zoom.js?v=1', '/listing-fixes/peaceful-waters-counts.js?v=2', '/listing-fixes/peaceful-waters-contact.js?v=1'] };
   if (EXTRA[key]) {
     const obj = await bucket.get(key);
     if (!obj) return plain(404, 'Not found.');
     let t = await obj.text();
-    if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwPropFacts(pwZoomOut(t));
+    if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwFooter(pwPropFacts(pwZoomOut(t)));
     const beacon = gate && request.method === 'GET' ? gate.view(h) : '';
     t = t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${[].concat(EXTRA[key]).map((u) => `<script src="${u}"></script>`).join('')}${beacon}</body>`);
     h.delete('ETag'); h.delete('Accept-Ranges'); h.delete('Content-Length');
@@ -173,4 +173,13 @@ function pwPropFacts(t) {
   ];
   for (const [a, b] of swaps) if (t.split(a).length === 2) t = t.replace(a, () => b);
   return t;
+}
+
+
+// Peaceful Waters footer (Gregg, Dec 16, "Add my line"): the brokerage line stays as it is, and the Novak|GS
+// credit beside it now states the copyright on the maps, imagery and video. Applies only where the credit is found once.
+function pwFooter(t) {
+  const a = '<span>Mapping by <b>Novak Geospatial Solutions&trade;</b>, a BUCK2NINETY LLC company</span>';
+  const b = '<span>Maps, imagery and video &copy; 2026 <b>Novak Geospatial Solutions&trade;</b>, a BUCK2NINETY LLC company</span>';
+  return t.split(a).length === 2 ? t.replace(a, () => b) : t;
 }
