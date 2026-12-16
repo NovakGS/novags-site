@@ -243,7 +243,7 @@
 
   // ---- Peaceful Waters portal package cards (Gregg, Dec 15): package name as the big title, full name as the small
   //      label, cards about a third shorter, Peaceful Waters thumbnails, and Listing Media's three kinds of files ----
-  var PW_PORTAL = /\/clientportals\/UCHP-UCMLP\/|\/clients\/hamele-26-244\//.test(location.pathname);
+  var PW_PORTAL = /\/client-portals\/uchp-ucmlp\/|\/clientportals\/UCHP-UCMLP\/|\/clients\/hamele-26-244\//i.test(location.pathname);
   function pkName(t) { return String(t || '').replace(/[‘’'"]/g, '').replace(/\s*Package\b[\s\S]*$/i, '').trim(); }
   function pwCards() {
     if (!PW_PORTAL) return;
@@ -902,6 +902,25 @@
   var s = document.createElement('script');
   s.src = base + 'mls-package.js?v=4';
   document.body.appendChild(s);
+})();
+
+/* Company Portal: light only (Gregg, Dec 16: "the portal should not have a dark toggle option. default light only").
+   The light/dark switch in the header is hidden, and the page is kept on its light theme even if a dark choice was saved. */
+(function () {
+  if (!/^\/client-portals\/|^\/clientportals\/|^\/clients\/hamele-26-244\//i.test(location.pathname)) return;
+  var root = document.documentElement;
+  function light() { if (root.getAttribute('data-theme') !== 'light') root.setAttribute('data-theme', 'light'); }
+  light();
+  if (window.MutationObserver) new MutationObserver(light).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  var st = document.createElement('style');
+  st.textContent = '.oh-nodark{display:none!important}';
+  document.head.appendChild(st);
+  ['uch', 'uch-mini'].forEach(function (id) {
+    var h = document.getElementById(id); if (!h) return;
+    [].forEach.call(h.querySelectorAll('.theme-toggle,button,[role="button"]'), function (b) {
+      if (b.classList.contains('theme-toggle') || /theme|dark mode|light mode/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.title || ''))) b.classList.add('oh-nodark');
+    });
+  });
 })();
 
 /* Company Portal tour (Gregg, Dec 16): a click-through tour of the portal, with a Tour button beside Menu. */
