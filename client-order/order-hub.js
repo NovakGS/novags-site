@@ -569,6 +569,87 @@
       '<li>Full suite of downloadable reports including the site&rsquo;s complete map book, online map files (OnX, HuntWise, etc.), and GIS files.</li></ul>';
     var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), nd;
     while ((nd = tw.nextNode())) if (/see\s+three\s+cards/.test(nd.nodeValue)) nd.nodeValue = nd.nodeValue.replace(/see(\s+)three(\s+)cards/, 'see$1two$2cards');
+
+    // Gregg, Dec 16: "move the MLS Media Package card (image and all) to the left pane under the card descriptions. Make the
+    // sample generic, not just focused on Peaceful Waters. Then make the right pane a series of images showcasing the various
+    // features of the interactive map including layers, flight routes, inlaid videos and photos, measurement tools etc."
+    (function () {
+      var pane = document.getElementById('pp-sample'); if (!pane || pane.querySelector('.oh-mlsl')) return;
+      var css = document.createElement('style');
+      css.textContent =
+        '.oh-mlsl{display:flex;flex-direction:column;width:100%;max-width:400px;margin:14px 0 4px}' +
+        '.oh-mlsl .dv-i{aspect-ratio:2/1;min-height:0}' +
+        '.oh-show{max-width:1000px}' +
+        '.oh-show-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 18px;margin:0 0 14px}' +
+        '.oh-show-h h2{margin:2px 0 4px;font-size:24px;line-height:1.2}.oh-show-h p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}' +
+        '.oh-show-h a.dv-b{flex:none;text-decoration:none}' +
+        '.oh-shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}' +
+        '.oh-shot{margin:0;display:flex;flex-direction:column;background:var(--panel-solid,#fff);border:1px solid var(--edge,#e3e6ea);border-radius:12px;overflow:hidden}' +
+        '.oh-shot.oh-wide{grid-column:1 / -1}' +
+        '.oh-shot>img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 50%;background:#1a1f26}' +
+        '.oh-shot .oh-msw{border-bottom:1px solid var(--edge,#e3e6ea)}' +
+        '.oh-shot figcaption{padding:11px 14px 13px;font-size:13.5px;line-height:1.5;color:var(--muted)}' +
+        '.oh-shot figcaption b{display:block;margin:0 0 2px;font-size:15.5px;color:var(--ink)}' +
+        '.oh-show.oh-hl,.oh-mlsl.oh-hl{outline:3px solid var(--or);outline-offset:4px;border-radius:12px}' +
+        '@media (max-width:1100px){.oh-shots{grid-template-columns:1fr}}';
+      document.head.appendChild(css);
+
+      // generic wording on the left (the page's own words name Peaceful Waters)
+      var h2 = pane.querySelector('h2');
+      if (h2) {
+        var kick = h2.previousElementSibling, desc = h2.nextElementSibling;
+        if (kick && kick.textContent.trim().length < 40) kick.textContent = 'Sample';
+        h2.textContent = 'What Every Listing Gets';
+        if (desc && desc.tagName === 'P') desc.innerHTML = 'Each Land Package is delivered in two parts: the customer-facing listing page your buyers explore, and MLS-ready media for your listing. The pictures on this tab come from a delivered listing; yours is flown and built for your property.';
+      }
+      pane.querySelectorAll('p').forEach(function (p) { if (/not a sample|Peaceful Waters itself/i.test(p.textContent) && !p.closest('.smpi')) p.remove(); });
+      var c2 = acc[1] && acc[1].querySelector(':scope > span');
+      if (c2) {
+        var keep = [].slice.call(c2.querySelectorAll('.smp-pdf, a[href$=".pdf"]')).filter(function (a) { return !a.parentElement.closest('.smp-pdf') || a.matches('.smp-pdf'); });
+        c2.innerHTML = 'Every aerial photo sized and numbered to your MLS&rsquo;s photo rules, with no logos or contact info, ready to upload, plus the aerial videos. Download them one at a time or all at once from the card below.';
+        keep.forEach(function (k) { c2.appendChild(document.createTextNode(' ')); c2.appendChild(k); });
+      }
+      // the MLS card, image and all, goes under the card descriptions
+      mls.classList.add('oh-mlsl');
+      smp.parentNode.insertBefore(mls, smp.nextSibling);
+      right[1] = mls;
+
+      // the right pane: the interactive map, feature by feature
+      var strip = big.querySelector('.oh-msw'), href = big.getAttribute('href') || '';
+      var d3src = d3i ? (d3i.currentSrc || d3i.src) : '';
+      var SHOTS = [
+        { k: 'layers', wide: 1, el: strip, h: 'Map Layers', x: 'Two dozen or more layers: the drone orthomosaic, night thermal, landforms, tax parcels, soils, and more. Buyers turn each one on and off and set how see-through it is.' },
+        { k: 'routes', h: 'Flight Routes', x: 'Each video&rsquo;s flight path is drawn on the map, so buyers see exactly where every clip was flown.' },
+        { k: 'photos', h: 'Photos on the Map', x: 'Photo pins show where each aerial photo was taken and which way the camera faced. Click one to open it full size.' },
+        { k: 'video', h: 'Videos in the Map', x: 'The aerial videos play right on the map, inlaid where they were flown.' },
+        { k: 'measure', h: 'Measuring Tools', x: 'Measure a distance or an area right on the map, and get the GPS coordinates of any spot.' },
+        { k: 'thermal', src: HUB_BASE + 'listing-thermal.webp', h: 'Night Thermal &amp; Deer Count', x: 'A night thermal flight shows the deer on the property, with the count.' },
+        { k: '3d', src: d3src, h: '3D Interactive Parcel Map', x: 'A true-to-scale 3D model of the whole property that buyers can fly around and measure.' }
+      ];
+      var show = document.createElement('section');
+      show.className = 'oh-show'; show.setAttribute('aria-label', 'The interactive map, feature by feature');
+      show.innerHTML = '<div class="oh-show-h"><div><p class="kick">Sample</p><h2>The Interactive Map</h2><p>What buyers explore on the customer-facing listing page.</p></div>' +
+        (href ? '<a class="dv-b" href="' + esc(href) + '" target="_blank" rel="noopener">Open the Sample Listing Page &rarr;</a>' : '') + '</div><div class="oh-shots"></div>';
+      var grid = show.querySelector('.oh-shots');
+      SHOTS.forEach(function (s) {
+        var f = document.createElement('figure');
+        f.className = 'oh-shot' + (s.wide ? ' oh-wide' : ''); f.setAttribute('data-k', s.k);
+        if (s.el) f.appendChild(s.el);
+        else {
+          // a feature without its picture yet (client-order/showcase/<key>.webp) is left out until the file is there
+          var im = document.createElement('img');
+          im.src = s.src || HUB_BASE + 'showcase/' + s.k + '.webp';
+          im.alt = s.h.replace(/&amp;/g, '&') + ' on the interactive map'; im.loading = 'lazy'; im.decoding = 'async';
+          im.addEventListener('error', function () { f.remove(); });
+          f.appendChild(im);
+        }
+        var cap = document.createElement('figcaption'); cap.innerHTML = '<b>' + s.h + '</b>' + s.x; f.appendChild(cap);
+        grid.appendChild(f);
+      });
+      g.parentNode.insertBefore(show, g);
+      g.remove();
+      right[0] = show;
+    })();
   })();
   // Pricing tab: the Lot Series and Farm Data add-ons have no listed price, so their label says Quoted Separately (Gregg, Dec 15)
   (function () {
@@ -900,7 +981,7 @@
   if (document.querySelector('script[src*="mls-package.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/';
   var s = document.createElement('script');
-  s.src = base + 'mls-package.js?v=4';
+  s.src = base + 'mls-package.js?v=5';
   document.body.appendChild(s);
 })();
 
@@ -928,6 +1009,6 @@
   if (!document.getElementById('pp-pilot') || document.querySelector('script[src*="portal-tour.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/';
   var s = document.createElement('script');
-  s.src = base + 'portal-tour.js?v=2';
+  s.src = base + 'portal-tour.js?v=3';
   document.body.appendChild(s);
 })();

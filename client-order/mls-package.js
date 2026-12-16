@@ -1,9 +1,11 @@
 /* Peaceful Waters portal, Card 2 "MLS-Ready Media Package" (Gregg, Dec 15): once the MLS-ready photos and videos
    are uploaded (hamele-26-244/mls/mls.json + downloads/mls/...), the card opens a panel to download them, one at a time
-   or all at once. Until mls.json exists the card stays Coming Soon. */
+   or all at once. Until mls.json exists the card stays Coming Soon.
+   Gregg, Dec 16: the card sits in the Sample tab's left pane, under the card descriptions (order-hub.js moves it there),
+   and its wording is generic: it is the sample of what every listing gets. */
 (function () {
   'use strict';
-  var card = document.querySelector('.psample .dv-off'); if (!card) return;
+  var card = document.querySelector('#pp-sample .dv-off') || document.querySelector('.psample .dv-off'); if (!card) return;
   var JB = location.pathname.replace(/[^/]*$/, '');
   var test = new URLSearchParams(location.search).get('mlstest') === '1';
   var MAN = test ? '/client-order/mls-test.json' : JB + 'mls/mls.json';
@@ -46,18 +48,18 @@
     card.classList.remove('dv-off'); card.classList.add('mlp-card'); card.removeAttribute('aria-disabled');
     card.setAttribute('role', 'button'); card.tabIndex = 0;
     var di = card.querySelector('.dv-i');
-    if (di) { di.classList.remove('dv-w', 'dv-soon'); di.innerHTML = first ? '<img src="' + esc(u(first.t)) + '" alt="MLS-ready aerial photo of Peaceful Waters" loading="lazy" decoding="async">' : ''; }
+    if (di) { di.classList.remove('dv-w', 'dv-soon'); di.innerHTML = first ? '<img src="' + esc(u(first.t)) + '" alt="Sample MLS-ready aerial photo" loading="lazy" decoding="async">' : ''; }
     var parts = []; function pl(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); } if (nPh) parts.push(pl(nPh, 'photo')); if (nV) parts.push(pl(nV, 'video'));
     var t = card.querySelector('.dv-t');
     if (t) {
-      var sp = t.querySelector('span:not(.dv-b)'); if (sp) sp.textContent = 'Every photo sized and numbered to the SCWMLS rules, with no logos or contact info, ready to upload: ' + parts.join(' and ') + '.';
-      var dropSoon = function () { document.querySelectorAll('button,[role=button],li,a').forEach(function (bt) { if (!bt.closest('.psample') && /MLS-Ready Media Package/.test(bt.textContent) && bt.textContent.length < 120) { bt.querySelectorAll('em').forEach(function (e) { if (/Coming Soon/i.test(e.textContent)) e.remove(); }); } }); };
+      var sp = t.querySelector('span:not(.dv-b)'); if (sp) sp.textContent = 'Every photo sized and numbered to the MLS rules, with no logos or contact info, ready to upload. This sample: ' + parts.join(' and ') + '.';
+      var dropSoon = function () { document.querySelectorAll('button,[role=button],li,a').forEach(function (bt) { if (!bt.closest('.psample') && bt !== card && /MLS-Ready Media Package/.test(bt.textContent) && bt.textContent.length < 120) { bt.querySelectorAll('em').forEach(function (e) { if (/Coming Soon/i.test(e.textContent)) e.remove(); }); } }); };
       dropSoon(); new MutationObserver(dropSoon).observe(document.body, { childList: true, subtree: true });
       var b = t.querySelector('.dv-b'); if (b) { b.classList.remove('dv-b-off'); b.innerHTML = 'Open the MLS Package &rarr;'; }
     }
 
     var h = '<div class="mlp-p" role="dialog" aria-modal="true" aria-label="MLS-Ready Media Package"><button type="button" class="mlp-x">Close</button>' +
-      '<p class="mlp-k">Peaceful Waters</p><h2>MLS-Ready Media Package</h2>' +
+      '<p class="mlp-k">Sample Listing</p><h2>MLS-Ready Media Package</h2>' +
       '<p class="mlp-s">Sized and numbered to the South Central Wisconsin MLS rules, with no logos or contact info. Download everything at once, or one file at a time.</p>';
     if (M.zips && M.zips.length) {
       h += '<div class="mlp-all">';

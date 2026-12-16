@@ -94,8 +94,8 @@
   }
   function pkgCards() { var p = $('.pord .oh-pks'); return p ? p : null; }
   function mlsCard() {
-    var c = $('.psample .mlp-card'); if (c) return c;
-    var off = $$('.psample .dv-off').filter(function (x) { return /MLS/i.test(txt(x)); })[0]; if (off) return off;
+    var c = $('#pp-sample .mlp-card') || $('.psample .mlp-card'); if (c) return c;
+    var off = $$('#pp-sample .dv-off, .psample .dv-off').filter(function (x) { return /MLS/i.test(txt(x)); })[0]; if (off) return off;
     var t = byText($('.psample'), 'b,strong,h3,span', /MLS-Ready Media Package/i);
     return t && (t.closest('a,[role="button"],.dv-c,.dv') || t);
   }
@@ -166,7 +166,9 @@
           ' then take you through the documents to sign, the flights, and delivery and review. Open any step from the list on the left.';
       } },
     { h: 'MLS-Ready Media Package', pane: 'sample', t: [mlsCard],
-      x: function () { return 'In the <b>' + tabName('sample', 'Sample') + '</b> tab: download your listing&rsquo;s MLS-ready photos and videos here, one at a time or all at once.'; } },
+      x: function () { return 'In the <b>' + tabName('sample', 'Sample') + '</b> tab: every listing gets MLS-ready photos and videos, to download one at a time or all at once.'; } },
+    { h: 'The Interactive Map', pane: 'sample', t: ['.psample .oh-show-h', '.psample .oh-show'],
+      x: 'What buyers explore on your listing page, feature by feature: map layers, flight routes, photos and videos on the map, measuring tools, and more.' },
     { h: 'Your Listings', pane: 'how', t: ['.puc .uc-l', '.puc', '.ptab[data-pane="how"]'],
       x: function () { return 'Finished listings show up in the <b>' + tabName('how', 'UC Listing Pages') + '</b> tab, each with a link to its buyer-facing listing page.'; } },
     { h: 'Menu', t: [menuBtn],
