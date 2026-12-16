@@ -624,6 +624,9 @@
         { k: 'video', h: 'Videos in the Map', x: 'Click a flight path and its aerial video plays right on the map, with the drone&rsquo;s height shown.' },
         { k: 'measure', h: 'Measuring Tools', x: 'Measure a distance or an area, drop a GPS point, and swing the view north, south, east, west or straight down.' },
         { k: 'thermal', h: 'Night Thermal &amp; Deer Count', x: 'A night thermal flight finds the deer. Each sighting is pinned on the map with its clearest heat photo, the time, and how much warmer it was than the ground.' },
+        { k: 'report', h: 'Deer Count Report', x: 'A printable report goes with the thermal map: the confirmed count, how repeat sightings of the same deer were merged, and every sighting plotted.' },
+        { k: 'gallery', h: 'Aerial Photo Gallery', x: 'Every aerial photo with the parcel boundary drawn in and a north arrow in the corner. Buyers tap one to see it full size and download it at full resolution.' },
+        { k: 'facts', h: 'Property Facts', x: 'The numbers buyers ask about first: acres, deer counted, timber, elevation, flood zone, tax parcels, watershed and the public land next door, each with a button that shows it on the map.' },
         { k: 'water', h: 'Water, Wet Ground &amp; Contours', x: 'Open water, wet ground and cover shaded from the survey, with elevation contours and nearby DNR records flagged.' },
         { k: 'parcels', h: 'Parcels &amp; Soils', x: 'Tax parcel lines and numbers, soil map units, and the public land next door, all on the drone imagery.' },
         { k: '3d', src: d3src, h: '3D Interactive Parcel Map', x: 'A true-to-scale 3D model of the whole property that buyers can fly around and measure.' }
