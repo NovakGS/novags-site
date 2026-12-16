@@ -224,6 +224,8 @@
     // a tap on a video label or path plays that video in the corner player (Gregg, Dec 15)
     hd.setInputAction(function (ev) {
       if (window.__pwPick && window.__pwPick.on3d) return;
+      // while measuring (Distance or Area on), a click only adds a point (Gregg, Dec 16)
+      var dd = scene.canvas.ownerDocument; if (['mLine', 'mArea'].some(function (id) { var m = dd.getElementById(id); return m && m.classList.contains('on'); })) return;
       if (!ds.show && !dsT.show) return;
       var hits = scene.drillPick(ev.position, 5) || [];
       for (var i = 0; i < hits.length; i++) {
@@ -240,6 +242,7 @@
     }, C.ScreenSpaceEventType.LEFT_CLICK);
     // the pointer becomes a hand over a pin, a video label or a path
     hd.setInputAction(function (ev) {
+      var dd = scene.canvas.ownerDocument; if ((window.__pwPick && window.__pwPick.on3d) || ['mLine', 'mArea'].some(function (id) { var m = dd.getElementById(id); return m && m.classList.contains('on'); })) return;
       var hit = scene.pick(ev.endPosition), id = hit && hit.id,
         on = !!(id && ((id.__pwN != null && ds.show) || (id.__pwV != null && dsT.show)));
       scene.canvas.style.cursor = on ? 'pointer' : '';
