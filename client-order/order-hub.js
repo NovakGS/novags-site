@@ -441,7 +441,7 @@
     var p = sec.querySelector('p.body');
     if (p) {
       // Gregg, Dec 14: no Contact tab picture; say where Novak|GS shows (the Contact tab and the footer credit)
-      p.textContent = 'Your customer-facing package arrives with calls-to-action (CTA) buttons leading buyers directly to calling/texting or emailing you. Everything on the page is branded for United Country\u2019s brands. Novak|GS information is only shown on the Contact tab, and in a one-line \u201cMapping by Novak Geospatial Solutions\u2122, a BUCK2NINETY LLC company\u201d credit in the footer.';
+      p.textContent = 'Your customer-facing package arrives with calls-to-action (CTA) buttons leading buyers directly to calling/texting or emailing you. Everything on the page is branded for United Country\u2019s brands. Novak|GS information is only shown on the Contact tab, and in a one-line \u201cMaps, imagery and video \u00a9 2026 Novak Geospatial Solutions\u2122, a BUCK2NINETY LLC company\u201d credit in the footer.';
     }
     sec.querySelectorAll('.card').forEach(function (c) {
       var t = c.querySelector('strong'), sp = c.querySelector('span');

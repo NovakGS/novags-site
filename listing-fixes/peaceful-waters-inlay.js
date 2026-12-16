@@ -5,7 +5,10 @@
    a full-screen button and a close button. Used by peaceful-waters-photo-map.js (2D) and -3d-pins.js (3D).
    Gregg, Dec 16: "the silo example has a dot that follows the flight path to correspond to the video as it plays.
    i want that on this map". While a video plays, its spot on the flight path is sent to both maps as a 'pw-vpos'
-   event (detail {i, t, lon, lat, alt}, or null when the video stops), and the player shows the drone's height. */
+   event (detail {i, t, lon, lat, alt}, or null when the video stops), and the player shows the drone's height.
+   Gregg, Dec 16: "video inlay's should start small like they are, but have an intermediary option to make it twice
+   as large without going directly to full screen. full screeen option should remain." A 2x button doubles the player
+   (as far as the map and window allow); it opens small every time, and full screen stays as it was. */
 (function () {
   'use strict';
   var BASE = '/listings/UCHP/peaceful-waters/';
@@ -38,19 +41,22 @@
     '#pw-in .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;text-align:center;font:600 13px/1.45 \'Open Sans\',Arial,sans-serif;color:#dfe6ea}' +
     '#pw-in .msg[hidden]{display:none}' +
     '#pw-in .ht{flex:none;padding:2px 7px;border-radius:5px;background:#f28c28;color:#fff;font:700 11.5px/1.35 \'Open Sans\',Arial,sans-serif;white-space:nowrap}' +
-    '#pw-in .ht[hidden]{display:none}';
+    '#pw-in .ht[hidden]{display:none}' +
+    '#pw-in .ic.sz{width:auto;min-width:26px;padding:0 6px;font:700 12px/26px \'Open Sans\',Arial,sans-serif}' +
+    '#pw-in .ic.sz[aria-pressed="true"]{background:#687d53}';
   document.head.appendChild(css);
 
   var box = document.createElement('div'); box.id = 'pw-in'; box.hidden = true;
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Video and photo player');
   box.innerHTML = '<div class="bar"><span class="t"></span><span class="ht" hidden title="The drone\'s height above its takeoff spot"></span>' +
     '<span class="sw"><button type="button" data-ver="parceled" aria-pressed="true">Parcel</button><button type="button" data-ver="clean" aria-pressed="false">Clean</button></span>' +
+    '<button type="button" class="ic sz" data-act="size" title="Twice as large" aria-label="Twice as large" aria-pressed="false">2&times;</button>' +
     '<button type="button" class="ic" data-act="full" title="Full screen" aria-label="Full screen">&#x26F6;</button>' +
     '<button type="button" class="ic" data-act="close" title="Close" aria-label="Close">&#x2715;</button></div>' +
     '<div class="bd"><video controls playsinline preload="metadata"></video><img alt=""><div class="msg" hidden></div></div>';
   document.body.appendChild(box);
   var tEl = box.querySelector('.t'), vEl = box.querySelector('video'), iEl = box.querySelector('img'), mEl = box.querySelector('.msg');
-  var bP = box.querySelector('[data-ver="parceled"]'), bC = box.querySelector('[data-ver="clean"]');
+  var bP = box.querySelector('[data-ver="parceled"]'), bC = box.querySelector('[data-ver="clean"]'), bS = box.querySelector('[data-act="size"]'), big = false;
   var st = null, tok = 0, hEl = box.querySelector('.ht');
 
   // ---- where the drone is at this moment of the video. The path's points are evenly spaced in time over the
@@ -94,6 +100,8 @@
     var m = mapEl(), vw = window.innerWidth, vh = window.innerHeight;
     var r = m ? m.el.getBoundingClientRect() : { left: 0, bottom: vh, width: vw };
     var w = vw < 640 ? Math.min(340, vw - 24) : Math.min(400, vw - 24);
+    // 2x: twice as wide, but kept inside the map's width and the window's height (picture is 16:9 under a ~38 px bar)
+    if (big) w = Math.max(w, Math.min(w * 2, (m ? r.width : vw) - 24, (vh - 24 - 38 - (m ? m.lift : 12)) * 16 / 9));
     box.style.width = w + 'px';
     box.style.left = Math.max(12, r.left + 12) + 'px';
     box.style.top = '';
@@ -109,7 +117,15 @@
   function msg(t) { mEl.textContent = t; mEl.hidden = !t; }
   function stopVideo() { try { vEl.pause(); } catch (e) {} vEl.removeAttribute('src'); try { vEl.load(); } catch (e) {} }
   function open() { box.hidden = false; place(); }
-  function close() { stopVideo(); box.hidden = true; st = null; hEl.hidden = true; send(null); }
+  function close() { stopVideo(); box.hidden = true; st = null; hEl.hidden = true; send(null); setBig(false); }
+  function setBig(on) {
+    big = !!on;
+    bS.setAttribute('aria-pressed', big ? 'true' : 'false');
+    bS.innerHTML = big ? '1&times;' : '2&times;';
+    bS.title = big ? 'Back to the small size' : 'Twice as large';
+    bS.setAttribute('aria-label', bS.title);
+    place();
+  }
 
   function showVideo(i, ver, at) {
     var P = window.__pwPhotos, t = P && P.tracks && P.tracks[i], my = ++tok;
@@ -179,7 +195,7 @@
   }
   box.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-act]');
-    if (b) { if (b.getAttribute('data-act') === 'close') close(); else full(); }
+    if (b) { var a = b.getAttribute('data-act'); if (a === 'close') close(); else if (a === 'size') setBig(!big); else full(); }
   });
   iEl.addEventListener('click', full);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden && !document.fullscreenElement) close(); });

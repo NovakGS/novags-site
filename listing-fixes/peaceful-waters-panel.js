@@ -156,3 +156,21 @@
   run();
   document.addEventListener('DOMContentLoaded', run);
 })();
+
+// Gregg, Dec 16: "on the listing page, change this chip to "'Experience' Complete Land Intelligence Package"".
+// Only the chip in the Property Facts chip row (beside "Mapped Dec 3, 2026") changes.
+(function () {
+  var OLD = 'Complete Land Intelligence Package', NEW = "'Experience' Complete Land Intelligence Package";
+  function run() {
+    var all = document.querySelectorAll('span,div,li,p,em,b');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.children.length || el.textContent.trim() !== OLD) continue;
+      var row = el.parentNode, sib = row && row.children, near = false;
+      for (var j = 0; sib && j < sib.length; j++) if (/^Mapped /.test(sib[j].textContent.trim())) near = true;
+      if (near) el.textContent = NEW;
+    }
+  }
+  run();
+  document.addEventListener('DOMContentLoaded', run);
+})();
