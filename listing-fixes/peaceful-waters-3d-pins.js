@@ -2,7 +2,8 @@
    the same pins as the 2D map's Photo Locations layer. Each pin sits on the model where the photo was taken,
    with an orange arrow for the way the camera faced. A tap opens the photo viewer (window.__pwPhotos, from
    peaceful-waters-gallery.js) with its Parcel / Clean switch. The 3D map is /viewer3d/hd/ in a same-site
-   frame, which keeps its Cesium viewer as window.__nvViewer. */
+   frame, which keeps its Cesium viewer as window.__nvViewer. While a video plays in the corner player, an orange dot
+   follows the drone along its flight path at the drone's height (Gregg, Dec 16, like the silo example). */
 (function () {
   'use strict';
   var o3 = document.getElementById('ov-3d');
@@ -37,8 +38,23 @@
     if (!nums.length) return;
     var ds = new C.CustomDataSource('pw-photo-pins'); ds.show = SHOW;
     var dsT = new C.CustomDataSource('pw-flight-paths'); dsT.show = SHOWT;
-    v.dataSources.add(dsT); v.dataSources.add(ds);
+    var dsD = new C.CustomDataSource('pw-video-dot');
+    v.dataSources.add(dsT); v.dataSources.add(ds); v.dataSources.add(dsD);
     cur = { ds: ds, dsT: dsT, v: v };
+    // the drone's spot while its video plays (sent by peaceful-waters-inlay.js), at the same height as the paths
+    var G0 = 0, dotE = null;
+    window.addEventListener('pw-vpos', function (e) {
+      if (!cur || cur.v !== v) return;
+      var d = e.detail;
+      try {
+        if (!d || d.lon == null || d.lat == null) { if (dotE) dotE.show = false; scene.requestRender(); return; }
+        var pos = C.Cartesian3.fromDegrees(d.lon, d.lat, G0 + (d.alt != null && isFinite(d.alt) ? d.alt : 2));
+        if (!dotE) dotE = dsD.entities.add({ position: pos, name: 'Drone',
+          point: { pixelSize: 15, color: C.Color.fromCssColorString('#f28c28'), outlineColor: C.Color.WHITE, outlineWidth: 3, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+        else dotE.position = pos;
+        dotE.show = true; scene.requestRender();
+      } catch (x) {}
+    });
     var tracks = tracksOf(P);
     var arrow = arrowImage();
     var carts = nums.map(function (n) { var p = P.positions[n]; return C.Cartographic.fromDegrees(p.lon, p.lat); });
@@ -74,7 +90,7 @@
       // the video flight paths (Gregg, Dec 15: "those paths and photos should be on the 3D map"), at the drone's height:
       // the takeoff ground (the middle of the ground heights under the photos) plus its height above takeoff
       var gs = (heights || []).filter(function (x) { return x != null && isFinite(x); }).sort(function (a, b) { return a - b; });
-      var g0 = gs.length ? gs[Math.floor(gs.length / 2)] : 0;
+      var g0 = gs.length ? gs[Math.floor(gs.length / 2)] : 0; G0 = g0;
       function ft(m, f) { return f != null ? Math.round(f) + ' ft' : (m != null ? Math.round(m * 3.28084) + ' ft' : ''); }
       function tag(pos, text, c) {
         return dsT.entities.add({ position: pos, label: { text: text, font: '700 12px "Open Sans",Arial,sans-serif', fillColor: C.Color.fromCssColorString('#1a1a1a'),
