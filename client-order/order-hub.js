@@ -1017,3 +1017,23 @@
   s.src = base + 'portal-tour.js?v=3';
   document.body.appendChild(s);
 })();
+
+// Gregg, Dec 16: the "Featured" tag on the Pricing tab (Experience card, 3D Interactive Parcel Map) sat as a big pill
+// across the line's text. Any short Featured tag on the portal reads as a small inline tag instead, in the portal's colour.
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.oh-ftag{display:inline-block!important;position:static!important;transform:none!important;float:none!important;inset:auto!important;' +
+    'margin:0 6px!important;padding:1px 6px!important;border-radius:4px!important;background:var(--or,#556d3d)!important;color:var(--on-or,#fff)!important;' +
+    'font-size:10px!important;font-weight:700!important;line-height:1.5!important;letter-spacing:.1em!important;text-transform:uppercase!important;vertical-align:2px!important;' +
+    'white-space:nowrap!important;box-shadow:none!important;border:0!important;min-height:0!important;height:auto!important;width:auto!important}';
+  document.head.appendChild(st);
+  function fix() {
+    var all = document.querySelectorAll('span,em,b,i,small,strong,mark,sup,div');
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i]; if (e.classList.contains('oh-ftag') || e.children.length) continue;
+      if (/^\s*featured\s*$/i.test(e.textContent) && !e.closest('#ptour,.oh-show,button,a')) e.classList.add('oh-ftag');
+    }
+  }
+  var t = 0; function soon() { clearTimeout(t); t = setTimeout(fix, 60); }
+  fix(); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
+})();
