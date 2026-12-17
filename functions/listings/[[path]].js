@@ -16,6 +16,10 @@ const TYPES = {
   woff2: 'font/woff2', txt: 'text/plain; charset=utf-8',
 };
 const NOINDEX = 'noindex, nofollow, noarchive, nosnippet, noimageindex';
+// Every listing (Gregg, Dec 16, a rule for all listing sites): on a computer, Call and Text links for the realtor open a
+// QR code to scan with a phone (listing-fixes/contact-qr.js). Phones keep tap to call and tap to text.
+const QR_TAGS = '<script src="/listing-fixes/vendor/qrcode-generator-1.4.4.js"></script><script src="/listing-fixes/contact-qr.js?v=1"></script>';
+const addQr = (t) => t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${QR_TAGS}</body>`);
 
 function plain(status, text) {
   return new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': NOINDEX } });
@@ -120,11 +124,12 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const obj = await bucket.get(key);
     if (!obj) return plain(404, 'Not found.');
     let t = await obj.text();
-    if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwDownloads(pwFooter(pwPropFacts(pwZoomOut(t))));
+    if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwContact(pwDownloads(pwFooter(pwPropFacts(pwZoomOut(t)))));
     // phone layout (phone/v1), the same as client pages: phones get it by themselves, desktops are left as they are
     t = t.replace(/<\/head>/i, `${PHONE_TAGS}</head>`);
     const beacon = gate && request.method === 'GET' ? gate.view(h) : '';
     t = t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${[].concat(EXTRA[key]).map((u) => `<script src="${u}"></script>`).join('')}${beacon}</body>`);
+    t = addQr(t);
     h.delete('ETag'); h.delete('Accept-Ranges'); h.delete('Content-Length');
     return new Response(request.method === 'HEAD' ? null : t, { status: 200, headers: h });
   }
@@ -133,7 +138,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
   if (ext === 'html' && !inline && request.method === 'GET' && !request.headers.get('Range')) {
     const obj = await bucket.get(key);
     if (!obj) return plain(404, 'Not found.');
-    const t = (await obj.text()).replace(/<\/head>/i, `${PHONE_TAGS}</head>`);
+    const t = addQr((await obj.text()).replace(/<\/head>/i, `${PHONE_TAGS}</head>`));
     h.delete('ETag'); h.delete('Accept-Ranges'); h.delete('Content-Length');
     return new Response(t, { status: 200, headers: h });
   }
@@ -193,6 +198,16 @@ function pwFooter(t) {
   const a = '<span>Mapping by <b>Novak Geospatial Solutions&trade;</b>, a BUCK2NINETY LLC company</span>';
   const b = '<span>Maps, imagery and video &copy; 2026 <b>Novak Geospatial Solutions&trade;</b>, a BUCK2NINETY LLC company</span>';
   return t.split(a).length === 2 ? t.replace(a, () => b) : t;
+}
+
+// Peaceful Waters, Contact (Gregg, Dec 16): "remove this number from travis' listing page, and replace the address
+// with 1225 Wauona Trail, Portage, WI 53901". The office phone link comes off wherever it appears (Travis's own
+// number and the Call, Email, and Text buttons stay), and the office address is swapped everywhere it appears.
+function pwContact(t) {
+  t = t.replace(/<a\b[^>]*href="tel:\+?1?6087425000"[^>]*>[\s\S]*?<\/a>/gi, '');
+  t = t.replace(/,\s*"telephone"\s*:\s*"[^"]*742[^"]*5000[^"]*"/g, '').replace(/"telephone"\s*:\s*"[^"]*742[^"]*5000[^"]*"\s*,?/g, '');
+  t = t.replace(/1325 W\.? Wisconsin (Street|St\.?)/g, '1225 Wauona Trail');
+  return t;
 }
 
 // Peaceful Waters Downloads tab (Gregg, Dec 16, "Swap them in"): the 4 rebuilt files went live, so each card
