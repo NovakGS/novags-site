@@ -251,7 +251,7 @@ function phonePage(ctx, { error = '', phone = '', first = '', last = '', status 
   const { base, mode, job } = ctx;
   const co = AGENT_PORTALS[job].company;
   return page('Agent Sign-In', `<p class="kicker">Agent Sign-In</p><h1>${esc(co)}</h1>
-  <p>Enter your cell number and name, and we&rsquo;ll text you a 6-digit code to sign in.</p>
+  <p>Enter your cell number and name, and we&rsquo;ll text you a 6-digit code to sign in. You&rsquo;ll stay signed in on this device for ${SESSION_DAYS} days.</p>
   <form method="post" action="${base}_join">
     <div><label for="ph">Cell Phone</label><input id="ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(phone)}" autofocus placeholder="(608) 555-0123"></div>
     <div class="two"><div><label for="fn">First Name</label><input id="fn" name="first" type="text" autocomplete="given-name" maxlength="30" value="${esc(first)}"></div>
