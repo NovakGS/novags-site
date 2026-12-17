@@ -384,7 +384,12 @@
     // opens the one tapped and closes the others. Step 1's panel is the request form, which stays on the Request tab.
     steps.forEach(function (li, i) {
       var v = i > 0 && d.getElementById('oh-v' + (i + 1));
-      if (v) { v.classList.add('nvp-inl'); li.parentNode.insertBefore(v, li.nextSibling); }
+      if (v) {
+          v.classList.add('nvp-inl'); li.parentNode.insertBefore(v, li.nextSibling);
+          // the open card repeats the step's own text: show it once, inside the card
+          var sp = li.querySelector('span'), norm = function (t) { return (t || '').replace(/\s+/g, ' ').trim(); };
+          if (sp && [].some.call(v.querySelectorAll('.oh-card p'), function (q) { return norm(q.textContent) === norm(sp.textContent); })) li.classList.add('nvp-dup');
+        }
       li.addEventListener('click', function (e) {
         if (busy || e.target.closest('a,button,input,select,textarea')) return;
         setTimeout(function () {   // keep the tapped step in view when a longer one above it closes
