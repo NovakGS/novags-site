@@ -24,7 +24,7 @@ import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
 import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError } from '../api/quote.js';
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
-  AGENT_BAR, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
+  AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 // Client portals: a company's own address for a job's page, novakgs.com/client-portals/<name>/ (functions/client-portals).
@@ -1161,7 +1161,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       if (!(agent && agent.mode.test)) waitUntil(logEvents(env, request, job, s, [['page', rest.filter((x) => x !== 'index.html').join('/')],
         ...(agent && !sid ? [['agent', agent.name]] : [])]));
       rw = new HTMLRewriter().on('body', { element(el) { el.append(BEACON(base), { html: true }); } });
-      if (agent) rw = rw.on('body', { element(el) { el.prepend(AGENT_BAR(agent, base), { html: true }); } });
+      if (agent) rw = rw.on('body', { element(el) { el.prepend(AGENT_BAR(agent, base, rest.length === 0 && offerPasskey(request)), { html: true }); } });
     }
     rw = rw.on('head', { element(el) { el.append(PHONE_TAGS, { html: true }); } });   // phone layout (phone/v1)
     if (PORTAL_LISTINGS[job]) {

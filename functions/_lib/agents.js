@@ -197,10 +197,11 @@ export function listingsFor(job, agent) {
   if (!agent || agent.quick || agent.all_listings) return all;
   return all.filter((l) => agent.listings.includes(l.id));
 }
+export const offerPasskey = (request) => !cookieOf(request, PK_COOKIE);
 export const listingsScript = (list) => `<script>window.NV_LISTINGS=${JSON.stringify(list).replace(/</g, '\\u003c')};</script>`;
 
 // the slim bar across the top of the portal for a signed-in agent
-export const AGENT_BAR = (agent, base) => `<style>body:has(#app){display:flex;flex-direction:column}body:has(#app) #app{flex:1;min-height:0;height:auto!important}
+export const AGENT_BAR = (agent, base, offer) => `<style>body:has(#app){display:flex;flex-direction:column}body:has(#app) #app{flex:1;min-height:0;height:auto!important}
 .nv-agent{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 14px;background:#0a0d12;color:#e6eaee;font:13px Roboto,Arial,sans-serif;border-bottom:2px solid #e8711a}
 .nv-agent span{flex:1;min-width:0}.nv-agent b{font-weight:600}
 .nv-agent a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px;white-space:nowrap}.nv-agent a:hover{color:#e8711a;border-color:#e8711a}
@@ -210,7 +211,7 @@ export const AGENT_BAR = (agent, base) => `<style>body:has(#app){display:flex;fl
 .nv-agent small{font-size:inherit}@media (max-width:640px){.nv-agent{gap:8px}.nv-agent span{flex:1 0 100%}.nv-agent small{display:none}}@media (max-width:370px){.nv-agent a{font-size:12px;padding:4px 10px}}</style>
 <script>window.NV_AGENT=${JSON.stringify({ first: firstName(agent) }).replace(/</g, '\\u003c')};</script>
 <div class="nv-agent"><span>Welcome, <b>${esc(firstName(agent))}</b>${agent.role === 'admin' ? '<i>Agency Admin</i>' : ''}${agent.mode.test ? ' <em>Test copy</em>' : ''}</span>
-${agent.role === 'admin' ? `<a class="nv-team" href="${base}_team">Manage Team<small> &amp; Listings</small></a>` : ''}<a href="${base}_passkey">Face ID / Fingerprint</a><a href="${base}_signout">Sign Out</a></div>`;
+${agent.role === 'admin' ? `<a class="nv-team" href="${base}_team">Manage Team<small> &amp; Listings</small></a>` : ''}<a href="${base}_passkey">Face ID / Fingerprint</a><a href="${base}_signout">Sign Out</a></div>${offer ? PK_OFFER(base) : ''}`;
 
 // ---------------------------------------------------------------------------------------------- texting
 // Quo's API wants the line's id (PN...), not its number. The Production secret QUO_FROM holds the number
@@ -281,7 +282,7 @@ export const loginLink = (base, env, request) => (agentMode(env, request).on
 function phonePage(ctx, { error = '', phone = '', status = 200 } = {}) {
   const { base, mode, job } = ctx;
   const co = AGENT_PORTALS[job].company;
-  // a browser that has used Face ID / fingerprint here gets that button first; others get a quiet link under the form
+  // a browser that has used Face ID / fingerprint here gets that button first; others see only the code form
   const known = !!ctx.request && cookieOf(ctx.request, PK_COOKIE) === '1';
   return page('Agent Sign-In', `<p class="kicker">Agent Sign-In</p><h1>${esc(co)}</h1>
   <p>Enter your cell number, and we&rsquo;ll text you a 6-digit code to sign in. You&rsquo;ll stay signed in on this device for ${SESSION_DAYS} days.</p>
@@ -294,8 +295,6 @@ function phonePage(ctx, { error = '', phone = '', status = 200 } = {}) {
     ${error ? `<p class="err" role="alert">${error}</p>` : ''}
     <button type="submit"${known ? ' class="line"' : ''}>Continue</button>
   </form>
-  ${known ? '' : `<div class="alt" data-pk hidden><button type="button" class="line" data-pk-in>Use Face ID or Fingerprint</button>
-    <p class="err" data-pk-err role="alert" hidden></p><p class="help">Only if you already set it up for this portal. If not, sign in with a code first.</p></div>`}
   <p class="help">By entering your cell, you agree to get a one-time sign-in text from Novak Geospatial Solutions&trade;. Message and data rates may apply.</p>
   <p class="help"><a href="/privacy/">Privacy</a></p>${PK_JS(base)}`, status);
 }
@@ -422,11 +421,7 @@ export async function agentRoute(ctx, name) {
       agent = await d.prepare(`SELECT * FROM ${mode.P}agents WHERE portal = ? AND phone = ?`).bind(job, pend.p).first();
       await logChange(d, mode, job, `${nm} (sign-up)`, `Signed up with ${showPhone(pend.p)}${pend.a ? ' as agency admin (test copy)' : ''}`);
     }
-    const cookies = await signIn(ctx, d, agent, 'Agent sign-in');
-    // offer Face ID / fingerprint once per browser: not after Not Now, and not if it is already set up here
-    const pk = cookieOf(request, PK_COOKIE);
-    const offer = pk !== '0' && !(pk === '1' && (await passkeysOf(d, mode, job, agent.id)).length);
-    return go(offer ? `${base}_passkey?new=1` : base, cookies);
+    return go(base, await signIn(ctx, d, agent, 'Agent sign-in'));   // the portal itself offers Face ID / fingerprint (PK_OFFER)
   }
 
   if (name === '_passkey') {
@@ -435,7 +430,6 @@ export async function agentRoute(ctx, name) {
     if (request.method === 'POST') {
       let f;
       try { f = await request.formData(); } catch { return go(`${base}_passkey`); }
-      if (f.get('act') === 'later') return go(base, [pkCookie(base, 0)]);
       if (f.get('act') === 'remove') {
         const x = await d.prepare(`DELETE FROM ${mode.P}passkeys WHERE portal = ? AND agent = ? AND id = ? RETURNING device`).bind(job, me.id, Number(f.get('id')) || 0).first();
         if (x) await logChange(d, mode, job, me.name, `Removed Face ID / fingerprint sign-in (${x.device})`);
@@ -443,7 +437,7 @@ export async function agentRoute(ctx, name) {
       return go(`${base}_passkey`, [clearCookie(PK_COOKIE, base)]);   // may have been this device's: offer setup here again
     }
     const mine = await passkeysOf(d, mode, job, me.id);
-    return url.searchParams.get('new') ? offerPage(base) : passkeyPage(base, mine, url.searchParams.get('ok') === '1', cookieOf(request, PK_COOKIE) === '1');
+    return passkeyPage(base, mine, url.searchParams.get('ok') === '1', cookieOf(request, PK_COOKIE) === '1');
   }
   if (name === '_pk') return passkeyApi(ctx, d);
 
@@ -506,17 +500,17 @@ async function passkeyApi(ctx, d) {
   if (q.step === 'login-start') return out({ rpId: hostname, challenge: await newChallenge(ctx, 'in', 0) });
   if (q.step === 'login') {
     const no = 'That didn&rsquo;t work. Sign in with a texted code instead, then set up Face ID or fingerprint again.';
-    let agent, key;
+    let agent, key, gone = false;   // gone: that passkey was removed here, so stop offering it in this browser
     try {
       const id = String(q.id || '').slice(0, 1400);
       await useChallenge(ctx, d, readClientData(unb64u(q.clientData), 'webauthn.get', origin), 'in', 0);
       key = await d.prepare(`SELECT * FROM ${mode.P}passkeys WHERE portal = ? AND cred = ?`).bind(job, id).first();
-      if (!key) throw new Error('unknown passkey');
+      if (!key) { gone = true; throw new Error('unknown passkey'); }
       const count = await checkSignature(q, key, hostname);
       agent = await getAgent(env, mode, job, key.agent);
       if (!agent) throw new Error('no agent');
       if (agent.status === 'on') await d.prepare(`UPDATE ${mode.P}passkeys SET count = ?, last_used = ? WHERE id = ?`).bind(count, Date.now(), key.id).run();
-    } catch (e) { console.warn('passkey sign-in refused:', String(e && e.message || e)); return out({ error: no }, 401); }
+    } catch (e) { console.warn('passkey sign-in refused:', String(e && e.message || e)); return out({ error: no }, 401, gone ? [clearCookie(PK_COOKIE, base)] : []); }
     if (agent.status !== 'on') return out({ error: 'Your access to this portal is turned off.' }, 403);
     return out({ ok: true, to: base }, 200, [...(await signIn(ctx, d, agent, 'Agent sign-in (Face ID / fingerprint)')), pkCookie(base, 1)]);
   }
@@ -524,7 +518,10 @@ async function passkeyApi(ctx, d) {
   // setting one up: only for an agent who is signed in
   const me = await agentSession(request, env, bucket, job, false);
   if (!me) return out({ error: 'Your sign-in ended. Reload the page and sign in again.' }, 401);
+  if (q.step === 'later') return out({ ok: true }, 200, [pkCookie(base, 0)]);
   const mine = await passkeysOf(d, mode, job, me.id);
+  // the device says it already holds one of this agent's passkeys (cookies were cleared): just remember that
+  if (q.step === 'here' && mine.length) return out({ ok: true, to: `${base}_passkey?ok=1` }, 200, [pkCookie(base, 1)]);
   if (q.step === 'add-start') {
     if (mine.length >= PK_MAX) return out({ error: 'You have the most devices allowed. Remove one first.' }, 400);
     return out({ rpId: hostname, challenge: await newChallenge(ctx, 'add', me.id), user: (await sign(bucket, job, mode, 'pkuser:' + me.id)).slice(0, 32),
@@ -544,16 +541,14 @@ async function passkeyApi(ctx, d) {
   return out({ error: 'Not found.' }, 404);
 }
 
-// Right after a texted code: one offer to skip the code next time. A device with no Face ID, fingerprint or PIN goes
-// straight on to the portal.
-function offerPage(base) {
-  return page('Skip the Code Next Time', `<p class="kicker">Signed In</p><h1>Skip the Code Next Time</h1>
-  <p>Use your face, fingerprint, or device PIN to sign in on this device. It stays on your device, and we never see it.</p>
-  <div class="alt" data-pk="${esc(base)}" hidden><button type="button" data-pk-add>Set Up Face ID or Fingerprint</button><p class="err" data-pk-err role="alert" hidden></p></div>
-  <form method="post" action="${base}_passkey"><input type="hidden" name="act" value="later"><button type="submit" class="line">Not Now</button></form>
-  <p class="help">You can always sign in with a texted code too.</p>${PK_JS(base)}`);
-}
-// here: this browser already has one, so there is nothing to add
+// Inside the portal, under the agent bar: a one-time offer to skip the code next time (Gregg, Dec 17: offer it after
+// they're logged in). Stays hidden on a device that can't do it, and is gone for 90 days after Not Now.
+const PK_OFFER = (base) => `<style>.nv-pk{flex:none;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 14px;background:#fff;color:#12161c;border-bottom:1px solid #dde2e7;font:14px/1.4 Roboto,Arial,sans-serif}.nv-pk[hidden],.nv-pk [hidden]{display:none!important}
+.nv-pk p{flex:1 1 260px;margin:0;color:#3d4650;font:inherit}.nv-pk p b{color:#12161c}.nv-pk p.e{flex:1 0 100%;color:#b3261e}.nv-pk button{min-height:44px;margin:0;padding:0 18px;border-radius:999px;border:1px solid #c3cad1;background:#fff;color:#12161c;font:600 14px Roboto,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.nv-pk button.o{background:#e8711a;border-color:#e8711a}.nv-pk button:focus-visible{outline:2px solid #e8711a;outline-offset:2px}.nv-pk button[disabled]{opacity:.6}</style>
+<div class="nv-pk" data-pk="stay" role="region" aria-label="Face ID or fingerprint" hidden><p data-pk-msg role="status"><b>Skip the Code Next Time.</b> Sign in on this device with your face, fingerprint, or device PIN.</p>
+<button type="button" class="o" data-pk-add>Set Up Face ID or Fingerprint</button><button type="button" data-pk-later>Not Now</button><p class="e" data-pk-err role="alert" hidden></p></div>${PK_JS(base)}`;
+// the page behind the Face ID / Fingerprint button in the agent bar. here: this browser already has one, so there is nothing to add
 function passkeyPage(base, mine, added, here) {
   return page('Face ID / Fingerprint', `<p class="kicker">Agent Sign-In</p><h1>${added ? 'You&rsquo;re All Set' : 'Face ID / Fingerprint'}</h1>
   <p>${added ? 'Next time, sign in on this device with your face, fingerprint, or device PIN. A texted code still works too.'
@@ -567,22 +562,24 @@ function passkeyPage(base, mine, added, here) {
 }
 const PK_JS = (base) => `<script>(function(){
 var box=document.querySelector('[data-pk]'),none=document.querySelector('[data-pk-none]');if(!box)return;
-var err=box.querySelector('[data-pk-err]'),add=box.querySelector('[data-pk-add]'),go=box.querySelector('[data-pk-in]'),next=box.getAttribute('data-pk');
-function no(){if(next)location.replace(next);else if(none)none.hidden=false}
+var err=box.querySelector('[data-pk-err]'),add=box.querySelector('[data-pk-add]'),go=box.querySelector('[data-pk-in]'),later=box.querySelector('[data-pk-later]'),msg=box.querySelector('[data-pk-msg]');
+function no(){if(none)none.hidden=false}
+function done(j){if(!msg)return void(location.href=j.to);msg.innerHTML='<b>You&rsquo;re All Set.</b> Next time, sign in on this device with your face, fingerprint, or device PIN.';add.hidden=true;later.textContent='Close'}
 var P=window.PublicKeyCredential;
 if(!P||!P.isUserVerifyingPlatformAuthenticatorAvailable)return no();
 P.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){if(ok)box.hidden=false;else no()},no);
 function un(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)})}
 function b(x){var s='';new Uint8Array(x).forEach(function(c){s+=String.fromCharCode(c)});return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}
 function call(d){return fetch(${JSON.stringify(base)}+'_pk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){if(j.error)throw {say:j.error};return j})}
-function run(btn,f){btn.addEventListener('click',function(){btn.disabled=true;err.hidden=true;f().then(function(j){location.href=j.to}).catch(function(e){btn.disabled=false;
- err.innerHTML=e&&e.say?e.say:e&&e.name==='InvalidStateError'?'This device is already set up.':e&&e.name==='NotAllowedError'?'Canceled or timed out. Try again, or use a texted code.':'That didn&rsquo;t work. Please try again, or use a texted code.';err.hidden=false})})}
+function run(btn,f){btn.addEventListener('click',function(){btn.disabled=true;err.hidden=true;f().then(done).catch(function(e){btn.disabled=false;
+ err.innerHTML=e&&e.say?e.say:e&&e.name==='NotAllowedError'?'Canceled or timed out. Try again, or use a texted code.':'That didn&rsquo;t work. Please try again, or use a texted code.';err.hidden=false})})}
+if(later)later.addEventListener('click',function(){box.hidden=true;if(!add.hidden)call({step:'later'}).catch(function(){})});
 if(go)run(go,function(){return call({step:'login-start'}).then(function(o){return navigator.credentials.get({publicKey:{challenge:un(o.challenge),rpId:o.rpId,userVerification:'required',timeout:120000}})})
  .then(function(c){var r=c.response;return call({step:'login',id:b(c.rawId),clientData:b(r.clientDataJSON),authData:b(r.authenticatorData),sig:b(r.signature)})})});
-if(add)run(add,function(){return call({step:'add-start'}).then(function(o){return navigator.credentials.create({publicKey:{challenge:un(o.challenge),rp:{id:o.rpId,name:'Novak Geospatial Solutions'},
+if(add)run(add,function(){var dup=function(e){if(e&&e.name==='InvalidStateError')return call({step:'here'});throw e};return call({step:'add-start'}).then(function(o){return navigator.credentials.create({publicKey:{challenge:un(o.challenge),rp:{id:o.rpId,name:'Novak Geospatial Solutions'},
  user:{id:new TextEncoder().encode(o.user),name:o.name,displayName:o.display},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],attestation:'none',timeout:120000,
  excludeCredentials:o.have.map(function(x){return{type:'public-key',id:un(x)}}),authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'}}})})
- .then(function(c){var r=c.response,k=r.getPublicKey&&r.getPublicKey();if(!k)throw 0;return call({step:'add',id:b(c.rawId),clientData:b(r.clientDataJSON),authData:b(r.getAuthenticatorData()),spki:b(k),alg:r.getPublicKeyAlgorithm()})})});
+ .then(function(c){var r=c.response,k=r.getPublicKey&&r.getPublicKey();if(!k)throw 0;return call({step:'add',id:b(c.rawId),clientData:b(r.clientDataJSON),authData:b(r.getAuthenticatorData()),spki:b(k),alg:r.getPublicKeyAlgorithm()})}).catch(dup)});
 })();</script>`;
 
 // ---------------------------------------------------------------------------------------------- changes
