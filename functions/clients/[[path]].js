@@ -1149,6 +1149,7 @@ export async function listingGate({ request, env, waitUntil }, job, rest) {
   }
   return {
     gated: !!access,
+    admin,
     // the listing page itself: count the visit and add the activity script (never for the admin)
     view(h) {
       if (admin) return '';
