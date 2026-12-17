@@ -164,7 +164,7 @@ html.nvp-landmap.nvp-key .pw-gsd-map{display:none!important}
 html.nvp-landmap header.ah .ah-r .ah-ph:not(:only-child){display:none!important}
 html.nvp-landmap header.ah .ah-k{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 /* listing pages: Property, Downloads and Contact open over the map (not in the sheet), so each scrolls by itself (Gregg, Dec 17: "This is not scrolling") */
-html.nvp-landmap .stage [id^="pane-"],html.nvp-landmap .stage .ovl,html.nvp-landmap .stage [id^="ov-"]{position:absolute!important;inset:0!important;z-index:6;width:auto!important;height:auto!important;max-height:none!important;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;background:#fff;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
+html.nvp-landmap .stage [id^="pane-"],html.nvp-landmap .stage .ovl,html.nvp-landmap .stage [id^="ov-"]{position:absolute!important;inset:0!important;z-index:40;width:auto!important;height:auto!important;max-height:none!important;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;background:#fff;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
 /* narrow phones: the logos and the call button keep their row, and the listing name gets a full row under them */
 @media (max-width:480px){
 html.nvp-landmap header.ah{flex-wrap:wrap!important;row-gap:4px!important}
