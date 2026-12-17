@@ -47,6 +47,7 @@ const PENDING_COOKIE = 'nv_agent_p';
 const SESSION_DAYS = 30;
 const CODE_MIN = 10, CODE_TRIES = 5;
 const PK_COOKIE = 'nv_pk';         // this browser: 1 = has used Face ID / fingerprint here, 0 = chose Not Now
+const PORTAL_GREEN = '#556d3d';   // the UCHP portal's green
 const PK_MIN = 5, PK_MAX = 10;     // minutes to answer a prompt; passkeys per agent
 const NOVAK_TEL = '+16088200224';
 
@@ -207,7 +208,7 @@ export const AGENT_BAR = (agent, base, offer) => `<style>body:has(#app){display:
 .nv-agent a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px;white-space:nowrap}.nv-agent a:hover{color:#e8711a;border-color:#e8711a}
 .nv-agent em{font-style:normal;color:#e8711a;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
 .nv-agent i{font-style:normal;display:inline-block;margin-left:8px;padding:3px 9px;border-radius:999px;background:rgba(232,113,26,.16);border:1px solid #e8711a;color:#ffb27a;font:600 10px/1.2 Roboto,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;vertical-align:1px}
-.nv-agent a.nv-team{background:#e8711a;border-color:#e8711a;color:#12161c;font-weight:600}.nv-agent a.nv-team:hover{background:#ff8a33;color:#12161c}
+.nv-agent a.nv-team{background:${PORTAL_GREEN};border-color:${PORTAL_GREEN};color:#fff;font-weight:600}.nv-agent a.nv-team:hover{background:#667f4b;border-color:#667f4b;color:#fff}
 .nv-agent small{font-size:inherit}@media (max-width:640px){.nv-agent{gap:8px}.nv-agent span{flex:1 0 100%}.nv-agent small{display:none}}@media (max-width:370px){.nv-agent a{font-size:12px;padding:4px 10px}}</style>
 <script>window.NV_AGENT=${JSON.stringify({ first: firstName(agent) }).replace(/</g, '\\u003c')};</script>
 <div class="nv-agent"><span>Welcome, <b>${esc(firstName(agent))}</b>${agent.role === 'admin' ? '<i>Agency Admin</i>' : ''}${agent.mode.test ? ' <em>Test copy</em>' : ''}</span>
@@ -543,11 +544,16 @@ async function passkeyApi(ctx, d) {
 
 // Inside the portal, under the agent bar: a one-time offer to skip the code next time (Gregg, Dec 17: offer it after
 // they're logged in). Stays hidden on a device that can't do it, and is gone for 90 days after Not Now.
-const PK_OFFER = (base) => `<style>.nv-pk{flex:none;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 14px;background:#fff;color:#12161c;border-bottom:1px solid #dde2e7;font:14px/1.4 Roboto,Arial,sans-serif}.nv-pk[hidden],.nv-pk [hidden]{display:none!important}
-.nv-pk p{flex:1 1 260px;margin:0;color:#3d4650;font:inherit}.nv-pk p b{color:#12161c}.nv-pk p.e{flex:1 0 100%;color:#b3261e}.nv-pk button{min-height:44px;margin:0;padding:0 18px;border-radius:999px;border:1px solid #c3cad1;background:#fff;color:#12161c;font:600 14px Roboto,Arial,sans-serif;cursor:pointer;white-space:nowrap}
-.nv-pk button.o{background:#e8711a;border-color:#e8711a}.nv-pk button:focus-visible{outline:2px solid #e8711a;outline-offset:2px}.nv-pk button[disabled]{opacity:.6}</style>
-<div class="nv-pk" data-pk="stay" role="region" aria-label="Face ID or fingerprint" hidden><p data-pk-msg role="status"><b>Skip the Code Next Time.</b> Sign in on this device with your face, fingerprint, or device PIN.</p>
-<button type="button" class="o" data-pk-add>Set Up Face ID or Fingerprint</button><button type="button" data-pk-later>Not Now</button><p class="e" data-pk-err role="alert" hidden></p></div>${PK_JS(base)}`;
+// A pop-up in the middle of the screen (Gregg, Dec 17). The portal page turns Novak orange into its own green, so the
+// main button is set to that green with white text.
+const PK_OFFER = (base) => `<style>.nv-pk{box-sizing:border-box;width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:26px 22px 22px;border:0;border-radius:16px;background:#fff;color:#12161c;font:15px/1.5 Roboto,"Open Sans",Arial,sans-serif;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:auto}
+.nv-pk::backdrop{background:rgba(10,13,18,.62)}.nv-pk [hidden]{display:none!important}.nv-pk svg{display:block;width:52px;height:52px;margin:0 auto 12px;color:${PORTAL_GREEN}}
+.nv-pk h2{margin:0 0 8px;padding:0;border:0;color:#12161c;font:700 21px/1.25 Roboto,"Open Sans",Arial,sans-serif;letter-spacing:0;text-transform:none}.nv-pk p{margin:0;color:#3d4650;font:inherit}.nv-pk p.e{margin-top:12px;color:#b3261e}
+.nv-pk button{display:block;width:100%;min-height:48px;margin:10px 0 0;padding:0 18px;border-radius:999px;border:1px solid #c3cad1;background:#fff;color:#12161c;font:600 16px Roboto,"Open Sans",Arial,sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}
+.nv-pk button.o{margin-top:20px;background:${PORTAL_GREEN};border-color:${PORTAL_GREEN};color:#fff}.nv-pk button:focus-visible{outline:2px solid ${PORTAL_GREEN};outline-offset:2px}.nv-pk button[disabled]{opacity:.6}</style>
+<dialog class="nv-pk" data-pk aria-labelledby="nv-pk-h" aria-describedby="nv-pk-p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8.5 9v1.2M15.5 9v1.2M12 9v3.6h-.9M8.8 15.4c1.8 1.6 4.6 1.6 6.4 0"/></svg>
+<h2 id="nv-pk-h" data-pk-h>Skip the Code Next Time?</h2><p id="nv-pk-p" data-pk-msg role="status">Sign in on this device with your face, fingerprint, or device PIN.</p><p class="e" data-pk-err role="alert" hidden></p>
+<button type="button" class="o" data-pk-add>Set Up Face ID or Fingerprint</button><button type="button" data-pk-later>Not Now</button></dialog>${PK_JS(base)}`;
 // the page behind the Face ID / Fingerprint button in the agent bar. here: this browser already has one, so there is nothing to add
 function passkeyPage(base, mine, added, here) {
   return page('Face ID / Fingerprint', `<p class="kicker">Agent Sign-In</p><h1>${added ? 'You&rsquo;re All Set' : 'Face ID / Fingerprint'}</h1>
@@ -564,16 +570,20 @@ const PK_JS = (base) => `<script>(function(){
 var box=document.querySelector('[data-pk]'),none=document.querySelector('[data-pk-none]');if(!box)return;
 var err=box.querySelector('[data-pk-err]'),add=box.querySelector('[data-pk-add]'),go=box.querySelector('[data-pk-in]'),later=box.querySelector('[data-pk-later]'),msg=box.querySelector('[data-pk-msg]');
 function no(){if(none)none.hidden=false}
-function done(j){if(!msg)return void(location.href=j.to);msg.innerHTML='<b>You&rsquo;re All Set.</b> Next time, sign in on this device with your face, fingerprint, or device PIN.';add.hidden=true;later.textContent='Close'}
+function done(j){if(!msg)return void(location.href=j.to);box.querySelector('[data-pk-h]').innerHTML='You&rsquo;re All Set';msg.textContent='Next time, sign in on this device with your face, fingerprint, or device PIN.';add.hidden=true;later.textContent='Go to the Portal';later.className='o';later.focus()}
+// the portal's tour starts by itself on a computer's first visit: wait until it is done
+function show(){if(!later)return void(box.hidden=false);if(!box.showModal)return;var t;function seen(){try{return localStorage.getItem('novakgs-portal-tour-v1')==='1'}catch(e){return true}}
+ if(matchMedia('(max-width:860px)').matches||seen())box.showModal();else t=setInterval(function(){if(seen()){clearInterval(t);box.showModal()}},500)}
 var P=window.PublicKeyCredential;
 if(!P||!P.isUserVerifyingPlatformAuthenticatorAvailable)return no();
-P.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){if(ok)box.hidden=false;else no()},no);
+P.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){if(ok)show();else no()},no);
 function un(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)})}
 function b(x){var s='';new Uint8Array(x).forEach(function(c){s+=String.fromCharCode(c)});return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}
 function call(d){return fetch(${JSON.stringify(base)}+'_pk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){if(j.error)throw {say:j.error};return j})}
 function run(btn,f){btn.addEventListener('click',function(){btn.disabled=true;err.hidden=true;f().then(done).catch(function(e){btn.disabled=false;
  err.innerHTML=e&&e.say?e.say:e&&e.name==='NotAllowedError'?'Canceled or timed out. Try again, or use a texted code.':'That didn&rsquo;t work. Please try again, or use a texted code.';err.hidden=false})})}
-if(later)later.addEventListener('click',function(){box.hidden=true;if(!add.hidden)call({step:'later'}).catch(function(){})});
+if(later)later.addEventListener('click',function(){box.close()});
+if(later)box.addEventListener('close',function(){if(!add.hidden)call({step:'later'}).catch(function(){})});
 if(go)run(go,function(){return call({step:'login-start'}).then(function(o){return navigator.credentials.get({publicKey:{challenge:un(o.challenge),rpId:o.rpId,userVerification:'required',timeout:120000}})})
  .then(function(c){var r=c.response;return call({step:'login',id:b(c.rawId),clientData:b(r.clientDataJSON),authData:b(r.authenticatorData),sig:b(r.signature)})})});
 if(add)run(add,function(){var dup=function(e){if(e&&e.name==='InvalidStateError')return call({step:'here'});throw e};return call({step:'add-start'}).then(function(o){return navigator.credentials.create({publicKey:{challenge:un(o.challenge),rp:{id:o.rpId,name:'Novak Geospatial Solutions'},
