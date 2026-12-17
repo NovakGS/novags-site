@@ -2,6 +2,7 @@
  * A quieter take on topo.js: tighter terrain, thin low-contrast lines, drawn at the
  * screen's pixel density so it stays crisp at any size. Static for reduced-motion users.
  * Usage: <div data-topo-fine aria-hidden="true"></div> anywhere in <body>.
+ * Light pages: <div data-topo-fine="light" aria-hidden="true"></div>.
  */
 (function () {
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30,7 +31,10 @@
 
   var LEVELS = 21;
 
-  function Topo(canvas) {
+  function Topo(canvas, light) {
+    var C = light
+      ? { bg: '#f4f6f8', o: 'rgba(232,113,26,.30)', b: 'rgba(70,119,160,.22)', g: 'rgba(90,100,112,.10)' }
+      : { bg: '#0a0d12', o: 'rgba(232,113,26,.32)', b: 'rgba(70,119,160,.28)', g: 'rgba(170,179,188,.12)' };
     var ctx = canvas.getContext('2d'), W, H, dpr, cell, cols, rows, grid;
     function size() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -66,13 +70,13 @@
     function draw(t) {
       var scale = 1 / (W < 640 ? 150 : 210), i, j, k;
       for (j = 0; j < rows; j++) for (i = 0; i < cols; i++) grid[j * cols + i] = field(i * cell * scale, j * cell * scale, t);
-      ctx.fillStyle = '#0a0d12'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       for (k = 1; k < LEVELS; k++) {
         trace(0.2 + (k / LEVELS) * 0.6);
-        if (k === 11) { ctx.strokeStyle = 'rgba(232,113,26,.32)'; ctx.lineWidth = 1; }
-        else if (k % 5 === 0) { ctx.strokeStyle = 'rgba(70,119,160,.28)'; ctx.lineWidth = 0.8; }
-        else { ctx.strokeStyle = 'rgba(170,179,188,.12)'; ctx.lineWidth = 0.6; }
+        if (k === 11) { ctx.strokeStyle = C.o; ctx.lineWidth = 1; }
+        else if (k % 5 === 0) { ctx.strokeStyle = C.b; ctx.lineWidth = 0.8; }
+        else { ctx.strokeStyle = C.g; ctx.lineWidth = 0.6; }
         ctx.stroke();
       }
     }
@@ -88,7 +92,7 @@
     canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block';
     host.appendChild(canvas);
     if (!canvas.getContext || !canvas.getContext('2d')) return;
-    var topo = new Topo(canvas), now = 0;
+    var topo = new Topo(canvas, host.getAttribute('data-topo-fine') === 'light'), now = 0;
 
     var lastW = window.innerWidth, lastH = window.innerHeight, rt;
     window.addEventListener('resize', function () {

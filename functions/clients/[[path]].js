@@ -122,7 +122,7 @@ function loginPage(base, access, status, error, extra = '') {
 <link rel="icon" href="/favicon.ico" sizes="any">
 ${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
 <script src="/track.js?v=20261208"></script>
-<script src="/topo-fine.js" defer></script>
+<script src="/topo-fine.js?v=20261217" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
 <style>
@@ -130,7 +130,7 @@ ${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
     background: #f4f6f8; color: #12161c; font-family: Roboto, "Segoe UI", system-ui, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
-  body > [data-topo-fine] { position: fixed !important; inset: 0; z-index: 0; pointer-events: none; opacity: .55; }
+  body > [data-topo-fine] { position: fixed !important; inset: 0; z-index: 0; pointer-events: none; }
   .card { position: relative; z-index: 1; width: 100%; max-width: 440px; background: #fff; border: 1px solid #dde2e7;
     border-top: 3px solid #e8711a; border-radius: 14px; padding: 28px 24px; display: flex; flex-direction: column; gap: 16px;
     box-shadow: 0 10px 30px rgba(18,22,28,.08); }
@@ -153,7 +153,7 @@ ${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
 </style>
 </head>
 <body>
-<div data-topo-fine aria-hidden="true"></div>
+<div data-topo-fine="light" aria-hidden="true"></div>
 <main class="card">
   <picture><source srcset="/logo-light-v2.webp?v=20261203" type="image/webp"><img src="/logo-light-v2.png?v=20261203" alt="Novak Geospatial Solutions" width="571" height="262"></picture>
   <p class="kicker">${general ? 'Client Login' : listing ? 'Private Listing' : 'Private Project Deliverables'}</p>
