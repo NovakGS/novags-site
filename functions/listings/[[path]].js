@@ -121,8 +121,8 @@ export async function onRequest({ request, env, params, waitUntil }) {
     if (!obj) return plain(404, 'Not found.');
     let t = await obj.text();
     if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwDownloads(pwFooter(pwPropFacts(pwZoomOut(t))));
-    // phone layout (phone/v1), the same as client pages. For now only the admin, or a link ending ?view=phone, gets it while it is checked.
-    if (gate && (gate.admin || url.searchParams.get('view') === 'phone')) t = t.replace(/<\/head>/i, `${PHONE_TAGS}</head>`);
+    // phone layout (phone/v1), the same as client pages: phones get it by themselves, desktops are left as they are
+    t = t.replace(/<\/head>/i, `${PHONE_TAGS}</head>`);
     const beacon = gate && request.method === 'GET' ? gate.view(h) : '';
     t = t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${[].concat(EXTRA[key]).map((u) => `<script src="${u}"></script>`).join('')}${beacon}</body>`);
     h.delete('ETag'); h.delete('Accept-Ranges'); h.delete('Content-Length');

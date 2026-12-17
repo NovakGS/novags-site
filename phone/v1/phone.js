@@ -174,6 +174,8 @@
   function roundBtn(name, title) {
     var b = el('button', 'nvp-rb', icon(name)); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); return b;
   }
+  // opening a map tool means the map is wanted: put the sheet away
+  function mapFirst() { if (H.classList.contains('nvp-sheet-open')) { var x = $('.nvp-sx[data-nvp=close]'); if (x) x.click(); } }
   function measureRow(f, tools, mapEl, needTip) {
     if (!tools.length) return null;
     var r = row(f), b = roundBtn('ruler', 'Measure'), tray = el('div', 'nvp-tray');
@@ -183,6 +185,7 @@
     function anyOn() { return tools.some(function (t) { return t.classList.contains('on'); }); }
     b.onclick = function () {
       var openNow = !r.classList.contains('nvp-open');
+      if (openNow) mapFirst();
       if (!openNow && anyOn()) { tools.filter(function (t) { return t.classList.contains('on'); })[0].click(); }
       r.classList.toggle('nvp-open', openNow); b.setAttribute('aria-expanded', String(openNow));
     };
@@ -201,7 +204,7 @@
   function keyRow(f, legend, cls) {
     if (!legend) return null;
     var r = row(f), b = roundBtn('key', 'Map Key'); r.appendChild(b);
-    b.onclick = function () { var v = !H.classList.contains('nvp-key'); H.classList.toggle('nvp-key', v); b.classList.toggle('on', v); };
+    b.onclick = function () { var v = !H.classList.contains('nvp-key'); if (v) mapFirst(); H.classList.toggle('nvp-key', v); b.classList.toggle('on', v); };
     function avail() { r.classList.toggle('nvp-off', legend.hidden || !legend.innerHTML.trim()); }
     new MutationObserver(avail).observe(legend, { attributes: true, childList: true, attributeFilter: ['hidden'] });
     avail();
