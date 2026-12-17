@@ -394,6 +394,17 @@
       var i = tabs.map(isOn).indexOf(true), k = ['how', 'pricing', 'get', 'listings'][i];
       if (k && !(k === 'how' && (mode === 'request' || mode === 'step')) && k !== mode) set(k, true);
     }).observe(ptabs, { attributes: true, subtree: true, attributeFilter: ['class', 'aria-selected'] });
+    // the price table is wider than a phone: let it slide sideways, with the row names held in place
+    var pt = $('table.prt2');
+    if (pt && !pt.parentNode.classList.contains('nvp-tscroll')) {
+      var wrap = el('div', 'nvp-tscroll'); pt.parentNode.insertBefore(wrap, pt); wrap.appendChild(pt);
+      wrap.parentNode.insertBefore(el('p', 'nvp-thint', 'Slide the table sideways to see every Land Package \u2192'), wrap);
+    }
+    // on a phone the listings sit below this text, not beside it
+    (function () {
+      var w = d.createTreeWalker(side, NodeFilter.SHOW_TEXT, null), n;
+      while ((n = w.nextNode())) if (/in the pane to the right/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/in the pane to the right/g, 'below');
+    })();
     pick('how');
     return true;
   }
