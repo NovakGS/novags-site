@@ -175,7 +175,13 @@
     var b = el('button', 'nvp-rb', icon(name)); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); return b;
   }
   // opening a map tool means the map is wanted: put the sheet away
-  function mapFirst() { if (H.classList.contains('nvp-sheet-open')) { var x = $('.nvp-sx[data-nvp=close]'); if (x) x.click(); } }
+  // (when the sheet is open, close it first and act once it has slid away, then undo any sideways scroll the browser added)
+  function unshift(n) { for (; n && n !== document; n = n.parentNode) { if (n.scrollLeft) n.scrollLeft = 0; } var se = document.scrollingElement; if (se && se.scrollLeft) se.scrollLeft = 0; }
+  function mapFirst(n, then) {
+    if (!H.classList.contains('nvp-sheet-open')) { then(); return; }
+    var x = $('.nvp-sx[data-nvp=close]'); if (x) x.click();
+    setTimeout(function () { then(); unshift(n); requestAnimationFrame(function () { unshift(n); }); }, 300);
+  }
   function measureRow(f, tools, mapEl, needTip) {
     if (!tools.length) return null;
     var r = row(f), b = roundBtn('ruler', 'Measure'), tray = el('div', 'nvp-tray');
@@ -185,9 +191,10 @@
     function anyOn() { return tools.some(function (t) { return t.classList.contains('on'); }); }
     b.onclick = function () {
       var openNow = !r.classList.contains('nvp-open');
-      if (openNow) mapFirst();
-      if (!openNow && anyOn()) { tools.filter(function (t) { return t.classList.contains('on'); })[0].click(); }
-      r.classList.toggle('nvp-open', openNow); b.setAttribute('aria-expanded', String(openNow));
+      function set() { r.classList.toggle('nvp-open', openNow); b.setAttribute('aria-expanded', String(openNow)); }
+      if (openNow) { mapFirst(r, set); return; }
+      if (anyOn()) { tools.filter(function (t) { return t.classList.contains('on'); })[0].click(); }
+      set();
     };
     var tipEl = null;
     if (needTip) { tipEl = el('div', 'nvp-mhint'); tipEl.hidden = true; mapEl.appendChild(tipEl); }
@@ -204,7 +211,7 @@
   function keyRow(f, legend, cls) {
     if (!legend) return null;
     var r = row(f), b = roundBtn('key', 'Map Key'); r.appendChild(b);
-    b.onclick = function () { var v = !H.classList.contains('nvp-key'); if (v) mapFirst(); H.classList.toggle('nvp-key', v); b.classList.toggle('on', v); };
+    b.onclick = function () { var v = !H.classList.contains('nvp-key'); function set() { H.classList.toggle('nvp-key', v); b.classList.toggle('on', v); } if (v) mapFirst(r, set); else set(); };
     function avail() { r.classList.toggle('nvp-off', legend.hidden || !legend.innerHTML.trim()); }
     new MutationObserver(avail).observe(legend, { attributes: true, childList: true, attributeFilter: ['hidden'] });
     avail();
