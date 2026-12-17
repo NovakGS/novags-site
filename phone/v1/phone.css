@@ -175,7 +175,7 @@ html.nvp-landmap header.ah .ah-r,html.nvp-landmap header.ah>.ah-b,html.nvp-landm
 }
 /* ---- company portal (partner company page): compact header, one screen per tab, bottom tab bar ---- */
 html.nvp-portal body{padding-bottom:calc(var(--nvp-bar) + env(safe-area-inset-bottom,0px))!important}
-html.nvp-portal #uch{position:sticky;top:0;z-index:35;box-shadow:0 2px 10px rgba(16,32,48,.08)}
+html.nvp-portal #uch{position:relative!important;top:auto!important;z-index:5;box-shadow:none}
 html.nvp-portal #uch-mini{display:none!important}
 html.nvp-portal #uch .uch-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"pair act" "t t";align-items:center;gap:6px 10px;padding:8px 12px 10px!important;margin:0!important;max-width:none!important;min-height:0!important}
 html.nvp-portal #uch .uch-pair{grid-area:pair;min-width:0;gap:10px!important}
@@ -200,5 +200,6 @@ html.nvp-portal .nvp-bar>button{font-family:'Open Sans',Helvetica,Arial,sans-ser
 html.nvp-portal .nvp-bar>button.nvp-act{color:#1d2733!important;border-top-color:var(--or,#5b6b2e)}
 html.nvp-portal .nvp-bar>button.nvp-act .nvp-i{color:var(--or,#5b6b2e)}
 html.nvp-portal body{overflow-x:clip}
+html.nvp-portal .pab>.pside{order:0!important}html.nvp-portal .pab>.pstage{order:1!important}
 html.nvp-portal .pflow{display:flex!important;flex-wrap:wrap;gap:2px 6px;white-space:normal!important;line-height:1.5}
 html.nvp-portal .nvp-pfoot{text-align:center;padding:16px 12px 8px}
