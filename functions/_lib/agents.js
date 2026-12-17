@@ -189,10 +189,12 @@ export const AGENT_BAR = (agent, base) => `<style>body:has(#app){display:flex;fl
 .nv-agent{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 14px;background:#0a0d12;color:#e6eaee;font:13px Roboto,Arial,sans-serif;border-bottom:2px solid #e8711a}
 .nv-agent span{flex:1;min-width:0}.nv-agent b{font-weight:600}
 .nv-agent a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px;white-space:nowrap}.nv-agent a:hover{color:#e8711a;border-color:#e8711a}
-.nv-agent em{font-style:normal;color:#e8711a;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:11px}</style>
+.nv-agent em{font-style:normal;color:#e8711a;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+.nv-agent i{font-style:normal;display:inline-block;margin-left:8px;padding:3px 9px;border-radius:999px;background:rgba(232,113,26,.16);border:1px solid #e8711a;color:#ffb27a;font:600 10px/1.2 Roboto,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;vertical-align:1px}
+.nv-agent a.nv-team{background:#e8711a;border-color:#e8711a;color:#12161c;font-weight:600}.nv-agent a.nv-team:hover{background:#ff8a33;color:#12161c}</style>
 <script>window.NV_AGENT=${JSON.stringify({ first: firstName(agent) }).replace(/</g, '\\u003c')};</script>
-<div class="nv-agent"><span>Welcome, <b>${esc(firstName(agent))}</b>${agent.role === 'admin' ? ' · Agency Admin' : ''}${agent.mode.test ? ' <em>Test copy</em>' : ''}</span>
-${agent.role === 'admin' ? `<a href="${base}_team">Team &amp; Listings</a>` : ''}<a href="${base}_signout">Sign Out</a></div>`;
+<div class="nv-agent"><span>Welcome, <b>${esc(firstName(agent))}</b>${agent.role === 'admin' ? '<i>Agency Admin</i>' : ''}${agent.mode.test ? ' <em>Test copy</em>' : ''}</span>
+${agent.role === 'admin' ? `<a class="nv-team" href="${base}_team">Manage Team &amp; Listings</a>` : ''}<a href="${base}_signout">Sign Out</a></div>`;
 
 // ---------------------------------------------------------------------------------------------- texting
 async function sendCode(env, phone, code) {

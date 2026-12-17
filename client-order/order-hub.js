@@ -1015,7 +1015,7 @@
   if (!document.getElementById('pp-pilot') || document.querySelector('script[src*="portal-tour.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/';
   var s = document.createElement('script');
-  s.src = base + 'portal-tour.js?v=4';
+  s.src = base + 'portal-tour.js?v=5';
   document.body.appendChild(s);
 })();
 

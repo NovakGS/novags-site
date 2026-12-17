@@ -171,6 +171,9 @@
       x: 'What buyers explore on your listing page, feature by feature: map layers, flight routes, photos and videos on the map, measuring tools, and more.' },
     { h: 'Your Listings', pane: 'how', t: ['.puc .uc-l', '.puc', '.ptab[data-pane="how"]'],
       x: function () { return 'Finished listings show up in the <b>' + tabName('how', 'UC Listing Pages') + '</b> tab, each with a link to its buyer-facing listing page.'; } },
+    // agency admins only (the button is in the agent bar, functions/_lib/agents.js); skipped for everyone else
+    { h: 'Your Team &amp; Listings', t: ['.nv-agent .nv-team'],
+      x: 'As your agency&rsquo;s admin, click <b>Manage Team &amp; Listings</b> to see who has signed up, pick which listings each of your agents sees, or turn an agent off.' },
     { h: 'Menu', t: [menuBtn],
       x: 'Use <b>Menu</b> to get around the portal.' },
     { h: 'That&rsquo;s the Tour', soft: 1, t: ['#portal-tour-btn'],
