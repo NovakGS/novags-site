@@ -228,7 +228,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px
 picture{align-self:flex-start;line-height:0}img{height:72px;width:auto;align-self:flex-start}.kicker{margin:0;font-size:12px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:#c25a0c}
 h1{margin:0;font-size:24px;line-height:1.2}p{margin:0;color:#3d4650;font-size:15px;line-height:1.55}
 label{font-family:"Roboto Mono",Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#4a535d}
-input[type=text],input[type=tel],input[type=password]{width:100%;min-height:48px;padding:0 14px;border-radius:10px;border:1px solid #c3cad1;background:#fff;color:#12161c;font:16px Roboto,system-ui,sans-serif;margin-top:6px}
+input[type=text],input[type=tel],input[type=email],input[type=password]{width:100%;min-height:48px;padding:0 14px;border-radius:10px;border:1px solid #c3cad1;background:#fff;color:#12161c;font:16px Roboto,system-ui,sans-serif;margin-top:6px}
 input.code{font:600 24px "Roboto Mono",Consolas,monospace;letter-spacing:.35em;text-align:center}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #e8711a;outline-offset:2px}
 button{min-height:48px;border:0;border-radius:999px;background:#e8711a;color:#12161c;font:600 15px Roboto,system-ui,sans-serif;cursor:pointer}
