@@ -209,8 +209,9 @@ async function sendCode(env, phone, code) {
 
 // ---------------------------------------------------------------------------------------------- pages
 const PAGE_CSS = `:root{color-scheme:light}*{box-sizing:border-box}
+body>[data-topo-fine]{position:fixed!important;inset:0;z-index:0;pointer-events:none}
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#f4f6f8;color:#12161c;font-family:Roboto,"Segoe UI",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-.card{width:100%;max-width:440px;background:#fff;border:1px solid #dde2e7;border-top:3px solid #e8711a;border-radius:14px;padding:28px 24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 10px 30px rgba(18,22,28,.08)}
+.card{position:relative;z-index:1;width:100%;max-width:440px;background:#fff;border:1px solid #dde2e7;border-top:3px solid #e8711a;border-radius:14px;padding:28px 24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 10px 30px rgba(18,22,28,.08)}
 picture{align-self:flex-start;line-height:0}img{height:72px;width:auto;align-self:flex-start}.kicker{margin:0;font-size:12px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:#c25a0c}
 h1{margin:0;font-size:24px;line-height:1.2}p{margin:0;color:#3d4650;font-size:15px;line-height:1.55}
 label{font-family:"Roboto Mono",Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#4a535d}
@@ -229,7 +230,8 @@ function page(title, inner, status = 200, cookies = []) {
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>${esc(title)} | Novak Geospatial Solutions</title><link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600&display=swap">
-<style>${PAGE_CSS}</style></head><body><main class="card"><picture><source srcset="/logo-light-v2.webp?v=20261203" type="image/webp"><img src="/logo-light-v2.png?v=20261203" alt="Novak Geospatial Solutions" width="571" height="262"></picture>${inner}</main></body></html>`, { status, headers: h });
+<script src="/topo-fine.js?v=20261217" defer></script>
+<style>${PAGE_CSS}</style></head><body><div data-topo-fine="light" aria-hidden="true"></div><main class="card"><picture><source srcset="/logo-light-v2.webp?v=20261203" type="image/webp"><img src="/logo-light-v2.png?v=20261203" alt="Novak Geospatial Solutions" width="571" height="262"></picture>${inner}</main></body></html>`, { status, headers: h });
 }
 function go(location, cookies = []) {
   const h = new Headers({ Location: location, 'Cache-Control': 'no-store' });
