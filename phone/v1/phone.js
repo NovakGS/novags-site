@@ -9,10 +9,15 @@
   'use strict';
   var d = document, H = d.documentElement, KEY = 'nvView';
   if (window.__nvPhone) return; window.__nvPhone = 1;
+  // Company portals stay as they are for everyone until Gregg says otherwise. The phone version shows only
+  // at the test link ?view=phonepreview, which is never remembered on the device.
+  var PORTAL = /^\/client-portals\//.test(location.pathname);
+  var PREVIEW = /[?&]view=phonepreview\b/.test(location.search);
+  if (PORTAL && !PREVIEW) return;
   var q = (location.search.match(/[?&]view=(phone|desktop|auto)\b/) || [])[1], pref = null;
   try { if (q === 'auto') localStorage.removeItem(KEY); else if (q) localStorage.setItem(KEY, q); pref = localStorage.getItem(KEY); } catch (e) { pref = q || null; }
   var small = window.matchMedia('(max-width: 760px), (max-height: 500px) and (pointer: coarse)').matches;
-  var on = pref === 'phone' || (pref !== 'desktop' && small);
+  var on = PREVIEW || pref === 'phone' || (pref !== 'desktop' && small);
   window.NV_PHONE = on;
 
   function setView(v) {
@@ -330,7 +335,7 @@
   function portal() {
     var uch = $('#uch'), pab = $('.pab'), side = pab && $('.pside', pab), ptabs = side && $('.ptabs', side), pord = $('.pord');
     var pilot = $('#pp-pilot'), steps = pilot ? $$('.hsteps > li', pilot) : [];
-    if (!uch || !pab || !side || !ptabs || !pord || !steps.length) return false;
+    if (!PREVIEW || !uch || !pab || !side || !ptabs || !pord || !steps.length) return false;
     H.classList.add('nvp-portal');
     var tabs = $$('[role=tab]', ptabs);
     var mini = $('#uch-mini'); if (mini) mini.hidden = true;
