@@ -24,7 +24,7 @@ import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
 import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError } from '../api/quote.js';
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
-  AGENT_BAR, loginLink, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
+  AGENT_BAR, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 // Client portals: a company's own address for a job's page, novakgs.com/client-portals/<name>/ (functions/client-portals).
@@ -1062,13 +1062,13 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     if (!agent) {
       passwordUser = safeEqual(readCookie(request, COOKIE), expected);
       if (!passwordUser) {
-        const r = loginPage(base, access, 401, false, agentLine);
+        const r = agentFront(base, env, request, job) || loginPage(base, access, 401, false, agentLine);
         r.headers.append('Set-Cookie', `nv_agent=; Path=${base}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
         return r;
       }
     }
   }
-  if (!signedIn) return page ? loginPage(base, access, 401, false, agentLine) : plain(401, 'Not authorized.');
+  if (!signedIn) return page ? (agentFront(base, env, request, job) || loginPage(base, access, 401, false, agentLine)) : plain(401, 'Not authorized.');
 
   const dirUrl = rest.length > 0 && url.pathname.endsWith('/');
   const key = `${job}/${rest.length ? rest.map(decodeURIComponent).join('/') + (dirUrl ? '/index.html' : '') : 'index.html'}`;

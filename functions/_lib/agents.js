@@ -237,26 +237,31 @@ function go(location, cookies = []) {
   return new Response(null, { status: 303, headers: h });
 }
 // a line for the portal's password screen: where agents sign in instead
+// the portal's front door for agent portals: the agent sign-in form, no shared password
+export const agentFront = (base, env, request, job) => {
+  const mode = agentMode(env, request);
+  return mode.on && AGENT_PORTALS[job] ? phonePage({ base, mode, job }, { status: 401 }) : null;
+};
 export const loginLink = (base, env, request) => (agentMode(env, request).on
   ? `<p class="help agents"><b>Agents:</b> <a href="${base}_join">Sign in with your cell phone &rarr;</a></p>` : '');
 
-function phonePage(ctx, { error = '', phone = '', first = '', last = '', askName = false, status = 200 } = {}) {
+function phonePage(ctx, { error = '', phone = '', first = '', last = '', status = 200 } = {}) {
   const { base, mode, job } = ctx;
   const co = AGENT_PORTALS[job].company;
   return page('Agent Sign-In', `<p class="kicker">Agent Sign-In</p><h1>${esc(co)}</h1>
-  <p>${askName ? 'Welcome. Add your first and last name so your team knows who you are, and we&rsquo;ll text you a code.' : 'Enter your cell number and we&rsquo;ll text you a 6-digit code. New agents can sign up the same way.'}</p>
+  <p>Enter your cell number and name, and we&rsquo;ll text you a 6-digit code to sign in.</p>
   <form method="post" action="${base}_join">
-    <div><label for="ph">Cell Phone</label><input id="ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(phone)}" ${askName ? '' : 'autofocus'} placeholder="(608) 555-0123"></div>
-    ${askName ? `<div class="two"><div><label for="fn">First Name</label><input id="fn" name="first" type="text" autocomplete="given-name" required maxlength="30" value="${esc(first)}" autofocus></div>
-      <div><label for="ln">Last Name</label><input id="ln" name="last" type="text" autocomplete="family-name" required maxlength="40" value="${esc(last)}"></div></div>` : ''}
-    ${mode.test ? `<div class="test">Test copy: no text is sent, and the code shows on the next screen. Enter the portal&rsquo;s shared password too.
+    <div><label for="ph">Cell Phone</label><input id="ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(phone)}" autofocus placeholder="(608) 555-0123"></div>
+    <div class="two"><div><label for="fn">First Name</label><input id="fn" name="first" type="text" autocomplete="given-name" maxlength="30" value="${esc(first)}"></div>
+      <div><label for="ln">Last Name</label><input id="ln" name="last" type="text" autocomplete="family-name" maxlength="40" value="${esc(last)}"></div></div>
+    ${mode.test ? `<div class="test">Test copy only: no text is sent, and the code shows on the next screen. Because of that, the test copy also asks for the portal&rsquo;s shared password. The live page won&rsquo;t.
       <div style="margin-top:8px"><label for="pw">Portal Password</label><input id="pw" name="password" type="password" required></div>
-      ${askName ? '<label class="chk" style="margin-top:10px"><input type="checkbox" name="testadmin" value="1"> Make me an agency admin (test copy only)</label>' : ''}</div>` : ''}
+      <label class="chk" style="margin-top:10px"><input type="checkbox" name="testadmin" value="1"> Make me an agency admin (new number, test copy only)</label></div>` : ''}
     ${error ? `<p class="err" role="alert">${error}</p>` : ''}
     <button type="submit">Text Me a Code</button>
   </form>
   <p class="help">By entering your cell, you agree to get a one-time sign-in text from Novak Geospatial Solutions&trade;. Message and data rates may apply.</p>
-  <p class="help"><a href="${base}">&larr; Back to the password sign-in</a> &middot; <a href="/privacy/">Privacy</a></p>`, status);
+  <p class="help"><a href="/privacy/">Privacy</a></p>`, status);
 }
 function codePage(ctx, phone, { error = '', shown = '', status = 200, cookies = [] } = {}) {
   const { base } = ctx;
@@ -297,10 +302,9 @@ export async function agentRoute(ctx, name) {
     const raw = String(f.get('phone') || ''), first = clean('first', 30), last = clean('last', 40);
     const nm = [first, last].filter(Boolean).join(' ');
     const phone = normPhone(raw);
-    const asked = f.has('first');
-    if (!phone) return phonePage(ctx, { phone: raw, first, last, askName: asked, error: 'Enter a 10-digit US cell number.', status: 400 });
+    if (!phone) return phonePage(ctx, { phone: raw, first, last, error: 'Enter a 10-digit US cell number.', status: 400 });
     if (mode.test && !(await ctx.checkPassword(String(f.get('password') || '')))) {
-      return phonePage(ctx, { phone: raw, first, last, askName: asked, error: 'That portal password didn&rsquo;t work.', status: 401 });
+      return phonePage(ctx, { phone: raw, first, last, error: 'That portal password didn&rsquo;t work.', status: 401 });
     }
     const now = Date.now(), ip = ctx.ip;
     // limits: 3 codes per number per 15 minutes and 10 a day; 10 codes per connection an hour
@@ -314,8 +318,7 @@ export async function agentRoute(ctx, name) {
     if (agent && agent.status !== 'on') {
       return phonePage(ctx, { phone: raw, error: `This number&rsquo;s access to the portal is turned off. Ask ${esc(AGENT_PORTALS[job].admin)} or Novak Geospatial Solutions&trade;.`, status: 403 });
     }
-    if (!agent && !(first && last)) return phonePage(ctx, { phone: raw, first, last, askName: true,
-      ...(asked ? { error: 'Enter your first and last name.', status: 400 } : {}) });
+    if (!agent && !(first && last)) return phonePage(ctx, { phone: raw, first, last, error: 'Enter your first and last name.', status: 400 });
     const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
     await d.prepare(`INSERT INTO ${mode.P}codes (portal, phone, hash, exp, ts, ip) VALUES (?, ?, ?, ?, ?, ?)`)
       .bind(job, phone, await sha(`${job}|${phone}|${code}`), now + CODE_MIN * 60e3, now, ip).run();
