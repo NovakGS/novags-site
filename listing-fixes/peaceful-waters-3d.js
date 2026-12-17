@@ -18,7 +18,9 @@
       if (mb && mb.getAttribute('aria-checked') !== 'true') mb.click();
       sw.remove();
     }
-    var f = o3.querySelector('iframe'); if (f && f.src !== ABS) f.src = MESH;
+    var f = o3.querySelector('iframe');
+    if (f && !/geolocation/.test(f.getAttribute('allow') || '')) f.setAttribute('allow', ((f.getAttribute('allow') || '') + '; geolocation').replace(/^; /, '')); // 3D live location button
+    if (f && f.src !== ABS) f.src = MESH;
     var a = document.getElementById('m3d-full'); if (a) a.href = MESH;
   }
   if (o3) { new MutationObserver(only3d).observe(o3, { childList: true }); only3d(); }
