@@ -337,7 +337,9 @@
     var pilot = $('#pp-pilot'), steps = pilot ? $$('.hsteps > li', pilot) : [];
     if (!PREVIEW || !uch || !pab || !side || !ptabs || !pord || !steps.length) return false;
     H.classList.add('nvp-portal');
-    var tabs = $$('[role=tab]', ptabs);
+    // the page keeps a hidden Intro tab first, so pick the tabs by the pane they open, not by position
+    var vis = $$('[role=tab]', ptabs).filter(function (t) { return !t.hidden && t.style.display !== 'none'; });
+    var tabs = ['pilot', 'pricing', 'sample', 'how'].map(function (k, i) { return $('[role=tab][data-pane="' + k + '"]', ptabs) || vis[i]; });
     var mini = $('#uch-mini'); if (mini) mini.hidden = true;
     var M = [
       { k: 'how', label: 'How It Works', icon: 'steps', tab: tabs[0] },
@@ -357,7 +359,9 @@
     pord.insertBefore(back, pord.firstChild);
     // last thing on every screen: the switch to the desktop layout
     var foot = el('div', 'nvp-pfoot'), dl = el('button', 'nvp-desk', 'Switch to Desktop Version'); dl.type = 'button';
-    dl.onclick = function () { setView('desktop'); }; foot.appendChild(dl);
+    dl.onclick = function () {   // the test link: drop it without saving a choice on this device
+      var u = new URL(location.href); u.searchParams.delete('view'); location.replace(u.toString());
+    }; foot.appendChild(dl);
     pab.parentNode.insertBefore(foot, pab.nextSibling);
     var mode = '', busy = false;
     function top() { window.scrollTo(0, 0); }
@@ -369,7 +373,7 @@
       });
       if (!keepScroll) { top(); requestAnimationFrame(top); setTimeout(top, 450); }   // the page scrolls to the order steps on its own
     }
-    function isOn(t) { return t.classList.contains('on') || t.getAttribute('aria-selected') === 'true'; }
+    function isOn(t) { return !!t && (t.classList.contains('on') || t.getAttribute('aria-selected') === 'true'); }
     function pick(k) {
       var m = M.filter(function (x) { return x.k === k; })[0]; if (!m) return;
       busy = true;
