@@ -19,14 +19,16 @@
     var m = d.replace(/^\+?1/, '').match(/^(\d{3})(\d{3})(\d{4})$/);
     return m ? '(' + m[1] + ') ' + m[2] + '-' + m[3] : d;
   }
-  function txt(el) { return (el && (el.innerText || el.textContent) || '').replace(/\s+/g, ' ').trim(); }
+  // textContent, not innerText: buttons styled in capitals would otherwise give "TRAVIS"
+  function txt(el) { return (el && el.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function nice(w) { return w && w === w.toUpperCase() ? w.charAt(0) + w.slice(1).toLowerCase() : w; }
 
   // who the number belongs to: "Call Travis" / "Text Travis" buttons give the first name; the Contact tab gives the full name
   function person(num) {
     var first = '';
     document.querySelectorAll('a[href^="tel:"],a[href^="sms:"]').forEach(function (a) {
       var m = !first && digits(a.getAttribute('href')) === num && txt(a).match(/^(?:call|text)\s+([A-Z][\w'-]+)/i);
-      if (m) first = m[1];
+      if (m) first = nice(m[1]);
     });
     var full = '', email = '';
     if (first) {
@@ -42,6 +44,7 @@
         if (!email && m.toLowerCase().indexOf(first.toLowerCase()) === 0) email = m;
       });
     }
+    if (full) first = full.split(/[\s,]+/)[0];
     return { first: first, full: full, email: email };
   }
 
