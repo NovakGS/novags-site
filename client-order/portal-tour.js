@@ -132,7 +132,7 @@
   function nSteps() { return $$('.hsteps li.oh-step').length || 6; }
 
   var STEPS = [
-    { h: function () { return 'Welcome to Your ' + esc(portalName()); },
+    { h: function () { var f = window.NV_AGENT && window.NV_AGENT.first; return 'Welcome to Your ' + esc(portalName()) + (f ? ', ' + esc(f) : ''); },
       x: function () {
         var c = company();
         return (c ? 'This is the private portal for <b>' + esc(c) + '</b>. ' : '') +

@@ -94,10 +94,13 @@ async function db(env, P) {
       d.prepare(`CREATE INDEX IF NOT EXISTS ${P}codes_ip ON ${P}codes (ip, ts)`),
       d.prepare(`CREATE TABLE IF NOT EXISTS ${P}log (id INTEGER PRIMARY KEY, ts INTEGER, portal TEXT, who TEXT, what TEXT)`),
     ]);
+    // first name, used to greet the agent (Gregg, Dec 16); tables made before it get the column added
+    try { await d.prepare(`ALTER TABLE ${P}agents ADD COLUMN first TEXT`).run(); } catch {}
     ready[P] = true;
   }
   return d;
 }
+export const firstName = (a) => String((a && (a.first || String(a.name || '').split(' ')[0])) || '').trim();
 const parseL = (s) => { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a.map(String) : []; } catch { return []; } };
 export async function listAgents(env, mode, job) {
   const d = await db(env, mode.P);
@@ -187,7 +190,8 @@ export const AGENT_BAR = (agent, base) => `<style>body:has(#app){display:flex;fl
 .nv-agent span{flex:1;min-width:0}.nv-agent b{font-weight:600}
 .nv-agent a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px;white-space:nowrap}.nv-agent a:hover{color:#e8711a;border-color:#e8711a}
 .nv-agent em{font-style:normal;color:#e8711a;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:11px}</style>
-<div class="nv-agent"><span>Signed in as <b>${esc(agent.name)}</b>${agent.role === 'admin' ? ' · Agency Admin' : ''}${agent.mode.test ? ' <em>Test copy</em>' : ''}</span>
+<script>window.NV_AGENT=${JSON.stringify({ first: firstName(agent) }).replace(/</g, '\\u003c')};</script>
+<div class="nv-agent"><span>Welcome, <b>${esc(firstName(agent))}</b>${agent.role === 'admin' ? ' · Agency Admin' : ''}${agent.mode.test ? ' <em>Test copy</em>' : ''}</span>
 ${agent.role === 'admin' ? `<a href="${base}_team">Team &amp; Listings</a>` : ''}<a href="${base}_signout">Sign Out</a></div>`;
 
 // ---------------------------------------------------------------------------------------------- texting
@@ -215,6 +219,7 @@ button{min-height:48px;border:0;border-radius:999px;background:#e8711a;color:#12
 form{display:flex;flex-direction:column;gap:14px}.err{color:#ffb38a;font-size:14px}.help{font-size:13px;color:#a4adb6}.help a{color:#eef1f3}
 .test{background:#2a2410;border:1px solid #8a6a1a;border-radius:10px;padding:10px 12px;color:#ffd98a;font-size:14px}
 .test b{font:600 20px "Roboto Mono",Consolas,monospace;letter-spacing:.2em;color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:420px){.two{grid-template-columns:1fr}}
 .chk{display:flex;gap:10px;align-items:flex-start;font:14px Roboto,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#d7dde2}.chk input{margin-top:3px}`;
 function page(title, inner, status = 200, cookies = []) {
   const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
@@ -233,14 +238,15 @@ function go(location, cookies = []) {
 export const loginLink = (base, env, request) => (agentMode(env, request).on
   ? `<p class="help" style="font-size:15px;color:#eef1f3"><b>Agents:</b> <a href="${base}_join">Sign in with your cell phone &rarr;</a></p>` : '');
 
-function phonePage(ctx, { error = '', phone = '', name = '', askName = false, status = 200 } = {}) {
+function phonePage(ctx, { error = '', phone = '', first = '', last = '', askName = false, status = 200 } = {}) {
   const { base, mode, job } = ctx;
   const co = AGENT_PORTALS[job].company;
   return page('Agent Sign-In', `<p class="kicker">Agent Sign-In</p><h1>${esc(co)}</h1>
-  <p>${askName ? 'Welcome. Add your name so your team knows who you are, and we&rsquo;ll text you a code.' : 'Enter your cell number and we&rsquo;ll text you a 6-digit code. New agents can sign up the same way.'}</p>
+  <p>${askName ? 'Welcome. Add your first and last name so your team knows who you are, and we&rsquo;ll text you a code.' : 'Enter your cell number and we&rsquo;ll text you a 6-digit code. New agents can sign up the same way.'}</p>
   <form method="post" action="${base}_join">
     <div><label for="ph">Cell Phone</label><input id="ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(phone)}" ${askName ? '' : 'autofocus'} placeholder="(608) 555-0123"></div>
-    ${askName ? `<div><label for="nm">Your Name</label><input id="nm" name="name" type="text" autocomplete="name" required maxlength="60" value="${esc(name)}" autofocus></div>` : ''}
+    ${askName ? `<div class="two"><div><label for="fn">First Name</label><input id="fn" name="first" type="text" autocomplete="given-name" required maxlength="30" value="${esc(first)}" autofocus></div>
+      <div><label for="ln">Last Name</label><input id="ln" name="last" type="text" autocomplete="family-name" required maxlength="40" value="${esc(last)}"></div></div>` : ''}
     ${mode.test ? `<div class="test">Test copy: no text is sent, and the code shows on the next screen. Enter the portal&rsquo;s shared password too.
       <div style="margin-top:8px"><label for="pw">Portal Password</label><input id="pw" name="password" type="password" required></div>
       ${askName ? '<label class="chk" style="margin-top:10px"><input type="checkbox" name="testadmin" value="1"> Make me an agency admin (test copy only)</label>' : ''}</div>` : ''}
@@ -285,11 +291,14 @@ export async function agentRoute(ctx, name) {
     if (request.method !== 'POST') return new Response('Not allowed.', { status: 405 });
     let f;
     try { f = await request.formData(); } catch { return phonePage(ctx, { error: 'Something went wrong. Please try again.', status: 400 }); }
-    const raw = String(f.get('phone') || ''), nm = String(f.get('name') || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const clean = (k, n) => String(f.get(k) || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const raw = String(f.get('phone') || ''), first = clean('first', 30), last = clean('last', 40);
+    const nm = [first, last].filter(Boolean).join(' ');
     const phone = normPhone(raw);
-    if (!phone) return phonePage(ctx, { phone: raw, name: nm, error: 'Enter a 10-digit US cell number.', status: 400 });
+    const asked = f.has('first');
+    if (!phone) return phonePage(ctx, { phone: raw, first, last, askName: asked, error: 'Enter a 10-digit US cell number.', status: 400 });
     if (mode.test && !(await ctx.checkPassword(String(f.get('password') || '')))) {
-      return phonePage(ctx, { phone: raw, name: nm, askName: !!nm, error: 'That portal password didn&rsquo;t work.', status: 401 });
+      return phonePage(ctx, { phone: raw, first, last, askName: asked, error: 'That portal password didn&rsquo;t work.', status: 401 });
     }
     const now = Date.now(), ip = ctx.ip;
     // limits: 3 codes per number per 15 minutes and 10 a day; 10 codes per connection an hour
@@ -303,7 +312,8 @@ export async function agentRoute(ctx, name) {
     if (agent && agent.status !== 'on') {
       return phonePage(ctx, { phone: raw, error: `This number&rsquo;s access to the portal is turned off. Ask ${esc(AGENT_PORTALS[job].admin)} or Novak Geospatial Solutions&trade;.`, status: 403 });
     }
-    if (!agent && !nm) return phonePage(ctx, { phone: raw, askName: true });
+    if (!agent && !(first && last)) return phonePage(ctx, { phone: raw, first, last, askName: true,
+      ...(asked ? { error: 'Enter your first and last name.', status: 400 } : {}) });
     const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
     await d.prepare(`INSERT INTO ${mode.P}codes (portal, phone, hash, exp, ts, ip) VALUES (?, ?, ?, ?, ?, ?)`)
       .bind(job, phone, await sha(`${job}|${phone}|${code}`), now + CODE_MIN * 60e3, now, ip).run();
@@ -314,7 +324,7 @@ export async function agentRoute(ctx, name) {
       }
     }
     // the number (and, for a new agent, the name) ride to the code screen in a signed cookie that lasts 15 minutes
-    const pend = { p: phone, n: agent ? '' : nm, a: mode.test && f.get('testadmin') ? 1 : 0, e: now + 15 * 60e3 };
+    const pend = { p: phone, n: agent ? '' : nm, f: agent ? '' : first, a: mode.test && f.get('testadmin') ? 1 : 0, e: now + 15 * 60e3 };
     const v = btoa(unescape(encodeURIComponent(JSON.stringify(pend)))).replace(/=+$/, '');
     const pc = `${PENDING_COOKIE}=${v}.${await sign(bucket, job, mode, 'pend:' + v)}; Path=${base}; Max-Age=900; HttpOnly; Secure; SameSite=Lax`;
     return codePage(ctx, phone, { shown: mode.test ? code : '', cookies: [pc] });
@@ -344,8 +354,8 @@ export async function agentRoute(ctx, name) {
     if (agent && agent.status !== 'on') return phonePage(ctx, { error: 'This number&rsquo;s access to the portal is turned off.', status: 403 });
     if (!agent) {
       const nm = pend.n || 'New Agent';
-      await d.prepare(`INSERT INTO ${mode.P}agents (portal, phone, name, role, status, all_listings, listings, epoch, created, last_seen, visits)
-        VALUES (?, ?, ?, ?, 'on', 1, '[]', 1, ?, ?, 0)`).bind(job, pend.p, nm, pend.a ? 'admin' : 'agent', now, now).run();
+      await d.prepare(`INSERT INTO ${mode.P}agents (portal, phone, name, first, role, status, all_listings, listings, epoch, created, last_seen, visits)
+        VALUES (?, ?, ?, ?, ?, 'on', 1, '[]', 1, ?, ?, 0)`).bind(job, pend.p, nm, pend.f || nm.split(' ')[0], pend.a ? 'admin' : 'agent', now, now).run();
       agent = await d.prepare(`SELECT * FROM ${mode.P}agents WHERE portal = ? AND phone = ?`).bind(job, pend.p).first();
       await logChange(d, mode, job, `${nm} (sign-up)`, `Signed up with ${showPhone(pend.p)}${pend.a ? ' as agency admin (test copy)' : ''}`);
     }
