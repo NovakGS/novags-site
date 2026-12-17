@@ -1,0 +1,151 @@
+// Face ID / fingerprint for Gregg's own admin login (Dec 17 2026). Same checks as the agents' (functions/_lib/passkeys.js),
+// same pop-up and pages (functions/_lib/agents.js), kept in their own table (admin_passkeys) with their own cookie.
+//   - A passkey can only be added by someone already signed in as admin. The admin password always keeps working.
+//   - Every row is signed with a key made from ADMIN_PASSWORD: changing the password turns every admin passkey off, and a
+//     row written straight into the database by anything else is ignored.
+//   - A sign-in gives the same 24-hour admin cookie as the password does.
+import { b64u, unb64u, readClientData, checkNewKey, checkSignature, deviceName } from './passkeys.js';
+import { PK_JS, PK_OFFER, PK_WORDS, passkeyPage } from './agents.js';
+
+const COOKIE = 'nv_apk';           // this browser: the passkey's id once used here, 1 = has one, 0 = chose Not Now
+const BASE = '/clients/admin/', PATH = '/clients/';
+const MIN = 5, MAX = 10;
+const enc = new TextEncoder();
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const WORDS = { ...PK_WORDS, kicker: 'Admin Sign-In', title: 'Skip the Password Next Time?', other: 'the password', home: 'Admin', color: '#e8711a', ink: '#12161c' };
+
+const read = (request) => {
+  const m = /(?:^|;\s*)nv_apk=([A-Za-z0-9_-]+)/.exec(request.headers.get('Cookie') || '');
+  return m ? m[1] : '';
+};
+const setCookie = (v) => `${COOKIE}=${v}; Path=${PATH}; Max-Age=${(v ? 395 : 90) * 86400}; HttpOnly; Secure; SameSite=Lax`;
+export const clearAdminPk = `${COOKIE}=; Path=${PATH}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+const known = (request) => { const v = read(request); return v && v !== '0' ? v : ''; };
+const on = (env) => !!(env.ADMIN_PASSWORD && env.NOVAK_DB);
+
+async function mac(env, msg) {
+  const raw = await crypto.subtle.digest('SHA-256', enc.encode('novak-admin-passkeys-v1:' + env.ADMIN_PASSWORD));
+  const k = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', k, enc.encode(msg)));
+}
+function same(a, b) {
+  if (typeof a !== 'string' || a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+let ready = false;
+async function db(env) {
+  const d = env.NOVAK_DB;
+  if (!ready) {
+    await d.batch([
+      d.prepare(`CREATE TABLE IF NOT EXISTS admin_passkeys (id INTEGER PRIMARY KEY, cred TEXT UNIQUE, spki TEXT, alg INTEGER, mac TEXT,
+        count INTEGER DEFAULT 0, device TEXT, created INTEGER, last_used INTEGER)`),
+      d.prepare('CREATE TABLE IF NOT EXISTS admin_pkused (sig TEXT PRIMARY KEY, exp INTEGER)'),
+    ]);
+    ready = true;
+  }
+  return d;
+}
+const rowMac = (env, k) => mac(env, `key|${k.cred}|${k.spki}|${k.alg}`);
+async function listKeys(env, d) {
+  const rows = (await d.prepare('SELECT * FROM admin_passkeys ORDER BY created').all()).results || [];
+  const ok = await Promise.all(rows.map(async (k) => same(k.mac, await rowMac(env, k))));
+  return rows.filter((k, i) => ok[i]);
+}
+async function newChallenge(env, kind) {
+  const v = `${kind}.${Date.now() + MIN * 60e3}.${hex(crypto.getRandomValues(new Uint8Array(16)))}`;
+  return b64u(enc.encode(`${v}.${await mac(env, 'challenge|' + v)}`));
+}
+async function useChallenge(env, d, text, kind) {
+  const at = text.lastIndexOf('.'), v = text.slice(0, at), sig = text.slice(at + 1), [k, exp] = v.split('.');
+  if (!same(sig, await mac(env, 'challenge|' + v))) throw new Error('not our challenge');
+  if (k !== kind || !(Number(exp) > Date.now())) throw new Error('challenge expired');
+  await d.prepare('DELETE FROM admin_pkused WHERE exp < ?').bind(Date.now()).run();
+  await d.prepare('INSERT INTO admin_pkused (sig, exp) VALUES (?, ?)').bind(sig, Number(exp)).run();   // fails if used before
+}
+
+// The Face ID button above the password box on /clients/, only in a browser where it is already set up
+export const adminPkButton = (env, request) => (on(env) && known(request) ? `<div data-pk hidden>
+  <button type="button" data-pk-in style="width:100%">Sign In with Face ID or Fingerprint</button>
+  <p class="err" data-pk-err role="alert" style="margin-top:10px" hidden></p>
+  <p class="help" style="text-align:center;margin-top:14px">or enter a password</p></div>${PK_JS(BASE, WORDS)}` : '');
+
+// The pop-up on the admin pages, until this browser has a passkey or Not Now was chosen since the last sign-in
+export function withAdminOffer(env, request, response) {
+  if (!on(env) || request.method !== 'GET' || read(request) || response.status !== 200
+    || !(response.headers.get('Content-Type') || '').includes('text/html')) return response;
+  return new HTMLRewriter().on('body', { element(el) { el.append(PK_OFFER(BASE, WORDS), { html: true }); } }).transform(response);
+}
+
+// /clients/admin/_passkey (the list of devices) and /clients/admin/_pk (setup and sign-in). admin: already signed in.
+export async function adminPasskeyRoute(request, env, name, admin, freshCookie) {
+  const url = new URL(request.url), { origin, hostname } = url;
+  const go = (to, cookies = []) => {
+    const h = new Headers({ Location: to, 'Cache-Control': 'no-store' });
+    cookies.forEach((c) => h.append('Set-Cookie', c));
+    return new Response(null, { status: 303, headers: h });
+  };
+  const out = (body, status = 200, cookies = []) => {
+    const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+    cookies.forEach((c) => h.append('Set-Cookie', c));
+    return new Response(JSON.stringify(body), { status, headers: h });
+  };
+  if (!on(env)) return go('/clients/');
+  if (request.method === 'POST' && request.headers.get('Origin') !== origin) return out({ error: 'Not allowed.' }, 403);
+  const d = await db(env);
+
+  if (name === '_passkey') {
+    if (!admin) return go('/clients/');
+    if (request.method === 'POST') {
+      let f;
+      try { f = await request.formData(); } catch { return go(`${BASE}_passkey`); }
+      if (f.get('act') === 'remove') await d.prepare('DELETE FROM admin_passkeys WHERE id = ?').bind(Number(f.get('id')) || 0).run();
+      return go(`${BASE}_passkey`, [clearAdminPk]);
+    }
+    return passkeyPage(BASE, await listKeys(env, d), url.searchParams.get('ok') === '1', !!known(request), WORDS);
+  }
+
+  if (request.method !== 'POST') return out({ error: 'Not allowed.' }, 405);
+  let q;
+  try { q = await request.json(); } catch {}
+  if (!q || typeof q !== 'object') return out({ error: 'Something went wrong. Please try again.' }, 400);
+  if (q.step === 'login-start') {
+    const v = known(request);
+    return out({ rpId: hostname, challenge: await newChallenge(env, 'in'), allow: v.length > 1 ? [v] : [] });
+  }
+  if (q.step === 'login') {
+    let gone = false;
+    try {
+      await useChallenge(env, d, readClientData(unb64u(q.clientData), 'webauthn.get', origin), 'in');
+      const key = await d.prepare('SELECT * FROM admin_passkeys WHERE cred = ?').bind(String(q.id || '').slice(0, 1400)).first();
+      if (!key || !same(key.mac, await rowMac(env, key))) { gone = true; throw new Error('unknown passkey'); }
+      const count = await checkSignature(q, key, hostname);
+      await d.prepare('UPDATE admin_passkeys SET count = ?, last_used = ? WHERE id = ?').bind(count, Date.now(), key.id).run();
+      return out({ ok: true, to: BASE }, 200, [await freshCookie(), setCookie(key.cred)]);
+    } catch (e) {
+      console.warn('admin passkey refused:', String(e && e.message || e));
+      return out({ error: 'That didn&rsquo;t work. Sign in with the password instead.' }, 401, gone ? [clearAdminPk] : []);
+    }
+  }
+
+  if (!admin) return out({ error: 'Your sign-in ended. Reload the page and sign in again.' }, 401);
+  if (q.step === 'later') return out({ ok: true }, 200, [setCookie(0)]);
+  const keys = await listKeys(env, d);
+  if (q.step === 'here' && keys.length) return out({ ok: true, to: `${BASE}_passkey?ok=1` }, 200, [setCookie(1)]);
+  if (q.step === 'add-start') {
+    if (keys.length >= MAX) return out({ error: 'You have the most devices allowed. Remove one first.' }, 400);
+    return out({ rpId: hostname, challenge: await newChallenge(env, 'add'), user: (await mac(env, 'user')).slice(0, 32),
+      name: 'Admin', display: 'Novak|GS Admin', have: keys.map((k) => k.cred) });
+  }
+  if (q.step === 'add') {
+    try {
+      await useChallenge(env, d, readClientData(unb64u(q.clientData), 'webauthn.create', origin), 'add');
+      if (keys.length >= MAX) throw new Error('too many');
+      const k = await checkNewKey(q, hostname);
+      await d.prepare('INSERT INTO admin_passkeys (cred, spki, alg, mac, count, device, created) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(k.cred, k.spki, k.alg, await rowMac(env, k), k.count, deviceName(request.headers.get('User-Agent')), Date.now()).run();
+      return out({ ok: true, to: `${BASE}_passkey?ok=1` }, 200, [setCookie(k.cred)]);
+    } catch (e) { console.warn('admin passkey setup refused:', String(e && e.message || e)); return out({ error: 'That didn&rsquo;t save. Please try again.' }, 400); }
+  }
+  return out({ error: 'Not found.' }, 404);
+}
