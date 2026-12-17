@@ -54,8 +54,8 @@ main{min-width:0;display:flex;flex-direction:column;gap:18px}
 .grid{display:grid;gap:14px;grid-template-columns:1fr}
 @media (min-width:640px){.grid{grid-template-columns:repeat(2,1fr)}}@media (min-width:1100px){.grid.three{grid-template-columns:repeat(3,1fr)}}
 .prop{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;text-decoration:none;color:var(--ink)}
-.prop:hover{border-color:#b9c2ae}.prop .th{aspect-ratio:16/9;background:var(--tint) center/cover no-repeat;position:relative}
-.prop .th .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--olive);font-weight:700;letter-spacing:.14em;font-size:12px;text-transform:uppercase}
+.prop:hover{border-color:#b9c2ae}.prop .th{height:0;padding-top:56.25%;background:var(--tint) center/cover no-repeat;position:relative}
+.prop .th .ph{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;color:var(--olive);font-weight:700;letter-spacing:.14em;font-size:12px;text-transform:uppercase}
 .prop .bd{padding:14px;display:flex;flex-direction:column;gap:6px}.prop h3{font-size:17px}
 .meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--muted)}
 /* chips and status */
@@ -112,3 +112,12 @@ details.box>div{padding:0 16px 16px}
 .inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.inline form{margin:0}
 .foot{text-align:center;color:var(--faint);font-size:12px;padding:8px 0 0}
 code.link{display:block;word-break:break-all;background:#f3f4f1;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px}
+/* phones: a project row puts its stage chip and time under the name, so the name keeps the width */
+@media (max-width:560px){.row.pr{display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:12px;row-gap:6px}.row.pr .end{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:10px;text-align:left}}
+/* admin menu on phones and tablets: one row of buttons above the page */
+@media (max-width:899px){.anav{display:flex;gap:8px;margin:14px 0 4px;overflow-x:auto}
+.anav a{display:flex;gap:8px;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
+.anav a.on{border-color:var(--olive);box-shadow:inset 0 -3px 0 var(--orange)}.anav svg{width:18px;height:18px;flex:none}}
+/* phones: the team table becomes one block per person */
+@media (max-width:600px){.tbl.stack thead{display:none}.tbl.stack tr{display:block;padding:12px 0;border-bottom:1px solid #eee}
+.tbl.stack td{display:block;border:0;padding:2px 0}.tbl.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--label);font-weight:600}.tbl.stack td:last-child{padding-top:8px}}

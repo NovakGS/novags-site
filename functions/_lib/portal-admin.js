@@ -21,11 +21,11 @@ function shell(ctx, title, tab, inner, status = 200, cookies = []) {
   const t = (k, href, label) => `<a href="${href}" class="${tab === k ? 'on' : ''}">${label}</a>`;
   return respond(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>${esc(title)} | Portal Admin</title><link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="/portal-assets/portal.css?v=20261217a"></head><body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="/portal-assets/portal.css?v=20261217b"></head><body>
 ${ctx.mode.dev ? '<div class="banner dev"><b>Test copy</b><span>Separate cp_dev_ data. No texts are sent.</span></div>' : ''}
 <header class="hd"><div class="hd-in"><a href="${A}"><picture><source srcset="/logo-light-v2.webp?v=20261203" type="image/webp"><img src="/logo-light-v2.png?v=20261203" alt="Novak Geospatial Solutions" width="571" height="262"></picture></a>
 <div class="co"><b>Client Portal Admin</b><span>Novak Geospatial Solutions</span></div><div class="me"><a class="pill" href="${A}signout">Sign out</a></div></div></header>
-<div class="wrap" style="padding-bottom:40px"><nav class="side" aria-label="Admin" style="display:flex">${t('home', A, `${icon('admin')} Overview`)}${t('requests', `${A}requests`, `${icon('plus')} Requests`)}
+<div class="wrap" style="padding-bottom:40px"><nav class="side anav" aria-label="Admin">${t('home', A, `${icon('admin')} Overview`)}${t('requests', `${A}requests`, `${icon('plus')} Requests`)}
 ${t('projects', `${A}projects`, `${icon('projects')} Projects`)}</nav><main>${inner}</main></div></body></html>`, status, cookies);
 }
 const back = (href, label) => `<p class="sm"><a href="${href}">&larr; ${label}</a></p>`;
@@ -70,7 +70,7 @@ export async function adminRoute(ctx, parts) {
 
 function loginPage(ctx, error = '', status = 200) {
   return respond(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
-<title>Portal Admin Sign-In</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="/portal-assets/portal.css?v=20261217a"></head><body>
+<title>Portal Admin Sign-In</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap"><link rel="stylesheet" href="/portal-assets/portal.css?v=20261217b"></head><body>
 ${ctx.mode.dev ? '<div class="banner dev"><b>Test copy</b></div>' : ''}<div class="solo"><main class="card"><div><p class="kicker">Novak Only</p><h1>Client Portal Admin</h1></div>
 <p class="muted">${ctx.mode.live ? 'Sign in with the admin password (the same one as the client admin pages).' : `Test copy: sign in with ${devPasswordHint(ctx.env)}.`}</p>
 ${error ? `<p class="err" role="alert">${error}</p>` : ''}<form class="f" method="post" action="${A}signin"><label class="l">Password<input type="password" name="password" autocomplete="current-password" required autofocus></label>

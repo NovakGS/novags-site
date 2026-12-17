@@ -35,7 +35,7 @@ const HEAD = (title) => `<!doctype html><html lang="en"><head><meta charset="utf
 <meta name="robots" content="noindex, nofollow"><title>${esc(title)} | Novak Geospatial Solutions</title><link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/portal-assets/portal.css?v=20261217a"><meta name="theme-color" content="#fafafa"></head>`;
+<link rel="stylesheet" href="/portal-assets/portal.css?v=20261217b"><meta name="theme-color" content="#fafafa"></head>`;
 const LOGO = `<picture><source srcset="/logo-light-v2.webp?v=20261203" type="image/webp"><img src="/logo-light-v2.png?v=20261203" alt="Novak Geospatial Solutions" width="571" height="262"></picture>`;
 const FOOT = `<p class="foot">Novak Geospatial Solutions&trade;, a BUCK2NINETY LLC company &middot; <a href="tel:${NOVAK_TEL}">(608) 820-0224</a></p>`;
 
@@ -93,7 +93,7 @@ export function propCard(p, href) {
 <div class="bd"><h3>${esc(p.name)}</h3><div class="meta">${place(p) ? `<span>${esc(place(p))}</span>` : ''}${p.acres ? `<span>${acres(p.acres)}</span>` : ''}</div>
 <div class="meta">${p.last_status ? stageChip(p.last_status) : '<span class="chip gray">No projects yet</span>'}${p.last_update ? `<span>Updated ${ago(p.last_update)}</span>` : ''}</div></div></a>`;
 }
-export const projectRow = (p, href) => `<a class="row" href="${href}"><span class="ic">${String(stageIndex(p.status) + 1)}/${STAGES.length}</span>
+export const projectRow = (p, href) => `<a class="row pr" href="${href}"><span class="ic">${String(stageIndex(p.status) + 1)}/${STAGES.length}</span>
 <span class="tx"><b>${esc(p.name)}</b><span class="faint">${esc([p.property_name, p.type].filter(Boolean).join(' · '))}</span></span><span class="end">${stageChip(p.status)}<span class="faint">${ago(p.updated || p.created)}</span></span></a>`;
 export const fmtLabel = (t) => (FORMATS[t] || FORMATS.other).label;
 export const delivRow = (dl, base = BASE) => {

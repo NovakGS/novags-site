@@ -440,8 +440,8 @@ async function team(ctx, v) {
   const live = invites.filter((i) => !i.revoked && !(i.expires && i.expires < Date.now()) && !(i.max_uses && i.uses >= i.max_uses));
   return shell(V(ctx, v, 'Team & Access', 'team'), `<section><p class="kicker">Team &amp; Access</p><h1>People at ${esc(v.company.name)}</h1></section>
 ${note ? `<p class="ok" role="status">${note}</p>` : ''}${link ? `<code class="link">${esc(link)}</code>` : ''}
-<section class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Name</th><th>Role</th><th>Last seen</th><th>Access</th></tr></thead><tbody>
-${members.map((m) => `<tr><td><b>${esc(`${m.first || ''} ${m.last || ''}`)}</b><br><span class="faint">${esc(showPhone(m.phone))}${m.email ? ` · ${esc(m.email)}` : ''}</span></td><td>${esc(roleName(m.role))}</td><td class="sm">${esc(ago(m.last_seen) || 'Never')}</td>
+<section class="card"><div class="scroll"><table class="tbl stack"><thead><tr><th>Name</th><th>Role</th><th>Last seen</th><th>Access</th></tr></thead><tbody>
+${members.map((m) => `<tr><td><b>${esc(`${m.first || ''} ${m.last || ''}`)}</b><br><span class="faint">${esc(showPhone(m.phone))}${m.email ? ` · ${esc(m.email)}` : ''}</span></td><td data-l="Role">${esc(roleName(m.role))}</td><td class="sm" data-l="Last seen">${esc(ago(m.last_seen) || 'Never')}</td>
 <td>${m.id !== v.user.id && m.role !== 'owner' && (m.role === 'member' || v.role === 'owner') && !v.viewing ? `<form method="post" action="${BASE}team"><input type="hidden" name="act" value="member"><input type="hidden" name="mid" value="${m.mid}"><input type="hidden" name="status" value="${m.status === 'on' ? 'off' : 'on'}"><button class="btn small ${m.status === 'on' ? 'ghost' : ''}" type="submit">${m.status === 'on' ? 'Turn off' : 'Turn on'}</button></form>` : `<span class="chip ${m.status === 'on' ? '' : 'gray'}">${m.status === 'on' ? 'On' : 'Off'}</span>`}</td></tr>`).join('')}
 </tbody></table></div></section>
 <section class="card"><p class="kicker">Invite Links</p><h2 style="margin-bottom:8px">Invite someone</h2>
