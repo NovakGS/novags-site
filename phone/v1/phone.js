@@ -176,7 +176,12 @@
   }
   // opening a map tool means the map is wanted: put the sheet away
   // (when the sheet is open, close it first and act once it has slid away, then undo any sideways scroll the browser added)
-  function unshift(n) { for (; n && n !== document; n = n.parentNode) { if (n.scrollLeft) n.scrollLeft = 0; } var se = document.scrollingElement; if (se && se.scrollLeft) se.scrollLeft = 0; }
+  function unshift(n) {
+    for (; n && n.nodeType === 1; n = n.parentNode) {
+      if (n.scrollLeft) n.scrollLeft = 0;
+      if (n.scrollTop && n !== document.scrollingElement && /hidden|clip/.test(getComputedStyle(n).overflowY)) n.scrollTop = 0;   // a box that can't be scrolled by hand shouldn't stay scrolled
+    }
+  }
   function mapFirst(n, then) {
     if (!H.classList.contains('nvp-sheet-open')) { then(); return; }
     var x = $('.nvp-sx[data-nvp=close]'); if (x) x.click();
