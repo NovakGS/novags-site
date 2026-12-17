@@ -64,6 +64,7 @@ const sha = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)
 export function agentMode(env, request) {
   const host = new URL(request.url).hostname;
   const live = host === 'novakgs.com' || host === 'www.novakgs.com';
+  // live sign-in turns on once QUO_API_KEY and QUO_FROM are Production secrets (added Dec 16, 2026); secrets take effect on the next deploy
   const texting = live && !!(env.QUO_API_KEY && env.QUO_FROM);
   return { live, texting, test: !live, on: !!env.NOVAK_DB && (!live || texting), P: live ? 'pa_' : 'pa_test_' };
 }
