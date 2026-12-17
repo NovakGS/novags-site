@@ -19,6 +19,8 @@
 // Data (D1, the NOVAK_DB database): pa_agents (one row per agent per portal: name, cell, role, on/off, listings),
 // pa_codes (hashed sign-in codes, 10 minutes, 5 tries), pa_log (who changed what). The cookie is signed with a
 // random key kept in R2 at <job>/_agents_key.json (never served: paths starting with _ are blocked).
+// Test addresses (Cloudflare previews) share the same NOVAK_DB database (Gregg linked it for Preview, Dec 16), so the
+// test copy keeps its agents in separate pa_test_ tables and writes nothing to R2.
 
 // Listing cards each portal shows under UC Listing Pages, by job. Moved here from client-order/order-hub.js so that
 // a listing an agent can't see is never sent to their browser.
