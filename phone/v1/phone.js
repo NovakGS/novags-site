@@ -327,4 +327,10 @@
     else H.classList.remove('nv-phone');              // not a page this layout knows: leave it as it is
   }
   ready(start);
+  // ?nvdebug=1 (support only): lists the boxes around the Property heading, to find what stops a panel scrolling
+  if (/[?&]nvdebug=1\b/.test(location.search)) setTimeout(function () {
+    var h = $$('h2').filter(function (x) { return /property facts/i.test(x.textContent); })[0], out = [];
+    for (var n = h; n && n !== d.documentElement; n = n.parentNode) { var c = getComputedStyle(n); out.push(n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (typeof n.className === 'string' && n.className.trim() ? '.' + n.className.trim().split(/\s+/).join('.') : '') + ' | ' + c.display + ' ' + c.position + ' ov:' + c.overflowY + ' h:' + n.clientHeight + '/' + n.scrollHeight + ' ta:' + c.touchAction); }
+    var b = d.createElement('pre'); b.textContent = out.join('\n'); b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;margin:0;padding:6px;background:#000;color:#0f0;font:10px/1.3 monospace;white-space:pre-wrap;max-height:70vh;overflow:auto'; d.body.appendChild(b);
+  }, 2500);
 })();
