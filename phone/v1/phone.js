@@ -287,8 +287,11 @@
     var zoom = $('.zoom', wrap);
     var f = zoom || makeFab(stage);
     if (zoom) { zoom.classList.add('nvp-fab'); $$('button', zoom).forEach(function (b) { b.classList.add('nvp-rb'); var r = el('div', 'nvp-row'); zoom.insertBefore(r, b); r.appendChild(b); }); }
-    var mt = ['#msrLine', '#msrArea', '#msrClear'].map(function (s) { return $(s); }).filter(Boolean);
-    measureRow(f, mt, wrap);
+    // every map tool the page put in its tool bar (listing pages add Ellipse, GPS, Undo and Clear All)
+    var qt = $('.qv-tools', stage), mt = qt ? $$('button', qt) : [];
+    if (!mt.length) mt = ['#msrLine', '#msrArea', '#msrClear'].map(function (s) { return $(s); }).filter(Boolean);
+    var mr = measureRow(f, mt, wrap);
+    if (mr) $('.nvp-tray', mr).classList.add('qv-tools');   // listing scripts treat taps inside .qv-tools as tool taps, not map taps
     var mkey = $('#mkey');
     if (mkey) { keyRow(f, mkey); mkey.classList.add('nvp-legend'); }
     var tip = $('.msr-tip', wrap); if (tip) tapWords(tip);

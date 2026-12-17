@@ -4,7 +4,7 @@
 // underscore keeps them out of the /clients/ admin list). No password; every response is noindex, nofollow,
 // so nothing here shows up in search engines. Link-preview bots (Facebook, LinkedIn) can still read the pages.
 import { buildPwLayers } from '../_lib/pw-layers.js';
-import { listingJob, listingGate } from '../clients/[[path]].js';
+import { listingJob, listingGate, PHONE_TAGS } from '../clients/[[path]].js';
 const TYPES = {
   html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
   json: 'application/json', geojson: 'application/geo+json', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
@@ -121,6 +121,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     if (!obj) return plain(404, 'Not found.');
     let t = await obj.text();
     if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwDownloads(pwFooter(pwPropFacts(pwZoomOut(t))));
+    t = t.replace(/<\/head>/i, `${PHONE_TAGS}</head>`);   // phone layout (phone/v1), the same as client pages
     const beacon = gate && request.method === 'GET' ? gate.view(h) : '';
     t = t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${[].concat(EXTRA[key]).map((u) => `<script src="${u}"></script>`).join('')}${beacon}</body>`);
     h.delete('ETag'); h.delete('Accept-Ranges'); h.delete('Content-Length');
