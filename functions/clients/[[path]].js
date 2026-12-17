@@ -24,7 +24,7 @@ import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
 import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError } from '../api/quote.js';
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
-  AGENT_BAR, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
+  AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 // Client portals: a company's own address for a job's page, novakgs.com/client-portals/<name>/ (functions/client-portals).
@@ -298,7 +298,7 @@ async function noteFail(env, ip) {
 
 // Injected into a client's page: reports which tabs, layers, views and tools they use, and how long they look.
 // Phone layout for client pages: on a phone, map and 3D pages switch to a phone-first layout (phone/v1/phone.js).
-export const PHONE_TAGS = '<link rel="stylesheet" href="/phone/v1/phone.css?v=20261217zb"><script src="/phone/v1/phone.js?v=20261217zb"></script>';
+export const PHONE_TAGS = '<link rel="stylesheet" href="/phone/v1/phone.css?v=20261217zc"><script src="/phone/v1/phone.js?v=20261217zb"></script>';
 export const BEACON = (base) => `<script>(()=>{const U='${base}_t',q=[];let t,on=Date.now();
 const tx=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim().slice(0,70);
 function send(){if(!q.length)return;const b=JSON.stringify(q.splice(0,40));try{navigator.sendBeacon(U,new Blob([b],{type:'application/json'}))}catch(e){fetch(U,{method:'POST',body:b,keepalive:true})}}
@@ -1086,8 +1086,8 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     try { await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } }); } catch {}
     return jsonOut({ ok: true });
   }
-  // agent sign-in, code, sign-out and the agency admin's Team page
-  if (rest.length === 1 && AGENT_PORTALS[job] && ['_join', '_code', '_signout', '_team'].includes(rest[0])) {
+  // agent sign-in, code, Face ID / fingerprint, sign-out and the agency admin's Team page
+  if (rest.length === 1 && AGENT_PORTALS[job] && ['_join', '_code', '_signout', '_team', '_passkey', '_pk'].includes(rest[0])) {
     return agentRoute({ request, env, bucket, job, base, access, ip: client(request).ip, waitUntil, isAdmin: admin,
       checkPassword: async (pw) => !!pw && safeEqual(await pbkdf2(pw, access.salt, access.iter || 100000), access.hash),
       logEvents: (s, list) => logEvents(env, request, job, s, list), newSid }, rest[0]);
@@ -1161,7 +1161,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       if (!(agent && agent.mode.test)) waitUntil(logEvents(env, request, job, s, [['page', rest.filter((x) => x !== 'index.html').join('/')],
         ...(agent && !sid ? [['agent', agent.name]] : [])]));
       rw = new HTMLRewriter().on('body', { element(el) { el.append(BEACON(base), { html: true }); } });
-      if (agent) rw = rw.on('body', { element(el) { el.prepend(AGENT_BAR(agent, base), { html: true }); } });
+      if (agent) rw = rw.on('body', { element(el) { el.prepend(AGENT_BAR(agent, base, rest.length === 0 && offerPasskey(request)), { html: true }); } });
     }
     rw = rw.on('head', { element(el) { el.append(PHONE_TAGS, { html: true }); } });   // phone layout (phone/v1)
     if (PORTAL_LISTINGS[job]) {

@@ -187,6 +187,9 @@ html.nvp-portal #uch .uch-t p.oh-sttl{flex:1 0 100%;font-size:12.5px!important;l
 html.nvp-portal #uch .uch-act{grid-area:act;padding:0!important;margin:0!important}
 html.nvp-portal #uch .uch-act p{display:none!important}
 html.nvp-portal #uch .uch-act .uch-nlogo img{height:24px!important}
+/* narrow phones: the two company logos shrink so they never run under the Novak|GS logo (Gregg, Dec 17) */
+@media (max-width:430px){html.nvp-portal #uch .uch-pair{gap:7px!important}html.nvp-portal #uch .uch-pair img{height:24px!important}html.nvp-portal #uch .uch-act .uch-nlogo img{height:22px!important}}
+@media (max-width:380px){html.nvp-portal #uch .uch-pair img{height:20px!important}html.nvp-portal #uch .uch-act .uch-nlogo img{height:19px!important}}
 html.nvp-portal .ptabs,html.nvp-portal .pab [role=separator]{display:none!important}
 html.nvp-portal .pab{display:flex!important;flex-direction:column!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
 html.nvp-portal .pab>.pside,html.nvp-portal .pab>.pstage{width:auto!important;max-width:none!important;flex:none!important;height:auto!important;max-height:none!important;overflow:visible!important;position:static!important;border-right:0!important}
