@@ -190,8 +190,8 @@ html.nvp-portal #uch .uch-act .uch-nlogo img{height:24px!important}
 html.nvp-portal .ptabs,html.nvp-portal .pab [role=separator]{display:none!important}
 html.nvp-portal .pab{display:flex!important;flex-direction:column!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
 html.nvp-portal .pab>.pside,html.nvp-portal .pab>.pstage{width:auto!important;max-width:none!important;flex:none!important;height:auto!important;max-height:none!important;overflow:visible!important;position:static!important;border-right:0!important}
-html.nvp-portal[data-nvp-pt=how] .pord,html.nvp-portal[data-nvp-pt=request] .pab>.pside,html.nvp-portal[data-nvp-pt=step] .pab>.pside{display:none!important}
-html.nvp-portal[data-nvp-pt=request] .pord,html.nvp-portal[data-nvp-pt=step] .pord{border-top:0!important}
+html.nvp-portal[data-nvp-pt=how] .pord,html.nvp-portal[data-nvp-pt=request] .pab>.pside{display:none!important}
+html.nvp-portal[data-nvp-pt=request] .pord{border-top:0!important}
 html.nvp-portal .nvp-pback{display:none}
 html.nvp-portal[data-nvp-pt=step] .nvp-pback{display:flex;align-items:center;gap:6px;width:100%;margin:0;padding:12px 14px;border:0;border-bottom:1px solid var(--nvp-line);background:#fff;color:var(--or,#5b6b2e);font:700 14px/1.2 'Open Sans',Helvetica,Arial,sans-serif;text-align:left;cursor:pointer}
 html.nvp-portal .nvp-pback .nvp-i{width:18px;height:18px}
@@ -204,3 +204,4 @@ html.nvp-portal .pab>.pside{order:0!important}html.nvp-portal .pab>.pstage{order
 html.nvp-portal .pflow{display:flex!important;flex-wrap:wrap;gap:2px 6px;white-space:normal!important;line-height:1.5}
 html.nvp-portal .nvp-pfoot{text-align:center;padding:16px 12px 8px}
 html.nvp-portal .nvp-tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;border-radius:8px}html.nvp-portal .nvp-tscroll table.prt2{margin:0}html.nvp-portal .nvp-tscroll table.prt2 tr>:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:3px 0 5px -3px rgba(0,0,0,.18)}html.nvp-portal .nvp-thint{margin:8px 0 6px;padding:0 12px;font-size:12.5px;color:#5f6b57;font-weight:600}
+html.nvp-portal .oh-view.nvp-inl{list-style:none;margin:-2px 0 12px;padding:0}html.nvp-portal .oh-view.nvp-inl[hidden]{display:none!important}html.nvp-portal .oh-view.nvp-inl .phead{display:none!important}html.nvp-portal .oh-view.nvp-inl .oh-card{margin:0!important}html.nvp-portal .oh-view.nvp-inl img{max-width:100%;height:auto}

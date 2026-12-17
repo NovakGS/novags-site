@@ -331,7 +331,7 @@
 
   // ------------------------------------------------------------------ adapter: company portal (a partner company's own page)
   // The portal's four tabs and its order form become a tab bar pinned to the top of the screen. Each tab is one screen: the tab's own text, then the
-  // panel that sits beside it on a computer. Tapping one of the six steps opens that step on its own screen, with a way back.
+  // panel that sits beside it on a computer. The six steps open in place, as on a computer: tapping one opens it and closes the others.
   function portal() {
     var uch = $('#uch'), pab = $('.pab'), side = pab && $('.pside', pab), ptabs = side && $('.ptabs', side), pord = $('.pord');
     var pilot = $('#pp-pilot'), steps = pilot ? $$('.hsteps > li', pilot) : [];
@@ -354,9 +354,6 @@
       b.setAttribute('data-nvp-k', m.k); m.btn = b; bar.appendChild(b);
     });
     uch.parentNode.insertBefore(bar, uch.nextSibling);   // tabs sit under the header and stay pinned to the top
-    // the step screen: a way back to the six steps
-    var back = el('button', 'nvp-pback', icon('back') + '<span>Six Steps to Your Listing</span>'); back.type = 'button';
-    pord.insertBefore(back, pord.firstChild);
     // last thing on every screen: the switch to the desktop layout
     var foot = el('div', 'nvp-pfoot'), dl = el('button', 'nvp-desk', 'Switch to Desktop Version'); dl.type = 'button';
     dl.onclick = function () {   // the test link: drop it without saving a choice on this device
@@ -368,7 +365,7 @@
     function set(k, keepScroll) {
       mode = k; H.setAttribute('data-nvp-pt', k);
       M.forEach(function (m) {
-        var a = m.k === k || (k === 'step' && m.k === 'how');
+        var a = m.k === k;
         m.btn.classList.toggle('nvp-act', a); m.btn.setAttribute('aria-current', a ? 'page' : 'false');
       });
       if (!keepScroll) { top(); requestAnimationFrame(top); setTimeout(top, 450); }   // the page scrolls to the order steps on its own
@@ -383,16 +380,24 @@
       set(k);
     }
     bar.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) pick(b.getAttribute('data-nvp-k')); });
-    back.onclick = function () { set('how'); };
-    // a step: step 1 is the request form; the others open on their own screen
+    // the six steps open in place: each step's own panel (steps 2 to 6) sits right under it, and the page's own script
+    // opens the one tapped and closes the others. Step 1's panel is the request form, which stays on the Request tab.
     steps.forEach(function (li, i) {
-      li.addEventListener('click', function () { if (!busy) set(i === 0 ? 'request' : 'step'); });
+      var v = i > 0 && d.getElementById('oh-v' + (i + 1));
+      if (v) { v.classList.add('nvp-inl'); li.parentNode.insertBefore(v, li.nextSibling); }
+      li.addEventListener('click', function (e) {
+        if (busy || e.target.closest('a,button,input,select,textarea')) return;
+        setTimeout(function () {   // keep the tapped step in view when a longer one above it closes
+          var t = li.getBoundingClientRect().top, b = bar.getBoundingClientRect().bottom;
+          if (t < b + 8) window.scrollBy(0, t - b - 12);
+        }, 30);
+      });
     });
     // page scripts (the tour, links between tabs) can switch tabs too: follow them
     new MutationObserver(function () {
       if (busy) return;
       var i = tabs.map(isOn).indexOf(true), k = ['how', 'pricing', 'get', 'listings'][i];
-      if (k && !(k === 'how' && (mode === 'request' || mode === 'step')) && k !== mode) set(k, true);
+      if (k && !(k === 'how' && mode === 'request') && k !== mode) set(k, true);
     }).observe(ptabs, { attributes: true, subtree: true, attributeFilter: ['class', 'aria-selected'] });
     // the price table is wider than a phone: let it slide sideways, with the row names held in place
     var pt = $('table.prt2');
