@@ -25,6 +25,7 @@ import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAcces
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
+import { adminPasskeyRoute, adminPkButton, withAdminOffer, clearAdminPk } from '../_lib/admin-passkeys.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 // Client portals: a company's own address for a job's page, novakgs.com/client-portals/<name>/ (functions/client-portals).
@@ -160,8 +161,9 @@ ${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
   <h1>${title}</h1>
   ${sub ? `<p class="sub">${sub}</p>` : ''}
   <p>${listing ? 'This listing page is private. Enter the password you were given to open the maps, photos, and files.' : general ? 'Enter the password Novak Geospatial Solutions&trade; gave you for your project. It opens your interactive map and all of your files.' : 'This page and its files were prepared for you by Novak Geospatial Solutions&trade;. Enter the password you were given to open them.'}</p>
+  ${access.pre || ''}
   <form method="post" action="${base}" style="display: flex; flex-direction: column; gap: 14px">
-    <div><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required autofocus></div>
+    <div><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required ${access.pre ? '' : 'autofocus'}></div>
     ${error === 'locked' ? '<p class="err" role="alert">Too many tries. Please wait 15 minutes and try again.</p>' : error ? '<p class="err" role="alert">That password didn’t work. Please try again.</p>' : ''}
     <button type="submit">${general ? 'Open My Project' : listing ? 'Open the Listing' : 'Open the Deliverables'}</button>
   </form>
@@ -333,7 +335,7 @@ export const UI_KINDS = ['click', 'tab', 'view', 'base', 'tool', 'layer', 'opaci
 // ---------------------------------------------------------------------------------------------- general login
 const MAX_JOBS = 40;
 async function generalLogin(request, env, bucket, waitUntil) {
-  const page = { general: true, title: 'Project Login' };
+  const page = { general: true, title: 'Project Login', pre: adminPkButton(env, request) };
   if (request.method === 'GET' || request.method === 'HEAD') {
     if (await isAdmin(request, env)) return redirect('/clients/admin/', [await adminCookie(env, request)]);
     return loginPage('/clients/', page, 200, false);
@@ -344,7 +346,10 @@ async function generalLogin(request, env, bucket, waitUntil) {
   let given = '';
   try { given = String((await request.formData()).get('password') || ''); } catch { return loginPage('/clients/', page, 400, true); }
   if (!given) return loginPage('/clients/', page, 401, true);
-  if (env.ADMIN_PASSWORD && safeEqual(given, env.ADMIN_PASSWORD)) return redirect('/clients/admin/', [await adminCookie(env)]);
+  if (env.ADMIN_PASSWORD && safeEqual(given, env.ADMIN_PASSWORD)) {
+    // every password sign-in asks about Face ID / fingerprint again until it is set up in this browser
+    return redirect('/clients/admin/', [await adminCookie(env), ...(page.pre ? [] : [clearAdminPk])]);
+  }
   const jobs = await listJobs(bucket);
   const recent = await Promise.all(jobs.map(async (job) => {
     const o = await bucket.get(`${job}/_access.json`);
@@ -521,7 +526,7 @@ function adminShell(title, body, cookie) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
 <style>${ADMIN_CSS}</style></head><body>
 <div class="band"><div class="in"><a href="/clients/admin/"><img src="/logo-dark.png" alt="Novak Geospatial Solutions"></a><span class="k">Admin</span><span class="sp"></span>
-<a class="btn" href="/clients/admin/">All Projects</a><a class="btn" href="/">Website</a><a class="btn" href="/clients/admin/logout">Sign Out</a></div></div>
+<a class="btn" href="/clients/admin/">All Projects</a><a class="btn" href="/">Website</a><a class="btn" href="/clients/admin/_passkey">Face ID<span class="hide-s"> / Fingerprint</span></a><a class="btn" href="/clients/admin/logout">Sign Out</a></div></div>
 <main>${body}</main>${STACK_JS}</body></html>`;
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
     'X-Robots-Tag': 'noindex, nofollow', 'Set-Cookie': cookie } });
@@ -923,6 +928,9 @@ async function adminGoLinks(request, env, cookie) {
 
 async function adminRoute(request, env, bucket, rest) {
   if (rest[0] === 'logout') return redirect('/clients/', clearAdmin);
+  if (rest.length === 1 && (rest[0] === '_passkey' || rest[0] === '_pk')) {
+    return adminPasskeyRoute(request, env, rest[0], await isAdmin(request, env), () => adminCookie(env));
+  }
   if (!(await isAdmin(request, env))) return redirect('/clients/', clearAdmin);
   const cookie = await adminCookie(env, request);
   const url = new URL(request.url);
@@ -975,7 +983,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   const parts = (Array.isArray(params.path) ? params.path : [params.path || '']).filter(Boolean);
   const job = parts[0] || '';
   if (!job) return generalLogin(request, env, bucket, waitUntil);
-  if (job === 'admin') return adminRoute(request, env, bucket, parts.slice(1));
+  if (job === 'admin') return withAdminOffer(env, request, await adminRoute(request, env, bucket, parts.slice(1)));
   if (!SLUG_RE.test(job)) return plain(404, 'Not found.');
   if (DISABLED[job]) return plain(410, 'This page is no longer available.');
   if (LISTINGS[job]) return openListing(request, env, job);
