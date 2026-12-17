@@ -128,6 +128,15 @@ export async function onRequest({ request, env, params, waitUntil }) {
     h.delete('ETag'); h.delete('Accept-Ranges'); h.delete('Content-Length');
     return new Response(request.method === 'HEAD' ? null : t, { status: 200, headers: h });
   }
+  // every other listing's own pages get the phone layout too (Gregg, Dec 17: "Yes, every listing"), so a new listing
+  // needs no change here. Only the page itself is read and changed; photos, video and downloads are served as before.
+  if (ext === 'html' && !inline && request.method === 'GET' && !request.headers.get('Range')) {
+    const obj = await bucket.get(key);
+    if (!obj) return plain(404, 'Not found.');
+    const t = (await obj.text()).replace(/<\/head>/i, `${PHONE_TAGS}</head>`);
+    h.delete('ETag'); h.delete('Accept-Ranges'); h.delete('Content-Length');
+    return new Response(t, { status: 200, headers: h });
+  }
   const range = parseRange(request.headers.get('Range'), size);
   if (range === 'bad') { h.set('Content-Range', `bytes */${size}`); return new Response(null, { status: 416, headers: h }); }
   if (request.method === 'HEAD') { h.set('Content-Length', String(size)); return new Response(null, { status: 200, headers: h }); }
