@@ -291,7 +291,7 @@ async function noteFail(env, ip) {
 
 // Injected into a client's page: reports which tabs, layers, views and tools they use, and how long they look.
 // Phone layout for client pages: on a phone, map and 3D pages switch to a phone-first layout (phone/v1/phone.js).
-export const PHONE_TAGS = '<link rel="stylesheet" href="/phone/v1/phone.css?v=20261217r"><script src="/phone/v1/phone.js?v=20261217r"></script>';
+export const PHONE_TAGS = '<link rel="stylesheet" href="/phone/v1/phone.css?v=20261217s"><script src="/phone/v1/phone.js?v=20261217s"></script>';
 export const BEACON = (base) => `<script>(()=>{const U='${base}_t',q=[];let t,on=Date.now();
 const tx=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim().slice(0,70);
 function send(){if(!q.length)return;const b=JSON.stringify(q.splice(0,40));try{navigator.sendBeacon(U,new Blob([b],{type:'application/json'}))}catch(e){fetch(U,{method:'POST',body:b,keepalive:true})}}

@@ -330,7 +330,7 @@
   }
 
   // ------------------------------------------------------------------ adapter: company portal (a partner company's own page)
-  // The portal's four tabs and its order form become a bottom tab bar. Each tab is one screen: the tab's own text, then the
+  // The portal's four tabs and its order form become a tab bar pinned to the top of the screen. Each tab is one screen: the tab's own text, then the
   // panel that sits beside it on a computer. Tapping one of the six steps opens that step on its own screen, with a way back.
   function portal() {
     var uch = $('#uch'), pab = $('.pab'), side = pab && $('.pside', pab), ptabs = side && $('.ptabs', side), pord = $('.pord');
@@ -353,7 +353,7 @@
       var b = el('button', '', icon(m.icon) + '<span class="nvp-tl">' + m.label + '</span>'); b.type = 'button';
       b.setAttribute('data-nvp-k', m.k); m.btn = b; bar.appendChild(b);
     });
-    d.body.appendChild(bar);
+    uch.parentNode.insertBefore(bar, uch.nextSibling);   // tabs sit under the header and stay pinned to the top
     // the step screen: a way back to the six steps
     var back = el('button', 'nvp-pback', icon('back') + '<span>Six Steps to Your Listing</span>'); back.type = 'button';
     pord.insertBefore(back, pord.firstChild);
