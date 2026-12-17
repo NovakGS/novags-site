@@ -82,7 +82,8 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
 } catch { fail('This page needs a browser with 3D graphics (WebGL) turned on.<br>Please try Chrome, Edge, Safari or Firefox on a recent computer or phone.'); throw new Error('no webgl'); }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const PHONE = !!window.NV_PHONE;  // phone layout (/phone/v1/): fewer pixels and a little less detail, so the model loads faster on cell data
+renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 host.prepend(renderer.domElement);
 const labels = new CSS2DRenderer({ element: $('labels') });
@@ -100,7 +101,8 @@ const tiles = new TilesRenderer(tilesetUrl);
 const draco = new DRACOLoader().setDecoderPath(LIB + 'draco/');
 tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
 tiles.registerPlugin(new ReorientationPlugin({ recenter: true }));
-tiles.errorTarget = 2;            // Terra tilesets use large geometric errors; 16 (the default) looks blurry
+const DETAIL = PHONE ? 3 : 2;     // Terra tilesets use large geometric errors; 16 (the default) looks blurry
+tiles.errorTarget = DETAIL;
 tiles.setCamera(camera);
 tiles.setResolutionFromRenderer(camera, renderer);
 scene.add(tiles.group);
@@ -280,7 +282,7 @@ $('p_display').innerHTML = `
  </div>`;
 $('modes').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $('modes').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); setMode(b.dataset.m); };
 $('bgs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $('bgs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); host.style.background = BGS[b.dataset.b]; };
-$('optHi').onchange = (e) => { tiles.errorTarget = e.target.checked ? 0.75 : 2; };
+$('optHi').onchange = (e) => { tiles.errorTarget = e.target.checked ? 0.75 : DETAIL; };
 $('optSpin').onchange = (e) => { controls.autoRotate = e.target.checked; controls.autoRotateSpeed = 0.6; };
 
 // ------------------------------------------------------------------ downloads and about

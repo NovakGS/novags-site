@@ -290,6 +290,8 @@ async function noteFail(env, ip) {
 }
 
 // Injected into a client's page: reports which tabs, layers, views and tools they use, and how long they look.
+// Phone layout for client pages: on a phone, map and 3D pages switch to a phone-first layout (phone/v1/phone.js).
+export const PHONE_TAGS = '<link rel="stylesheet" href="/phone/v1/phone.css?v=20261217"><script src="/phone/v1/phone.js?v=20261217"></script>';
 export const BEACON = (base) => `<script>(()=>{const U='${base}_t',q=[];let t,on=Date.now();
 const tx=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim().slice(0,70);
 function send(){if(!q.length)return;const b=JSON.stringify(q.splice(0,40));try{navigator.sendBeacon(U,new Blob([b],{type:'application/json'}))}catch(e){fetch(U,{method:'POST',body:b,keepalive:true})}}
@@ -1050,6 +1052,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       waitUntil(logEvents(env, request, job, s, [['page', rest.filter((x) => x !== 'index.html').join('/')]]));
       rw = new HTMLRewriter().on('body', { element(el) { el.append(BEACON(base), { html: true }); } });
     }
+    rw = rw.on('head', { element(el) { el.append(PHONE_TAGS, { html: true }); } });   // phone layout (phone/v1)
     if (base !== oldBase) {   // portal: the page's own links to /clients/<job>/ point at the portal address
       const text = (await obj.text()).split(oldBase).join(base);
       return rw.transform(new Response(text, { status: 200, headers: h }));
