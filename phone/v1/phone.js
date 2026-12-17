@@ -229,7 +229,7 @@
   function tapWords(node) {
     if (!node) return;
     function fix() {
-      var t = node.textContent, n = t.replace(/Double-click/g, 'Double-tap').replace(/double-click/g, 'double-tap').replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap');
+      var t = node.textContent, n = t.replace(/Right-click removes the last point/g, 'Clear Last removes the last point').replace(/Double-click/g, 'Double-tap').replace(/double-click/g, 'double-tap').replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap');
       if (n !== t && node.children.length === 0) node.textContent = n;
     }
     new MutationObserver(fix).observe(node, { childList: true, characterData: true, subtree: true }); fix();
@@ -295,11 +295,12 @@
     var mkey = $('#mkey');
     if (mkey) { keyRow(f, mkey); mkey.classList.add('nvp-legend'); }
     var tip = $('.msr-tip', wrap); if (tip) tapWords(tip);
+    var ptip = $('.pwm-tip', wrap); if (ptip) tapWords(ptip);   // listing pages: their own measure hint
     fadeRow($('.qv .presets', stage));
     var hint = $('#hint', wrap); if (hint) hint.hidden = true;
     setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 60);
     // the measure tip is created by a later script on some pages
-    setTimeout(function () { var t = $('.msr-tip', wrap); if (t) tapWords(t); }, 800);
+    setTimeout(function () { var t = $('.msr-tip', wrap); if (t) tapWords(t); var pt = $('.pwm-tip', wrap); if (pt && pt !== ptip) tapWords(pt); }, 800);
     return true;
   }
 
