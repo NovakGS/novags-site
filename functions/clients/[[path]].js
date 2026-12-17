@@ -452,7 +452,62 @@ const ADMIN_CSS = `
   .bar i { display:block; height:100%; background:var(--o); }
   .show-s { display:none; }
   @media (max-width: 760px) { .band img { height:36px; } .band a.btn { padding:7px 12px; font-size:13px; } .band .in { gap:8px; } .two { grid-template-columns:1fr; } .hide-s { display:none; } .show-s { display:inline; } td, th { padding:9px 8px; } .acts { justify-content:flex-start; } }
+  .nv-v { display:contents; }
+  /* Phone layout (Gregg, Dec 17: "make my admin page mobile ready as well"). Desktop is unchanged: .nv-v is display:contents
+     there and the labels below only show under 760 px. On a phone each table row becomes its own card: the first cell is the
+     title, the other cells sit two to a row with their column name above them (data-l, set by the script in adminShell). */
+  @media (max-width: 760px) {
+    main { padding:16px 12px 48px; overflow-wrap:anywhere; }
+    h1 { font-size:22px; line-height:1.2; }
+    h2 { margin:26px 0 8px; }
+    .sub { font-size:13.5px; margin-bottom:12px; }
+    .band .in { padding:10px 12px; row-gap:10px; }
+    .band .sp { flex:1 0 100%; height:0; }
+    .band a.btn { flex:1; text-align:center; padding:9px 6px; font-size:14px; }
+    .two > div { min-width:0; }
+    .tiles { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+    .tile { padding:12px; }
+    .tile b { font-size:20px; }
+    .tile:last-child:nth-child(odd) { grid-column:1 / -1; }
+    .pill { padding:9px 14px; font-size:14px; }
+    table.nv-stack, .nv-stack > tbody { display:block; width:auto; }
+    .nv-stack > thead { display:none; }
+    main .nv-stack > tbody > tr { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 14px; padding:13px 14px;
+      border-bottom:1px solid var(--line); }
+    main .nv-stack > tbody > tr:last-child { border-bottom:0; }
+    main .nv-stack.nv-c3 > tbody > tr { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    main .nv-stack > tbody > tr > td { display:block; padding:0; border:0; text-align:left; white-space:normal; width:auto !important; min-width:0; }
+    main .nv-stack > tbody > tr > td::before { content:attr(data-l); display:block; color:var(--mut);
+      font:600 10px/1.5 "Roboto Mono", Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; }
+    main .nv-stack > tbody > tr > td:first-child, main .nv-stack > tbody > tr > td[data-l=""], main .nv-stack > tbody > tr > td.nv-blk { grid-column:1 / -1; }
+    main .nv-stack > tbody > tr > td:first-child::before, main .nv-stack > tbody > tr > td[data-l=""]::before { content:none; }
+    main .nv-stack > tbody > tr > td[data-l=""]:not(:first-child) { padding-top:4px; }
+    main .nv-stack > tbody > tr > td.hide-s { display:block; }
+    main .nv-stack .show-s { display:none; }
+    main .nv-stack .nv-v { display:block; }
+    .nv-stack .acts { gap:8px; }
+    .nv-stack .acts .pill { flex:1; text-align:center; }
+    .nv-stack details summary { line-height:1.45; }
+    .tl { margin-left:6px; }
+    .pw { padding:12px; }
+    .pw code { min-width:0; flex:1 1 160px; }
+    form.reset, form.golink { padding:12px; }
+    form.reset input, form.golink input, form.golink input[name="slug"], form.golink input[name="target_url"], form.golink input[name="label"] {
+      flex:1 1 100%; width:100%; min-width:0; min-height:44px; font-size:16px; }
+    form.reset .pill, form.golink .pill { flex:1; min-height:42px; }
+  }
 `;
+// Phone layout helper for the admin tables: copies each column name onto its cells (data-l) and wraps every cell after
+// the first in .nv-v (display:contents on desktop, so nothing moves there). Cells holding blocks (forms, lists) get
+// .nv-blk, so on a phone their label sits above them. Rows with 3 or 6 figures show them three across (.nv-c3).
+// Tables without a header row are left as tables.
+const STACK_JS = `<script>(()=>{document.querySelectorAll('main table').forEach((t)=>{const h=t.tHead;if(!h||!h.rows[0])return;
+const L=[...h.rows[0].cells].map((c)=>c.textContent.trim());t.classList.add('nv-stack');
+[...t.tBodies].forEach((b)=>[...b.rows].forEach((r)=>{let i=0;[...r.cells].forEach((c)=>{const l=c.colSpan>1?'':(L[i]||'');i+=c.colSpan;
+c.setAttribute('data-l',l);if(c.cellIndex===0||!l)return;const v=document.createElement('div');v.className='nv-v';
+while(c.firstChild)v.appendChild(c.firstChild);c.appendChild(v);if(v.querySelector('div,form,ul,details,table,p'))c.classList.add('nv-blk');});}));
+const r0=t.tBodies[0]&&t.tBodies[0].rows[0];const n=r0?[...r0.cells].filter((c)=>c.cellIndex>0&&c.dataset.l&&!c.classList.contains('nv-blk')).length:0;
+if(n&&n%3===0)t.classList.add('nv-c3');});})();</script>`;
 function adminShell(title, body, cookie) {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>${esc(title)} | Novak GS Admin</title><link rel="icon" href="/favicon.ico" sizes="any">
@@ -460,7 +515,7 @@ function adminShell(title, body, cookie) {
 <style>${ADMIN_CSS}</style></head><body>
 <div class="band"><div class="in"><a href="/clients/admin/"><img src="/logo-dark.png" alt="Novak Geospatial Solutions"></a><span class="k">Admin</span><span class="sp"></span>
 <a class="btn" href="/clients/admin/">All Projects</a><a class="btn" href="/">Website</a><a class="btn" href="/clients/admin/logout">Sign Out</a></div></div>
-<main>${body}</main></body></html>`;
+<main>${body}</main>${STACK_JS}</body></html>`;
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
     'X-Robots-Tag': 'noindex, nofollow', 'Set-Cookie': cookie } });
 }
