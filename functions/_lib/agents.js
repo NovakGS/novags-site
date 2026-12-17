@@ -7,7 +7,7 @@
 // working as before, and an agent stays signed in for 30 days.
 //
 // Texting: Quo's API (POST https://api.quo.com/messages, Authorization: <key>, Quo-Api-Version: 2026-03-30), using
-// two Cloudflare settings that are NOT set yet: QUO_API_KEY (a secret) and QUO_FROM (the Quo number's id, PN...).
+// two Cloudflare secrets: QUO_API_KEY and QUO_FROM (the Quo line's id, PN..., or its number, mapped below in QUO_LINES).
 // Until both are set on the live site, phone sign-in stays off there and the portal shows only the password box.
 //
 // Test copy (any address other than novakgs.com, such as a pages.dev preview): no text is ever sent. The code shows on
@@ -198,11 +198,21 @@ export const AGENT_BAR = (agent, base) => `<style>body:has(#app){display:flex;fl
 ${agent.role === 'admin' ? `<a class="nv-team" href="${base}_team">Manage Team &amp; Listings</a>` : ''}<a href="${base}_signout">Sign Out</a></div>`;
 
 // ---------------------------------------------------------------------------------------------- texting
+// Quo's API wants the line's id (PN...), not its number. The Production secret QUO_FROM holds the number
+// (+16088200224), so that number maps to the line's id, which Quo lists for it (PN9xantPKv, checked Dec 17, 2026).
+const QUO_LINES = { '+16088200224': 'PN9xantPKv' };
+const quoFrom = (env) => {
+  const v = String(env.QUO_FROM || '').trim();
+  if (v.startsWith('PN')) return v;
+  const d = v.replace(/\D/g, '');
+  return QUO_LINES['+' + (d.length === 10 ? '1' + d : d)] || v;
+};
+
 async function sendCode(env, phone, code) {
   const r = await fetch('https://api.quo.com/messages', {
     method: 'POST',
     headers: { Authorization: env.QUO_API_KEY, 'Quo-Api-Version': '2026-03-30', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: env.QUO_FROM, to: [phone],
+    body: JSON.stringify({ from: quoFrom(env), to: [phone],
       content: `Novak Geospatial Solutions: your portal sign-in code is ${code}. It expires in ${CODE_MIN} minutes. If you didn't ask for it, ignore this text.` }),
   });
   if (!r.ok) throw new Error(`Quo ${r.status}: ${(await r.text()).slice(0, 200)}`);
@@ -328,7 +338,7 @@ export async function agentRoute(ctx, name) {
     if (mode.texting) {
       try { await sendCode(env, phone, code); } catch (e) {
         console.error('agent code text failed:', String(e && e.message || e));
-        return phonePage(ctx, { phone: raw, error: 'We couldn&rsquo;t send the text just now. Please try again in a minute, or call (608) 820-0224.', status: 502 });
+        return phonePage(ctx, { phone: raw, error: 'We couldn&rsquo;t send the text just now. Please try again in a minute, or call (608) 820-0224.', status: 200 });
       }
     }
     // the number (and, for a new agent, the name) ride to the code screen in a signed cookie that lasts 15 minutes
