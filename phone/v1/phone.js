@@ -9,11 +9,9 @@
   'use strict';
   var d = document, H = d.documentElement, KEY = 'nvView';
   if (window.__nvPhone) return; window.__nvPhone = 1;
-  // Company portals stay as they are for everyone until Gregg says otherwise. The phone version shows only
-  // at the test link ?view=phonepreview, which is never remembered on the device.
-  var PORTAL = /^\/client-portals\//.test(location.pathname);
+  // Company portals get the phone layout on phones like every other client page (Gregg, Dec 16 2026: "Put it live").
+  // ?view=phonepreview still forces it on any screen, for checking on a computer.
   var PREVIEW = /[?&]view=phonepreview\b/.test(location.search);
-  if (PORTAL && !PREVIEW) return;
   var q = (location.search.match(/[?&]view=(phone|desktop|auto)\b/) || [])[1], pref = null;
   try { if (q === 'auto') localStorage.removeItem(KEY); else if (q) localStorage.setItem(KEY, q); pref = localStorage.getItem(KEY); } catch (e) { pref = q || null; }
   var small = window.matchMedia('(max-width: 760px), (max-height: 500px) and (pointer: coarse)').matches;
@@ -335,7 +333,7 @@
   function portal() {
     var uch = $('#uch'), pab = $('.pab'), side = pab && $('.pside', pab), ptabs = side && $('.ptabs', side), pord = $('.pord');
     var pilot = $('#pp-pilot'), steps = pilot ? $$('.hsteps > li', pilot) : [];
-    if (!PREVIEW || !uch || !pab || !side || !ptabs || !pord || !steps.length) return false;
+    if (!uch || !pab || !side || !ptabs || !pord || !steps.length) return false;
     H.classList.add('nvp-portal');
     // the page keeps a hidden Intro tab first, so pick the tabs by the pane they open, not by position
     var vis = $$('[role=tab]', ptabs).filter(function (t) { return !t.hidden && t.style.display !== 'none'; });
