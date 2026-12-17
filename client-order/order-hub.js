@@ -725,16 +725,14 @@
   // and its right pane lists every listing package delivered for the company, each linked (Gregg, Dec 14)
   (function () {
     var tab = document.querySelector('.ptab[data-pane="how"]'), how = document.getElementById('pp-how');
-    if (!tab || !how || !document.querySelector('a[href="/listings/UCHP/peaceful-waters/"]')) return;
+    // the cards come from the server (window.NV_LISTINGS, functions/_lib/agents.js), so an agent's page holds only
+    // the listings that agent may see
+    if (!tab || !how || !Array.isArray(window.NV_LISTINGS)) return;
     while (how.firstChild) pilot.appendChild(how.firstChild);
     tab.textContent = 'UC Listing Pages';
     how.innerHTML = '<section class="sec"><p class="kick">UC Listing Pages</p><h2>Your Listing Pages</h2>' +
       '<p class="body">Every Land Package delivered for UC Hunting Properties and United Country Midwest Lifestyle Properties is in the pane to the right, each with a link to its customer-facing listing page. New listings are added as they&rsquo;re finished.</p><p class="body oh-ulb"><b>These are the links that will be posted under your listings&rsquo; web addresses.</b></p></section>';
-    var L = [
-      { name: 'Peaceful Waters', agent: 'Travis Hamele', where: 'Town of Caledonia, Columbia County', pkg: 'Complete Land Intelligence Package', ac: 'About 376 acres, 11 tax parcels',
-        flown: 'Mapped December 3, 2026; thermal and deer count December 7, 2026', status: 'Live', note: 'Aerial photos and video added once they&rsquo;re shot',
-        href: '/listings/UCHP/peaceful-waters/', img: HUB_BASE + 'listing-thermal.webp' }
-    ];
+    var L = window.NV_LISTINGS;
     var uc = document.createElement('section');
     uc.className = 'pstage puc'; uc.setAttribute('aria-label', 'UC listing pages'); uc.hidden = true;
     uc.innerHTML = '<div class="uc-w"><p class="kick">UC Hunting Properties &middot; United Country Midwest Lifestyle Properties</p><h1 class="uc-h">UC Listing Pages</h1>' +
@@ -746,7 +744,7 @@
           '<span class="uc-m">' + l.where + ' &middot; ' + l.ac + ' &middot; <span class="uc-p">' + l.pkg + '</span></span>' +
           '<span class="uc-d">' + l.flown + '. ' + l.note + '.</span><span class="dv-b">Open the Listing Page &rarr;</span></span></a>';
       }).join('') +
-      '<p class="uc-e">Your next listing will appear here once its Land Package is delivered.</p></div></div>';
+      '<p class="uc-e">' + (L.length ? 'Your next listing will appear here once its Land Package is delivered.' : 'No listings are shared with you yet. Ask your agency admin or Novak Geospatial Solutions&trade;.') + '</p></div></div>';
     (sample || main).insertAdjacentElement('afterend', uc);
     function syncUC() {
       var on = how.classList.contains('on');

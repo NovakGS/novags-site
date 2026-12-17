@@ -1,0 +1,473 @@
+// Agent sign-in for company portals (Gregg, Dec 16 2026).
+// Each agent at a partner company (first: Travis Hamele's agency, portal /client-portals/uchp-ucmlp/) gets their own
+// login. They sign up and sign in with their cell phone and a 6-digit code texted from the Novak Quo line; no password.
+// Gregg's choices: open link (anyone with the portal link who verifies a cell gets in, no approval step); a new agent
+// sees all of the company's listings until someone unticks them; agency admins (like Travis) pick their own agents'
+// listings and turn agents off or on; only Gregg makes someone an agency admin. The portal's shared password keeps
+// working as before, and an agent stays signed in for 30 days.
+//
+// Texting: Quo's API (POST https://api.quo.com/messages, Authorization: <key>, Quo-Api-Version: 2026-03-30), using
+// two Cloudflare settings that are NOT set yet: QUO_API_KEY (a secret) and QUO_FROM (the Quo number's id, PN...).
+// Until both are set on the live site, phone sign-in stays off there and the portal shows only the password box.
+//
+// Test copy (any address other than novakgs.com, such as a pages.dev preview): no text is ever sent. The code shows on
+// the screen instead, the sign-up form also asks for the portal's shared password (so a stranger who finds the
+// preview address can't get in), agents are kept in separate test tables (pa_test_*), their visits are not added to
+// the live activity log, orders go to R2 only, and the sign-up form can make you an agency admin so the Team page
+// can be tried without the admin password (the preview has none).
+//
+// Data (D1, the NOVAK_DB database): pa_agents (one row per agent per portal: name, cell, role, on/off, listings),
+// pa_codes (hashed sign-in codes, 10 minutes, 5 tries), pa_log (who changed what). The cookie is signed with a
+// random key kept in R2 at <job>/_agents_key.json (never served: paths starting with _ are blocked).
+
+// Listing cards each portal shows under UC Listing Pages, by job. Moved here from client-order/order-hub.js so that
+// a listing an agent can't see is never sent to their browser.
+export const PORTAL_LISTINGS = {
+  'hamele-26-244': [
+    { id: 'peaceful-waters', name: 'Peaceful Waters', agent: 'Travis Hamele', where: 'Town of Caledonia, Columbia County',
+      pkg: 'Complete Land Intelligence Package', ac: 'About 376 acres, 11 tax parcels',
+      flown: 'Mapped December 3, 2026; thermal and deer count December 7, 2026', status: 'Live',
+      note: 'Aerial photos and video added once they&rsquo;re shot', href: '/listings/UCHP/peaceful-waters/',
+      img: '/client-order/listing-thermal.webp' },
+  ],
+};
+// Portals where agents can sign in with their cell. Company names are shown on the sign-in and Team pages.
+export const AGENT_PORTALS = { 'hamele-26-244': { company: 'UC Hunting Properties & United Country Midwest Lifestyle Properties', admin: 'Travis' } };
+
+export const AGENT_COOKIE = 'nv_agent';
+const PENDING_COOKIE = 'nv_agent_p';
+const SESSION_DAYS = 30;
+const CODE_MIN = 10, CODE_TRIES = 5;
+const NOVAK_TEL = '+16088200224';
+
+const enc = new TextEncoder();
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function safeEqual(a, b) {
+  const x = enc.encode(a || ''), y = enc.encode(b || '');
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] || 0) ^ (y[i] || 0);
+  return diff === 0;
+}
+function cookieOf(request, name) {
+  for (const part of (request.headers.get('Cookie') || '').split(';')) {
+    const [k, ...v] = part.trim().split('=');
+    if (k === name) return v.join('=');
+  }
+  return '';
+}
+const sha = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+
+// ---------------------------------------------------------------------------------------------- mode
+export function agentMode(env, request) {
+  const host = new URL(request.url).hostname;
+  const live = host === 'novakgs.com' || host === 'www.novakgs.com';
+  const texting = live && !!(env.QUO_API_KEY && env.QUO_FROM);
+  return { live, texting, test: !live, on: !!env.NOVAK_DB && (!live || texting), P: live ? 'pa_' : 'pa_test_' };
+}
+
+// ---------------------------------------------------------------------------------------------- phone numbers
+// US and Canada numbers only: 10 digits (or 11 starting with 1), area code and exchange not starting with 0 or 1.
+export function normPhone(s) {
+  let d = String(s || '').replace(/\D/g, '');
+  if (d.length === 11 && d[0] === '1') d = d.slice(1);
+  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(d)) return '';
+  return '+1' + d;
+}
+export const showPhone = (p) => { const d = String(p || '').replace(/^\+1/, ''); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p; };
+
+// ---------------------------------------------------------------------------------------------- database
+const ready = {};
+async function db(env, P) {
+  const d = env.NOVAK_DB;
+  if (!d) return null;
+  if (!ready[P]) {
+    await d.batch([
+      d.prepare(`CREATE TABLE IF NOT EXISTS ${P}agents (id INTEGER PRIMARY KEY, portal TEXT, phone TEXT, name TEXT, role TEXT DEFAULT 'agent',
+        status TEXT DEFAULT 'on', all_listings INTEGER DEFAULT 1, listings TEXT DEFAULT '[]', epoch INTEGER DEFAULT 1,
+        created INTEGER, last_seen INTEGER, visits INTEGER DEFAULT 0, UNIQUE (portal, phone))`),
+      d.prepare(`CREATE TABLE IF NOT EXISTS ${P}codes (id INTEGER PRIMARY KEY, portal TEXT, phone TEXT, hash TEXT, exp INTEGER,
+        tries INTEGER DEFAULT 0, used INTEGER DEFAULT 0, ts INTEGER, ip TEXT)`),
+      d.prepare(`CREATE INDEX IF NOT EXISTS ${P}codes_phone ON ${P}codes (portal, phone, ts)`),
+      d.prepare(`CREATE INDEX IF NOT EXISTS ${P}codes_ip ON ${P}codes (ip, ts)`),
+      d.prepare(`CREATE TABLE IF NOT EXISTS ${P}log (id INTEGER PRIMARY KEY, ts INTEGER, portal TEXT, who TEXT, what TEXT)`),
+    ]);
+    ready[P] = true;
+  }
+  return d;
+}
+const parseL = (s) => { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a.map(String) : []; } catch { return []; } };
+export async function listAgents(env, mode, job) {
+  const d = await db(env, mode.P);
+  if (!d) return [];
+  const r = await d.prepare(`SELECT * FROM ${mode.P}agents WHERE portal = ? ORDER BY role = 'admin' DESC, status = 'on' DESC, created`).bind(job).all();
+  return (r.results || []).map((a) => ({ ...a, listings: parseL(a.listings) }));
+}
+async function getAgent(env, mode, job, id) {
+  const d = await db(env, mode.P);
+  if (!d) return null;
+  const a = await d.prepare(`SELECT * FROM ${mode.P}agents WHERE portal = ? AND id = ?`).bind(job, Number(id) || 0).first();
+  return a ? { ...a, listings: parseL(a.listings) } : null;
+}
+async function logChange(d, mode, job, who, what) {
+  try { await d.prepare(`INSERT INTO ${mode.P}log (ts, portal, who, what) VALUES (?, ?, ?, ?)`).bind(Date.now(), job, who, what.slice(0, 300)).run(); } catch {}
+}
+export async function changeLog(env, mode, job, n = 40) {
+  const d = await db(env, mode.P);
+  if (!d) return [];
+  return (await d.prepare(`SELECT ts, who, what FROM ${mode.P}log WHERE portal = ? ORDER BY ts DESC LIMIT ?`).bind(job, n).all()).results || [];
+}
+
+// ---------------------------------------------------------------------------------------------- signing
+const keys = {};   // kept in memory per worker, so map tiles don't read R2 twice
+async function portalKey(bucket, job, mode) {
+  const k = `${job}/_agents_key${mode.test ? '_test' : ''}.json`;
+  if (keys[k]) return keys[k];
+  if (mode.test) {
+    // test copy: nothing is written to storage; the key comes from the portal's password record
+    const a = await bucket.get(`${job}/_access.json`);
+    let h = '';
+    try { h = a ? String((await a.json()).hash || '') : ''; } catch {}
+    if (!h) throw new Error('portal has no password record');
+    return (keys[k] = await sha(`agents-test|${job}|${h}`));
+  }
+  const o = await bucket.get(k);
+  if (o) { try { const j = await o.json(); if (/^[0-9a-f]{64}$/.test(j.k)) return (keys[k] = j.k); } catch {} }
+  const fresh = hex(crypto.getRandomValues(new Uint8Array(32)));
+  await bucket.put(k, JSON.stringify({ k: fresh, made: new Date().toISOString() }), { httpMetadata: { contentType: 'application/json' } });
+  return (keys[k] = fresh);
+}
+async function sign(bucket, job, mode, msg) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(await portalKey(bucket, job, mode)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', key, enc.encode(`${job}|${msg}`)));
+}
+async function sessionCookie(bucket, job, mode, base, agent) {
+  const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
+  const v = `${agent.id}.${agent.epoch}.${exp}`;
+  return `${AGENT_COOKIE}=${v}.${await sign(bucket, job, mode, 'agent:' + v)}; Path=${base}; Max-Age=${SESSION_DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`;
+}
+const clearCookie = (name, base) => `${name}=; Path=${base}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+
+// Is this browser signed in as an agent of this portal? quick: the cookie's signature only (map tiles, files);
+// otherwise the agent's row is read too, so an agent who was turned off is out at their next page load.
+export async function agentSession(request, env, bucket, job, quick) {
+  if (!AGENT_PORTALS[job]) return null;
+  const mode = agentMode(env, request);
+  if (!mode.on) return null;
+  const parts = cookieOf(request, AGENT_COOKIE).split('.');
+  if (parts.length !== 4) return null;
+  const [id, epoch, exp, sig] = parts;
+  if (!/^\d+$/.test(id) || !/^\d+$/.test(epoch) || !(Number(exp) > Date.now() / 1000)) return null;
+  if (!safeEqual(sig, await sign(bucket, job, mode, `agent:${id}.${epoch}.${exp}`))) return null;
+  if (quick) return { id: Number(id), quick: true, mode };
+  const a = await getAgent(env, mode, job, id);
+  if (!a || a.status !== 'on' || String(a.epoch) !== epoch) return null;
+  return { ...a, mode };
+}
+// a page load by a signed-in agent: last seen, and one visit per browser session
+export async function noteAgentVisit(env, agent, newVisit) {
+  try {
+    const d = await db(env, agent.mode.P);
+    if (d) await d.prepare(`UPDATE ${agent.mode.P}agents SET last_seen = ?, visits = visits + ? WHERE id = ?`).bind(Date.now(), newVisit ? 1 : 0, agent.id).run();
+  } catch {}
+}
+// the listing cards this visitor may see (agents: theirs; everyone else: all)
+export function listingsFor(job, agent) {
+  const all = PORTAL_LISTINGS[job] || [];
+  if (!agent || agent.quick || agent.all_listings) return all;
+  return all.filter((l) => agent.listings.includes(l.id));
+}
+export const listingsScript = (list) => `<script>window.NV_LISTINGS=${JSON.stringify(list).replace(/</g, '\\u003c')};</script>`;
+
+// the slim bar across the top of the portal for a signed-in agent
+export const AGENT_BAR = (agent, base) => `<style>body:has(#app){display:flex;flex-direction:column}body:has(#app) #app{flex:1;min-height:0;height:auto!important}
+.nv-agent{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 14px;background:#0a0d12;color:#e6eaee;font:13px Roboto,Arial,sans-serif;border-bottom:2px solid #e8711a}
+.nv-agent span{flex:1;min-width:0}.nv-agent b{font-weight:600}
+.nv-agent a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px;white-space:nowrap}.nv-agent a:hover{color:#e8711a;border-color:#e8711a}
+.nv-agent em{font-style:normal;color:#e8711a;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:11px}</style>
+<div class="nv-agent"><span>Signed in as <b>${esc(agent.name)}</b>${agent.role === 'admin' ? ' · Agency Admin' : ''}${agent.mode.test ? ' <em>Test copy</em>' : ''}</span>
+${agent.role === 'admin' ? `<a href="${base}_team">Team &amp; Listings</a>` : ''}<a href="${base}_signout">Sign Out</a></div>`;
+
+// ---------------------------------------------------------------------------------------------- texting
+async function sendCode(env, phone, code) {
+  const r = await fetch('https://api.quo.com/messages', {
+    method: 'POST',
+    headers: { Authorization: env.QUO_API_KEY, 'Quo-Api-Version': '2026-03-30', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: env.QUO_FROM, to: [phone],
+      content: `Novak Geospatial Solutions: your portal sign-in code is ${code}. It expires in ${CODE_MIN} minutes. If you didn't ask for it, ignore this text.` }),
+  });
+  if (!r.ok) throw new Error(`Quo ${r.status}: ${(await r.text()).slice(0, 200)}`);
+}
+
+// ---------------------------------------------------------------------------------------------- pages
+const PAGE_CSS = `:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#0a0d12;color:#eef1f3;font-family:Roboto,"Segoe UI",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.card{width:100%;max-width:440px;background:rgba(12,16,22,.92);border:1px solid rgba(255,255,255,.12);border-top:2px solid #e8711a;border-radius:14px;padding:28px 24px;display:flex;flex-direction:column;gap:16px}
+img{height:72px;width:auto;align-self:flex-start}.kicker{margin:0;font-size:12px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:#e8711a}
+h1{margin:0;font-size:24px;line-height:1.2}p{margin:0;color:#bec6ce;font-size:15px;line-height:1.55}
+label{font-family:"Roboto Mono",Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#c3cad1}
+input[type=text],input[type=tel],input[type=password]{width:100%;min-height:48px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#05070a;color:#eef1f3;font:16px Roboto,system-ui,sans-serif;margin-top:6px}
+input.code{font:600 24px "Roboto Mono",Consolas,monospace;letter-spacing:.35em;text-align:center}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #e8711a;outline-offset:2px}
+button{min-height:48px;border:0;border-radius:999px;background:#e8711a;color:#12161c;font:600 15px Roboto,system-ui,sans-serif;cursor:pointer}
+form{display:flex;flex-direction:column;gap:14px}.err{color:#ffb38a;font-size:14px}.help{font-size:13px;color:#a4adb6}.help a{color:#eef1f3}
+.test{background:#2a2410;border:1px solid #8a6a1a;border-radius:10px;padding:10px 12px;color:#ffd98a;font-size:14px}
+.test b{font:600 20px "Roboto Mono",Consolas,monospace;letter-spacing:.2em;color:#fff}
+.chk{display:flex;gap:10px;align-items:flex-start;font:14px Roboto,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#d7dde2}.chk input{margin-top:3px}`;
+function page(title, inner, status = 200, cookies = []) {
+  const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+  cookies.forEach((c) => h.append('Set-Cookie', c));
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>${esc(title)} | Novak Geospatial Solutions</title><link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600&display=swap">
+<style>${PAGE_CSS}</style></head><body><main class="card"><img src="/logo-dark.png" alt="Novak Geospatial Solutions">${inner}</main></body></html>`, { status, headers: h });
+}
+function go(location, cookies = []) {
+  const h = new Headers({ Location: location, 'Cache-Control': 'no-store' });
+  cookies.forEach((c) => h.append('Set-Cookie', c));
+  return new Response(null, { status: 303, headers: h });
+}
+// a line for the portal's password screen: where agents sign in instead
+export const loginLink = (base, env, request) => (agentMode(env, request).on
+  ? `<p class="help" style="font-size:15px;color:#eef1f3"><b>Agents:</b> <a href="${base}_join">Sign in with your cell phone &rarr;</a></p>` : '');
+
+function phonePage(ctx, { error = '', phone = '', name = '', askName = false, status = 200 } = {}) {
+  const { base, mode, job } = ctx;
+  const co = AGENT_PORTALS[job].company;
+  return page('Agent Sign-In', `<p class="kicker">Agent Sign-In</p><h1>${esc(co)}</h1>
+  <p>${askName ? 'Welcome. Add your name so your team knows who you are, and we&rsquo;ll text you a code.' : 'Enter your cell number and we&rsquo;ll text you a 6-digit code. New agents can sign up the same way.'}</p>
+  <form method="post" action="${base}_join">
+    <div><label for="ph">Cell Phone</label><input id="ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(phone)}" ${askName ? '' : 'autofocus'} placeholder="(608) 555-0123"></div>
+    ${askName ? `<div><label for="nm">Your Name</label><input id="nm" name="name" type="text" autocomplete="name" required maxlength="60" value="${esc(name)}" autofocus></div>` : ''}
+    ${mode.test ? `<div class="test">Test copy: no text is sent, and the code shows on the next screen. Enter the portal&rsquo;s shared password too.
+      <div style="margin-top:8px"><label for="pw">Portal Password</label><input id="pw" name="password" type="password" required></div>
+      ${askName ? '<label class="chk" style="margin-top:10px"><input type="checkbox" name="testadmin" value="1"> Make me an agency admin (test copy only)</label>' : ''}</div>` : ''}
+    ${error ? `<p class="err" role="alert">${error}</p>` : ''}
+    <button type="submit">Text Me a Code</button>
+  </form>
+  <p class="help">By entering your cell, you agree to get a one-time sign-in text from Novak Geospatial Solutions&trade;. Message and data rates may apply.</p>
+  <p class="help"><a href="${base}">&larr; Back to the password sign-in</a> &middot; <a href="/privacy/">Privacy</a></p>`, status);
+}
+function codePage(ctx, phone, { error = '', shown = '', status = 200, cookies = [] } = {}) {
+  const { base } = ctx;
+  return page('Enter Your Code', `<p class="kicker">Agent Sign-In</p><h1>Enter your code</h1>
+  <p>We texted a 6-digit code to <b>${esc(showPhone(phone))}</b>. It works for ${CODE_MIN} minutes.</p>
+  ${shown ? `<p class="test">Test copy, no text sent. Your code is <b>${esc(shown)}</b></p>` : ''}
+  <form method="post" action="${base}_code">
+    <div><label for="cd">Code</label><input id="cd" class="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus></div>
+    ${error ? `<p class="err" role="alert">${error}</p>` : ''}
+    <button type="submit">Sign In</button>
+  </form>
+  <p class="help"><a href="${base}_join">Use a different number or send a new code</a></p>`, status, cookies);
+}
+
+// ---------------------------------------------------------------------------------------------- routes under a portal
+// ctx: { request, env, bucket, job, base, access (the shared password record), checkPassword(pw) -> bool, ip, waitUntil,
+//        isAdmin (Gregg), logEvents(sid, list), newSid() }
+export async function agentRoute(ctx, name) {
+  const { request, env, bucket, job, base } = ctx;
+  const mode = ctx.mode = agentMode(env, request);
+  const url = new URL(request.url);
+  if (request.method === 'POST') {
+    const origin = request.headers.get('Origin');
+    if (origin && origin !== url.origin) return new Response('Not allowed.', { status: 403 });
+  }
+  if (name === '_signout') return go(base, [clearCookie(AGENT_COOKIE, base), clearCookie('nv_sid', base)]);
+  if (!mode.on) return page('Agent Sign-In', `<p class="kicker">Agent Sign-In</p><h1>Not turned on yet</h1>
+    <p>Signing in with a cell phone isn&rsquo;t available for this portal yet. Use the portal password, or call or text <a href="tel:${NOVAK_TEL}" style="color:#eef1f3">(608) 820-0224</a>.</p>
+    <p class="help"><a href="${base}">&larr; Back to sign-in</a></p>`, 404);
+  const d = await db(env, mode.P);
+
+  if (name === '_join') {
+    if (request.method === 'GET') return phonePage(ctx);
+    if (request.method !== 'POST') return new Response('Not allowed.', { status: 405 });
+    let f;
+    try { f = await request.formData(); } catch { return phonePage(ctx, { error: 'Something went wrong. Please try again.', status: 400 }); }
+    const raw = String(f.get('phone') || ''), nm = String(f.get('name') || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const phone = normPhone(raw);
+    if (!phone) return phonePage(ctx, { phone: raw, name: nm, error: 'Enter a 10-digit US cell number.', status: 400 });
+    if (mode.test && !(await ctx.checkPassword(String(f.get('password') || '')))) {
+      return phonePage(ctx, { phone: raw, name: nm, askName: !!nm, error: 'That portal password didn&rsquo;t work.', status: 401 });
+    }
+    const now = Date.now(), ip = ctx.ip;
+    // limits: 3 codes per number per 15 minutes and 10 a day; 10 codes per connection an hour
+    const [byPhone, byDay, byIp] = (await d.batch([
+      d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}codes WHERE portal = ? AND phone = ? AND ts > ?`).bind(job, phone, now - 15 * 60e3),
+      d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}codes WHERE portal = ? AND phone = ? AND ts > ?`).bind(job, phone, now - 86400e3),
+      d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}codes WHERE ip = ? AND ts > ?`).bind(ip, now - 3600e3),
+    ])).map((r) => (r.results && r.results[0] && r.results[0].n) || 0);
+    if (byPhone >= 3 || byDay >= 10 || byIp >= 10) return phonePage(ctx, { phone: raw, error: 'Too many codes were sent. Please wait 15 minutes and try again.', status: 429 });
+    let agent = await d.prepare(`SELECT * FROM ${mode.P}agents WHERE portal = ? AND phone = ?`).bind(job, phone).first();
+    if (agent && agent.status !== 'on') {
+      return phonePage(ctx, { phone: raw, error: `This number&rsquo;s access to the portal is turned off. Ask ${esc(AGENT_PORTALS[job].admin)} or Novak Geospatial Solutions&trade;.`, status: 403 });
+    }
+    if (!agent && !nm) return phonePage(ctx, { phone: raw, askName: true });
+    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+    await d.prepare(`INSERT INTO ${mode.P}codes (portal, phone, hash, exp, ts, ip) VALUES (?, ?, ?, ?, ?, ?)`)
+      .bind(job, phone, await sha(`${job}|${phone}|${code}`), now + CODE_MIN * 60e3, now, ip).run();
+    if (mode.texting) {
+      try { await sendCode(env, phone, code); } catch (e) {
+        console.error('agent code text failed:', String(e && e.message || e));
+        return phonePage(ctx, { phone: raw, error: 'We couldn&rsquo;t send the text just now. Please try again in a minute, or call (608) 820-0224.', status: 502 });
+      }
+    }
+    // the number (and, for a new agent, the name) ride to the code screen in a signed cookie that lasts 15 minutes
+    const pend = { p: phone, n: agent ? '' : nm, a: mode.test && f.get('testadmin') ? 1 : 0, e: now + 15 * 60e3 };
+    const v = btoa(unescape(encodeURIComponent(JSON.stringify(pend)))).replace(/=+$/, '');
+    const pc = `${PENDING_COOKIE}=${v}.${await sign(bucket, job, mode, 'pend:' + v)}; Path=${base}; Max-Age=900; HttpOnly; Secure; SameSite=Lax`;
+    return codePage(ctx, phone, { shown: mode.test ? code : '', cookies: [pc] });
+  }
+
+  if (name === '_code') {
+    const [v, sig] = cookieOf(request, PENDING_COOKIE).split('.');
+    let pend = null;
+    if (v && sig && safeEqual(sig, await sign(bucket, job, mode, 'pend:' + v))) {
+      try { pend = JSON.parse(decodeURIComponent(escape(atob(v)))); } catch {}
+    }
+    if (!pend || !(pend.e > Date.now())) return go(`${base}_join`);
+    if (request.method === 'GET') return codePage(ctx, pend.p);
+    if (request.method !== 'POST') return new Response('Not allowed.', { status: 405 });
+    let given = '';
+    try { given = String((await request.formData()).get('code') || '').replace(/\D/g, ''); } catch {}
+    const now = Date.now();
+    const row = await d.prepare(`SELECT * FROM ${mode.P}codes WHERE portal = ? AND phone = ? AND used = 0 AND exp > ? ORDER BY ts DESC LIMIT 1`).bind(job, pend.p, now).first();
+    if (!row) return codePage(ctx, pend.p, { error: 'That code expired. Send a new one below.', status: 401 });
+    if (row.tries >= CODE_TRIES) return codePage(ctx, pend.p, { error: 'Too many tries. Send a new code below.', status: 429 });
+    if (!given || !safeEqual(await sha(`${job}|${pend.p}|${given}`), row.hash)) {
+      await d.prepare(`UPDATE ${mode.P}codes SET tries = tries + 1 WHERE id = ?`).bind(row.id).run();
+      return codePage(ctx, pend.p, { error: `That code didn&rsquo;t match. ${Math.max(0, CODE_TRIES - row.tries - 1)} tries left.`, status: 401 });
+    }
+    await d.prepare(`UPDATE ${mode.P}codes SET used = 1 WHERE portal = ? AND phone = ?`).bind(job, pend.p).run();
+    let agent = await d.prepare(`SELECT * FROM ${mode.P}agents WHERE portal = ? AND phone = ?`).bind(job, pend.p).first();
+    if (agent && agent.status !== 'on') return phonePage(ctx, { error: 'This number&rsquo;s access to the portal is turned off.', status: 403 });
+    if (!agent) {
+      const nm = pend.n || 'New Agent';
+      await d.prepare(`INSERT INTO ${mode.P}agents (portal, phone, name, role, status, all_listings, listings, epoch, created, last_seen, visits)
+        VALUES (?, ?, ?, ?, 'on', 1, '[]', 1, ?, ?, 0)`).bind(job, pend.p, nm, pend.a ? 'admin' : 'agent', now, now).run();
+      agent = await d.prepare(`SELECT * FROM ${mode.P}agents WHERE portal = ? AND phone = ?`).bind(job, pend.p).first();
+      await logChange(d, mode, job, `${nm} (sign-up)`, `Signed up with ${showPhone(pend.p)}${pend.a ? ' as agency admin (test copy)' : ''}`);
+    }
+    const s = ctx.newSid();
+    if (!mode.test) ctx.waitUntil(ctx.logEvents(s, [['login', 'Agent sign-in'], ['agent', `${agent.name} · ${showPhone(agent.phone)}`]]));
+    await d.prepare(`UPDATE ${mode.P}agents SET last_seen = ?, visits = visits + 1 WHERE id = ?`).bind(now, agent.id).run();
+    return go(base, [await sessionCookie(bucket, job, mode, base, agent), clearCookie(PENDING_COOKIE, base),
+      `nv_sid=${s}; Path=${base}; HttpOnly; Secure; SameSite=Lax`]);
+  }
+
+  if (name === '_team') {
+    const me = await agentSession(request, env, bucket, job, false);
+    if (!me || me.role !== 'admin') return go(base);
+    if (request.method === 'POST') {
+      let f;
+      try { f = await request.formData(); } catch { return go(`${base}_team`); }
+      const msg = await applyChange(env, mode, job, f, { who: me.name, role: 'admin', selfId: me.id });
+      return go(`${base}_team?m=${encodeURIComponent(msg)}`);
+    }
+    const agents = await listAgents(env, mode, job);
+    const m = url.searchParams.get('m');
+    return teamPage(job, base, me, agents, m);
+  }
+  return new Response('Not found.', { status: 404 });
+}
+
+// ---------------------------------------------------------------------------------------------- changes
+// who: name shown in the change log. role: 'novak' (Gregg, everything) or 'admin' (agency admin: agents only, and
+// never roles). Returns a short note to show on the page.
+export async function applyChange(env, mode, job, f, { who, role, selfId }) {
+  const d = await db(env, mode.P);
+  if (!d) return 'The database is not connected.';
+  const a = await getAgent(env, mode, job, f.get('id'));
+  if (!a) return 'That agent was not found.';
+  const act = String(f.get('act') || '');
+  if (role !== 'novak') {
+    if (a.role === 'admin' && a.id !== selfId) return 'Only Novak can change another agency admin.';
+    if (a.id === selfId && act !== 'listings') return 'You can’t turn yourself off.';
+    if (act === 'role') return 'Only Novak can change who is an agency admin.';
+  }
+  const all = PORTAL_LISTINGS[job] || [];
+  const nameOf = (id) => (all.find((l) => l.id === id) || {}).name || id;
+  let what = '';
+  if (act === 'listings') {
+    const allOn = f.get('all') ? 1 : 0;
+    const ids = f.getAll('l').map(String).filter((id) => all.some((l) => l.id === id));
+    await d.prepare(`UPDATE ${mode.P}agents SET all_listings = ?, listings = ? WHERE id = ?`).bind(allOn, JSON.stringify(ids), a.id).run();
+    what = `${a.name}: ${allOn ? 'all listings' : ids.length ? ids.map(nameOf).join(', ') : 'no listings'}`;
+  } else if (act === 'off' || act === 'on') {
+    // turning off also bumps the sign-in number, so the agent's current sign-in ends at once
+    await d.prepare(`UPDATE ${mode.P}agents SET status = ?, epoch = epoch + ? WHERE id = ?`).bind(act, act === 'off' ? 1 : 0, a.id).run();
+    what = `${a.name}: turned ${act}`;
+  } else if (act === 'role' && role === 'novak') {
+    const to = a.role === 'admin' ? 'agent' : 'admin';
+    await d.prepare(`UPDATE ${mode.P}agents SET role = ? WHERE id = ?`).bind(to, a.id).run();
+    what = `${a.name}: ${to === 'admin' ? 'made an agency admin' : 'no longer an agency admin'}`;
+  } else if (act === 'rename') {
+    const nm = String(f.get('name') || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!nm) return 'Enter a name.';
+    await d.prepare(`UPDATE ${mode.P}agents SET name = ? WHERE id = ?`).bind(nm, a.id).run();
+    what = `${a.name}: renamed to ${nm}`;
+  } else return 'Nothing changed.';
+  await logChange(d, mode, job, who, what);
+  return 'Saved. ' + what.replace(/&rsquo;/g, '’');
+}
+
+// ---------------------------------------------------------------------------------------------- agents table
+// Used on Gregg's admin page (role 'novak', light admin styles) and on an agency admin's Team page.
+const TZ = 'America/Chicago';
+const when = (ms) => (ms ? new Date(ms).toLocaleString('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Never');
+export const AGENTS_CSS = `.agt{width:100%;border-collapse:collapse;font-size:14px}.agt th{text-align:left;font:600 11px/1.2 "Roboto Mono",Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;color:#5d6873;padding:10px 12px;border-bottom:1px solid #e3e7eb;background:#fafbfc}
+.agt td{padding:12px;border-bottom:1px solid #e3e7eb;vertical-align:top}.agt tr:last-child td{border-bottom:0}.agt tr.off td{background:#f7f7f7;color:#7b858f}
+.agt .nm{font-weight:600}.agt .mu{color:#5d6873;font-size:13px}.agt .tag{display:inline-block;font:600 10px/1 Roboto,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;border-radius:999px;padding:4px 8px;margin-left:6px;vertical-align:1px}
+.agt .tag.a{background:#e8711a;color:#12161c}.agt .tag.x{background:#dde1e5;color:#41484f}
+.agt form{margin:0}.agt .ls{display:flex;flex-direction:column;gap:6px}.agt .ls label{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+.agt .ls .sub{margin-left:22px;display:flex;flex-direction:column;gap:6px}.agt .ls .sub label{color:inherit}
+.agt .btns{display:flex;gap:6px;flex-wrap:wrap}.agt button{border:1px solid #cfd6dd;border-radius:999px;padding:7px 12px;font:13px Roboto,Arial,sans-serif;background:#fff;color:#1d242b;cursor:pointer;white-space:nowrap}
+.agt button:hover{border-color:#e8711a;color:#c25a0f}.agt button.o{background:#e8711a;border-color:#e8711a;color:#12161c;font-weight:600}.agt button.d:hover{border-color:#b3261e;color:#b3261e}
+@media (max-width:760px){.agt thead{display:none}.agt tr{display:block;border-bottom:1px solid #e3e7eb}.agt td{display:block;border:0;padding:8px 12px}.agt tr:last-child{border-bottom:0}}`;
+export function agentsTable(job, agents, action, { role, selfId }) {
+  const all = PORTAL_LISTINGS[job] || [];
+  if (!agents.length) return '<p class="mu" style="padding:14px;margin:0;color:#5d6873">No agents have signed up yet.</p>';
+  const rows = agents.map((a) => {
+    const fixed = role !== 'novak' && a.role === 'admin' && a.id !== selfId;   // another agency admin: Novak changes them
+    const listForm = `<form method="post" action="${action}" class="ls"><input type="hidden" name="id" value="${a.id}"><input type="hidden" name="act" value="listings">
+      <label><input type="checkbox" name="all" value="1" ${a.all_listings ? 'checked' : ''} ${fixed ? 'disabled' : ''} onchange="this.form.querySelectorAll('.sub input').forEach(function(i){i.disabled=this.checked}.bind(this))"> All listings, now and new</label>
+      <div class="sub">${all.map((l) => `<label><input type="checkbox" name="l" value="${esc(l.id)}" ${a.all_listings || a.listings.includes(l.id) ? 'checked' : ''} ${a.all_listings || fixed ? 'disabled' : ''}> ${esc(l.name)}</label>`).join('')}</div>
+      ${fixed ? '' : '<div><button type="submit" class="o">Save Listings</button></div>'}</form>`;
+    const act = (v, label, cls = '') => `<form method="post" action="${action}" style="display:inline"><input type="hidden" name="id" value="${a.id}"><input type="hidden" name="act" value="${v}"><button type="submit" class="${cls}">${label}</button></form>`;
+    const btns = [
+      !fixed && !(role !== 'novak' && a.id === selfId) ? (a.status === 'on' ? act('off', 'Turn Off', 'd') : act('on', 'Turn On')) : '',
+      role === 'novak' ? act('role', a.role === 'admin' ? 'Remove Agency Admin' : 'Make Agency Admin') : '',
+    ].filter(Boolean).join('');
+    return `<tr class="${a.status === 'on' ? '' : 'off'}"><td><span class="nm">${esc(a.name)}</span>${a.role === 'admin' ? '<span class="tag a">Agency Admin</span>' : ''}${a.status === 'on' ? '' : '<span class="tag x">Off</span>'}
+      <div class="mu"><a href="tel:${esc(a.phone)}" style="color:inherit">${esc(showPhone(a.phone))}</a></div><div class="mu">Joined ${when(a.created)}</div></td>
+      <td><div>${when(a.last_seen)}</div><div class="mu">${a.visits || 0} visit${a.visits === 1 ? '' : 's'}</div></td>
+      <td>${listForm}</td><td><div class="btns">${btns}</div></td></tr>`;
+  }).join('');
+  return `<table class="agt"><thead><tr><th>Agent</th><th>Last Visit</th><th>Listings They See</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+export function logList(log) {
+  if (!log.length) return '<p class="mu" style="padding:14px;margin:0;color:#5d6873">No changes yet.</p>';
+  return `<ul style="list-style:none;margin:0;padding:8px 14px">${log.map((x) => `<li style="padding:5px 0;font-size:13px"><span style="color:#5d6873;margin-right:8px">${when(x.ts)}</span><b>${esc(x.who)}</b> · ${esc(x.what)}</li>`).join('')}</ul>`;
+}
+
+function teamPage(job, base, me, agents, note) {
+  const co = AGENT_PORTALS[job].company;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Team &amp; Listings | Novak Geospatial Solutions</title><link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
+<style>body{margin:0;background:#f4f6f8;color:#1d242b;font-family:Roboto,"Segoe UI",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.band{background:#0a0d12;border-bottom:4px solid #e8711a;color:#eef1f3}.band .in{max-width:1100px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.band img{height:42px}.band .sp{flex:1}.band a.btn{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:8px 14px;font-size:14px}
+.band a.btn:hover{border-color:#e8711a;color:#e8711a}main{max-width:1100px;margin:0 auto;padding:22px 18px 60px}h1{margin:0 0 4px;font-size:24px}
+.sub{color:#5d6873;margin:0 0 18px;font-size:14px;line-height:1.5}.note{background:#eef8f0;border:1px solid #a8d9b2;border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 18px}
+.card{background:#fff;border:1px solid #e3e7eb;border-radius:12px;overflow:hidden}.test{display:inline-block;background:#fff3cd;border:1px solid #e6c76a;border-radius:999px;padding:3px 10px;font-size:12px;margin-left:8px;vertical-align:3px}
+${AGENTS_CSS}</style></head><body>
+<div class="band"><div class="in"><img src="/logo-dark.png" alt="Novak Geospatial Solutions"><span class="sp"></span><a class="btn" href="${base}">&larr; Back to the Portal</a><a class="btn" href="${base}_signout">Sign Out</a></div></div>
+<main><h1>Team &amp; Listings${me.mode.test ? '<span class="test">Test copy</span>' : ''}</h1>
+<p class="sub">${esc(co)} · Signed in as ${esc(me.name)}, agency admin.<br>Pick which listings each agent sees in the portal, and turn an agent off to sign them out right away.
+New agents see all listings until you untick some. Agents sign up from the portal link with their cell phone.</p>
+${note ? `<p class="note">${esc(note)}</p>` : ''}
+<div class="card">${agentsTable(job, agents, `${base}_team`, { role: 'admin', selfId: me.id })}</div>
+<p class="sub" style="margin-top:14px">Listing pages are made for buyers, so anyone with a listing page&rsquo;s own address can still open it. This only sets which listings show in each agent&rsquo;s portal.</p>
+</main></body></html>`;
+  return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
+}

@@ -23,6 +23,8 @@
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
 import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError } from '../api/quote.js';
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
+import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
+  AGENT_BAR, loginLink, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 // Client portals: a company's own address for a job's page, novakgs.com/client-portals/<name>/ (functions/client-portals).
@@ -106,7 +108,7 @@ function plain(status, text) {
   });
 }
 
-function loginPage(base, access, status, error) {
+function loginPage(base, access, status, error, extra = '') {
   const general = !!access.general, listing = access.kind === 'listing';
   const title = esc(access.title || 'Project Deliverables');
   const sub = esc(access.subtitle || '');
@@ -159,6 +161,7 @@ ${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
     ${error === 'locked' ? '<p class="err" role="alert">Too many tries. Please wait 15 minutes and try again.</p>' : error ? '<p class="err" role="alert">That password didn’t work. Please try again.</p>' : ''}
     <button type="submit">${general ? 'Open My Project' : listing ? 'Open the Listing' : 'Open the Deliverables'}</button>
   </form>
+  ${extra}
   ${general ? '<p class="help"><a href="/">&larr; Back to novakgs.com</a></p>' : ''}
   ${listing ? '<p class="help">Need the password? Ask the person who sent you this link.</p>' : `<p class="help">Need the password? Call or text <a href="tel:+16088200224">(608) 820-0224</a> or email <a href="mailto:info@novakgs.com">info@novakgs.com</a>.</p>`}
   <p class="help">Visits, page use, and downloads are logged for project support. <a href="/privacy/">Privacy</a></p>
@@ -391,7 +394,7 @@ function dur(sec) {
 const place = (r) => [r.city, r.region, r.country && r.country !== 'US' ? r.country : ''].filter(Boolean).join(', ') || 'Unknown';
 const KIND_LABEL = { view: 'Quick View', tab: 'Panel Tab', layer: 'Layer', opacity: 'Opacity', base: 'Base Map', tool: 'Tool',
   results: 'Results', map: 'Map', click: 'Clicked', download: 'Download', login: 'Signed In', page: 'Opened the Page', time: 'Time', screen: 'Screen',
-  source: 'Came From', order: 'Package Order' };
+  source: 'Came From', order: 'Package Order', agent: 'Agent' };
 const srcName = (code) => (code && QR_CODES[code] ? QR_CODES[code].name : code) || 'Direct (no tracked link)';
 
 const ADMIN_CSS = `
@@ -668,7 +671,7 @@ async function qrSection(env) {
   <th style="text-align:right">Visits</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-async function adminJob(env, bucket, job, cookie, flash) {
+async function adminJob(env, bucket, job, cookie, flash, request) {
   const sample = SAMPLES[job];
   const info = sample ? { acc: null, man: null, pw: null } : await jobInfo(bucket, job);
   const L = LISTINGS[job];
@@ -744,6 +747,17 @@ async function adminJob(env, bucket, job, cookie, flash) {
       <button class="pill" type="submit" name="generate" value="1" formnovalidate>Generate One</button>
       <span class="muted">Takes effect immediately and signs out anyone using the old password.</span></form></div>`;
 
+  let agentsBlock = '';
+  if (AGENT_PORTALS[job] && request) {
+    const mode = agentMode(env, request);
+    const [agents, log] = mode.on ? await Promise.all([listAgents(env, mode, job), changeLog(env, mode, job)]) : [[], []];
+    agentsBlock = `<style>${AGENTS_CSS}</style><h2 id="agents">Agents${mode.test ? ' <span class="muted" style="font-size:13px;font-weight:400">· test copy, separate from the live list</span>' : ''}</h2>
+    <p class="sub">Agents sign in from the portal link with their cell phone and a texted code. New agents see all listings until you untick some.
+     Turning an agent off signs them out right away. Agency admins can do the same for their own agents, but can&rsquo;t change roles or other agency admins.</p>
+    ${mode.on ? `<div class="card">${agentsTable(job, agents, `/clients/admin/${job}/agents`, { role: 'novak' })}</div>
+    <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Change log</summary><div class="card" style="margin-top:8px">${logList(log)}</div></details>`
+    : `<p class="note">Agent sign-in is off on the live site until texting is set up (a Quo API key and number). The shared password still works.</p>`}`;
+  }
   let byLink = '';
   if (sample) {
     const agg = {};
@@ -766,7 +780,7 @@ async function adminJob(env, bucket, job, cookie, flash) {
     <span class="muted"> · ${esc(o.order && o.order.name)} · ${esc(o.order && o.order.pkg)}${o.order && o.order.addOn3d ? ' + 3D' : ''}${o.admin ? ' · Test' : ''}${!o.admin && o.sharepoint && !o.sharepoint.ok ? ' · not in SharePoint' : ''}</span></summary>
     <ul class="tl">${[['Email', o.order && o.order.email], ['Phone', o.order && o.order.phone], ...(o.lines || []), ['Notes', o.order && o.order.notes]]
       .filter(([, v]) => v).map(([k, v]) => `<li><span class="k">${esc(k)}</span> · ${esc(v)}</li>`).join('')}</ul></details></td></tr>`).join('')}</tbody></table></div>` : ''}
-  <h2>Overview</h2>${tiles}${byLink}
+  ${agentsBlock}<h2>Overview</h2>${tiles}${byLink}
   <h2>Visits</h2><p class="sub">Click a visit to see everything they did, in order. Last 180 days. Your own visits are not counted.
    Locations are approximate, from the visitor's internet connection.</p>
   <div class="card"><table><thead><tr><th>When · Device</th><th class="hide-s">Location</th><th style="text-align:right">Time</th>
@@ -871,11 +885,20 @@ async function adminRoute(request, env, bucket, rest) {
     await setPassword(bucket, job, pw, 'Admin page');
     return redirect(`/clients/admin/${job}/?ok=1`, [cookie]);
   }
+  // agents who sign in to a company portal with their cell (functions/_lib/agents.js)
+  if (rest[1] === 'agents' && request.method === 'POST' && AGENT_PORTALS[job]) {
+    const origin = request.headers.get('Origin');
+    if (origin && origin !== url.origin) return plain(403, 'Not allowed.');
+    const mode = agentMode(env, request);
+    let msg = 'Agent sign-in is not turned on.';
+    if (mode.on) { try { msg = await applyChange(env, mode, job, await request.formData(), { who: 'Novak', role: 'novak' }); } catch { msg = 'Something went wrong. Nothing was changed.'; } }
+    return redirect(`/clients/admin/${job}/?a=${encodeURIComponent(msg)}#agents`, [cookie]);
+  }
   if (request.method !== 'GET') return plain(405, 'Not allowed.');
-  const flash = url.searchParams.get('ok') ? 'New password is set. Click Show to see it, then send it to the client.'
+  const flash = url.searchParams.get('a') ? esc(url.searchParams.get('a')) : url.searchParams.get('ok') ? 'New password is set. Click Show to see it, then send it to the client.'
     : url.searchParams.get('e') === 'short' ? 'Passwords need at least 8 characters. Nothing was changed.'
     : url.searchParams.get('e') === 'nopw' ? 'This project has no password yet, so nobody can open it. Set one below first.' : '';
-  return adminJob(env, bucket, job, cookie, flash);
+  return adminJob(env, bucket, job, cookie, flash, request);
 }
 
 // ---------------------------------------------------------------------------------------------- main
@@ -912,7 +935,10 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   if (!access.hash || !access.salt) return plain(503, 'This page is not available right now.');
   const expected = await sessionToken(access, job);
   const admin = await isAdmin(request, env);
-  const signedIn = admin || safeEqual(readCookie(request, COOKIE), expected);
+  // an agent signed in with their cell (portals in AGENT_PORTALS). The quick check reads only the cookie's signature;
+  // page loads check the agent's row too (below), so an agent who was turned off is out at their next page load.
+  let agent = admin ? null : await agentSession(request, env, bucket, job, true);
+  const signedIn = admin || !!agent || safeEqual(readCookie(request, COOKIE), expected);
   // a portal job's old address: visitors go to the portal. The admin goes there too (Gregg, Dec 16), carrying an admin
   // cookie for the portal addresses, since the usual one only reaches /clients/.
   if (!opts.base && portalOf(job) && (request.method === 'GET' || request.method === 'HEAD')) {
@@ -931,7 +957,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       .filter((e) => Array.isArray(e) && UI_KINDS.includes(e[0]))
       .map(([k, d, ts]) => [k, k === 'time' ? String(Math.min(Math.max(parseInt(d, 10) || 0, 0), 7200)) : String(d || ''),
         Math.abs((Number(ts) || 0) - Date.now()) < 864e5 ? Number(ts) : Date.now()]);
-    waitUntil(logEvents(env, request, job, sid, list));
+    if (!(agent && agent.mode.test)) waitUntil(logEvents(env, request, job, sid, list));   // the test copy logs nothing
     return new Response(null, { status: 204 });
   }
   // package order from the page's order form (How It Works, Step 1). Signed-in clients only, never the admin bar.
@@ -951,7 +977,9 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     let title = '';
     try { const m = await bucket.get(`${job}/manifest.json`); if (m) { const j = await m.json(); title = String(j.site || j.title || ''); } } catch {}
     const at = new Date().toISOString();
-    const rec = { at, job, admin, order, lines: packageOrderLines(order), sharepoint: null };
+    if (agent && agent.mode.test) return jsonOut({ ok: true, test: true, ref: 'test-copy' });   // test copy: saved nowhere
+    if (agent) agent = await agentSession(request, env, bucket, job, false);
+    const rec = { at, job, admin, ...(agent ? { agent: { name: agent.name, phone: agent.phone } } : {}), order, lines: packageOrderLines(order), sharepoint: null };
     // always keep a copy in R2 first, so an order is never lost if SharePoint or email is down
     const ref = `${at.replace(/[:.]/g, '-')}-${newSid()}`;
     const key = `_orders/${job}/${ref}.json`;
@@ -976,6 +1004,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     let fd;
     try { fd = await request.formData(); } catch { return jsonOut({ ok: false, error: 'Unsupported form submission.' }, 400); }
     if (String(fd.get('website') || '').trim()) return jsonOut({ ok: true });   // honeypot
+    if (agent && agent.mode.test) return jsonOut({ ok: true, test: true });   // test copy: saved nowhere
     const acc = readPackageAccess(fd);
     const ref = String(fd.get('orderRef') || '').trim();
     let itemId = '';
@@ -998,15 +1027,22 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     try { await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } }); } catch {}
     return jsonOut({ ok: true });
   }
+  // agent sign-in, code, sign-out and the agency admin's Team page
+  if (rest.length === 1 && AGENT_PORTALS[job] && ['_join', '_code', '_signout', '_team'].includes(rest[0])) {
+    return agentRoute({ request, env, bucket, job, base, access, ip: client(request).ip, waitUntil, isAdmin: admin,
+      checkPassword: async (pw) => !!pw && safeEqual(await pbkdf2(pw, access.salt, access.iter || 100000), access.hash),
+      logEvents: (s, list) => logEvents(env, request, job, s, list), newSid }, rest[0]);
+  }
   if (rest.some((p) => p.startsWith('_') || p.startsWith('.') || p === '..')) return plain(404, 'Not found.');
+  const agentLine = AGENT_PORTALS[job] ? loginLink(base, env, request) : '';
 
   if (request.method === 'POST') {
     const ip = client(request).ip;
-    if (await lockedOut(env, ip)) return loginPage(base, access, 429, 'locked');
+    if (await lockedOut(env, ip)) return loginPage(base, access, 429, 'locked', agentLine);
     let given = '';
-    try { given = String((await request.formData()).get('password') || ''); } catch { return loginPage(base, access, 400, true); }
+    try { given = String((await request.formData()).get('password') || ''); } catch { return loginPage(base, access, 400, true, agentLine); }
     const ok = given && safeEqual(await pbkdf2(given, access.salt, access.iter || 100000), access.hash);
-    if (!ok) { waitUntil(noteFail(env, ip)); return loginPage(base, access, 401, true); }
+    if (!ok) { waitUntil(noteFail(env, ip)); return loginPage(base, access, 401, true, agentLine); }
     const s = sid || newSid();
     waitUntil(logEvents(env, request, job, s, [['login', 'Project link']]));
     return redirect(base, [`${COOKIE}=${expected}; Path=${base}; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`, sidCookie(s, base)]);
@@ -1015,7 +1051,20 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
 
   const last = rest.length ? rest[rest.length - 1] : '';
   const page = rest.length === 0 || url.pathname.endsWith('/') || /\.html?$/i.test(last);   // any HTML page of the project
-  if (!signedIn) return page ? loginPage(base, access, 401, false) : plain(401, 'Not authorized.');
+  // a page load by an agent: read their row, so one who was turned off is signed out now
+  let passwordUser = signedIn && !admin && !agent;
+  if (agent && page) {
+    agent = await agentSession(request, env, bucket, job, false);
+    if (!agent) {
+      passwordUser = safeEqual(readCookie(request, COOKIE), expected);
+      if (!passwordUser) {
+        const r = loginPage(base, access, 401, false, agentLine);
+        r.headers.append('Set-Cookie', `nv_agent=; Path=${base}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+        return r;
+      }
+    }
+  }
+  if (!signedIn) return page ? loginPage(base, access, 401, false, agentLine) : plain(401, 'Not authorized.');
 
   const dirUrl = rest.length > 0 && url.pathname.endsWith('/');
   const key = `${job}/${rest.length ? rest.map(decodeURIComponent).join('/') + (dirUrl ? '/index.html' : '') : 'index.html'}`;
@@ -1049,10 +1098,21 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     } else {
       let s = sid;
       if (!s) { s = newSid(); h.append('Set-Cookie', sidCookie(s, base)); }
-      waitUntil(logEvents(env, request, job, s, [['page', rest.filter((x) => x !== 'index.html').join('/')]]));
+      if (agent) waitUntil(noteAgentVisit(env, agent, !sid));
+      if (!(agent && agent.mode.test)) waitUntil(logEvents(env, request, job, s, [['page', rest.filter((x) => x !== 'index.html').join('/')],
+        ...(agent && !sid ? [['agent', agent.name]] : [])]));
       rw = new HTMLRewriter().on('body', { element(el) { el.append(BEACON(base), { html: true }); } });
+      if (agent) rw = rw.on('body', { element(el) { el.prepend(AGENT_BAR(agent, base), { html: true }); } });
     }
     rw = rw.on('head', { element(el) { el.append(PHONE_TAGS, { html: true }); } });   // phone layout (phone/v1)
+    if (PORTAL_LISTINGS[job]) {
+      // the UC Listing Pages cards (client-order/order-hub.js): an agent gets only their listings, and links in the page
+      // to listings they can't see are taken out
+      const mine = listingsFor(job, agent);
+      const hidden = PORTAL_LISTINGS[job].filter((l) => !mine.includes(l));
+      rw = rw.on('head', { element(el) { el.prepend(listingsScript(mine), { html: true }); } });
+      if (hidden.length) rw = rw.on('a[href]', { element(el) { const x = el.getAttribute('href') || ''; if (hidden.some((l) => x.startsWith(l.href))) el.remove(); } });
+    }
     if (base !== oldBase) {   // portal: the page's own links to /clients/<job>/ point at the portal address
       const text = (await obj.text()).split(oldBase).join(base);
       return rw.transform(new Response(text, { status: 200, headers: h }));
