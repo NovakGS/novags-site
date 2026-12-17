@@ -126,32 +126,36 @@ ${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
 <style>
-  :root { color-scheme: dark; }
+  :root { color-scheme: light; }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
-    background: #0a0d12; color: #eef1f3; font-family: Roboto, "Segoe UI", system-ui, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
-  body > [data-topo-fine] { position: fixed !important; inset: 0; z-index: 0; pointer-events: none; }
-  .card { position: relative; z-index: 1; width: 100%; max-width: 440px; background: rgba(12,16,22,.9); border: 1px solid rgba(255,255,255,.12);
-    border-top: 2px solid #e8711a; border-radius: 14px; padding: 28px 24px; display: flex; flex-direction: column; gap: 16px; }
+    background: #f4f6f8; color: #12161c; font-family: Roboto, "Segoe UI", system-ui, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  body > [data-topo-fine] { position: fixed !important; inset: 0; z-index: 0; pointer-events: none; opacity: .55; }
+  .card { position: relative; z-index: 1; width: 100%; max-width: 440px; background: #fff; border: 1px solid #dde2e7;
+    border-top: 3px solid #e8711a; border-radius: 14px; padding: 28px 24px; display: flex; flex-direction: column; gap: 16px;
+    box-shadow: 0 10px 30px rgba(18,22,28,.08); }
+  picture { align-self: flex-start; line-height: 0; }
   img { height: 72px; width: auto; align-self: flex-start; }
-  .kicker { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: #e8711a; }
-  h1 { margin: 0; font-size: 26px; line-height: 1.15; }
-  .sub { margin: -8px 0 0; color: #a4adb6; font-size: 14px; }
-  p { margin: 0; color: #bec6ce; font-size: 15px; line-height: 1.55; }
-  label { font-family: "Roboto Mono", Consolas, monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #c3cad1; }
-  input { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25);
-    background: #05070a; color: #eef1f3; font: 16px Roboto, system-ui, sans-serif; margin-top: 6px; }
-  input:focus-visible, button:focus-visible { outline: 2px solid #e8711a; outline-offset: 2px; }
+  .kicker { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: #c25a0c; }
+  h1 { margin: 0; font-size: 26px; line-height: 1.15; color: #12161c; }
+  .sub { margin: -8px 0 0; color: #5b6570; font-size: 14px; }
+  p { margin: 0; color: #3d4650; font-size: 15px; line-height: 1.55; }
+  label { font-family: "Roboto Mono", Consolas, monospace; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #4a535d; }
+  input { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid #c3cad1;
+    background: #fff; color: #12161c; font: 16px Roboto, system-ui, sans-serif; margin-top: 6px; }
+  input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid #e8711a; outline-offset: 2px; }
   button { min-height: 48px; border: 0; border-radius: 999px; background: #e8711a; color: #12161c; font: 600 15px Roboto, system-ui, sans-serif; cursor: pointer; }
-  .err { color: #ffb38a; font-size: 14px; }
-  .help { font-size: 13px; color: #a4adb6; }
-  .help a { color: #eef1f3; }
+  .err { color: #b3261e; font-size: 14px; }
+  .help { font-size: 13px; color: #5b6570; }
+  .help a { color: #12161c; }
+  .help.agents { font-size: 15px; color: #12161c; }
+  .help.agents a { color: #c25a0c; font-weight: 600; }
 </style>
 </head>
 <body>
 <div data-topo-fine aria-hidden="true"></div>
 <main class="card">
-  <img src="/logo-dark.png" alt="Novak Geospatial Solutions">
+  <picture><source srcset="/logo-light-v2.webp?v=20261203" type="image/webp"><img src="/logo-light-v2.png?v=20261203" alt="Novak Geospatial Solutions" width="571" height="262"></picture>
   <p class="kicker">${general ? 'Client Login' : listing ? 'Private Listing' : 'Private Project Deliverables'}</p>
   <h1>${title}</h1>
   ${sub ? `<p class="sub">${sub}</p>` : ''}

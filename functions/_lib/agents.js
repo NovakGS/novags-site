@@ -208,28 +208,28 @@ async function sendCode(env, phone, code) {
 }
 
 // ---------------------------------------------------------------------------------------------- pages
-const PAGE_CSS = `:root{color-scheme:dark}*{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#0a0d12;color:#eef1f3;font-family:Roboto,"Segoe UI",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-.card{width:100%;max-width:440px;background:rgba(12,16,22,.92);border:1px solid rgba(255,255,255,.12);border-top:2px solid #e8711a;border-radius:14px;padding:28px 24px;display:flex;flex-direction:column;gap:16px}
-img{height:72px;width:auto;align-self:flex-start}.kicker{margin:0;font-size:12px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:#e8711a}
-h1{margin:0;font-size:24px;line-height:1.2}p{margin:0;color:#bec6ce;font-size:15px;line-height:1.55}
-label{font-family:"Roboto Mono",Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#c3cad1}
-input[type=text],input[type=tel],input[type=password]{width:100%;min-height:48px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#05070a;color:#eef1f3;font:16px Roboto,system-ui,sans-serif;margin-top:6px}
+const PAGE_CSS = `:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:#f4f6f8;color:#12161c;font-family:Roboto,"Segoe UI",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.card{width:100%;max-width:440px;background:#fff;border:1px solid #dde2e7;border-top:3px solid #e8711a;border-radius:14px;padding:28px 24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 10px 30px rgba(18,22,28,.08)}
+picture{align-self:flex-start;line-height:0}img{height:72px;width:auto;align-self:flex-start}.kicker{margin:0;font-size:12px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:#c25a0c}
+h1{margin:0;font-size:24px;line-height:1.2}p{margin:0;color:#3d4650;font-size:15px;line-height:1.55}
+label{font-family:"Roboto Mono",Consolas,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#4a535d}
+input[type=text],input[type=tel],input[type=password]{width:100%;min-height:48px;padding:0 14px;border-radius:10px;border:1px solid #c3cad1;background:#fff;color:#12161c;font:16px Roboto,system-ui,sans-serif;margin-top:6px}
 input.code{font:600 24px "Roboto Mono",Consolas,monospace;letter-spacing:.35em;text-align:center}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #e8711a;outline-offset:2px}
 button{min-height:48px;border:0;border-radius:999px;background:#e8711a;color:#12161c;font:600 15px Roboto,system-ui,sans-serif;cursor:pointer}
-form{display:flex;flex-direction:column;gap:14px}.err{color:#ffb38a;font-size:14px}.help{font-size:13px;color:#a4adb6}.help a{color:#eef1f3}
-.test{background:#2a2410;border:1px solid #8a6a1a;border-radius:10px;padding:10px 12px;color:#ffd98a;font-size:14px}
-.test b{font:600 20px "Roboto Mono",Consolas,monospace;letter-spacing:.2em;color:#fff}
+form{display:flex;flex-direction:column;gap:14px}.err{color:#b3261e;font-size:14px}.help{font-size:13px;color:#5b6570}.help a{color:#12161c}
+.test{background:#fff6e0;border:1px solid #e0b450;border-radius:10px;padding:10px 12px;color:#6b4a00;font-size:14px}
+.test b{font:600 20px "Roboto Mono",Consolas,monospace;letter-spacing:.2em;color:#12161c}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:420px){.two{grid-template-columns:1fr}}
-.chk{display:flex;gap:10px;align-items:flex-start;font:14px Roboto,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#d7dde2}.chk input{margin-top:3px}`;
+.chk{display:flex;gap:10px;align-items:flex-start;font:14px Roboto,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#3d4650}.chk input{margin-top:3px}`;
 function page(title, inner, status = 200, cookies = []) {
   const h = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
   cookies.forEach((c) => h.append('Set-Cookie', c));
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>${esc(title)} | Novak Geospatial Solutions</title><link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600&display=swap">
-<style>${PAGE_CSS}</style></head><body><main class="card"><img src="/logo-dark.png" alt="Novak Geospatial Solutions">${inner}</main></body></html>`, { status, headers: h });
+<style>${PAGE_CSS}</style></head><body><main class="card"><picture><source srcset="/logo-light-v2.webp?v=20261203" type="image/webp"><img src="/logo-light-v2.png?v=20261203" alt="Novak Geospatial Solutions" width="571" height="262"></picture>${inner}</main></body></html>`, { status, headers: h });
 }
 function go(location, cookies = []) {
   const h = new Headers({ Location: location, 'Cache-Control': 'no-store' });
@@ -238,7 +238,7 @@ function go(location, cookies = []) {
 }
 // a line for the portal's password screen: where agents sign in instead
 export const loginLink = (base, env, request) => (agentMode(env, request).on
-  ? `<p class="help" style="font-size:15px;color:#eef1f3"><b>Agents:</b> <a href="${base}_join">Sign in with your cell phone &rarr;</a></p>` : '');
+  ? `<p class="help agents"><b>Agents:</b> <a href="${base}_join">Sign in with your cell phone &rarr;</a></p>` : '');
 
 function phonePage(ctx, { error = '', phone = '', first = '', last = '', askName = false, status = 200 } = {}) {
   const { base, mode, job } = ctx;
@@ -284,7 +284,7 @@ export async function agentRoute(ctx, name) {
   }
   if (name === '_signout') return go(base, [clearCookie(AGENT_COOKIE, base), clearCookie('nv_sid', base)]);
   if (!mode.on) return page('Agent Sign-In', `<p class="kicker">Agent Sign-In</p><h1>Not turned on yet</h1>
-    <p>Signing in with a cell phone isn&rsquo;t available for this portal yet. Use the portal password, or call or text <a href="tel:${NOVAK_TEL}" style="color:#eef1f3">(608) 820-0224</a>.</p>
+    <p>Signing in with a cell phone isn&rsquo;t available for this portal yet. Use the portal password, or call or text <a href="tel:${NOVAK_TEL}">(608) 820-0224</a>.</p>
     <p class="help"><a href="${base}">&larr; Back to sign-in</a></p>`, 404);
   const d = await db(env, mode.P);
 
