@@ -29,7 +29,7 @@
   if (!on) {
     // a phone that chose the computer layout gets a small way back
     if (small) ready(function () {
-      if (!$('#app,body.app')) return;
+      if (!$('#app,body.app,.pab')) return;
       var b = el('button', 'nvp-back', 'Phone View'); b.type = 'button';
       b.style.cssText = 'position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:60;border:0;border-radius:999px;padding:10px 16px;background:#1F3444;color:#fff;font:700 13px Arial,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.3)';
       b.onclick = function () { setView('phone'); };
@@ -62,7 +62,12 @@
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     up: '<path d="m6 15 6-6 6 6"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
-    play: '<path d="M7 4.5v15l12-7.5-12-7.5Z" fill="currentColor"/>'
+    play: '<path d="M7 4.5v15l12-7.5-12-7.5Z" fill="currentColor"/>',
+    steps: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="4.5" cy="18" r="1.6"/>',
+    price: '<path d="M3 12.6V4a1 1 0 0 1 1-1h8.6a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.6 8.6a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7Z"/><circle cx="7.6" cy="7.6" r="1.4"/>',
+    gift: '<path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13"/><path d="M12 8S10.5 3 7.8 3.6C5.6 4.1 6.4 8 12 8Zm0 0s1.5-5 4.2-4.4C18.4 4.1 17.6 8 12 8Z"/>',
+    request: '<path d="M14 3H6a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5V8.5L14 3Z"/><path d="M14 3v5.5h5.5M8.5 13h7M8.5 17h5"/>',
+    back: '<path d="m15 5-7 7 7 7"/>'
   };
   var ALIAS = { files: 'downloads', results: 'results', layers: 'layers' };
   function icon(name) {
@@ -319,11 +324,76 @@
     return true;
   }
 
+  // ------------------------------------------------------------------ adapter: company portal (a partner company's own page)
+  // The portal's four tabs and its order form become a bottom tab bar. Each tab is one screen: the tab's own text, then the
+  // panel that sits beside it on a computer. Tapping one of the six steps opens that step on its own screen, with a way back.
+  function portal() {
+    var uch = $('#uch'), pab = $('.pab'), side = pab && $('.pside', pab), ptabs = side && $('.ptabs', side), pord = $('.pord');
+    var pilot = $('#pp-pilot'), steps = pilot ? $$('.hsteps > li', pilot) : [];
+    if (!uch || !pab || !side || !ptabs || !pord || !steps.length) return false;
+    H.classList.add('nvp-portal');
+    var tabs = $$('[role=tab]', ptabs);
+    var mini = $('#uch-mini'); if (mini) mini.hidden = true;
+    var M = [
+      { k: 'how', label: 'How It Works', icon: 'steps', tab: tabs[0] },
+      { k: 'pricing', label: 'Pricing', icon: 'price', tab: tabs[1] },
+      { k: 'get', label: 'What You Get', icon: 'gift', tab: tabs[2] },
+      { k: 'listings', label: 'Listings', icon: 'property', tab: tabs[3] },
+      { k: 'request', label: 'Request', icon: 'request', tab: tabs[0] }
+    ].filter(function (m) { return m.tab; });
+    var bar = el('nav', 'nvp-bar nvp-pbar'); bar.setAttribute('aria-label', 'Portal sections');
+    M.forEach(function (m) {
+      var b = el('button', '', icon(m.icon) + '<span class="nvp-tl">' + m.label + '</span>'); b.type = 'button';
+      b.setAttribute('data-nvp-k', m.k); m.btn = b; bar.appendChild(b);
+    });
+    d.body.appendChild(bar);
+    // the step screen: a way back to the six steps
+    var back = el('button', 'nvp-pback', icon('back') + '<span>Six Steps to Your Listing</span>'); back.type = 'button';
+    pord.insertBefore(back, pord.firstChild);
+    // last thing on every screen: the switch to the desktop layout
+    var foot = el('div', 'nvp-pfoot'), dl = el('button', 'nvp-desk', 'Switch to Desktop Version'); dl.type = 'button';
+    dl.onclick = function () { setView('desktop'); }; foot.appendChild(dl);
+    pab.parentNode.insertBefore(foot, pab.nextSibling);
+    var mode = '', busy = false;
+    function top() { window.scrollTo(0, 0); }
+    function set(k, keepScroll) {
+      mode = k; H.setAttribute('data-nvp-pt', k);
+      M.forEach(function (m) {
+        var a = m.k === k || (k === 'step' && m.k === 'how');
+        m.btn.classList.toggle('nvp-act', a); m.btn.setAttribute('aria-current', a ? 'page' : 'false');
+      });
+      if (!keepScroll) { top(); requestAnimationFrame(top); setTimeout(top, 450); }   // the page scrolls to the order steps on its own
+    }
+    function isOn(t) { return t.classList.contains('on') || t.getAttribute('aria-selected') === 'true'; }
+    function pick(k) {
+      var m = M.filter(function (x) { return x.k === k; })[0]; if (!m) return;
+      busy = true;
+      if (!isOn(m.tab)) m.tab.click();
+      if (k === 'request') steps[0].click();
+      busy = false;
+      set(k);
+    }
+    bar.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) pick(b.getAttribute('data-nvp-k')); });
+    back.onclick = function () { set('how'); };
+    // a step: step 1 is the request form; the others open on their own screen
+    steps.forEach(function (li, i) {
+      li.addEventListener('click', function () { if (!busy) set(i === 0 ? 'request' : 'step'); });
+    });
+    // page scripts (the tour, links between tabs) can switch tabs too: follow them
+    new MutationObserver(function () {
+      if (busy) return;
+      var i = tabs.map(isOn).indexOf(true), k = ['how', 'pricing', 'get', 'listings'][i];
+      if (k && !(k === 'how' && (mode === 'request' || mode === 'step')) && k !== mode) set(k, true);
+    }).observe(ptabs, { attributes: true, subtree: true, attributeFilter: ['class', 'aria-selected'] });
+    pick('how');
+    return true;
+  }
+
   // ------------------------------------------------------------------ start
   var tries = 0;
   function start() {
-    if (viewer() || landmap()) { H.classList.add('nvp-ready'); return; }
-    if (++tries < 12) setTimeout(start, 250);       // the 3D viewer builds its page from a script
+    if (viewer() || landmap() || portal()) { H.classList.add('nvp-ready'); return; }
+    if (++tries < 16) setTimeout(start, 250);       // the 3D viewer builds its page from a script
     else H.classList.remove('nv-phone');              // not a page this layout knows: leave it as it is
   }
   ready(start);
