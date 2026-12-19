@@ -196,7 +196,7 @@
 /* Step 5: Delivery & Review and Payment (Gregg, Dec 14) */
 .oh-s5 .oh-sh{margin:0 0 8px;font-size:17px}
 .oh-s5 .oh-sh2{margin-top:22px}
-.oh-pay{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}
+.oh-pay{display:grid;grid-template-columns:minmax(0,460px);gap:16px;margin-top:6px}
 @media (max-width:640px){.oh-pay{grid-template-columns:1fr}}
 .oh-pg{margin:0;display:flex;flex-direction:column;gap:10px}
 .oh-pg figcaption{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5}
