@@ -145,7 +145,7 @@ function safePath(u) {
 
 // ---------------------------------------------------------------------------------------------- sign-in
 async function info(ctx) {
-  return json({ dev: ctx.mode.dev, texting: ctx.mode.texting, devPassword: ctx.mode.dev ? devPasswordHint(ctx.env) : '', phone: NOVAK_TEL,
+  return json({ dev: ctx.mode.dev, texting: ctx.mode.texting, devPassword: ctx.mode.dev ? devPasswordHint(ctx.env).replace(/&rsquo;/g, '’') : '', phone: NOVAK_TEL,
     hasPasskey: knownPk(ctx.request).length > 1 });
 }
 async function pendCookie(ctx, pend) {
