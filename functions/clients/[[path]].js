@@ -25,6 +25,7 @@ import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAcces
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
+import { pilotAdminRoute, pilotSummary, pilotHomeBlock } from '../_lib/pilots.js';
 import { adminPasskeyRoute, adminPkButton, withAdminOffer, clearAdminPk } from '../_lib/admin-passkeys.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
@@ -541,7 +542,7 @@ async function jobInfo(bucket, job) {
   return { job, acc, man, pw };
 }
 
-async function adminHome(env, bucket, cookie, linkNote) {
+async function adminHome(env, bucket, cookie, linkNote, request) {
   const jobs = await listJobs(bucket);
   const infos = await Promise.all(jobs.map((j) => jobInfo(bucket, j)));
   const d = await db(env);
@@ -570,6 +571,7 @@ async function adminHome(env, bucket, cookie, linkNote) {
   <div class="card"><table><thead><tr><th>Project</th><th class="hide-s">Published</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
   <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'}</tbody></table></div>
   ${portalRows(portals, stats)}
+  ${request ? pilotHomeBlock(await pilotSummary(env, request).catch(() => null)) : ''}
   ${sampleRows(stats)}
   ${qrBlock}
   ${await goSection(env, linkNote)}`;
@@ -938,7 +940,12 @@ async function adminRoute(request, env, bucket, rest) {
     if (rest.length !== 1 || request.method !== 'POST') return plain(405, 'Not allowed.');
     return adminGoLinks(request, env, cookie);
   }
-  if (rest.length === 0) return adminHome(env, bucket, cookie, goLinkFlash(url));
+  // Pilot Network sign-ups (functions/_lib/pilots.js)
+  if (rest[0] === 'pilots') {
+    if (rest.length === 1 && !url.pathname.endsWith('/')) return redirect('/clients/admin/pilots/', [cookie]);
+    return pilotAdminRoute(request, env, rest.slice(1), { shell: adminShell, cookie, redirect, plain });
+  }
+  if (rest.length === 0) return adminHome(env, bucket, cookie, goLinkFlash(url), request);
   const job = rest[0];
   if (!SLUG_RE.test(job)) return plain(404, 'Not found.');
   if (rest[1] === 'password' && request.method === 'POST' && !SAMPLES[job]) {
