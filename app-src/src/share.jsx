@@ -30,6 +30,7 @@ export function ShareSheet({ l, close }) {
       <div className="sheet share" onClick={(e) => e.stopPropagation()}>
         <h2 id="sh-h">Share {l.name}</h2>
         <p className="muted">Send the listing page to a buyer, or have them scan the code with their phone’s camera.</p>
+        {l.locked ? <p className="note-lock">This listing page asks for its password. Give the buyer the password along with the link.</p> : null}
         <div className="qr" dangerouslySetInnerHTML={{ __html: svg }} />
         <div className="shbtns">
           {navigator.share ? <button className="btn" type="button" onClick={native}><Icon n="share" size={18} />Share</button> : null}

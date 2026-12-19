@@ -70,3 +70,4 @@ ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;
 .card.welcome{display:flex;flex-direction:column;align-items:stretch;gap:6px}
 .hd .co b{white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
 @media (max-width:599px){.hd .co b{font-size:13px}}
+.note-lock{margin:0;padding:8px 10px;border-left:3px solid var(--orange);background:#fff6ee;border-radius:6px;font-size:13px;text-align:left}

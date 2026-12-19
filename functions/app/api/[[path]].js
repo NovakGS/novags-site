@@ -14,7 +14,7 @@
 // Test copy (any other address): pa_test_ tables, no texts (the code shows on screen), and the test copy password is
 // asked, the same rule the portal's test copy has. Two sample numbers sign in as test agents of the UCHP portal there.
 import { AGENT_PORTALS, agentMode, normPhone, showPhone, firstName, listingsFor, APP_AGENTS as A } from '../../_lib/agents.js';
-import { PORTALS, PORTAL_ROOT, logEvents, newSid } from '../../clients/[[path]].js';
+import { PORTALS, PORTAL_ROOT, logEvents, newSid, listingJob } from '../../clients/[[path]].js';
 import { checkDevPassword, devPasswordHint } from '../../_lib/portal.js';
 
 const APP = '/app/';
@@ -157,8 +157,14 @@ const ROUTES = {
     const a = await session(ctx);
     if (!a) return oops('Please sign in.', 401, [A.clearCookie(APP_COOKIE, APP)]);
     const job = a.portal, P = AGENT_PORTALS[job], base = portalBase(job), origin = new URL(ctx.request.url).origin;
-    const listings = listingsFor(job, a).map((l) => ({ id: l.id, name: l.name, agent: l.agent, where: l.where, pkg: l.pkg, ac: l.ac,
-      flown: l.flown, status: l.status, note: String(l.note || '').replace(/&rsquo;/g, '’'), href: l.href, img: l.img, share: origin + l.href }));
+    // locked: the listing page has its own password set on the admin page (LISTINGS in functions/clients), so a buyer
+    // needs that password as well as the link
+    const listings = await Promise.all(listingsFor(job, a).map(async (l) => {
+      const lj = listingJob(l.href);
+      const locked = !!(lj && await ctx.bucket.head(`${lj}/_access.json`));
+      return { id: l.id, name: l.name, agent: l.agent, where: l.where, pkg: l.pkg, ac: l.ac, flown: l.flown, status: l.status,
+        note: String(l.note || '').replace(/&rsquo;/g, '’'), href: l.href, img: l.img, share: origin + l.href, locked };
+    }));
     return json({
       test: ctx.mode.test,
       agent: { name: a.name, first: firstName(a), phone: showPhone(a.phone), admin: a.role === 'admin', role: a.role === 'admin' ? 'Agency Admin' : 'Agent' },
