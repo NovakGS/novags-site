@@ -50,9 +50,10 @@
   .steps.three-up{grid-template-columns:repeat(3,1fr)}
   @media (max-width:760px){.steps.three-up{grid-template-columns:1fr}}
   .su{border:1px solid var(--edge);border-radius:14px;background:var(--panel);padding:8px 26px 26px;max-width:820px}
-  .su fieldset{border:0;margin:0;padding:22px 0 10px;border-bottom:1px solid var(--edge);min-width:0}
+  .su fieldset{border:0;margin:0;padding:24px 0 22px;border-bottom:1px solid var(--edge);min-width:0}
   .su fieldset:last-of-type{border-bottom:0}
-  .su legend{padding:0;font-family:"Roboto Mono",Consolas,monospace;font-size:13px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
+  .su legend{float:left;width:100%;padding:0;margin:0 0 4px;font-family:"Roboto Mono",Consolas,monospace;font-size:13px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
+  .su legend+*{clear:both}
   .su label.f{display:flex;flex-direction:column;gap:6px;font-weight:500;font-size:15px;margin-top:16px}
   .su .req::after{content:" *";color:var(--orange)}
   .su .hint{font-weight:400;color:var(--faint);font-size:14px}
