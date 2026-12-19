@@ -51,3 +51,20 @@ label.check input{margin-top:2px;flex:none}label.check.dis{opacity:.55}label.che
 .onsite-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .qr{width:min(260px,70vw);margin:4px auto}.qr svg{width:100%;height:auto;display:block}
 .leaflet-container{font:12px "Open Sans",sans-serif}
+/* Novak colors (Gregg, Dec 18: "The color scheme should be Novak colors for the app. 1F3444 for the blue"): the logo's
+   navy blue for buttons, headings and links, orange for accents and Request, black for text. Replaces the portal's olive. */
+:root{--olive:#1F3444;--olive-btn:#2c4a60;--tint:#e8eef3;--navy:#1F3444;--navy-dark:#15242f;--or-dark:#c95f12}
+.btn:hover{background:var(--navy-dark)}.btn.ghost:hover{background:#f3f6f8}
+.btn.accent,.side .req{background:var(--orange);color:#fff}.btn.accent:hover,.side .req:hover{background:var(--or-dark)}
+.tabs a.req{color:var(--orange)}
+.prop:hover{border-color:#b3c1cc}.empty{border-color:#c9d3db;background:#f8fafb}
+.track li.done .b{background:var(--navy);border-color:var(--navy)}.track li.done::before{background:var(--navy)}
+.bar i{background:var(--navy)}
+.side a.on{background:var(--tint);box-shadow:inset 3px 0 0 var(--orange)}
+.solo .card{border-top-color:var(--orange)}
+.welcome{border-top:3px solid var(--orange)}
+.banner.dev{background:#3a2a12}
+.chipbtn.on{background:var(--navy);border-color:var(--navy)}
+.pk.on{border-color:var(--navy);box-shadow:inset 4px 0 0 var(--orange)}
+.check:has(input:checked){border-color:var(--navy);box-shadow:inset 3px 0 0 var(--orange)}
+.sheet .big-ic{color:var(--navy)}

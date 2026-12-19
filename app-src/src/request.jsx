@@ -146,7 +146,7 @@ function Form({ m, startProperty }) {
           : <p className="faint">{!pk && !ac ? 'Pick a Land Package and enter total acres to see the estimate.' : !pk ? 'Pick a Land Package to see the estimate.' : 'Enter total acres to see the estimate.'}</p>}
         <div className="estt"><span>Estimated Total, Before Discounts</span><b>{est ? usd(est.tot) : '—'}</b></div>
         <p className="faint">This estimate is before any discount we’ve already agreed on. Each Land Package is a base price plus a rate for each acre. Your final price, with any agreed discount applied, comes on the Scope of Work and Quote in Step 2.</p>
-        <button className="btn big" type="submit" disabled={busy}>Send My Request</button>
+        <button className="btn big accent" type="submit" disabled={busy}>Send My Request</button>
         <p className="faint">Sending this doesn’t book or charge anything. Novak reviews every request and follows up before anything is scheduled.</p>
       </section>
     </form>

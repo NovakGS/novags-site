@@ -25,7 +25,7 @@ export function Home({ me }) {
     <section className="card welcome">
       <div><p className="kicker">{me.company.name}</p><h1>Welcome back, {me.user.first}</h1>
         <p className="muted">{listOnly ? 'Your listings from Novak Geospatial Solutions, ready to share with buyers.' : 'Your properties, projects and files from Novak Geospatial Solutions, in one place.'}</p></div>
-      <a className="btn" href="#/request"><Icon n="plus" size={18} /> Request New Project</a>
+      <a className="btn accent" href="#/request"><Icon n="plus" size={18} /> Request New Project</a>
     </section>
     <Screen load={load}>{(h) => (<>
       {listOnly ? null : <div className="stats">

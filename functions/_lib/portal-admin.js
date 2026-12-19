@@ -621,8 +621,23 @@ async function devTools(ctx, what, arg) {
     if (!u) return notFound();
     return go(BASE, [await userCookie(env, mode, u), clearCookie(COMPANY_COOKIE), clearCookie(VIEW_COOKIE)]);
   }
+  if (what === 'clear') { await clearDemo(ctx); return done(A, 'Demo data removed.'); }
+  await clearDemo(ctx);
+  await loadDemo(ctx);
+  return done(A, 'Demo data loaded: fictional sample companies. Use "Sign in as a demo person" to try the client side.');
+}
+// test copies only: removes the fictional sample companies and people, then (resetDemo) loads them fresh
+export async function resetDemo(ctx) {
+  if (!ctx.mode.dev || ctx.mode.P !== 'cp_dev_') throw new Error('demo data is for test copies only');
+  await clearDemo(ctx);
+  return loadDemo(ctx);
+}
+async function clearDemo(ctx) {
+  const { d, mode, env } = ctx;
+  if (!mode.dev || mode.P !== 'cp_dev_') throw new Error('demo data is for test copies only');
+  const P = mode.P;
   const demoCos = await rows(d.prepare(`SELECT id FROM ${P}companies WHERE name LIKE '%(sample)'`));
-  if (what === 'clear' || what === 'demo') {
+  {
     for (const { id: co } of demoCos) {
       let cursor;
       do {
@@ -635,10 +650,7 @@ async function devTools(ctx, what, arg) {
     }
     await d.prepare(`DELETE FROM ${P}passkeys WHERE user_id IN (SELECT id FROM ${P}users WHERE phone LIKE '+1608555%')`).run();
     await d.prepare(`DELETE FROM ${P}users WHERE phone LIKE '+1608555%'`).run();
-    if (what === 'clear') return done(A, 'Demo data removed.');
   }
-  await loadDemo(ctx);
-  return done(A, 'Demo data loaded: two fictional sample companies. Use "Sign in as a demo person" to try the client side.');
 }
 async function loadDemo(ctx) {
   const { d, mode, env } = ctx;

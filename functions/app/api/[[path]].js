@@ -13,6 +13,7 @@ import {
   stageIndex, clientStage, sign, safeEqual,
 } from '../../_lib/portal.js';
 import { streamFile } from '../../_lib/portal-ui.js';
+import { resetDemo } from '../../_lib/portal-admin.js';
 import { b64u, unb64u, readClientData, checkNewKey, checkSignature, deviceName } from '../../_lib/passkeys.js';
 import { readPackageOrder, packageOrderLines, savePackageOrder, QuoteUserError } from '../../api/quote.js';
 
@@ -164,7 +165,12 @@ async function signIn(ctx) {
   const phone = normPhone(str(body.phone, 30));
   if (!phone) return err('Enter a 10-digit US cell number.');
   if (!(await devOk(ctx))) return err('That test copy password didn’t work.', 401);
-  const u = await d.prepare(`SELECT id, status FROM ${mode.P}users WHERE phone = ?`).bind(phone).first();
+  let u = await d.prepare(`SELECT id, status FROM ${mode.P}users WHERE phone = ?`).bind(phone).first();
+  // test copy only: a sample number with no sample data yet loads the fictional sample companies first (Gregg, Dec 18)
+  if (!u && mode.dev && /^\+1608555010[1-5]$/.test(phone)) {
+    await resetDemo(ctx);
+    u = await d.prepare(`SELECT id, status FROM ${mode.P}users WHERE phone = ?`).bind(phone).first();
+  }
   if (!u) return err('No Novak app account uses that number yet. Use the invite link your company or Novak sent you, or call (608) 820-0224.', 404);
   if (u.status !== 'on') return err('This number’s access is turned off. Call (608) 820-0224.', 403);
   const r = await issueCode(env, mode, d, phone, ctx.ip);
