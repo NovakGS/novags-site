@@ -94,7 +94,7 @@ export function cookieOf(request, name) {
   }
   return '';
 }
-export const clearCookie = (name) => `${name}=; Path=${BASE}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+export const clearCookie = (name, path = BASE) => `${name}=; Path=${path}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
 export const randomToken = (n = 24) => hex(crypto.getRandomValues(new Uint8Array(n)));
 export function normPhone(s) {
   let d = String(s || '').replace(/\D/g, '');
@@ -164,7 +164,14 @@ export async function db(env, mode) {
         href TEXT)`),
       t(`CREATE INDEX IF NOT EXISTS ${P}activity_co ON ${P}activity (company_id, ts)`),
       t(`CREATE TABLE IF NOT EXISTS ${P}log (id INTEGER PRIMARY KEY, ts INTEGER, company_id INTEGER, who TEXT, what TEXT)`),
+      // the Novak app (Dec 18): Face ID / fingerprint sign-in, the same way as the agent portal (_lib/passkeys.js)
+      t(`CREATE TABLE IF NOT EXISTS ${P}passkeys (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, cred TEXT NOT NULL UNIQUE, spki TEXT,
+        alg INTEGER, count INTEGER DEFAULT 0, device TEXT, created INTEGER, last_used INTEGER)`),
+      t(`CREATE INDEX IF NOT EXISTS ${P}passkeys_user ON ${P}passkeys (user_id)`),
+      t(`CREATE TABLE IF NOT EXISTS ${P}pkused (sig TEXT PRIMARY KEY, exp INTEGER)`),
     ]);
+    // the app's project request is the Step 1 Land Package form: its fields are kept whole here (added Dec 18)
+    try { await d.prepare(`ALTER TABLE ${P}requests ADD COLUMN details TEXT`).run(); } catch {}
     ready[P] = true;
   }
   return d;
@@ -187,7 +194,7 @@ export async function activity(d, mode, companyId, kind, text, href = '') {
 // project's internal_notes and a request's internal_notes are never selected here.
 const PROJECT_COLS = 'p.id, p.company_id, p.property_id, p.name, p.type, p.status, p.requested, p.description, p.completed, p.created, p.updated';
 const DELIV_COLS = 'd.id, d.company_id, d.project_id, d.property_id, d.name, d.description, d.file_type, d.size, d.original_name, d.version, d.replaces_id, d.viewer_url, d.uploaded, d.published_ts';
-const REQUEST_COLS = 'r.id, r.company_id, r.user_id, r.property_id, r.new_property, r.services, r.description, r.instructions, r.status, r.ts, r.reviewed, r.project_id, r.client_note';
+const REQUEST_COLS = 'r.id, r.company_id, r.user_id, r.property_id, r.new_property, r.services, r.description, r.instructions, r.status, r.ts, r.reviewed, r.project_id, r.client_note, r.details';
 export class Scope {
   constructor(d, mode, companyId) {
     if (!(companyId > 0)) throw new Error('scope without a company');
@@ -281,9 +288,10 @@ export async function sign(env, mode, msg) {
   const key = await crypto.subtle.importKey('raw', enc.encode(await secret(env, mode)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return hex(await crypto.subtle.sign('HMAC', key, enc.encode(`portal|${mode.P}|${msg}`)));
 }
-const cookie = (name, value, maxAge) => `${name}=${value}; Path=${BASE}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
-export async function signedCookie(env, mode, name, payload, maxAge) {
-  return cookie(name, `${payload}.${await sign(env, mode, name + ':' + payload)}`, maxAge);
+// path: /portal/ for the web pages, /app/ for the Novak app (functions/app/api), so each sends its cookies only to itself
+const cookie = (name, value, maxAge, path = BASE) => `${name}=${value}; Path=${path}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+export async function signedCookie(env, mode, name, payload, maxAge, path = BASE) {
+  return cookie(name, `${payload}.${await sign(env, mode, name + ':' + payload)}`, maxAge, path);
 }
 export async function readSigned(request, env, mode, name) {
   const raw = cookieOf(request, name);
@@ -305,9 +313,9 @@ export async function userSession(request, env, mode, d) {
     WHERE m.user_id = ? AND m.status = 'on' AND c.status = 'active' ORDER BY c.name COLLATE NOCASE`).bind(u.id));
   return { ...u, memberships };
 }
-export async function userCookie(env, mode, u) {
+export async function userCookie(env, mode, u, path = BASE) {
   const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
-  return signedCookie(env, mode, USER_COOKIE, `${u.id}.${u.epoch}.${exp}`, SESSION_DAYS * 86400);
+  return signedCookie(env, mode, USER_COOKIE, `${u.id}.${u.epoch}.${exp}`, SESSION_DAYS * 86400, path);
 }
 // which company a person with more than one is looking at: a signed choice, checked again against their memberships
 export async function chosenCompany(request, env, mode, user) {

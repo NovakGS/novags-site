@@ -1,0 +1,44 @@
+/* The Novak app's own additions to the portal styles (portal.css, copied from /portal-assets/). */
+html,body{min-height:100%}body{padding-top:env(safe-area-inset-top);overscroll-behavior-y:none}
+.hd{top:0}.hd img{height:38px}
+.hide-sm{display:none}@media (min-width:600px){.hide-sm{display:inline}}
+.loading{padding:24px;text-align:center;color:var(--faint);font-weight:600}
+.solo .card{gap:14px}.solo .logo img{height:54px}
+.btn.face{gap:10px}.btn.pick{justify-content:space-between;width:100%;text-transform:none;letter-spacing:0}
+.btn.pick .faint{font-weight:600}
+/* install guide */
+.install{display:flex;flex-direction:column;gap:10px}
+.install.mini{flex-direction:row;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.install.mini img{border-radius:10px;flex:none}.install.mini span{flex:1;min-width:0}.install.mini b{display:block;font-size:14px}.install.mini small{display:block;color:var(--muted);font-size:12px}
+ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:15px}
+.share-ic{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#eef2f7;color:#1a73e8;vertical-align:middle}
+/* Face ID offer: a bottom sheet on phones, centered on a computer */
+.sheet-back{position:fixed;inset:0;z-index:60;background:rgba(10,13,18,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:440px;background:#fff;border-radius:18px 18px 0 0;padding:26px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;text-align:center}
+@media (min-width:700px){.sheet-back{align-items:center}.sheet{border-radius:16px;padding-bottom:22px}}
+.sheet .big-ic{color:var(--olive);display:grid;place-items:center}.sheet .btn.big{width:100%}
+/* request form */
+.f h2{margin-bottom:2px}.f h3{margin-top:6px}
+.chipbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;text-transform:none;letter-spacing:0}
+.chipbtn{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+.chipbtn input{position:absolute;opacity:0;pointer-events:none}.chipbtn.on{background:var(--olive);border-color:var(--olive);color:#fff}
+.chipbtn:has(input:focus-visible){outline:2px solid var(--orange);outline-offset:2px}
+div.l{display:flex;flex-direction:column;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
+.pdf{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);background:var(--panel2)}
+.pdf img{width:64px;height:48px;object-fit:cover;border-radius:6px;flex:none;background:var(--tint)}.pdf b{display:block;font-size:14px}.pdf small{display:block;color:var(--muted);font-size:12px}
+.pks{display:grid;gap:10px}@media (min-width:700px){.pks{grid-template-columns:1fr 1fr}}
+.pk{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;position:relative}
+.pk input{position:absolute;opacity:0;pointer-events:none}.pk.on{border-color:var(--olive);background:var(--tint);box-shadow:inset 4px 0 0 var(--olive)}
+.pk:has(input:focus-visible){outline:2px solid var(--orange);outline-offset:2px}
+.pkn{font-size:15px}.pkn b{font-weight:800}.pkn em{display:inline-block;margin-left:8px;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--orange);border-radius:999px;padding:1px 8px;vertical-align:middle}
+.pkp{font-weight:800;text-align:right;white-space:nowrap}.pkb{grid-column:1/-1;color:var(--muted);font-size:13px}
+label.check{min-height:56px;padding:10px 12px;align-items:flex-start;text-transform:none;letter-spacing:0}
+label.check span{flex:1;min-width:0}label.check b{display:block;font-size:15px}label.check small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+label.check em{font-style:normal;font-weight:700;white-space:nowrap;font-size:14px;padding-top:2px}
+label.check input{margin-top:2px;flex:none}label.check.dis{opacity:.55}label.check.small{min-height:44px;align-items:center}
+.gps{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.gps .faint{flex-basis:100%}
+.linkbtn{background:none;border:0;padding:0;color:var(--olive);font:600 14px "Open Sans",sans-serif;text-decoration:underline;cursor:pointer}
+.est{display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--orange)}
+.estl{display:flex;justify-content:space-between;gap:12px;font-size:14px}.estl em{font-style:normal;font-weight:700;white-space:nowrap}
+.estt{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:10px;border-top:1px solid var(--line)}
+.estt span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}.estt b{font-size:26px;font-weight:800}

@@ -163,7 +163,7 @@ async function companyPage(ctx, cid) {
       const days = Math.min(90, Math.max(1, Number(f.get('days')) || 14)), uses = Math.min(100, Math.max(0, Number(f.get('uses')) || 0));
       const token = await makeInvite(d, mode, c.id, { role, label: clean(f, 'label', 80), days, maxUses: uses, by: WHO });
       await audit(d, mode, c.id, WHO, `Made a ${roleName(role)} invite link (${days} days${uses ? `, ${uses} uses` : ', no use limit'})`);
-      link = `${ctx.url.origin}${BASE}join/${token}`;
+      link = `${ctx.url.origin}/app/#/join/${token}`;   // invites open the Novak app (Dec 18)
       note = 'Invite link made. Copy it now: it&rsquo;s shown only once (only a hash of it is stored).';
     } else if (act === 'revoke') {
       await d.prepare(`UPDATE ${P}invites SET revoked = 1 WHERE id = ? AND company_id = ?`).bind(id(f.get('invite')), c.id).run();

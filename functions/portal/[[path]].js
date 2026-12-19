@@ -419,7 +419,7 @@ async function team(ctx, v) {
       const days = Math.min(90, Math.max(1, Number(f.get('days')) || 14)), uses = Math.min(50, Math.max(0, Number(f.get('uses')) || 0));
       const token = await makeInvite(d, mode, co, { role, label: clean(f, 'label', 80), days, maxUses: uses, by: who });
       await audit(d, mode, co, who, `Made a ${roleName(role)} invite link (${days} days${uses ? `, ${uses} uses` : ''})`);
-      link = `${ctx.url.origin}${BASE}join/${token}`;
+      link = `${ctx.url.origin}/app/#/join/${token}`;   // invites open the Novak app (Dec 18)
       note = 'Invite link made. Copy it now: for security it&rsquo;s shown only once.';
     } else if (act === 'revoke') {
       const r = await d.prepare(`UPDATE ${mode.P}invites SET revoked = 1 WHERE id = ? AND company_id = ?`).bind(id(f.get('invite')), co).run();
