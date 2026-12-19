@@ -17,6 +17,11 @@ const MAX_AREAS = 300;
 const MIN_FILL_MS = 3000;
 const PER_HOUR = 5;                       // sign-ups from one address per hour
 export const STATUSES = ['New', 'Reviewed', 'Approved', 'Not a Fit'];
+export const INS_TYPES = ['Liability', 'Hull (Drone and Equipment)', 'Other'];
+export const SOFTWARE = ['DJI Terra', 'Pix4D', 'Agisoft Metashape', 'DroneDeploy', 'ArcGIS Reality or Drone2Map', 'WebODM or OpenDroneMap',
+  'Propeller', 'Other', 'I Don’t Process Data'];
+const RTK = ['Yes', 'Sometimes', 'No'], YN = ['Yes', 'No'];
+export const DELIVER = { 'Raw data only': 'Raw data only', 'Raw data plus processing': 'Raw data plus orthos and elevations (paid)', 'Either': 'Either, depending on the job' };
 
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -42,6 +47,8 @@ export async function pilotDb(env, mode) {
       d.prepare(`CREATE INDEX IF NOT EXISTS ${mode.table}_ts ON ${mode.table} (ts)`),
       d.prepare(`CREATE INDEX IF NOT EXISTS ${mode.table}_iph ON ${mode.table} (iph, ts)`),
     ]);
+    // answers added Dec 18 2026 (insurance, RTK, rover, software, what they deliver), kept as JSON
+    try { await d.prepare(`ALTER TABLE ${mode.table} ADD COLUMN details TEXT`).run(); } catch { /* already there */ }
     ready[mode.table] = true;
   }
   return d;
@@ -125,6 +132,25 @@ export async function handleSignup(request, env) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) missing.push('a valid email');
     if (!phone) missing.push('a valid US cell number');
     if (!areas.length) missing.push('at least one state or county');
+    const one = (k, list) => (list.includes(str(k, 60)) ? str(k, 60) : '');
+    const many = (k, list) => [...new Set(fd.getAll(k).map(String))].filter((v) => list.includes(v));
+    const details = {
+      insured: one('insured', YN), insType: [], insOther: '',
+      rtk: one('rtk', RTK), rover: one('rover', YN),
+      software: many('software', SOFTWARE), softOther: '',
+      deliver: Object.keys(DELIVER).includes(str('deliver', 60)) ? str('deliver', 60) : '',
+    };
+    if (details.insured === 'Yes') {
+      details.insType = many('insType', INS_TYPES);
+      if (details.insType.includes('Other')) details.insOther = str('insOther', 120);
+    }
+    if (details.software.includes('Other')) details.softOther = str('softOther', 120);
+    if (!details.insured) missing.push('whether you carry drone insurance');
+    else if (details.insured === 'Yes' && !details.insType.length) missing.push('your insurance type');
+    if (!details.rtk) missing.push('whether you fly RTK-fixed');
+    if (!details.rover) missing.push('whether you have a GNSS rover');
+    if (!details.software.length) missing.push('your processing software');
+    if (!details.deliver) missing.push('what you’d like to deliver');
     if (!file || typeof file === 'string' || !file.size) missing.push('a copy of your Part 107 certificate');
     if (missing.length) throw new UserError(`Please add ${missing.join(', ')}.`);
     if (file.size > MAX_FILE_BYTES) throw new UserError('That file is over 10 MB. Please send a smaller photo or PDF.');
@@ -143,9 +169,9 @@ export async function handleSignup(request, env) {
     const original = String(file.name || '').replace(/[^\w .()-]/g, '').slice(0, 120) || `part107.${kind.ext}`;
     await env.CLIENT_DATA.put(key, bytes, { httpMetadata: { contentType: kind.type }, customMetadata: { original } });
     const now = Date.now();
-    await d.prepare(`INSERT INTO ${mode.table} (id, ts, name, email, phone, areas, file_key, file_name, file_type, file_size, status, notes, iph, updated)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New', '', ?, ?)`)
-      .bind(id, now, name, email, phone, JSON.stringify(areas), key, original, kind.type, bytes.length, iph, now).run();
+    await d.prepare(`INSERT INTO ${mode.table} (id, ts, name, email, phone, areas, file_key, file_name, file_type, file_size, status, notes, iph, updated, details)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New', '', ?, ?, ?)`)
+      .bind(id, now, name, email, phone, JSON.stringify(areas), key, original, kind.type, bytes.length, iph, now, JSON.stringify(details)).run();
     return json({ ok: true, test: !mode.live });
   } catch (err) {
     if (err instanceof UserError) return json({ ok: false, error: err.message }, 400);
@@ -162,6 +188,15 @@ export function checkStatus(env, request) {
 const fmt = (ms) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric',
   hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
 const size = (n) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+
+// the extra answers as short lines for the admin pages
+function detailLines(raw) {
+  let x = {};
+  try { x = JSON.parse(raw || '{}') || {}; } catch { /* old row */ }
+  const ins = x.insured === 'Yes' ? `Yes: ${(x.insType || []).map((t) => (t === 'Other' && x.insOther ? `Other (${x.insOther})` : t)).join(', ')}` : (x.insured || '—');
+  const soft = (x.software || []).map((t) => (t === 'Other' && x.softOther ? `Other (${x.softOther})` : t)).join(', ') || '—';
+  return { Insurance: ins, 'RTK-Fixed': x.rtk || '—', 'GNSS Rover': x.rover || '—', Software: soft, Delivers: DELIVER[x.deliver] || '—' };
+}
 
 // the count of new sign-ups for the admin home
 export async function pilotSummary(env, request) {
@@ -238,6 +273,7 @@ export async function pilotAdminRoute(request, env, rest, { shell, cookie, redir
         <tr><th>Email</th><td><a href="mailto:${esc(row.email)}">${esc(row.email)}</a></td></tr>
         <tr><th>Cell</th><td><a href="tel:${esc(row.phone)}">${esc(showPhone(row.phone))}</a> · <a href="sms:${esc(row.phone)}">Text</a></td></tr>
         <tr><th>Flies In</th><td>${areas.map((a) => `<div>${esc(a)}</div>`).join('') || '—'}</td></tr>
+        ${Object.entries(detailLines(row.details)).map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}
         <tr><th>Part 107</th><td>${esc(row.file_name)} <span class="muted">(${size(row.file_size)})</span><div class="acts" style="justify-content:flex-start;margin-top:8px"><a class="pill o" href="${fileUrl}" target="_blank" rel="noopener">Open</a><a class="pill" href="${fileUrl}?dl=1">Download</a></div></td></tr>
       </tbody></table>
       <form method="post" action="/clients/admin/pilots/${id}/save" style="padding:14px;border-top:1px solid var(--line)">
@@ -253,17 +289,18 @@ export async function pilotAdminRoute(request, env, rest, { shell, cookie, redir
     return shell(row.name, body, cookie);
   }
 
-  const r = await d.prepare(`SELECT id, ts, name, email, phone, areas, status, file_name FROM ${mode.table} ORDER BY ts DESC LIMIT 500`).all();
+  const r = await d.prepare(`SELECT id, ts, name, email, phone, areas, status, file_name, details FROM ${mode.table} ORDER BY ts DESC LIMIT 500`).all();
   const rows = (r.results || []).map((x) => {
     const areas = areasText(JSON.parse(x.areas || '[]'));
     return `<tr><td><b>${esc(x.name)}</b><div class="muted">${esc(x.email)} · ${esc(showPhone(x.phone))}</div></td>
       <td>${areas.slice(0, 3).map((a) => `<div class="muted">${esc(a.length > 90 ? a.slice(0, 88) + '…' : a)}</div>`).join('')}${areas.length > 3 ? `<div class="muted">+${areas.length - 3} more</div>` : ''}</td>
+      <td>${(() => { const L = detailLines(x.details); return `<div class="muted">Insurance: ${esc(L.Insurance)}</div><div class="muted">RTK-fixed: ${esc(L['RTK-Fixed'])} · Rover: ${esc(L['GNSS Rover'])}</div><div class="muted">Software: ${esc(L.Software)}</div><div class="muted">Delivers: ${esc(L.Delivers)}</div>`; })()}</td>
       <td>${esc(x.status)}</td><td class="hide-s">${esc(fmt(x.ts))}</td>
       <td><div class="acts"><a class="pill o" href="/clients/admin/pilots/${x.id}/">Review</a></div></td></tr>`;
   }).join('');
   const body = `<p class="muted"><a href="/clients/admin/">← All Projects</a></p>${testNote}${flash}
   <h1>Pilot Sign-Ups</h1><p class="sub">From novakgs.com/pilots/sign-up/. Newest first. Times are Central. Certificates open only here, for you.</p>
-  <div class="card"><table><thead><tr><th>Pilot</th><th>Flies In</th><th>Status</th><th class="hide-s">Signed Up</th><th></th></tr></thead>
-  <tbody>${rows || '<tr><td colspan="5" class="muted">No sign-ups yet.</td></tr>'}</tbody></table></div>`;
+  <div class="card"><table><thead><tr><th>Pilot</th><th>Flies In</th><th>Insurance, Equipment &amp; Processing</th><th>Status</th><th class="hide-s">Signed Up</th><th></th></tr></thead>
+  <tbody>${rows || '<tr><td colspan="6" class="muted">No sign-ups yet.</td></tr>'}</tbody></table></div>`;
   return shell('Pilot Sign-Ups', body, cookie);
 }
