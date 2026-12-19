@@ -64,7 +64,9 @@
   .su .opts.col{flex-direction:column;align-items:stretch}
   .su .opts.col .opt{border-radius:12px}
   .su .att{display:flex;gap:10px;align-items:flex-start;margin:16px 0 4px;font-size:15px;line-height:1.45;cursor:pointer}
-  .su .att input{width:18px;height:18px;accent-color:var(--orange);flex-shrink:0;margin:2px 0 0}
+  .su .att input{width:18px;height:18px;accent-color:var(--orange);flex-shrink:0;margin:3px 0 0 3px}
+  .su input[type=file]::file-selector-button{font:inherit;font-size:15px;font-weight:500;color:var(--ink);background:transparent;border:1.5px solid var(--orange);border-radius:999px;padding:6px 14px;margin-right:12px;cursor:pointer}
+  .su input[type=file]{color:var(--muted)}
   .su .callout{margin:12px 0 0;padding:10px 12px;border:1px dashed var(--orange);border-radius:8px;font-size:15px}
   .su input[type=url],.su input[type=date],.su input[type=file]{font:inherit;font-size:16px;color:var(--ink);background:var(--panel-solid);border:1.5px solid var(--edge);border-radius:8px;padding:10px 12px;min-height:46px;width:100%}
   .su .opts{display:flex;flex-wrap:wrap;gap:8px}
