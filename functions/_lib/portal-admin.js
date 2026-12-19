@@ -62,6 +62,7 @@ export async function adminRoute(ctx, parts) {
     case 'requests': return b ? requestPage(ctx, b) : requestsList(ctx);
     case 'projects': return b ? projectPage(ctx, b) : projectsList(ctx);
     case 'properties': return propertyPage(ctx, b);
+    case 'listings': return listingPage(ctx, b);
     case 'deliverables': return deliverablePage(ctx, b);
     case 'files': return fileDownload(ctx, b);
     default: return notFound();
@@ -186,8 +187,12 @@ async function companyPage(ctx, cid) {
     } else if (act === 'upload') {
       const r = await upload(ctx, c.id, f);
       return done(here + '#files', r);
+    } else if (act === 'listing') {
+      const lid = await saveListing(ctx, c.id, null, f);
+      return lid ? done(`${A}listings/${lid}`, 'Listing added. The company sees it in the app.') : done(here + '#listings', 'Give the listing a name and its page address.');
     }
   }
+  const listings = await rows(d.prepare(`SELECT * FROM ${P}listings WHERE company_id = ? ORDER BY hidden, COALESCE(updated, created) DESC`).bind(c.id));
   const [members, invites, props, projs, reqs, files, log] = await Promise.all([
     rows(d.prepare(`SELECT m.id AS mid, m.role, m.status, m.created, u.first, u.last, u.phone, u.email, u.last_seen FROM ${P}memberships m JOIN ${P}users u ON u.id = m.user_id WHERE m.company_id = ? ORDER BY m.role = 'owner' DESC, u.first`).bind(c.id)),
     rows(d.prepare(`SELECT * FROM ${P}invites WHERE company_id = ? ORDER BY created DESC LIMIT 30`).bind(c.id)),
@@ -223,6 +228,10 @@ ${invites.length ? `<h3 style="margin-top:14px">Invite links</h3><div class="scr
 <label class="l">Stage<select name="status">${STATUSES.map((s) => opt(s, s, STATUSES[0])).join('')}</select></label><label class="l">Requested on<input type="date" name="requested"></label></div>
 <label class="l">Description (clients see this)<textarea name="description"></textarea></label><label class="l">Internal notes (Novak only, never shown to clients)<textarea name="internal_notes"></textarea></label>
 <button class="btn" type="submit">Add project</button></form></div></details></section>
+<section class="card" id="listings"><p class="kicker">Listings</p><h2 style="margin-bottom:4px">Listings in the app</h2>
+<p class="faint" style="margin-bottom:8px">Listing pages this company can open and share with buyers from the Novak app. Works for a realtor with no full portal too.</p>
+${listings.length ? `<div class="list">${listings.map((l) => `<a class="row" href="${A}listings/${l.id}"><span class="tx"><b>${esc(l.name)}</b><span class="faint">${esc([l.place, l.acres, l.url].filter(Boolean).join(' · '))}</span></span><span class="end"><span class="chip${l.hidden ? ' gray' : ''}">${l.hidden ? 'Hidden' : esc(l.status)}</span></span></a>`).join('')}</div>` : empty('No listings yet.')}
+<details class="box" style="margin-top:14px"><summary>Add a listing</summary><div>${listingForm(here, {}, 'listing')}</div></details></section>
 <section class="card" id="files"><p class="kicker">Deliverables</p><h2 style="margin-bottom:8px">Files</h2>${files.length ? `<div class="list">${files.map((x) => fileRow(x)).join('')}</div>` : empty('No files yet.')}
 <details class="box" style="margin-top:14px"><summary>Upload a file or add a map link</summary><div>${uploadForm(here, props, projs, {})}</div></details></section>
 <section class="card"><p class="kicker">Change Log</p><h2 style="margin-bottom:8px">Changes</h2>${log.length ? `<div class="list">${log.map((l) => `<div class="row"><span class="tx"><b style="font-weight:600">${esc(l.what)}</b><span class="faint">${when(l.ts)} · ${esc(l.who)}</span></span></div>`).join('')}</div>` : empty('Nothing yet.')}</section>`);
@@ -275,6 +284,57 @@ ${p.status === 'archived' ? '<p class="note" style="margin-top:8px">Archived: hi
 <section class="card">${propertyForm(here, p, 'save')}</section>
 <section class="card"><h2 style="margin-bottom:8px">Projects here</h2>${projs.length ? `<div class="list">${projs.map((x) => `<a class="row" href="${A}projects/${x.id}"><span class="tx"><b>${esc(x.name)}</b></span><span class="end">${stageChip(x.status)}</span></a>`).join('')}</div>` : empty('None yet.')}</section>
 <form method="post" action="${here}"><input type="hidden" name="act" value="archive"><button class="btn ghost" type="submit">${p.status === 'archived' ? 'Restore property' : 'Archive property (hide from client, keeps everything)'}</button></form>`);
+}
+
+// ---------------------------------------------------------------------------------------------- listings (shared from the app)
+const LISTING_STATUSES = ['Coming Soon', 'Active', 'Under Contract', 'Sold'];
+function listingForm(action, l, act) {
+  const t = (k, label, extra = '') => `<label class="l">${label}<input type="text" name="${k}" value="${esc(l[k] == null ? '' : l[k])}" ${extra}></label>`;
+  return `<form class="f" method="post" action="${action}"><input type="hidden" name="act" value="${act}">${t('name', 'Listing name', 'required')}
+${t('url', 'Listing page (a site path like /listings/UCHP/peaceful-waters/ or an https address)', 'required')}
+<div class="two">${t('place', 'Where (for example: Town of Caledonia, Columbia County)')}${t('acres', 'Size (for example: About 376 acres)')}
+<label class="l">Status<select name="status">${LISTING_STATUSES.map((x) => opt(x, x, l.status || 'Active')).join('')}</select></label>${t('agent', 'Listing agent')}
+${t('lat', 'Latitude (for the on-site map)', 'inputmode="decimal"')}${t('lon', 'Longitude', 'inputmode="decimal"')}</div>
+${t('thumb_url', 'Picture (site path like /img/... or an https address)')}<label class="l">Note (the company sees this)<textarea name="note">${esc(l.note || '')}</textarea></label>
+<button class="btn" type="submit">Save listing</button></form>`;
+}
+async function saveListing(ctx, co, lid, f) {
+  const name = clean(f, 'name', 120), url = safeUrl(clean(f, 'url', 500));
+  if (!name || !url) return null;
+  const status = LISTING_STATUSES.includes(String(f.get('status'))) ? String(f.get('status')) : 'Active';
+  const v = [name, url, clean(f, 'place', 160), clean(f, 'acres', 80), status, clean(f, 'agent', 80), num(f.get('lat')), num(f.get('lon')),
+    safeUrl(clean(f, 'thumb_url', 500)), cleanLong(f, 'note', 1000), Date.now()];
+  if (lid) {
+    await ctx.d.prepare(`UPDATE ${ctx.mode.P}listings SET name=?, url=?, place=?, acres=?, status=?, agent=?, lat=?, lon=?, thumb_url=?, note=?, updated=? WHERE id = ? AND company_id = ?`).bind(...v, lid, co).run();
+    await audit(ctx.d, ctx.mode, co, WHO, `Updated listing ${name}`);
+    return lid;
+  }
+  const r = await ctx.d.prepare(`INSERT INTO ${ctx.mode.P}listings (name, url, place, acres, status, agent, lat, lon, thumb_url, note, updated, company_id, hidden, created)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`).bind(...v, co, Date.now()).run();
+  await audit(ctx.d, ctx.mode, co, WHO, `Added listing ${name}`);
+  await activity(ctx.d, ctx.mode, co, 'listing', `New listing: ${name}`);
+  return r.meta.last_row_id;
+}
+async function listingPage(ctx, lid) {
+  const { request, mode, d } = ctx;
+  const l = await d.prepare(`SELECT l.*, c.name AS company_name FROM ${mode.P}listings l JOIN ${mode.P}companies c ON c.id = l.company_id WHERE l.id = ?`).bind(id(lid)).first();
+  if (!l) return notFound();
+  const here = `${A}listings/${l.id}`;
+  if (request.method === 'POST') {
+    const f = await request.formData();
+    if (f.get('act') === 'hide') {
+      const h = l.hidden ? 0 : 1;
+      await d.prepare(`UPDATE ${mode.P}listings SET hidden = ?, updated = ? WHERE id = ? AND company_id = ?`).bind(h, Date.now(), l.id, l.company_id).run();
+      await audit(d, mode, l.company_id, WHO, `${h ? 'Hid' : 'Showed'} listing ${l.name}`);
+      return done(here, h ? 'Hidden: the company no longer sees it in the app. Nothing was deleted.' : 'Shown again.');
+    }
+    await saveListing(ctx, l.company_id, l.id, f);
+    return done(here, 'Listing saved.');
+  }
+  return shell(ctx, l.name, 'home', `${back(`${A}companies/${l.company_id}#listings`, l.company_name)}<section class="card"><p class="kicker">Listing · ${esc(l.company_name)}</p><h1>${esc(l.name)}</h1>
+${l.hidden ? '<p class="note" style="margin-top:8px">Hidden from the company.</p>' : ''}<p style="margin-top:8px"><a href="${esc(l.url)}" target="_blank" rel="noopener">Open the listing page</a></p></section>${msg(ctx)}
+<section class="card">${listingForm(here, l, 'save')}</section>
+<form method="post" action="${here}"><input type="hidden" name="act" value="hide"><button class="btn ghost" type="submit">${l.hidden ? 'Show in the app again' : 'Hide from the company (keeps it)'}</button></form>`);
 }
 
 // ---------------------------------------------------------------------------------------------- projects
@@ -570,9 +630,10 @@ async function devTools(ctx, what, arg) {
         if (l.objects.length) await env.CLIENT_DATA.delete(l.objects.map((o) => o.key));
         cursor = l.truncated ? l.cursor : undefined;
       } while (cursor);
-      await d.batch(['memberships', 'invites', 'properties', 'projects', 'project_updates', 'requests', 'deliverables', 'activity', 'log']
+      await d.batch(['memberships', 'invites', 'properties', 'projects', 'project_updates', 'requests', 'deliverables', 'activity', 'log', 'listings']
         .map((t) => d.prepare(`DELETE FROM ${P}${t} WHERE company_id = ?`).bind(co)).concat([d.prepare(`DELETE FROM ${P}companies WHERE id = ?`).bind(co)]));
     }
+    await d.prepare(`DELETE FROM ${P}passkeys WHERE user_id IN (SELECT id FROM ${P}users WHERE phone LIKE '+1608555%')`).run();
     await d.prepare(`DELETE FROM ${P}users WHERE phone LIKE '+1608555%'`).run();
     if (what === 'clear') return done(A, 'Demo data removed.');
   }
@@ -628,6 +689,15 @@ async function loadDemo(ctx) {
   await act(co, 'New file: Creekside Boundary', `${BASE}deliverables`, 2);
   await act(co, 'Casey sent a project request', `${BASE}projects#requests`, 1);
   await act(co2, 'Other company activity', `${BASE}projects/${k1}`, 1);
+  // listings: one on the first company, and a realtor with listings only (no full portal)
+  const co3 = await ins(`INSERT INTO ${P}companies (name, status, notes, created, updated) VALUES (?, 'active', ?, ?, ?)`, 'Bluestem Realty (sample)', 'Fictional realtor with listings only.', now, now);
+  const u5 = await user('+16085550105', 'Morgan', 'Sample', 'morgan@example.com');
+  await mem(co3, u5, 'owner');
+  const listing = (c, name, place, ac, status, img, lat, lon, ago) => ins(`INSERT INTO ${P}listings (company_id, name, place, acres, status, url, thumb_url, note, agent, lat, lon, hidden, created, updated)
+    VALUES (?, ?, ?, ?, ?, '/samples/land-intelligence/complete/', ?, 'Sample listing for testing.', 'Sample Agent', ?, ?, 0, ?, ?)`, c, name, place, ac, status, img, lat, lon, now - ago * DAY, now - ago * DAY);
+  await listing(co3, 'Hidden Valley 60 (sample)', 'Town of Sample, Iowa County', 'About 60 acres', 'Active', '/img/home/map-li-intel-720.webp', 43.0, -90.1, 2);
+  await listing(co3, 'Oak Ridge 35 (sample)', 'Town of Sample, Sauk County', 'About 35 acres', 'Coming Soon', '', 43.4, -89.9, 5);
+  await listing(co, 'Ridgeview Hunting Tract (sample)', 'Sample Town, Sauk County', '212.5 acres', 'Active', '/img/home/map-li-intel-720.webp', 43.3, -89.8, 1);
   await audit(d, mode, co, WHO, 'Loaded demo data (test copy)');
-  return { co, co2, p3, j3 };
+  return { co, co2, co3, p3, j3 };
 }

@@ -169,6 +169,11 @@ export async function db(env, mode) {
         alg INTEGER, count INTEGER DEFAULT 0, device TEXT, created INTEGER, last_used INTEGER)`),
       t(`CREATE INDEX IF NOT EXISTS ${P}passkeys_user ON ${P}passkeys (user_id)`),
       t(`CREATE TABLE IF NOT EXISTS ${P}pkused (sig TEXT PRIMARY KEY, exp INTEGER)`),
+      // listings a company can open and share in the app (Dec 18): for realtors and companies with or without a full portal
+      t(`CREATE TABLE IF NOT EXISTS ${P}listings (id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL, name TEXT NOT NULL, place TEXT,
+        acres TEXT, status TEXT DEFAULT 'Active', url TEXT, thumb_url TEXT, note TEXT, agent TEXT, lat REAL, lon REAL,
+        hidden INTEGER DEFAULT 0, created INTEGER, updated INTEGER)`),
+      t(`CREATE INDEX IF NOT EXISTS ${P}listings_co ON ${P}listings (company_id)`),
     ]);
     // the app's project request is the Step 1 Land Package form: its fields are kept whole here (added Dec 18)
     try { await d.prepare(`ALTER TABLE ${P}requests ADD COLUMN details TEXT`).run(); } catch {}
@@ -249,6 +254,15 @@ export class Scope {
   request(rid) {
     return one(this.d.prepare(`SELECT ${REQUEST_COLS}, pr.name AS property_name FROM ${this.P}requests r
       LEFT JOIN ${this.P}properties pr ON pr.id = r.property_id AND pr.company_id = r.company_id WHERE r.id = ? AND r.company_id = ?`).bind(id(rid), this.co));
+  }
+  // listings the company can open and share: never hidden ones
+  listings() {
+    return all(this.d.prepare(`SELECT id, name, place, acres, status, url, thumb_url, note, agent, lat, lon, updated, created FROM ${this.P}listings
+      WHERE company_id = ? AND hidden = 0 ORDER BY status = 'Sold', COALESCE(updated, created) DESC`).bind(this.co));
+  }
+  listing(lid) {
+    return one(this.d.prepare(`SELECT id, name, place, acres, status, url, thumb_url, note, agent, lat, lon, updated, created FROM ${this.P}listings
+      WHERE id = ? AND company_id = ? AND hidden = 0`).bind(id(lid), this.co));
   }
   activity(n = 12) {
     return all(this.d.prepare(`SELECT ts, kind, text, href FROM ${this.P}activity WHERE company_id = ? ORDER BY ts DESC LIMIT ?`).bind(this.co, n));

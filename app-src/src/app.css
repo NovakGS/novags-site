@@ -42,3 +42,12 @@ label.check input{margin-top:2px;flex:none}label.check.dis{opacity:.55}label.che
 .estl{display:flex;justify-content:space-between;gap:12px;font-size:14px}.estl em{font-style:normal;font-weight:700;white-space:nowrap}
 .estt{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:10px;border-top:1px solid var(--line)}
 .estt span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}.estt b{font-size:26px;font-weight:800}
+.tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+/* listings and the on-site map */
+.row .ic.thumb{background:var(--tint) center/cover no-repeat;width:54px;height:40px;font-size:10px}
+.listing .hero{display:block;aspect-ratio:16/8;min-height:140px}
+.onsite{display:flex;flex-direction:column;gap:10px}
+.onsite-map{height:min(62vh,460px);border-radius:10px;overflow:hidden;background:#dfe3da;z-index:0}
+.onsite-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qr{width:min(260px,70vw);margin:4px auto}.qr svg{width:100%;height:auto;display:block}
+.leaflet-container{font:12px "Open Sans",sans-serif}

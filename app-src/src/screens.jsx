@@ -1,6 +1,7 @@
 // The company screens: Home, Properties, Projects, Files, Team & Access, Account.
 import { useState } from 'react';
 import { get, post, canUsePasskeys, passkeyAdd, passkeyError } from './api.js';
+import { OnSiteMap, ShareButtons } from './onsite.jsx';
 import { Icon, StageChip, RequestChip, Progress, PropCard, ProjectRow, FileRow, Empty, Loading, Problem, useLoad, ago, day, when, acres, place } from './ui.jsx';
 
 const Sec = ({ kicker, title, link, linkText, children, id }) => (
@@ -18,29 +19,35 @@ function Screen({ load, children }) {
 
 export function Home({ me }) {
   const load = useLoad(() => get('home'), []);
+  const f = me.features || {};
+  const listOnly = f.listings && !f.properties && !f.projects;   // a realtor with listings and no full portal
   return (<>
     <section className="card welcome">
       <div><p className="kicker">{me.company.name}</p><h1>Welcome back, {me.user.first}</h1>
-        <p className="muted">Your properties, projects and files from Novak Geospatial Solutions, in one place.</p></div>
+        <p className="muted">{listOnly ? 'Your listings from Novak Geospatial Solutions, ready to share with buyers.' : 'Your properties, projects and files from Novak Geospatial Solutions, in one place.'}</p></div>
       <a className="btn" href="#/request"><Icon n="plus" size={18} /> Request New Project</a>
     </section>
     <Screen load={load}>{(h) => (<>
-      <div className="stats">
+      {listOnly ? null : <div className="stats">
         <a className="stat" href="#/projects"><b>{h.counts.active}</b><span>Active projects</span></a>
         <a className="stat" href="#/projects?f=done"><b>{h.counts.completed}</b><span>Completed</span></a>
         <a className="stat" href="#/files"><b>{h.counts.recent}</b><span>New files (30 days)</span></a>
         <a className="stat" href="#/projects?f=requests"><b>{h.counts.open}</b><span>Open requests</span></a>
-      </div>
-      <section>
+      </div>}
+      {h.listings.length ? (
+        <Sec kicker="Listings" title="Your Listings" link="#/listings" linkText="All listings">
+          <div className="list">{h.listings.slice(0, 3).map((l) => <ListingRow key={l.id} l={l} />)}</div>
+        </Sec>) : null}
+      {h.properties.length || !listOnly ? <section>
         <div className="sec-hd"><div><p className="kicker">My Properties</p><h2>Properties</h2></div>{h.properties.length > 3 ? <a href="#/properties">See all</a> : null}</div>
         {h.properties.length ? <div className="grid three">{h.properties.slice(0, 3).map((p) => <PropCard key={p.id} p={p} />)}</div>
           : <Empty>Your properties show here once Novak adds them, or after your first request is accepted.</Empty>}
-      </section>
+      </section> : null}
       <div className="two-col">
-        <Sec kicker="In Progress" title="Active Projects" link="#/projects" linkText="All projects">
+        {listOnly && !h.active.length ? null : <Sec kicker="In Progress" title="Active Projects" link="#/projects" linkText="All projects">
           {h.active.length ? <div className="list">{h.active.map((p) => <ProjectRow key={p.id} p={p} />)}</div> : <Empty>No projects in progress right now.</Empty>}
           {h.openRequests.length ? <p className="sm" style={{ marginTop: 12 }}><b>{h.openRequests.length}</b> request{h.openRequests.length > 1 ? 's' : ''} waiting on Novak’s review. <a href="#/projects?f=requests">See requests</a></p> : null}
-        </Sec>
+        </Sec>}
         <Sec kicker="Recent Activity" title="What’s New">
           {h.activity.length ? <div className="list">{h.activity.map((a, i) => <div className="row" key={i}><span className="tx"><b>{a.text}</b><span className="faint">{when(a.when)}</span></span></div>)}</div>
             : <Empty>Updates from Novak show here.</Empty>}
@@ -84,6 +91,7 @@ export function Property({ pid }) {
         </div>
         {p.listing ? <p className="faint" style={{ marginTop: 8 }}>Opens this property’s interactive maps, imagery, layers, measuring and downloads.</p> : null}
       </section>
+      {p.lat && p.lon ? <Sec kicker="On Site" title="Where You Are"><OnSiteMap lat={p.lat} lon={p.lon} name={p.name} /></Sec> : null}
       <Sec kicker="History" title="Projects">
         {projects.length ? <div className="list">{projects.map((x) => <ProjectRow key={x.id} p={x} />)}</div> : <Empty>No projects on this property yet.</Empty>}
       </Sec>
@@ -259,8 +267,57 @@ export function Account({ me, refresh, signOut }) {
     </section>
     <section className="card"><div className="inline">
       <a className="btn ghost" href="#/get">Get the App</a>
+      <a className="btn ghost" href="#/pilots">Pilot Network</a>
       <button className="btn ghost" onClick={() => signOut(false)}>Sign out</button>
       <button className="btn ghost" onClick={everywhere}>Sign out on every device</button>
     </div><p className="faint" style={{ marginTop: 10 }}>Questions? Call or text <a href="tel:+16088200224">(608) 820-0224</a>.</p></section>
+  </>);
+}
+
+const ListingRow = ({ l }) => (
+  <a className="row" href={`#/listings/${l.id}`}>
+    <span className="ic thumb" style={l.thumb ? { backgroundImage: `url("${l.thumb}")` } : undefined}>{l.thumb ? '' : 'LIST'}</span>
+    <span className="tx"><b>{l.name}</b><span className="faint">{[l.place, l.acres].filter(Boolean).join(' · ')}</span></span>
+    <span className="end"><span className={`chip${l.status === 'Sold' ? ' gray' : l.status === 'Active' ? ' done' : ''}`}>{l.status}</span></span>
+  </a>
+);
+
+function ListingCard({ l }) {
+  return (
+    <section className="card listing">
+      {l.thumb ? <a className="hero" href={`#/listings/${l.id}`} style={{ backgroundImage: `url("${l.thumb}")` }} aria-label={l.name} /> : null}
+      <div className="sec-hd" style={{ marginTop: l.thumb ? 12 : 0 }}><div><p className="kicker">{l.status}</p><h2><a href={`#/listings/${l.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{l.name}</a></h2>
+        <p className="faint">{[l.place, l.acres, l.agent ? `Listed by ${l.agent}` : ''].filter(Boolean).join(' · ')}</p></div></div>
+      <div className="inline" style={{ marginBottom: 10 }}>{l.open ? <a className="btn small" href={l.open} target="_blank" rel="noopener"><Icon n="open" size={16} /> Open Listing</a> : null}</div>
+      {l.share ? <ShareButtons l={l} /> : null}
+    </section>
+  );
+}
+
+export function Listings() {
+  const load = useLoad(() => get('listings'), []);
+  return (<>
+    <section><p className="kicker">Listings</p><h1>Your Listings</h1><p className="muted" style={{ marginTop: 6 }}>Open a listing, or send it to a buyer by text, your phone’s share menu, or a QR code. Buyers don’t need an account.</p></section>
+    <Screen load={load}>{(d) => (d.listings.length ? d.listings.map((l) => <ListingCard key={l.id} l={l} />)
+      : <Empty>Your listings show here once Novak adds them.</Empty>)}</Screen>
+  </>);
+}
+
+export function Listing({ lid }) {
+  const load = useLoad(() => get(`listings/${lid}`), [lid]);
+  return (<>
+    <Back href="#/listings">Listings</Back>
+    <Screen load={load}>{({ listing: l }) => (<>
+      <ListingCard l={l} />
+      {l.note ? <section className="card"><p className="muted">{l.note}</p></section> : null}
+      {l.lat && l.lon ? <Sec kicker="On Site" title="Where You Are"><OnSiteMap lat={l.lat} lon={l.lon} name={l.name} /></Sec> : null}
+    </>)}</Screen>
+  </>);
+}
+
+export function Pilots() {
+  return (<>
+    <section><p className="kicker">Coming Later</p><h1>Pilot Network</h1></section>
+    <section className="card"><p className="muted">This is where drone operators outside the Madison area will sign up, and where Novak will keep track of who can fly where for data capture. It isn’t open yet.</p></section>
   </>);
 }

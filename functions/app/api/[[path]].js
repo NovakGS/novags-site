@@ -103,6 +103,7 @@ async function route(ctx) {
     case 'requests': return b ? requestOne(ctx, v, b) : json({ requests: (await v.scope.requests()).map(reqOut) });
     case 'request': return post ? newRequest(ctx, v) : requestForm(ctx, v);
     case 'files': return b && c === 'download' ? download(ctx, v, b) : json({ files: (await v.scope.deliverables()).map(fileOut) });
+    case 'listings': return b ? listingOne(ctx, v, b) : json({ listings: (await v.scope.listings()).map((l) => listOut(ctx, l)) });
     case 'team': return team(ctx, v);
     default: return err('Not found.', 404);
   }
@@ -128,6 +129,12 @@ const reqOut = (r) => {
     property: r.property_name || (np && np.name) || 'New property', services: parseJ(r.services, []), description: r.description,
     when: r.ts, note: r.client_note || '', projectId: r.project_id, by: `${r.first || ''} ${r.last || ''}`.trim(),
     estimate: det && det.estimate || '', lines: det && det.lines || [] };
+};
+// a listing, with the full address to send a buyer (a site path becomes this site's address)
+const listOut = (ctx, l) => {
+  const u = safePath(l.url);
+  return { id: l.id, name: l.name, place: l.place, acres: l.acres, status: l.status, agent: l.agent, note: l.note, lat: l.lat, lon: l.lon,
+    thumb: safePath(l.thumb_url), open: u, share: u.startsWith('/') ? `${ctx.url.origin}${u}` : u, updated: l.updated || l.created };
 };
 // a same-site path or an https address, nothing else (thumbnails, listing pages, viewer links)
 function safePath(u) {
@@ -230,12 +237,24 @@ async function signedIn(ctx, u, co) {
 async function me(ctx, user) {
   const company = await chosenCompany(ctx.request, ctx.env, ctx.mode, user);
   const keys = await passkeysOf(ctx, user.id);
+  // which tabs the app shows: a realtor with listings only sees Listings in place of Properties and Projects
+  let features = null;
+  if (company) {
+    const P = ctx.mode.P, co = company.company_id;
+    const [a, b, c] = await ctx.d.batch([
+      ctx.d.prepare(`SELECT COUNT(*) AS n FROM ${P}listings WHERE company_id = ? AND hidden = 0`).bind(co),
+      ctx.d.prepare(`SELECT COUNT(*) AS n FROM ${P}properties WHERE company_id = ? AND status != 'archived'`).bind(co),
+      ctx.d.prepare(`SELECT COUNT(*) AS n FROM ${P}projects WHERE company_id = ?`).bind(co),
+    ]);
+    const n = (x) => (x.results && x.results[0] && x.results[0].n) || 0;
+    features = { listings: n(a), properties: n(b), projects: n(c) };
+  }
   return json({
     user: { first: user.first, last: user.last, phone: showPhone(user.phone), email: user.email },
     company: company ? { id: company.company_id, name: company.name, role: company.role, roleName: ROLES[company.role] || company.role } : null,
     companies: user.memberships.map((m) => ({ id: m.company_id, name: m.name, roleName: ROLES[m.role] || m.role })),
     passkeys: keys.map((k) => ({ id: k.id, device: k.device, created: k.created, lastUsed: k.last_used })),
-    pkHere: knownPk(ctx.request).length > 1, pkDeclined: knownPk(ctx.request) === '0', dev: ctx.mode.dev,
+    features, pkHere: knownPk(ctx.request).length > 1, pkDeclined: knownPk(ctx.request) === '0', dev: ctx.mode.dev,
   });
 }
 async function pickCompany(ctx, user) {
@@ -315,10 +334,14 @@ async function passkeys(ctx) {
 
 // ---------------------------------------------------------------------------------------------- company screens
 async function home(ctx, v) {
-  const [counts, props, active, files, act, reqs] = await Promise.all([v.scope.counts(), v.scope.properties(), v.scope.projects({ active: true }),
-    v.scope.deliverables({ limit: 5 }), v.scope.activity(8), v.scope.requests()]);
-  return json({ counts, properties: props.map(propOut), active: active.slice(0, 6).map(projOut), files: files.map(fileOut),
+  const [counts, props, active, files, act, reqs, lists] = await Promise.all([v.scope.counts(), v.scope.properties(), v.scope.projects({ active: true }),
+    v.scope.deliverables({ limit: 5 }), v.scope.activity(8), v.scope.requests(), v.scope.listings()]);
+  return json({ counts, properties: props.map(propOut), active: active.slice(0, 6).map(projOut), files: files.map(fileOut), listings: lists.map((l) => listOut(ctx, l)),
     activity: act.map((x) => ({ when: x.ts, text: x.text })), openRequests: reqs.filter((r) => r.status === 'submitted' || r.status === 'reviewing').map(reqOut) });
+}
+async function listingOne(ctx, v, lid) {
+  const l = await v.scope.listing(lid);
+  return l ? json({ listing: listOut(ctx, l) }) : err('Not found.', 404);
 }
 async function property(ctx, v, pid) {
   const p = await v.scope.property(pid);
