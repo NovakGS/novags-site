@@ -31,7 +31,7 @@ function listingGo(doc, k) {
   t.click(); return true;
 }
 
-export function LiveFrame({ src, title, kind, part, onShare }) {
+export function LiveFrame({ src, title, kind, part, onShare, home, onSignOut }) {
   const ref = useRef(null);
   const [loading, setLoading] = useState(true);
   const docRef = useRef(null), timer = useRef(0);
@@ -58,6 +58,8 @@ export function LiveFrame({ src, title, kind, part, onShare }) {
     doc.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('a[href]');
       if (!a || a.hasAttribute('download')) return;
+      // the portal's own Sign Out signs out of the app too
+      if (onSignOut && /\/_signout$/.test(a.getAttribute('href') || '')) { e.preventDefault(); onSignOut(); return; }
       const href = a.getAttribute('href') || '';
       if (/^(tel|sms|mailto):/i.test(href) || href.startsWith('#')) return;
       let u; try { u = new URL(a.href); } catch { return; }
@@ -71,9 +73,12 @@ export function LiveFrame({ src, title, kind, part, onShare }) {
   return (
     <div className="live">
       <div className="live-bar">
-        <button className="live-back" type="button" onClick={back} aria-label="Back"><Icon n="back" size={22} /></button>
+        {home ? <span className="live-back live-logo"><img src="/app/icons/icon-64.png" alt="" width="28" height="28" /></span>
+          : <button className="live-back" type="button" onClick={back} aria-label="Back"><Icon n="back" size={22} /></button>}
         <b className="live-t">{title}</b>
-        {onShare ? <button className="live-act" type="button" onClick={onShare}><Icon n="share" size={18} /><span>Share</span></button> : <a className="live-act" href="#/"><Icon n="home" size={18} /><span>Home</span></a>}
+        {onShare ? <button className="live-act" type="button" onClick={onShare}><Icon n="share" size={18} /><span>Share</span></button>
+          : home ? <a className="live-act" href="#/menu"><Icon n="menu" size={18} /><span>Menu</span></a>
+          : <a className="live-act" href="#/"><Icon n="home" size={18} /><span>Portal</span></a>}
       </div>
       {loading ? <div className="live-load"><div className="loading">Loading…</div></div> : null}
       <iframe ref={ref} key={src} src={src} title={title} onLoad={loaded} allow="geolocation; fullscreen; clipboard-write; web-share" />

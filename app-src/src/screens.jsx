@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Icon } from './ui.jsx';
 import { ShareSheet } from './share.jsx';
-import { InstallCard, installed } from './install.jsx';
+import { TestBanner } from './auth.jsx';
 
 export const SECTIONS = [
   ['how', 'How It Works', 'steps'], ['pricing', 'Pricing', 'price'], ['get', 'What You Get', 'gift'],
@@ -41,63 +41,37 @@ function ListingList({ me }) {
   </>);
 }
 
-export function Home({ me }) {
-  return (<>
-    <section className="card welcome">
-      <p className="kicker">Company Portal</p>
-      <h1>Welcome, {me.agent.first}</h1>
-      <p className="muted">{me.portal.company}{me.agent.admin ? ' · Agency Admin' : ''}</p>
-      <div className="secs">
-        {SECTIONS.map(([k, label, ic]) => (
-          <a key={k} className={`sec${k === 'request' ? ' req' : ''}`} href={`#/portal/${k}`}><Icon n={ic} /><span>{label}</span></a>
-        ))}
+// Menu: what the app adds to the portal. The portal itself already has its sections, Face ID, Manage Team and Sign Out.
+export function Menu({ me, signOut }) {
+  return (
+    <div className="menu">
+      <div className="live-bar">
+        <a className="live-back" href="#/" aria-label="Back to the portal"><Icon n="back" size={22} /></a>
+        <b className="live-t">Menu</b>
+        <a className="live-act" href="#/"><Icon n="home" size={18} /><span>Portal</span></a>
       </div>
-    </section>
-    <section className="stack">
-      <div className="sh"><h2>Your Listing Pages</h2><a className="faint" href="#/listings">{me.listings.length} {me.listings.length === 1 ? 'listing' : 'listings'}</a></div>
-      <ListingList me={me} />
-    </section>
-    <section className="card soon">
-      <div className="soon-h"><Icon n="drone" /><h2>Pilot Network</h2><span className="chip gray">Coming Later</span></div>
-      <p className="muted sm">A place for out-of-area drone operators to sign up and for Novak to track the captures they fly.</p>
-    </section>
-    {installed() ? null : <InstallCard compact />}
-  </>);
-}
-
-export function Listings({ me }) {
-  return (<>
-    <section className="card">
-      <p className="kicker">UC Listing Pages</p>
-      <h1>Your Listing Pages</h1>
-      <p className="muted">Every Land Package delivered for {me.portal.company} that your portal shows you, each with its customer-facing listing page. Share one with a buyer, open its downloads, or open the map on site to see where you’re standing.</p>
-    </section>
-    <ListingList me={me} />
-  </>);
-}
-
-export function Account({ me, signOut }) {
-  return (<>
-    <section className="card">
-      <p className="kicker">Account</p>
-      <h1>{me.agent.name}</h1>
-      <p className="muted">{me.agent.role} · {me.portal.company}</p>
-      <p className="muted">{me.agent.phone}</p>
-      <div className="stack-btns">
-        <a className="btn ghost" href="#/portal/_passkey"><Icon n="face" size={18} />Face ID / Fingerprint</a>
-        {me.agent.admin ? <a className="btn ghost" href="#/portal/_team"><Icon n="team" size={18} />Manage Team &amp; Listings</a> : null}
-        <a className="btn ghost" href="#/get"><Icon n="phone" size={18} />Get the App</a>
-        <button className="btn ghost" type="button" onClick={signOut}>Sign Out</button>
-      </div>
-    </section>
-    <section className="card">
-      <h2>Questions?</h2>
-      <p className="muted">Call or text anytime.</p>
-      <div className="stack-btns">
-        <a className="btn ghost" href="sms:+16088200224">Text Novak|GS</a>
-        <a className="btn ghost" href="tel:+16088200224">(608) 820-0224</a>
-        <a className="btn ghost" href="mailto:info@novakgs.com">info@novakgs.com</a>
-      </div>
-    </section>
-  </>);
+      <TestBanner on={me.test} />
+      <main className="menu-in">
+        <section className="stack">
+          <div className="sh"><h2>Your Listing Pages</h2><span className="faint">{me.listings.length} {me.listings.length === 1 ? 'listing' : 'listings'}</span></div>
+          <p className="muted sm">Share one with a buyer, open its downloads, or open its map on site to see where you’re standing.</p>
+          <ListingList me={me} />
+        </section>
+        <section className="card">
+          <p className="kicker">Signed In</p>
+          <h2>{me.agent.name}</h2>
+          <p className="muted">{me.agent.role} · {me.portal.company} · {me.agent.phone}</p>
+          <div className="stack-btns">
+            <a className="btn ghost" href="#/get"><Icon n="phone" size={18} />Get the App</a>
+            <button className="btn ghost" type="button" onClick={signOut}>Sign Out</button>
+          </div>
+        </section>
+        <section className="card soon">
+          <div className="soon-h"><Icon n="drone" /><h2>Pilot Network</h2><span className="chip gray">Coming Later</span></div>
+          <p className="muted sm">A place for out-of-area drone operators to sign up and for Novak to track the captures they fly.</p>
+        </section>
+        <p className="foot">Novak Geospatial Solutions™, a BUCK2NINETY LLC company · <a href="tel:+16088200224">(608) 820-0224</a></p>
+      </main>
+    </div>
+  );
 }

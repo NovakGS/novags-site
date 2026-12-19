@@ -1,16 +1,16 @@
 // The Novak app: who's signed in, which screen the address (#/...) asks for, and the frame around it.
-//   #/                       Home: the portal's sections, the agent's listing pages, Pilot Network (coming later)
-//   #/listings               Your Listing Pages
+//   #/                       the live company portal itself (the app opens here)
+//   #/menu                   Menu: your listing pages (share, on site, downloads), account, Pilot Network, Get the App
 //   #/portal/<section>       the live company portal, opened at How It Works, Pricing, What You Get, Listings or Request
 //   #/portal/_passkey|_team  the portal's own Face ID / fingerprint page and (agency admins) Manage Team & Listings
 //   #/listing/<id>[/<tab>]   the live listing page, opened at a tab, or on the map at your location (onsite)
-//   #/account, #/get
+//   #/get
 import { useCallback, useEffect, useState } from 'react';
 import { get, post } from './api.js';
-import { Icon, Loading } from './ui.jsx';
-import { SignIn, TestBanner } from './auth.jsx';
+import { Loading } from './ui.jsx';
+import { SignIn } from './auth.jsx';
 import { GetApp } from './install.jsx';
-import { Home, Listings, Account, SECTIONS } from './screens.jsx';
+import { Menu, SECTIONS } from './screens.jsx';
 import { LiveFrame } from './frame.jsx';
 import { ShareSheet } from './share.jsx';
 
@@ -25,36 +25,10 @@ function useHash() {
   return r;
 }
 
-const TABS = [['', 'Home', 'home'], ['listings', 'Listings', 'props'], ['portal/request', 'Request', 'request'], ['account', 'Account', 'user']];
-
-function Frame({ me, tab, children }) {
-  return (<>
-    <TestBanner on={me.test} />
-    <header className="hd"><div className="hd-in">
-      <a href="#/" aria-label="Home"><img src="/logo-light-v2.png" alt="Novak Geospatial Solutions" width="571" height="262" /></a>
-      <div className="co"><b>{me.portal.company}</b><span>Company Portal</span></div>
-      <div className="me"><a className="pill" href="#/account" aria-label="Account"><Icon n="user" size={18} /><span className="hide-sm">{me.agent.first}</span></a></div>
-    </div></header>
-    <div className="wrap">
-      <nav className="side" aria-label="Main">
-        <a className={tab === '' ? 'on' : ''} href="#/"><Icon n="home" />Home</a>
-        <a className={tab === 'listings' ? 'on' : ''} href="#/listings"><Icon n="props" />Your Listing Pages</a>
-        {SECTIONS.filter(([k]) => k !== 'request' && k !== 'listings').map(([k, label, ic]) => <a key={k} href={`#/portal/${k}`}><Icon n={ic} />{label}</a>)}
-        <a className={tab === 'account' ? 'on' : ''} href="#/account"><Icon n="user" />Account</a>
-        <a className="req" href="#/portal/request"><Icon n="request" />Request</a>
-      </nav>
-      <main>{children}<p className="foot">Novak Geospatial Solutions™, a BUCK2NINETY LLC company · <a href="tel:+16088200224">(608) 820-0224</a></p></main>
-    </div>
-    <nav className="tabs" aria-label="Main">
-      {TABS.map(([k, label, ic]) => <a key={k} className={`${tab === k ? 'on' : ''}${k === 'portal/request' ? ' req' : ''}`} href={`#/${k}`}><Icon n={ic} /><span>{label}</span></a>)}
-    </nav>
-  </>);
-}
-
 function ListingFrame({ me, id, part }) {
   const [sharing, setSharing] = useState(false);
   const l = me.listings.find((x) => x.id === id);
-  if (!l) return <Frame me={me} tab="listings"><div className="card"><h1>Listing not found</h1><p className="muted">It isn’t one of the listing pages your portal shows you. <a href="#/listings">See your listing pages</a>.</p></div></Frame>;
+  if (!l) return <div className="solo"><div className="card"><h1>Listing not found</h1><p className="muted">It isn’t one of the listing pages your portal shows you. <a href="#/menu">See your listing pages</a>.</p></div></div>;
   return (<>
     <LiveFrame src={l.href} title={l.name} kind="listing" part={part} onShare={() => setSharing(true)} />
     {sharing ? <ShareSheet l={l} close={() => setSharing(false)} /> : null}
@@ -75,20 +49,13 @@ export default function App() {
   if (me && me.error) return <div className="solo"><div className="card"><p className="err">{me.error}</p><button className="btn" onClick={refresh}>Try Again</button></div></div>;
   if (!me) return <SignIn info={info} onDone={refresh} />;
 
-  if (a === 'portal') {
+  // the app opens on the company portal itself (Gregg, Dec 18: "it's a duplication of efforts...we don't need the first page")
+  if (!a || a === 'portal') {
     const page = b && b.startsWith('_') ? b : '';
     const sec = SECTIONS.find(([k]) => k === b);
-    const title = page === '_passkey' ? 'Face ID / Fingerprint' : page === '_team' ? 'Manage Team & Listings' : sec ? sec[1] : 'Company Portal';
-    return <LiveFrame src={`${me.portal.url}${page}`} title={title} kind="portal" part={page ? '' : (sec ? sec[0] : '')} />;
+    const title = page === '_passkey' ? 'Face ID / Fingerprint' : page === '_team' ? 'Manage Team & Listings' : 'Company Portal';
+    return <LiveFrame src={`${me.portal.url}${page}`} title={title} kind="portal" part={page ? '' : (sec ? sec[0] : '')} home={!page} onSignOut={signOut} />;
   }
   if (a === 'listing' && b) return <ListingFrame me={me} id={b} part={c || ''} />;
-
-  let screen, tab = a || '';
-  switch (a || '') {
-    case '': screen = <Home me={me} />; break;
-    case 'listings': screen = <Listings me={me} />; break;
-    case 'account': screen = <Account me={me} signOut={signOut} />; break;
-    default: screen = <div className="card"><h1>Not found</h1><p className="muted" style={{ marginTop: 8 }}><a href="#/">Go home</a></p></div>;
-  }
-  return <Frame me={me} tab={tab}>{screen}</Frame>;
+  return <Menu me={me} signOut={signOut} />;
 }

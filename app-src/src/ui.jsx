@@ -20,6 +20,7 @@ const P = {
   text: 'M4 5h16v11H9l-5 4z',
   mail: 'M3 6h18v12H3zM3 6l9 7 9-7',
   copy: 'M8 8h11v13H8zM5 16V3h11',
+  menu: 'M4 7h16M4 12h16M4 17h16',
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2',
 };
 export const Icon = ({ n, size }) => (
