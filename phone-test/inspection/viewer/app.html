@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--navy:#1F3444;--orange:#EF6B1A}
+html,body{margin:0;height:100%;overflow:hidden;font:14px/1.35 Arial,sans-serif}
+body{display:flex;flex-direction:column}
+#stage{position:relative;flex:1;background:#334 url(/img/home/vi-silo.webp) 45% center/cover}
+.views-wrap{position:absolute;top:62px;left:10px;right:10px;z-index:10}
+.views{display:flex;gap:4px;background:rgba(255,255,255,.92);border-radius:8px;padding:4px;overflow-x:auto;scrollbar-width:none}
+.views button{flex:none;border:0;background:none;padding:9px 12px;font:700 14px Arial;color:#17324F;border-radius:6px}.views button.on{background:#17324F;color:#fff}
+.mtools{position:absolute;z-index:11;display:flex;gap:6px;align-items:center;background:#fff;border-radius:8px;padding:6px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.mtools .ml{font:700 10px Arial;color:#EF6B1A;letter-spacing:.08em;text-transform:uppercase}
+.mtools button.tb{display:inline-flex;align-items:center;gap:6px;border:1px solid #d5dbe2;background:#fff;color:#17324F;font:700 13px Arial;padding:7px 10px;border-radius:4px}
+.mtools button.tb svg{width:1.2em;height:1.2em}
+.cmp{position:absolute;right:14px;bottom:110px;width:56px;height:56px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:8;display:grid;place-items:center;font:700 12px Arial;color:#EF6B1A}
+.mb{position:absolute;right:10px;bottom:66px;display:flex;gap:4px;background:rgba(255,255,255,.9);border-radius:6px;padding:4px 8px;z-index:8}.mb span{padding:4px 8px;font:700 13px Arial;color:#17324F}
+.cred{position:absolute;left:8px;bottom:6px;right:60px;color:#fff;font:11px Arial;text-shadow:0 1px 2px #000;z-index:7}
+</style>
+<script>
+/* the inspection list CSS exactly as inspect.js adds it (only the parts used here) */
+const NAVY = '#17324F', ORANGE = '#EF6B1A', MUTED = '#5a6470';
+document.write('<style>' + `#ipList{position:absolute;left:12px;bottom:12px;z-index:12;width:286px;max-height:58vh;display:flex;flex-direction:column;background:rgba(255,255,255,.97); border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.25);font-family:Arial,sans-serif;color:#1d2733;overflow:hidden} #ipList button{position:static;width:auto;height:auto;inset:auto;margin:0;box-sizing:border-box} #ipList .h{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #d5dbe2;cursor:pointer} #ipList .h b{flex:1;color:${NAVY};font-size:10.5px;letter-spacing:.06em;text-transform:uppercase} #ipList .h .ch{font-size:11px;color:${MUTED}} #ipList.min .b,#ipList.min .tools{display:none} #ipList .b{overflow:auto;min-height:0} #ipList .sec{padding:6px 10px 3px;font:700 9.5px Arial;letter-spacing:.07em;text-transform:uppercase;color:${ORANGE};background:#f7f9fb;border-bottom:1px solid #eef1f4} #ipList .it{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border-bottom:1px solid #eef1f4;cursor:pointer} #ipList .it.sel{background:#fff4ec;box-shadow:inset 3px 0 0 ${ORANGE}} #ipList .n{flex:none;width:20px;height:20px;border-radius:50%;background:${NAVY};color:#fff;font:700 11px/20px Arial;text-align:center;border:2px solid #fff;box-shadow:0 0 0 1px ${NAVY}} #ipList .t{flex:1;min-width:0}#ipList .t b{display:block;font-size:12px;color:${NAVY}}#ipList .t small{display:block;font-size:10.5px;color:${MUTED}} #ipList .it .n{margin-top:2px} #ipList .t b{font:700 12px Arial}#ipList .t small{margin-top:1px}#ipList .t small.nt{color:#1d2733} #ipList .acts{display:flex;gap:2px;flex:none;margin-top:1px} #ipList .acts button{border:1px solid transparent;background:none;color:${NAVY};width:24px;height:22px;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0} #ipList .acts svg{width:14px;height:14px} #ipList .acts .vp{width:auto;padding:0 7px;gap:4px;border-color:#d5dbe2;background:#fff;font:700 11px Arial} #ipList .h .cnt{background:#eef1f4;color:${NAVY};font:700 10.5px Arial;padding:1px 7px;border-radius:9px} #ipTools{left:470px} #ipTools button.tb{position:static;width:auto;height:auto;margin:0}` + '#ipList{bottom:64px}</style>');
+</script></head><body>
+<div class="views-wrap"><nav class="views"><button class="on">Overview</button><button>North</button><button>South</button><button>East</button><button>West</button><button>Top</button></nav></div>
+<div id="stage"><div class="cmp">N</div><div class="mb"><span>Map</span><span>?</span></div><div class="cred">CESIUM ion &nbsp; Imagery © Esri, Maxar, Earthstar Geographics</div></div>
+<script>
+const $=(id)=>document.getElementById(id);
+const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const FIND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>';
+const PDF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 12v6M9 15l3 3 3-3"/></svg>';
+const HELP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>';
+const pts=[['Fan, South View','Column Dryer 1'],['Fan, Top Down','Column Dryer 1'],['Fan, North View','Column Dryer 1'],['Center Fill System','Grain Bin 5'],['Roof Vents','Grain Bin 5'],['Leg Head','Bucket Elevator'],['Spout Junction','Bucket Elevator'],['Ladder Cage','Grain Bin 3'],['Eave Seam','Grain Bin 2'],['Catwalk','Grain Bin 4'],['Roof Panel','Grain Bin 1']].map((a,i)=>({id:'p'+i,name:a[0],note:a[1],photos:4}));
+let sel=null,picking=false;
+const box=document.createElement('div');box.id='ipList';$('stage').appendChild(box);
+const bar=document.createElement('div');bar.className='mtools';bar.id='ipTools';$('stage').appendChild(bar);
+function list(){
+ bar.innerHTML=`<span class="ml">Inspect</span> <button class="tb${picking?' on':''}" id="ipFind" title="Click a spot on the model to get its best photos">${FIND}${picking?'Click the model…':'Find Photos of a Spot'}</button> <button class="tb" id="ipPdf" title="Branded PDF">${PDF}Export PDF</button><button class="tb" id="ipTour" title="Take the tour">${HELP}Inspection Tour</button>`;
+ box.innerHTML=`<div class="h"><b>Inspection photos</b><span class="cnt">${pts.length}</span><span class="ch">&#9662;</span></div><div class="b"><div class="sec">Points from Novak GS</div>${pts.map((p,i)=>`<div class="it${p===sel?' sel':''}" data-id="${p.id}"><span class="n">${i+1}</span><div class="t"><b>${p.name}</b><small class="nt">${p.note}</small><small>4 photos</small></div><span class="acts"><button class="vp">${CAM}<span>Photos</span></button></span></div>`).join('')}</div>`;
+ box.querySelector('.h').onclick=()=>box.classList.toggle('min');
+ box.querySelectorAll('.it').forEach(r=>{r.onclick=(ev)=>{const p=pts.find(x=>x.id===r.dataset.id);sel=p;list();window.__last=(ev.target.closest('.vp')?'photos ':'fly ')+p.name;};});
+ $('ipFind').onclick=()=>{picking=!picking;list();};
+ placeBar();
+}
+function placeBar(){const vw=document.querySelector('.views-wrap').getBoundingClientRect(),st=$('stage').getBoundingClientRect();bar.style.left='12px';bar.style.top=(vw.bottom-st.top+8)+'px';}
+addEventListener('resize',placeBar);
+setTimeout(list,300);
+</script></body></html>
