@@ -134,6 +134,7 @@ export async function handleSignup(request, env) {
     const many = (k, list) => [...new Set(fd.getAll(k).map(String))].filter((v) => list.includes(v));
     const details = {
       business: str('business', 120).replace(/\s+/g, ' '),
+      zip: (str('zip', 10).match(/^(\d{5})(-?\d{4})?$/) || [])[1] || '',
       insured: one('insured', YN), insType: [], insOther: '',
       rtk: one('rtk', RTK), rover: one('rover', YN),
       software: many('software', SOFTWARE), softOther: '',
@@ -144,6 +145,7 @@ export async function handleSignup(request, env) {
       if (details.insType.includes('Other')) details.insOther = str('insOther', 120);
     }
     if (details.software.includes('Other')) details.softOther = str('softOther', 120);
+    if (!details.zip) missing.push('your 5-digit home ZIP code');
     if (!details.insured) missing.push('whether you carry drone insurance');
     else if (details.insured === 'Yes' && !details.insType.length) missing.push('your insurance type');
     if (!details.rtk) missing.push('whether you fly RTK-fixed');
@@ -194,7 +196,7 @@ function detailLines(raw) {
   try { x = JSON.parse(raw || '{}') || {}; } catch { /* old row */ }
   const ins = x.insured === 'Yes' ? `Yes: ${(x.insType || []).map((t) => (t === 'Other' && x.insOther ? `Other (${x.insOther})` : t)).join(', ')}` : (x.insured || '—');
   const soft = (x.software || []).map((t) => (t === 'Other' && x.softOther ? `Other (${x.softOther})` : t)).join(', ') || '—';
-  return { Business: x.business || '—', Insurance: ins, 'RTK-Fixed': x.rtk || '—', 'GNSS Rover': x.rover || '—', Software: soft, Delivers: DELIVER[x.deliver] || '—' };
+  return { Business: x.business || '—', 'Home ZIP': x.zip || '—', Insurance: ins, 'RTK-Fixed': x.rtk || '—', 'GNSS Rover': x.rover || '—', Software: soft, Delivers: DELIVER[x.deliver] || '—' };
 }
 
 // the count of new sign-ups for the admin home
@@ -291,8 +293,8 @@ export async function pilotAdminRoute(request, env, rest, { shell, cookie, redir
   const r = await d.prepare(`SELECT id, ts, name, email, phone, areas, status, file_name, details FROM ${mode.table} ORDER BY ts DESC LIMIT 500`).all();
   const rows = (r.results || []).map((x) => {
     const areas = areasText(JSON.parse(x.areas || '[]'));
-    const biz = (() => { try { return (JSON.parse(x.details || '{}') || {}).business || ''; } catch { return ''; } })();
-    return `<tr><td><b>${esc(x.name)}</b>${biz ? `<div class="muted">${esc(biz)}</div>` : ''}<div class="muted">${esc(x.email)} · ${esc(showPhone(x.phone))}</div></td>
+    const dx = (() => { try { return JSON.parse(x.details || '{}') || {}; } catch { return {}; } })();
+    return `<tr><td><b>${esc(x.name)}</b>${dx.business ? `<div class="muted">${esc(dx.business)}</div>` : ''}${dx.zip ? `<div class="muted">Home ZIP ${esc(dx.zip)}</div>` : ''}<div class="muted">${esc(x.email)} · ${esc(showPhone(x.phone))}</div></td>
       <td>${areas.slice(0, 3).map((a) => `<div class="muted">${esc(a.length > 90 ? a.slice(0, 88) + '…' : a)}</div>`).join('')}${areas.length > 3 ? `<div class="muted">+${areas.length - 3} more</div>` : ''}</td>
       <td>${(() => { const L = detailLines(x.details); return `<div class="muted">Insurance: ${esc(L.Insurance)}</div><div class="muted">RTK-fixed: ${esc(L['RTK-Fixed'])} · Rover: ${esc(L['GNSS Rover'])}</div><div class="muted">Software: ${esc(L.Software)}</div><div class="muted">Delivers: ${esc(L.Delivers)}</div>`; })()}</td>
       <td>${esc(x.status)}</td><td class="hide-s">${esc(fmt(x.ts))}</td>

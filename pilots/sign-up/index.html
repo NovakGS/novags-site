@@ -136,6 +136,9 @@
       <label class="f"><span class="req">Email</span><input type="email" name="email" autocomplete="email" maxlength="160" required></label>
       <label class="f"><span class="req">Cell</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="40" required></label>
     </div>
+    <div class="two">
+      <label class="f"><span class="req">Home ZIP Code</span><input type="text" name="zip" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}" maxlength="10" required></label>
+    </div>
   </fieldset>
 
   <fieldset>
@@ -280,6 +283,7 @@
     if (form.elements['name'].value.trim().length < 2) miss.push('your name');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.elements['email'].value.trim())) miss.push('a valid email');
     if (form.elements['phone'].value.replace(/\D/g, '').length < 10) miss.push('your cell number');
+    if (!/^\d{5}(-?\d{4})?$/.test(form.elements['zip'].value.trim())) miss.push('your 5-digit home ZIP code');
     if (!Object.keys(picks).length) miss.push('at least one county');
     if (!val('insured')) miss.push('whether you carry drone insurance');
     else if (val('insured') === 'Yes' && !vals('insType').length) miss.push('your insurance type');
