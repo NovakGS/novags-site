@@ -67,8 +67,7 @@
   .su input:focus,.su select:focus,.su button:focus-visible,.su .drop:focus-within{outline:3px solid rgba(232,113,26,.35);outline-offset:1px;border-color:var(--orange)}
   .su .two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
   .su .pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
-  .su .whole{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-weight:500;font-size:15px;cursor:pointer}
-  .su .whole input,.su .cty input{width:18px;height:18px;accent-color:var(--orange);flex-shrink:0}
+  .su .cty input{width:18px;height:18px;accent-color:var(--orange);flex-shrink:0}
   .su .ctys{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 12px;max-height:300px;overflow:auto;border:1px solid var(--edge);border-radius:10px;padding:8px 12px;margin-top:10px;background:var(--panel-solid)}
   .su .cty{display:flex;align-items:center;gap:8px;font-size:15px;padding:5px 0;cursor:pointer;line-height:1.3}
   .su .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -140,13 +139,13 @@
 
   <fieldset>
     <legend>Where You&rsquo;ll Fly</legend>
-    <p class="hint" style="margin:12px 0 0">Pick a state, then the whole state or the counties you&rsquo;ll fly in. Add as many states as you like.</p>
+    <p class="hint" style="margin:12px 0 0">Choose a state first, then tick the counties you&rsquo;ll fly in. Add as many states as you like.</p>
     <div class="pick">
       <label class="f"><span class="req">State</span><select id="st"><option value="">Choose a state&hellip;</option></select></label>
       <label class="f" id="findWrap" hidden><span>Find a County</span><input type="search" id="find" placeholder="Type to filter" autocomplete="off"></label>
     </div>
     <div id="stBox" hidden>
-      <label class="whole"><input type="checkbox" id="whole"> <span>I&rsquo;ll fly anywhere in <b id="stName"></b></span></label>
+      <p class="q" style="margin:14px 0 0">Counties in <b id="stName"></b></p>
       <div class="ctys" id="ctys" role="group" aria-label="Counties"></div>
       <div class="tools"><button type="button" class="sbtn" id="clearSt">Clear This State</button></div>
     </div>
@@ -203,7 +202,7 @@
 <script>
 (function () {
   var form = document.getElementById('su'), started = Date.now(), AREAS = null, picks = {};
-  var st = document.getElementById('st'), stBox = document.getElementById('stBox'), whole = document.getElementById('whole'),
+  var st = document.getElementById('st'), stBox = document.getElementById('stBox'),
       ctys = document.getElementById('ctys'), find = document.getElementById('find'), findWrap = document.getElementById('findWrap'),
       chosen = document.getElementById('chosen'), none = document.getElementById('none'), errEl = document.getElementById('err'),
       cert = document.getElementById('cert'), picked = document.getElementById('picked'), drop = document.getElementById('drop'), go = document.getElementById('go');
@@ -213,26 +212,21 @@
     AREAS = d;
     Object.keys(d).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = d[k].name; st.appendChild(o); });
   });
-  // picks: { WI: '*' } for the whole state, or { WI: ['Dane County', ...] }
+  // picks: { WI: ['Dane County', ...] }
   function showState() {
     var k = st.value;
-    stBox.hidden = !k; findWrap.hidden = !k; find.value = '';
+    stBox.hidden = !k; findWrap.hidden = !k || AREAS[k].c.length <= 12; find.value = '';
     if (!k) return;
     document.getElementById('stName').textContent = AREAS[k].name;
-    var p = picks[k], all = p === '*';
-    whole.checked = all;
+    var p = picks[k] || [];
     ctys.innerHTML = AREAS[k].c.map(function (c) {
-      var on = all || (Array.isArray(p) && p.indexOf(c) > -1);
-      return '<label class="cty"><input type="checkbox" value="' + esc(c) + '"' + (on ? ' checked' : '') + (all ? ' disabled' : '') + '> <span>' + esc(c) + '</span></label>';
+      return '<label class="cty"><input type="checkbox" value="' + esc(c) + '"' + (p.indexOf(c) > -1 ? ' checked' : '') + '> <span>' + esc(c) + '</span></label>';
     }).join('');
   }
   function readState() {
     var k = st.value; if (!k) return;
-    if (whole.checked) picks[k] = '*';
-    else {
-      var list = [].slice.call(ctys.querySelectorAll('input:checked')).map(function (i) { return i.value; });
-      if (list.length) picks[k] = list; else delete picks[k];
-    }
+    var list = [].slice.call(ctys.querySelectorAll('input:checked')).map(function (i) { return i.value; });
+    if (list.length) picks[k] = list; else delete picks[k];
     render();
   }
   function render() {
@@ -240,12 +234,11 @@
     none.hidden = keys.length > 0;
     chosen.innerHTML = keys.map(function (k) {
       var p = picks[k];
-      return '<li><span><b>' + esc(AREAS[k].name) + '</b>: ' + (p === '*' ? 'whole state' : esc(p.join(', '))) + '</span>' +
+      return '<li><span><b>' + esc(AREAS[k].name) + '</b>: ' + esc(p.join(', ')) + '</span>' +
         '<span style="display:flex;gap:12px"><button type="button" data-edit="' + k + '">Edit</button><button type="button" data-del="' + k + '">Remove</button></span></li>';
     }).join('');
   }
   st.addEventListener('change', showState);
-  whole.addEventListener('change', function () { [].forEach.call(ctys.querySelectorAll('input'), function (i) { i.disabled = whole.checked; i.checked = whole.checked || i.checked; }); if (!whole.checked) [].forEach.call(ctys.querySelectorAll('input'), function (i) { i.checked = false; }); readState(); });
   ctys.addEventListener('change', readState);
   document.getElementById('clearSt').addEventListener('click', function () { delete picks[st.value]; showState(); render(); });
   find.addEventListener('input', function () {
@@ -286,7 +279,7 @@
     if (form.elements['name'].value.trim().length < 2) miss.push('your name');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.elements['email'].value.trim())) miss.push('a valid email');
     if (form.elements['phone'].value.replace(/\D/g, '').length < 10) miss.push('your cell number');
-    if (!Object.keys(picks).length) miss.push('at least one state or county');
+    if (!Object.keys(picks).length) miss.push('at least one county');
     if (!val('insured')) miss.push('whether you carry drone insurance');
     else if (val('insured') === 'Yes' && !vals('insType').length) miss.push('your insurance type');
     if (!val('rtk')) miss.push('whether you fly RTK-fixed');
@@ -297,7 +290,7 @@
     if (miss.length) return fail('Please add ' + miss.join(', ') + '.');
     if (cert.files[0].size > MAX) return fail('That file is over 10 MB. Please send a smaller photo or PDF.');
     var areas = [];
-    Object.keys(picks).forEach(function (k) { if (picks[k] === '*') areas.push(k); else picks[k].forEach(function (c) { areas.push(k + '|' + c); }); });
+    Object.keys(picks).forEach(function (k) { picks[k].forEach(function (c) { areas.push(k + '|' + c); }); });
     var fd = new FormData(form); fd.append('areas', JSON.stringify(areas)); fd.append('t', String(started));
     go.disabled = true; go.firstChild.textContent = 'Sending… ';
     fetch('/api/pilot-signup', { method: 'POST', body: fd }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }).then(function (d) {

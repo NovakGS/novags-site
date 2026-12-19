@@ -1,6 +1,6 @@
 // Pilot Network sign-ups (Gregg, Dec 18 2026).
 // /pilots/ explains the network; /pilots/sign-up/ is the form. A pilot gives their name, email, cell, the states and
-// counties they'll fly in (picked from US_AREAS), and a copy of their FAA Part 107 certificate (JPG, PNG, PDF, HEIC, WEBP).
+// counties they'll fly in (state first, then counties from Gregg's list in US_AREAS), and a copy of their FAA Part 107 certificate (JPG, PNG, PDF, HEIC, WEBP).
 // Gregg reviews every sign-up on his admin page at /clients/admin/pilots/ ("ideally i want to be able to access it from
 // my /admin page"). Nothing about a sign-up is ever served to the public.
 //
@@ -63,7 +63,7 @@ export function normPhone(s) {
 }
 export const showPhone = (p) => { const d = String(p || '').replace(/^\+1/, ''); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p; };
 
-// areas arrive as a JSON list of "WI" (the whole state) or "WI|Dane County"; anything not in US_AREAS is dropped
+// areas arrive as a JSON list of "WI|Dane County"; anything not on Gregg's list (US_AREAS) is dropped
 export function cleanAreas(raw) {
   let list;
   try { list = JSON.parse(String(raw || '[]')); } catch { return []; }
@@ -73,11 +73,9 @@ export function cleanAreas(raw) {
     const [st, county] = String(item).split('|');
     const S = US_AREAS[st];
     if (!S) continue;
-    if (!county) out.add(st);
-    else if (S.c.includes(county)) out.add(`${st}|${county}`);
+    if (county && S.c.includes(county)) out.add(`${st}|${county}`);   // counties only (Gregg: no whole-state option)
   }
-  // a whole state covers its counties
-  return [...out].filter((a) => !a.includes('|') || !out.has(a.split('|')[0])).slice(0, MAX_AREAS);
+  return [...out].slice(0, MAX_AREAS);
 }
 
 // "Wisconsin: Dane County, Iowa County · Iowa (whole state)"
@@ -131,7 +129,7 @@ export async function handleSignup(request, env) {
     if (name.length < 2) missing.push('your name');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) missing.push('a valid email');
     if (!phone) missing.push('a valid US cell number');
-    if (!areas.length) missing.push('at least one state or county');
+    if (!areas.length) missing.push('at least one county');
     const one = (k, list) => (list.includes(str(k, 60)) ? str(k, 60) : '');
     const many = (k, list) => [...new Set(fd.getAll(k).map(String))].filter((v) => list.includes(v));
     const details = {
