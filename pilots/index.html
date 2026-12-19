@@ -47,6 +47,8 @@
   @keyframes mf{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
   @media (prefers-reduced-motion:reduce){.midflight svg{animation:none}}
   .note a,.card span a{color:var(--orange)}
+  .steps.three-up{grid-template-columns:repeat(3,1fr)}
+  @media (max-width:760px){.steps.three-up{grid-template-columns:1fr}}
 </style>
 </head>
 <body data-topo="page" data-topo-style="fine">
@@ -79,9 +81,9 @@
 <section aria-labelledby="plan-h">
 <p class="kicker">What&rsquo;s Coming</p>
 <h2 id="plan-h">How the Pilot Network Will Work</h2>
-<ol class="steps">
+<ol class="steps three-up">
   <li><strong>Sign Up</strong><span>Part 107 certified pilots outside southern Wisconsin join the network and tell us where they fly.</span></li>
-  <li><strong>Get Matched</strong><span>When a client project lands in your area, you&rsquo;re offered the data capture flight.</span></li>
+  <li><strong>Get Matched</strong><span>When a client project comes up in your area, you&rsquo;re offered the data capture flight.</span></li>
   <li><strong>Track the Job</strong><span>Flight details, capture status, and data hand-off are kept in one place.</span></li>
 </ol>
 <p class="note" style="margin-top:14px">Details are still being worked out, and this page will change as they are. Nothing is collected here yet.</p>
