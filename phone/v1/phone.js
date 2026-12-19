@@ -258,6 +258,83 @@
     new MutationObserver(fix).observe(node, { childList: true, characterData: true, subtree: true }); fix();
   }
 
+  // ------------------------------------------------------------------ 3D viewer frames inside the map
+  // The 3D Site and 3D: Inspection Model tabs show the job's own 3D viewer in a frame over the map (Gregg, Dec 19 2026:
+  // the Inspection Photos list "is currently overtaking the majority of the map"). On a phone:
+  // - while a frame shows, the round map buttons sit in the middle of the right edge, clear of the frame's view and tool bars;
+  // - the Inspection Photos list starts folded to its title bar, a small tab at the bottom left; a tap opens it, a tap on its
+  //   title folds it again. Picking a point (or its Photos) folds it so the model has the screen. The page's own scripts
+  //   still open it to show a new spot and during the tour, and it folds again when the tour ends.
+  // Only frames from this same site can be reached; the viewer's own files are not changed.
+  var IP_CSS = '#ipList{left:10px!important;width:min(330px,calc(100% - 84px))!important;max-width:calc(100% - 84px)!important;'
+    + 'max-height:max(170px,min(48vh,calc(100vh - 230px)))!important;border-radius:12px!important;box-shadow:0 3px 14px rgba(16,32,48,.32)!important}'
+    + '#ipList .h{min-height:44px;box-sizing:border-box;padding:8px 12px!important;gap:8px!important;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}'
+    + '#ipList .h:before{content:"";flex:none;width:18px;height:18px;background:no-repeat center/18px 18px url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2317324F%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 8h3l2-3h6l2 3h3v11H4z%27/%3E%3Ccircle cx=%2712%27 cy=%2713%27 r=%273.5%27/%3E%3C/svg%3E")}'
+    + '#ipList .h b{font-size:11.5px!important;white-space:nowrap}'
+    + '#ipList .h .ch{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:#eef1f4;color:#17324F!important;font-size:12px!important;transition:transform .2s}'
+    + '#ipList.min .h .ch{transform:rotate(180deg)}'
+    + '#ipList.min{width:auto!important;border-radius:999px!important}'
+    + '#ipList.min .h{border-bottom:0!important;padding:8px 10px 8px 14px!important}'
+    + '#ipList.min .h b{flex:none!important}'
+    + '#ipList .b{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}'
+    + '#ipList .it{padding:9px 12px!important}'
+    + '#ipList .acts .vp{height:30px!important;padding:0 9px!important}'
+    // the tool bar beside it: short labels on one line (the full names stay for screen readers and tooltips)
+    + '#ipTools{flex-wrap:nowrap!important;white-space:nowrap!important;max-width:calc(100% - 20px)!important}'
+    + '#ipTools .ml{display:none!important}'
+    + '#ipTools button.tb{font-size:0!important;white-space:nowrap!important;display:inline-flex!important;align-items:center;gap:5px}'
+    + '#ipTools button.tb svg{width:16px!important;height:16px!important;flex:none}'
+    + '#ipTools button.tb:after{font:700 12.5px/1 Arial,sans-serif}'
+    + '#ipFind:after{content:"Find Photos"}#ipFind.on:after{content:"Tap the Model\\2026"}'
+    + '#ipPdf:after{content:"PDF"}#ipTour:after{content:"Tour"}#ipSave:after{content:"Save"}';
+  function frames(map) {
+    function shown(f) { return f.offsetWidth > 0 && f.offsetHeight > 0 && getComputedStyle(f).visibility !== 'hidden'; }
+    var pend = 0;
+    function sync() { pend = 0; H.classList.toggle('nvp-frame', $$('iframe', map).some(shown)); }
+    function soon() { if (!pend) pend = requestAnimationFrame(sync); }
+    function inFrame(f) {
+      var fd; try { fd = f.contentDocument; } catch (e) { return; }   // another site's frame: leave it as it is
+      if (!fd || !fd.head || !fd.body || fd.getElementById('nvp-ip-css')) return;
+      var st = fd.createElement('style'); st.id = 'nvp-ip-css'; st.textContent = IP_CSS; fd.head.appendChild(st);
+      var box = null, inTour = false;
+      function fold() { if (box) box.classList.add('min'); }
+      function grab() {
+        var b = fd.getElementById('ipList'); if (!b || b === box) return !!box;
+        box = b; fold();   // starts folded: the model gets the screen
+        // a tap on a point or its Photos button: fold the list after the page's own handler has run
+        box.addEventListener('click', function (e) {
+          var t = e.target; if (!t.closest || !t.closest('.it') || t.closest('input,textarea,.del')) return;
+          setTimeout(fold, 0);
+        }, true);
+        return true;
+      }
+      if (!grab()) {
+        var mo = new MutationObserver(function () { if (grab()) mo.disconnect(); });
+        mo.observe(fd.body, { childList: true, subtree: true });
+        setTimeout(function () { mo.disconnect(); }, 120000);
+      }
+      // the tour opens the list to show it; fold it again once the tour card goes away
+      new MutationObserver(function () {
+        var on = !!fd.getElementById('ipCard');
+        if (inTour && !on) fold();
+        inTour = on;
+      }).observe(fd.body, { childList: true });
+    }
+    function hook(f) {
+      if (f.__nvpHooked) return; f.__nvpHooked = 1;
+      f.addEventListener('load', function () { inFrame(f); soon(); });
+      inFrame(f);
+    }
+    $$('iframe', map).forEach(hook);
+    new MutationObserver(function (list) {
+      list.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1) return; if (n.tagName === 'IFRAME') hook(n); else $$('iframe', n).forEach(hook); }); });
+      soon();
+    }).observe(map, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+    map.addEventListener('click', function () { setTimeout(soon, 60); setTimeout(soon, 400); });
+    window.addEventListener('resize', soon);
+    sync();
+  }
+
   // ------------------------------------------------------------------ adapter: map viewers (3D model and volumetrics / cut-fill)
   function viewer() {
     var app = $('#app'), header = $('#app > header'), aside = $('#panel'), map = $('#map'), tabsEl = aside && $('.tabs', aside);
@@ -288,6 +365,7 @@
     var tg = $('#toggle', tools); if (tg) tg.hidden = true;
     fadeRow($('#views', map));
     var tip = $('#hintText'); if (tip) tapWords(tip);
+    frames(map);
     // let the map catch up with its new size
     setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 60);
     return true;
