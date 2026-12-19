@@ -1172,6 +1172,12 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       if (agent) rw = rw.on('body', { element(el) { el.prepend(AGENT_BAR(agent, base, rest.length === 0 && offerPasskey(request)), { html: true }); } });
     }
     rw = rw.on('head', { element(el) { el.append(PHONE_TAGS, { html: true }); } });   // phone layout (phone/v1)
+    // test copies (any address but novakgs.com): the page's own links to novakgs.com scripts and styles load this copy's
+    // files instead, so a change can be checked here before it goes live. novakgs.com itself is left as it is.
+    if (!/^(www\.)?novakgs\.com$/i.test(url.hostname)) {
+      const local = (a) => ({ element(el) { const v = el.getAttribute(a) || ''; if (/^https:\/\/(www\.)?novakgs\.com\//i.test(v)) el.setAttribute(a, v.replace(/^https:\/\/(www\.)?novakgs\.com/i, '')); } });
+      rw = rw.on('script[src]', local('src')).on('link[href]', local('href'));
+    }
     if (PORTAL_LISTINGS[job]) {
       // the UC Listing Pages cards (client-order/order-hub.js): an agent gets only their listings, and links in the page
       // to listings they can't see are taken out

@@ -1038,3 +1038,80 @@
   var t = 0; function soon() { clearTimeout(t); t = setTimeout(fix, 60); }
   fix(); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
 })();
+
+/* Gregg, Dec 18 (company portal): "under what you get' on company portal remove "Card 1:" and "Card 2:" leave the parts
+   after the :", "center-justify the 'founding partner' chip at the top", and on the Pricing tab: "put a jump link button to
+   the package descriptions. put the value listing cap at the top, above the featured card '3d interactive parcel map' the the
+   add-ons at the very bottom, put the package comparison charge above the pricing table." Each step applies once the part it
+   moves is on the page (the page and the Founding Partner pricing build in steps), and leaves the page as it is otherwise. */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '#uch .uch-t .for{display:flex!important;width:-moz-fit-content;width:fit-content;max-width:100%;margin-left:auto!important;margin-right:auto!important;align-self:center!important}' +
+    '.oh-jump{display:inline-flex;align-items:center;gap:8px;margin:12px 0 4px;padding:10px 16px;border:0;border-radius:999px;background:var(--or,#556d3d);color:var(--on-or,#fff);font:700 14px/1.2 "Open Sans",Arial,sans-serif;cursor:pointer;text-decoration:none}' +
+    '.oh-jump:hover{filter:brightness(.93)}.oh-jump:focus-visible{outline:2px solid #e8711a;outline-offset:2px}' +
+    '.li-pk2{scroll-margin-top:72px}.oh-cmp-moved{margin:14px 0}.oh-addons-moved{margin-top:22px}';
+  document.head.appendChild(st);
+  var pane = function () { return document.getElementById('pp-pricing') || (function () { var t = document.querySelector('table.prt2'); return t && (t.closest('[role=tabpanel]') || t.closest('section')); })(); };
+  var done = {};
+  // 1. What You Get: "Card 1: Customer-Facing Listing Page" reads "Customer-Facing Listing Page"
+  function cards() {
+    var root = document.getElementById('pp-sample'); if (!root) return false;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, hit = false;
+    while ((n = w.nextNode())) if (/^\s*Card \d+:\s*/.test(n.nodeValue)) { n.nodeValue = n.nodeValue.replace(/^(\s*)Card \d+:\s*/, '$1'); hit = true; }
+    return hit || !!root.querySelector('.smpi');
+  }
+  // 2. Pricing: the Value Listing Cap first, above the featured 3D Interactive Parcel Map line
+  function cap() {
+    var p = pane(), c = p && p.querySelector('.licap'); if (!c) return false;
+    if (!/0\.6%/.test(c.textContent)) return false;   // wait for the Founding Partner wording (pricing-fp.js)
+    var feat = null;
+    for (var s = c.previousElementSibling; s; s = s.previousElementSibling) if (/3D Interactive Parcel Map/i.test(s.textContent)) feat = s;
+    if (feat) c.parentNode.insertBefore(c, feat);
+    return true;
+  }
+  // 3. Pricing: the Package Comparison Chart just above the price table
+  function chart() {
+    var p = pane(), t = p && p.querySelector('table.prt2'); if (!t) return false;
+    var a = document.querySelector('[aria-label="Package comparison (PDF)"]');
+    if (!a) { var l = document.querySelector('.pstage a[href*="Land-Intelligence-Packages.pdf"]'); a = l && l.closest('section,div[class]'); }
+    if (!a || p.contains(a)) return !!a;
+    var box = t.parentNode; if (box.classList.contains('nvp-tscroll')) box = box.parentNode;
+    if (!box || !p.contains(box) || box === p) return false;
+    a.classList.add('oh-cmp-moved');
+    box.parentNode.insertBefore(a, box);
+    return true;
+  }
+  // 4. Pricing: a button that jumps to the package descriptions (the tiered package cards)
+  function jump() {
+    var p = pane(), cardsEl = document.querySelector('.li-pk2'); if (!p || !cardsEl) return false;
+    if (p.querySelector('.oh-jump')) return true;
+    var h = null; p.querySelectorAll('h2').forEach(function (x) { if (!h && /Land Intelligence Packages/i.test(x.textContent)) h = x; });
+    if (!h) return false;
+    var at = h.nextElementSibling && h.nextElementSibling.tagName === 'P' ? h.nextElementSibling : h;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'oh-jump';
+    b.innerHTML = 'See What&rsquo;s in Each Package <span aria-hidden="true">&darr;</span>';
+    b.addEventListener('click', function () { var c = document.querySelector('.li-pk2'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    at.parentNode.insertBefore(b, at.nextSibling);
+    return true;
+  }
+  // 5. Pricing: the Lot Series and Farm Data add-ons at the very bottom, after the package descriptions
+  function addons() {
+    var cardsEl = document.querySelector('.li-pk2'); if (!cardsEl) return false;
+    var lot = null; document.querySelectorAll('strong').forEach(function (b) { if (!lot && b.textContent.trim() === 'Lot Series') lot = b; });
+    if (!lot) return false;
+    var box = lot.parentElement;
+    while (box && box.parentElement && !/Farm Data/.test(box.textContent)) box = box.parentElement;
+    if (!box || box.contains(cardsEl) || /Founding Partner Terms|Listing Media, Plus/.test(box.textContent)) return false;
+    var stage = cardsEl.closest('.pstage') || cardsEl.parentNode;
+    if (box.parentNode === stage && !box.nextElementSibling) return true;
+    box.classList.add('oh-addons-moved');
+    stage.appendChild(box);
+    return true;
+  }
+  var steps = { cards: cards, cap: cap, chart: chart, jump: jump, addons: addons }, tries = 0;
+  function run() {
+    Object.keys(steps).forEach(function (k) { if (!done[k]) { try { done[k] = steps[k](); } catch (e) { done[k] = true; } } });
+    if (Object.keys(steps).some(function (k) { return !done[k]; }) && ++tries < 40) setTimeout(run, 250);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
