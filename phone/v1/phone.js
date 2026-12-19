@@ -267,7 +267,7 @@
   //   still open it to show a new spot and during the tour, and it folds again when the tour ends.
   // Only frames from this same site can be reached; the viewer's own files are not changed.
   var IP_CSS = '#ipList{left:10px!important;width:min(330px,calc(100% - 84px))!important;max-width:calc(100% - 84px)!important;'
-    + 'max-height:max(170px,min(48vh,calc(100vh - 230px)))!important;border-radius:12px!important;box-shadow:0 3px 14px rgba(16,32,48,.32)!important}'
+    + 'max-height:max(170px,min(40vh,calc(100vh - 230px)))!important;border-radius:12px!important;box-shadow:0 3px 14px rgba(16,32,48,.32)!important}'
     + '#ipList .h{min-height:44px;box-sizing:border-box;padding:8px 12px!important;gap:8px!important;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}'
     + '#ipList .h:before{content:"";flex:none;width:18px;height:18px;background:no-repeat center/18px 18px url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2317324F%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 8h3l2-3h6l2 3h3v11H4z%27/%3E%3Ccircle cx=%2712%27 cy=%2713%27 r=%273.5%27/%3E%3C/svg%3E")}'
     + '#ipList .h b{font-size:11.5px!important;white-space:nowrap}'
@@ -285,8 +285,9 @@
     + '#ipTools button.tb{font-size:0!important;white-space:nowrap!important;display:inline-flex!important;align-items:center;gap:5px}'
     + '#ipTools button.tb svg{width:16px!important;height:16px!important;flex:none}'
     + '#ipTools button.tb:after{font:700 12.5px/1 Arial,sans-serif}'
-    + '#ipFind:after{content:"Find Photos"}#ipFind.on:after{content:"Tap the Model\\2026"}'
-    + '#ipPdf:after{content:"PDF"}#ipTour:after{content:"Tour"}#ipSave:after{content:"Save"}';
+    // (the second content line keeps screen readers to the button's own full name)
+    + '#ipFind:after{content:"Find Photos";content:"Find Photos"/""}#ipFind.on:after{content:"Tap the Model\\2026";content:"Tap the Model\\2026"/""}'
+    + '#ipPdf:after{content:"PDF";content:"PDF"/""}#ipTour:after{content:"Tour";content:"Tour"/""}#ipSave:after{content:"Save";content:"Save"/""}';
   function frames(map) {
     function shown(f) { return f.offsetWidth > 0 && f.offsetHeight > 0 && getComputedStyle(f).visibility !== 'hidden'; }
     var pend = 0;
