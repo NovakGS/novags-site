@@ -706,3 +706,9 @@ ${note ? `<p class="note">${esc(note)}</p>` : ''}
 </main></body></html>`;
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
 }
+
+// ---------------------------------------------------------------------------------------------- the Novak app
+// The Novak app (functions/app/api) signs agents in with this same table, code and cookie, so an agent has one account
+// for the portal and the app. Nothing above changes; these are the same helpers, shared.
+export const APP_AGENTS = { db, sign, sessionCookie, sendCode, sha, getAgent, logChange, safeEqual, cookieOf, clearCookie,
+  CODE_MIN, CODE_TRIES, SESSION_DAYS };

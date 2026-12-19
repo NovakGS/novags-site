@@ -664,7 +664,7 @@ async function loadDemo(ctx) {
   const u3 = await user('+16085550103', 'Casey', 'Sample', 'casey@example.com'), u4 = await user('+16085550104', 'Jordan', 'Example', 'jordan@example.com');
   await mem(co, u1, 'owner'); await mem(co, u2, 'admin'); await mem(co, u3, 'member'); await mem(co2, u4, 'owner');
   const prop = (c, name, city, county, acresN, thumb, summary) => ins(`INSERT INTO ${P}properties (company_id, name, address, city, county, state, acres, thumb_url, listing_url, summary, status, created, updated)
-    VALUES (?, ?, ?, ?, ?, 'WI', ?, ?, ?, ?, 'active', ?, ?)`, c, name, 'Sample Road (fictional)', city, county, acresN, thumb, '/samples/land-intelligence/complete/', summary, now - 60 * DAY, now);
+    VALUES (?, ?, ?, ?, ?, 'WI', ?, ?, ?, ?, 'active', ?, ?)`, c, name, 'Sample Road (fictional)', city, county, acresN, thumb, null, summary, now - 60 * DAY, now);
   const p1 = await prop(co, 'Ridgeview Hunting Tract (sample)', 'Sample Town', 'Sauk', 212.5, '/img/home/map-li-intel-720.webp', 'Rolling hardwoods and crop fields. Sample data for testing.');
   const p2 = await prop(co, 'Creekside 80 (sample)', 'Sample Town', 'Iowa', 80, '/img/home/map-contours-720.webp', 'Creek-bottom ground with a pond. Sample data.');
   const p3 = await prop(co, 'North Pasture (sample)', 'Sample Town', 'Richland', 40, '', '');
@@ -690,8 +690,7 @@ async function loadDemo(ctx) {
       viewer || null, pub, now - ago * DAY, pub ? now - ago * DAY : null);
   };
   await file(co, j2, p2, 'Creekside Boundary', 'kml', kml, 1, 2);
-  await file(co, j2, p2, 'Creekside Interactive Map', 'map', null, 1, 2, '/samples/land-intelligence/complete/');
-  await file(co, j1, p1, 'Ridgeview Draft Ortho (not published)', 'kml', kml, 0, 1);
+    await file(co, j1, p1, 'Ridgeview Draft Ortho (not published)', 'kml', kml, 0, 1);
   await file(co2, k1, q1, 'Lot 12 Other Company File', 'kml', kml, 1, 1);
   await ins(`INSERT INTO ${P}requests (company_id, user_id, property_id, new_property, services, description, instructions, status, ts) VALUES (?, ?, NULL, ?, ?, ?, ?, 'submitted', ?)`,
     co, u3, JSON.stringify({ name: 'Maple Hollow 120 (sample)', address: 'Sample Lane (fictional)', city: 'Sample Town', state: 'WI', acres: '120', notes: 'Gate code from the owner.' }),
@@ -706,7 +705,7 @@ async function loadDemo(ctx) {
   const u5 = await user('+16085550105', 'Morgan', 'Sample', 'morgan@example.com');
   await mem(co3, u5, 'owner');
   const listing = (c, name, place, ac, status, img, lat, lon, ago) => ins(`INSERT INTO ${P}listings (company_id, name, place, acres, status, url, thumb_url, note, agent, lat, lon, hidden, created, updated)
-    VALUES (?, ?, ?, ?, ?, '/samples/land-intelligence/complete/', ?, 'Sample listing for testing.', 'Sample Agent', ?, ?, 0, ?, ?)`, c, name, place, ac, status, img, lat, lon, now - ago * DAY, now - ago * DAY);
+    VALUES (?, ?, ?, ?, ?, NULL, ?, 'Sample listing for testing.', 'Sample Agent', ?, ?, 0, ?, ?)`, c, name, place, ac, status, img, lat, lon, now - ago * DAY, now - ago * DAY);
   await listing(co3, 'Hidden Valley 60 (sample)', 'Town of Sample, Iowa County', 'About 60 acres', 'Active', '/img/home/map-li-intel-720.webp', 43.0, -90.1, 2);
   await listing(co3, 'Oak Ridge 35 (sample)', 'Town of Sample, Sauk County', 'About 35 acres', 'Coming Soon', '', 43.4, -89.9, 5);
   await listing(co, 'Ridgeview Hunting Tract (sample)', 'Sample Town, Sauk County', '212.5 acres', 'Active', '/img/home/map-li-intel-720.webp', 43.3, -89.8, 1);

@@ -1,7 +1,7 @@
 {
   "name": "Novak Geospatial Solutions",
   "short_name": "Novak",
-  "description": "Your properties, projects, files and listings from Novak Geospatial Solutions.",
+  "description": "Your company portal and listing pages from Novak Geospatial Solutions.",
   "id": "/app/",
   "start_url": "/app/",
   "scope": "/app/",

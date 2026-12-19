@@ -1,18 +1,20 @@
 // The Novak app: who's signed in, which screen the address (#/...) asks for, and the frame around it.
+//   #/                       Home: the portal's sections, the agent's listing pages, Pilot Network (coming later)
+//   #/listings               Your Listing Pages
+//   #/portal/<section>       the live company portal, opened at How It Works, Pricing, What You Get, Listings or Request
+//   #/portal/_passkey|_team  the portal's own Face ID / fingerprint page and (agency admins) Manage Team & Listings
+//   #/listing/<id>[/<tab>]   the live listing page, opened at a tab, or on the map at your location (onsite)
+//   #/account, #/get
 import { useCallback, useEffect, useState } from 'react';
 import { get, post } from './api.js';
 import { Icon, Loading } from './ui.jsx';
-import { SignIn, Join, ChooseCompany, PasskeyOffer, DevBanner } from './auth.jsx';
+import { SignIn, TestBanner } from './auth.jsx';
 import { GetApp } from './install.jsx';
-import { Home, Properties, Property, Projects, Project, RequestView, Files, Team, Account, Listings, Listing, Pilots } from './screens.jsx';
-import { RequestForm } from './request.jsx';
+import { Home, Listings, Account, SECTIONS } from './screens.jsx';
+import { LiveFrame } from './frame.jsx';
+import { ShareSheet } from './share.jsx';
 
-// #/projects/12?f=all -> { parts: ['projects', '12'], query }
-function readHash() {
-  const h = location.hash.replace(/^#\/?/, '');
-  const [p, q] = h.split('?');
-  return { parts: p.split('/').filter(Boolean).map(decodeURIComponent), query: new URLSearchParams(q || '') };
-}
+function readHash() { return location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean).map(decodeURIComponent); }
 function useHash() {
   const [r, set] = useState(readHash);
   useEffect(() => {
@@ -23,73 +25,70 @@ function useHash() {
   return r;
 }
 
-const T = { home: ['', 'Home', 'home'], properties: ['properties', 'Properties', 'props'], projects: ['projects', 'Projects', 'projects'], files: ['files', 'Files', 'files'],
-  listings: ['listings', 'Listings', 'share'], request: ['request', 'Request', 'plus'] };
-// the bottom bar has room for five: a company with listings gets a Listings tab; one with listings only (a realtor with
-// no full portal) doesn't get Properties or Projects in the bar
-function tabsFor(f) {
-  if (f && f.listings && !f.properties && !f.projects) return [T.home, T.listings, T.files, T.request];
-  if (f && f.listings) return [T.home, T.properties, T.listings, T.projects, T.request];
-  return [T.home, T.properties, T.projects, T.files, T.request];
-}
+const TABS = [['', 'Home', 'home'], ['listings', 'Listings', 'props'], ['portal/request', 'Request', 'request'], ['account', 'Account', 'user']];
 
-function Frame({ me, info, tab, children }) {
-  const can = me.company && (me.company.role === 'owner' || me.company.role === 'admin');
-  const f = me.features || {};
-  const side = [T.home, T.properties, ...(f.listings ? [T.listings] : []), T.projects, T.files];
-  const tabs = tabsFor(f);
+function Frame({ me, tab, children }) {
   return (<>
-    <DevBanner info={info} />
+    <TestBanner on={me.test} />
     <header className="hd"><div className="hd-in">
       <a href="#/" aria-label="Home"><img src="/logo-light-v2.png" alt="Novak Geospatial Solutions" width="571" height="262" /></a>
-      <div className="co"><b>{me.company.name}</b><span>{me.company.roleName}</span></div>
-      <div className="me"><a className="pill" href="#/account" aria-label="Account"><Icon n="user" size={18} /><span className="hide-sm">{me.user.first}</span></a></div>
+      <div className="co"><b>{me.portal.company}</b><span>Company Portal</span></div>
+      <div className="me"><a className="pill" href="#/account" aria-label="Account"><Icon n="user" size={18} /><span className="hide-sm">{me.agent.first}</span></a></div>
     </div></header>
     <div className="wrap">
       <nav className="side" aria-label="Main">
-        {side.map(([k, label, ic]) => <a key={k} className={tab === k ? 'on' : ''} href={`#/${k}`}><Icon n={ic} />{label}</a>)}
-        {can ? <a className={tab === 'team' ? 'on' : ''} href="#/team"><Icon n="team" />Team &amp; Access</a> : null}
+        <a className={tab === '' ? 'on' : ''} href="#/"><Icon n="home" />Home</a>
+        <a className={tab === 'listings' ? 'on' : ''} href="#/listings"><Icon n="props" />Your Listing Pages</a>
+        {SECTIONS.filter(([k]) => k !== 'request' && k !== 'listings').map(([k, label, ic]) => <a key={k} href={`#/portal/${k}`}><Icon n={ic} />{label}</a>)}
         <a className={tab === 'account' ? 'on' : ''} href="#/account"><Icon n="user" />Account</a>
-        <a className="req" href="#/request"><Icon n="plus" />Request New Project</a>
+        <a className="req" href="#/portal/request"><Icon n="request" />Request</a>
       </nav>
       <main>{children}<p className="foot">Novak Geospatial Solutions™, a BUCK2NINETY LLC company · <a href="tel:+16088200224">(608) 820-0224</a></p></main>
     </div>
     <nav className="tabs" aria-label="Main">
-      {tabs.map(([k, label, ic]) => <a key={k} className={`${tab === k ? 'on' : ''}${k === 'request' ? ' req' : ''}`} href={`#/${k}`}><Icon n={ic} /><span>{label}</span></a>)}
+      {TABS.map(([k, label, ic]) => <a key={k} className={`${tab === k ? 'on' : ''}${k === 'portal/request' ? ' req' : ''}`} href={`#/${k}`}><Icon n={ic} /><span>{label}</span></a>)}
     </nav>
   </>);
 }
 
+function ListingFrame({ me, id, part }) {
+  const [sharing, setSharing] = useState(false);
+  const l = me.listings.find((x) => x.id === id);
+  if (!l) return <Frame me={me} tab="listings"><div className="card"><h1>Listing not found</h1><p className="muted">It isn’t one of the listing pages your portal shows you. <a href="#/listings">See your listing pages</a>.</p></div></Frame>;
+  return (<>
+    <LiveFrame src={l.href} title={l.name} kind="listing" part={part} onShare={() => setSharing(true)} />
+    {sharing ? <ShareSheet l={l} close={() => setSharing(false)} /> : null}
+  </>);
+}
+
 export default function App() {
-  const { parts, query } = useHash();
+  const parts = useHash();
   const [info, setInfo] = useState(null);
   const [me, setMe] = useState(undefined);   // undefined: still checking; null: signed out
   const refresh = useCallback(() => get('me').then(setMe, (e) => setMe(e.status === 401 ? null : { error: e.message })), []);
   useEffect(() => { get('info').then(setInfo, () => setInfo({})); refresh(); }, [refresh]);
   const signOut = async () => { try { await post('signout'); } catch {} setMe(null); location.hash = '#/'; };
-  const [a, b] = parts;
+  const [a, b, c] = parts;
 
   if (a === 'get') return <GetApp />;
-  if (a === 'join' && b) return <Join info={info} token={b} onDone={() => { location.hash = '#/'; refresh(); }} />;
   if (me === undefined || !info) return <div className="solo"><Loading /></div>;
-  if (me && me.error) return <div className="solo"><div className="card"><p className="err">{me.error}</p><button className="btn" onClick={refresh}>Try again</button></div></div>;
+  if (me && me.error) return <div className="solo"><div className="card"><p className="err">{me.error}</p><button className="btn" onClick={refresh}>Try Again</button></div></div>;
   if (!me) return <SignIn info={info} onDone={refresh} />;
-  if (!me.company) return <ChooseCompany info={info} me={me} onDone={refresh} onSignOut={signOut} />;
+
+  if (a === 'portal') {
+    const page = b && b.startsWith('_') ? b : '';
+    const sec = SECTIONS.find(([k]) => k === b);
+    const title = page === '_passkey' ? 'Face ID / Fingerprint' : page === '_team' ? 'Manage Team & Listings' : sec ? sec[1] : 'Company Portal';
+    return <LiveFrame src={`${me.portal.url}${page}`} title={title} kind="portal" part={page ? '' : (sec ? sec[0] : '')} />;
+  }
+  if (a === 'listing' && b) return <ListingFrame me={me} id={b} part={c || ''} />;
 
   let screen, tab = a || '';
   switch (a || '') {
     case '': screen = <Home me={me} />; break;
-    case 'join': screen = <Home me={me} />; tab = ''; break;
-    case 'properties': screen = b ? <Property pid={b} key={b} /> : <Properties />; break;
-    case 'projects': screen = b ? <Project pid={b} key={b} /> : <Projects query={query} />; break;
-    case 'requests': screen = <RequestView rid={b} key={b} sent={query.get('sent') === '1'} />; tab = 'projects'; break;
-    case 'request': screen = <RequestForm query={query} />; break;
-    case 'files': screen = <Files query={query} />; break;
-    case 'team': screen = <Team me={me} />; break;
-    case 'listings': screen = b ? <Listing lid={b} key={b} /> : <Listings />; break;
-    case 'pilots': screen = <Pilots />; tab = 'account'; break;
-    case 'account': screen = <Account me={me} refresh={refresh} signOut={signOut} />; break;
+    case 'listings': screen = <Listings me={me} />; break;
+    case 'account': screen = <Account me={me} signOut={signOut} />; break;
     default: screen = <div className="card"><h1>Not found</h1><p className="muted" style={{ marginTop: 8 }}><a href="#/">Go home</a></p></div>;
   }
-  return (<Frame me={me} info={info} tab={tab}>{screen}<PasskeyOffer me={me} onChange={refresh} /></Frame>);
+  return <Frame me={me} tab={tab}>{screen}</Frame>;
 }
