@@ -10,10 +10,15 @@
 //     copied here, so the app always matches what is live.
 //   - Listings are the portal's own list (PORTAL_LISTINGS), filtered per agent exactly as the portal filters them.
 //
+// One front door (Gregg, Dec 20: "i want to be able to send all clients to novakgs.com/app"): a cell the app doesn't know
+// gets a sign-up form (name, email and the company code). The code picks the portal (AGENT_PORTALS[job].code in
+// _lib/agents.js, 'uchp' for the UCHP portal); after the texted code the person joins that portal as an Agent, the same
+// as signing up from the portal link (which keeps working). Wrong company codes are limited to 5 per connection an hour.
+//
 // Live (novakgs.com): pa_ tables, codes texted through Quo once QUO_API_KEY and QUO_FROM are set (same as the portal).
 // Test copy (any other address): pa_test_ tables, no texts (the code shows on screen), and the test copy password is
 // asked, the same rule the portal's test copy has. Two sample numbers sign in as test agents of the UCHP portal there.
-import { AGENT_PORTALS, agentMode, normPhone, showPhone, firstName, listingsFor, APP_AGENTS as A } from '../../_lib/agents.js';
+import { AGENT_PORTALS, portalByCode, agentMode, normPhone, showPhone, firstName, listingsFor, APP_AGENTS as A } from '../../_lib/agents.js';
 import { PORTALS, PORTAL_ROOT, logEvents, newSid, listingJob } from '../../clients/[[path]].js';
 import { checkDevPassword, devPasswordHint } from '../../_lib/portal.js';
 
@@ -63,6 +68,31 @@ async function session(ctx) {
   return a;
 }
 
+// texts (or, on a test copy, shows) a 6-digit code for this portal, with the portal's own limits, and keeps who is signing
+// in, plus a new person's sign-up details (extra: n name, f first name, m email, r 1), in a signed 15-minute cookie
+async function sendCode(ctx, phone, job, extra) {
+  const { mode, d } = ctx, now = Date.now();
+  // the portal's own limits: 3 codes per number per 15 minutes and 10 a day; 10 codes per connection an hour
+  const [byPhone, byDay, byIp] = (await d.batch([
+    d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}codes WHERE portal = ? AND phone = ? AND ts > ?`).bind(job, phone, now - 15 * 60e3),
+    d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}codes WHERE portal = ? AND phone = ? AND ts > ?`).bind(job, phone, now - 86400e3),
+    d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}codes WHERE ip = ? AND ts > ?`).bind(ctx.ip, now - 3600e3),
+  ])).map((r) => (r.results && r.results[0] && r.results[0].n) || 0);
+  if (byPhone >= 3 || byDay >= 10 || byIp >= 10) return oops('Too many codes were sent. Please wait 15 minutes and try again.', 429);
+  const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+  await d.prepare(`INSERT INTO ${mode.P}codes (portal, phone, hash, exp, ts, ip) VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind(job, phone, await A.sha(`${job}|${phone}|${code}`), now + A.CODE_MIN * 60e3, now, ctx.ip).run();
+  if (mode.texting) {
+    try { await A.sendCode(ctx.env, phone, code); } catch (e) {
+      console.error('app code text failed:', String(e && e.message || e));
+      return oops('We couldn’t send the text just now. Please try again in a minute, or call (608) 820-0224.', 502);
+    }
+  }
+  const v = enc({ p: phone, j: job, e: now + 15 * 60e3, ...extra });
+  const pc = `${APP_PENDING}=${v}.${await A.sign(ctx.bucket, job, mode, `apppend:${v}`)}; Path=${APP}; Max-Age=900; HttpOnly; Secure; SameSite=Lax`;
+  return json({ phone: showPhone(phone), code: mode.test ? code : '', company: extra.r ? AGENT_PORTALS[job].company : '' }, 200, [pc]);
+}
+
 const ROUTES = {
   // ------------------------------------------------------------------------------------------------ sign-in
   'GET info': async (ctx) => json({
@@ -87,31 +117,48 @@ const ROUTES = {
       await A.logChange(d, mode, s.job, `${s.name} (Novak app test copy)`, `Sample number ${showPhone(phone)} added`);
       rows = await rowsFor(d, mode, phone);
     }
-    if (!rows.length) {
-      return oops('No Novak app account uses that number yet. If your company has a Novak portal, sign up once from its link, then sign in here with the same cell.', 404);
-    }
+    // a cell the app doesn't know yet: the app asks for name, email and company code (POST register)
+    if (!rows.length) return json({ isNew: true, phone: showPhone(phone) });
     const on = rows.filter((r) => r.status === 'on');
     if (!on.length) return oops(`This number’s access is turned off. Ask ${AGENT_PORTALS[rows[0].portal].admin} or Novak Geospatial Solutions™.`, 403);
-    const job = on[0].portal, now = Date.now();
-    // the portal's own limits: 3 codes per number per 15 minutes and 10 a day; 10 codes per connection an hour
-    const [byPhone, byDay, byIp] = (await d.batch([
-      d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}codes WHERE portal = ? AND phone = ? AND ts > ?`).bind(job, phone, now - 15 * 60e3),
-      d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}codes WHERE portal = ? AND phone = ? AND ts > ?`).bind(job, phone, now - 86400e3),
-      d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}codes WHERE ip = ? AND ts > ?`).bind(ctx.ip, now - 3600e3),
-    ])).map((r) => (r.results && r.results[0] && r.results[0].n) || 0);
-    if (byPhone >= 3 || byDay >= 10 || byIp >= 10) return oops('Too many codes were sent. Please wait 15 minutes and try again.', 429);
-    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
-    await d.prepare(`INSERT INTO ${mode.P}codes (portal, phone, hash, exp, ts, ip) VALUES (?, ?, ?, ?, ?, ?)`)
-      .bind(job, phone, await A.sha(`${job}|${phone}|${code}`), now + A.CODE_MIN * 60e3, now, ctx.ip).run();
-    if (mode.texting) {
-      try { await A.sendCode(ctx.env, phone, code); } catch (e) {
-        console.error('app code text failed:', String(e && e.message || e));
-        return oops('We couldn’t send the text just now. Please try again in a minute, or call (608) 820-0224.', 502);
-      }
+    return sendCode(ctx, phone, on[0].portal, {});
+  },
+
+  // first time in the app: name, email and the company code, then the texted code (POST verify adds them to the portal)
+  'POST register': async (ctx) => {
+    const { mode, body, d } = ctx;
+    if (!mode.on) return oops('Signing up with a texted code isn’t turned on yet. Call or text (608) 820-0224.', 503);
+    if (mode.test && !(await checkDevPassword(ctx.env, String(body.testpw || '')))) {
+      return oops(`This test copy asks for ${devPasswordHint(ctx.env).replace(/&rsquo;/g, '’')}. That password didn’t work.`, 401);
     }
-    const v = enc({ p: phone, j: job, e: now + 15 * 60e3 });
-    const pc = `${APP_PENDING}=${v}.${await A.sign(ctx.bucket, job, mode, `apppend:${v}`)}; Path=${APP}; Max-Age=900; HttpOnly; Secure; SameSite=Lax`;
-    return json({ phone: showPhone(phone), code: mode.test ? code : '' }, 200, [pc]);
+    const clean = (k, n) => String(body[k] || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const phone = normPhone(body.phone), first = clean('first', 30), last = clean('last', 40);
+    const email = clean('email', 120).replace(/\s/g, '').toLowerCase();
+    if (!phone) return oops('Enter a 10-digit US cell number.');
+    if (!first || !last) return oops('Enter your first and last name.');
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return oops('Enter a valid email address.');
+    const rows = await rowsFor(d, mode, phone);
+    if (rows.length) {   // already signed up (from the portal link or here): a plain sign-in
+      const on = rows.filter((r) => r.status === 'on');
+      if (!on.length) return oops(`This number’s access is turned off. Ask ${AGENT_PORTALS[rows[0].portal].admin} or Novak Geospatial Solutions™.`, 403);
+      return sendCode(ctx, phone, on[0].portal, {});
+    }
+    // wrong company codes: 5 per connection an hour, so a code can't be guessed by trying many
+    // (live only: a test copy already asks for the test copy password, so strangers can't reach this step there)
+    const now = Date.now(), limit = !mode.test;
+    let fails = 0;
+    if (limit) {
+      await d.prepare(`CREATE TABLE IF NOT EXISTS ${mode.P}appjoinfails (id INTEGER PRIMARY KEY, ip TEXT, ts INTEGER)`).run();
+      fails = ((await d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}appjoinfails WHERE ip = ? AND ts > ?`).bind(ctx.ip, now - 3600e3).first()) || {}).n || 0;
+      if (fails >= 5) return oops('Too many company codes didn’t match. Please wait an hour, or call or text (608) 820-0224.', 429);
+    }
+    const job = portalByCode(body.company);
+    if (!job) {
+      if (limit) await d.prepare(`INSERT INTO ${mode.P}appjoinfails (ip, ts) VALUES (?, ?)`).bind(ctx.ip, now).run();
+      const typed = String(body.company || '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, 30);
+      return oops(`The company code${typed ? ` “${typed}”` : ''} didn’t match. Check it with your company, or call or text (608) 820-0224.${limit ? ` ${Math.max(0, 4 - fails)} tries left this hour.` : ''}`, 400);
+    }
+    return sendCode(ctx, phone, job, { n: `${first} ${last}`, f: first, m: email, r: 1 });
   },
 
   'POST verify': async (ctx) => {
@@ -130,6 +177,13 @@ const ROUTES = {
       return oops(`That code didn’t match. ${Math.max(0, A.CODE_TRIES - row.tries - 1)} tries left.`, 401);
     }
     await d.prepare(`UPDATE ${mode.P}codes SET used = 1 WHERE portal = ? AND phone = ?`).bind(pend.j, pend.p).run();
+    if (pend.r && !(await d.prepare(`SELECT id FROM ${mode.P}agents WHERE portal = ? AND phone = ?`).bind(pend.j, pend.p).first())) {
+      // a new sign-up with the company code: an Agent of that portal, seeing all its listings until an agency admin
+      // unticks some, the same as signing up from the portal link
+      await d.prepare(`INSERT INTO ${mode.P}agents (portal, phone, name, first, email, role, status, all_listings, listings, epoch, created, last_seen, visits)
+        VALUES (?, ?, ?, ?, ?, 'agent', 'on', 1, '[]', 1, ?, ?, 0)`).bind(pend.j, pend.p, pend.n || 'New Agent', pend.f || null, pend.m || null, now, now).run();
+      await A.logChange(d, mode, pend.j, `${pend.n || 'New Agent'} (sign-up)`, `Signed up in the Novak app with the company code, ${showPhone(pend.p)}`);
+    }
     const on = (await rowsFor(d, mode, pend.p)).filter((r) => r.status === 'on');
     if (!on.length) return oops('This number’s access is turned off.', 403);
     const first = on.find((r) => r.portal === pend.j) || on[0];
