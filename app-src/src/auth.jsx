@@ -76,7 +76,7 @@ export function SignIn({ info, onDone }) {
   };
   return (
     <Solo info={info}>
-      <div><p className="kicker">Client Sign-In</p><h1>Novak App</h1></div>
+      <div><p className="kicker">Client Sign-In</p><h1>Company Portal Login</h1></div>
       {/* Gregg's wording, Dec 20 */}
       <p className="muted">Returning users: Sign in with your cell phone and you’ll stay signed in for 30 days.</p>
       <p className="muted">New Users: Have the ‘company code’ you were provided for the next screen to log-in for the first time.</p>
