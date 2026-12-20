@@ -245,7 +245,7 @@ class Flow {
 function signatures(f, who, title, compact) {
   const c = f.c, [sh, rh, fs] = compact ? [22, 14, 8] : [28, 17, 9], bw = (CONTENT_W - 28.8) / 2, lw = 72; f.need(16 + sh + 5 * rh + 6);
   const top = f.y; let y = top;
-  for (const [side, x] of [['client', MARGIN], ['novak', MARGIN + bw + 28.8]]) {
+  for (const [side, x] of [['client', MARGIN]]) {   // the client signs alone (Gregg, Dec 20: "it only needs the client's")
     y = top; c.text(x, y - 9, side === 'client' ? title : 'Accepted by Novak Geospatial Solutions™', compact ? 8 : 8.8, { bold: true, color: NAVY }); y -= compact ? 14 : 18;
     for (const [lab, key, h] of [['Signature:', '', sh], ['Printed Name:', 'name', rh], ['Title / Company:', 'company', rh], ['Email:', 'email', rh], ['Phone:', 'phone', rh], ['Date:', '', rh]]) {
       y -= h; label(c, x, y + 3, lab); c.line(x + lw, y, x + bw, y, BLACK, 0.6); if (!key) continue;
