@@ -70,7 +70,7 @@ export function Menu({ me, signOut }) {
           <div className="soon-h"><Icon n="drone" /><h2>Pilot Network</h2><span className="chip gray">Coming Later</span></div>
           <p className="muted sm">A place for out-of-area drone operators to sign up and for Novak to track the captures they fly.</p>
         </section>
-        <p className="foot">Novak Geospatial Solutions™, a BUCK2NINETY LLC company · <a href="tel:+16088200224">(608) 820-0224</a></p>
+        <p className="foot">Novak Geospatial Solutions™,<br />a BUCK2NINETY LLC company<br /><a href="tel:+16088200224">(608) 820-0224</a></p>
       </main>
     </div>
   );

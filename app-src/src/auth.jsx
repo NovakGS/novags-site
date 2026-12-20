@@ -7,7 +7,7 @@ import { InstallCard } from './install.jsx';
 
 const TEL = '(608) 820-0224';
 const Logo = () => <div className="logo"><img src="/logo-light-v2.png" alt="Novak Geospatial Solutions" width="571" height="262" /></div>;
-const Foot = () => <p className="foot">Novak Geospatial Solutions™, a BUCK2NINETY LLC company · <a href="tel:+16088200224">{TEL}</a></p>;
+const Foot = () => <p className="foot">Novak Geospatial Solutions™,<br />a BUCK2NINETY LLC company<br /><a href="tel:+16088200224">{TEL}</a></p>;
 export const TestBanner = ({ on }) => (on ? <div className="banner dev"><b>Test copy</b><span>No texts are sent here. Codes show on the screen.</span></div> : null);
 
 function Solo({ info, children }) {
