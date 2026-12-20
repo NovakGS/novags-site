@@ -762,17 +762,26 @@
         } else {
           body = '<p class="ip-w">The quote details will appear here once they&rsquo;re ready for your review.</p>';
         }
-        return '<article class="ip-c" id="ip-' + ipx(p.id) + '"><div class="ip-hd">' + ipMap(p.shape) +
-          '<div class="ip-ti"><span class="ip-top"><b>' + ipx(p.name) + '</b><em class="ip-k">' + ipx(p.kind || 'Project') + '</em>' +
+        // collapsed to the outline, name and tags, and the line under them; a tap on that top part opens the rest (Gregg, Dec 20)
+        var bid = 'ip-b-' + ipx(p.id);
+        return '<article class="ip-c" id="ip-' + ipx(p.id) + '"><button type="button" class="ip-hd" aria-expanded="false" aria-controls="' + bid + '">' + ipMap(p.shape) +
+          '<span class="ip-ti"><span class="ip-top"><b>' + ipx(p.name) + '</b><em class="ip-k">' + ipx(p.kind || 'Project') + '</em>' +
           (p.status ? '<em class="ip-s">' + ipx(p.status) + '</em>' : '') + '</span>' +
-          '<span class="ip-m">' + [p.where, p.ac].filter(Boolean).map(ipx).join(' &middot; ') + '</span></div></div>' + body +
-          (p.adminNote ? '<p class="ip-ad">Admin only: ' + ipx(p.adminNote) + '</p>' : '') + '</article>';
+          '<span class="ip-m">' + [p.where, p.ac].filter(Boolean).map(ipx).join(' &middot; ') + '</span></span>' +
+          '<span class="ip-cv" aria-hidden="true"></span></button><div class="ip-b" id="' + bid + '" hidden>' + body +
+          (p.adminNote ? '<p class="ip-ad">Admin only: ' + ipx(p.adminNote) + '</p>' : '') + '</div></article>';
       };
       var ip = document.createElement('section');
       ip.className = 'sec oh-ip';
       ip.innerHTML = '<p class="kick">In Progress</p><h2>Quotes &amp; Projects in Progress</h2>' +
         '<p class="body">Quotes waiting on your review and Land Packages being made. Once a Land Package is delivered, its listing moves to the pane on the right.</p>' +
         '<div class="ip-l">' + PJ.map(ipCard).join('') + '</div>';
+      ip.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('.ip-hd'); if (!b || !ip.contains(b)) return;
+        var open = b.getAttribute('aria-expanded') !== 'true', bd = document.getElementById(b.getAttribute('aria-controls'));
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (bd) bd.hidden = !open;
+      });
       how.appendChild(ip);
     }
     var L = window.NV_LISTINGS;
