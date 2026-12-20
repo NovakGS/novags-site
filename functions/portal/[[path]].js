@@ -23,6 +23,8 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const mode = portalMode(env, request);
   if (!mode.on) return new Response('The client portal isn\u2019t set up here.', { status: 503 });
+  // This /portal/ foundation is a test-copy build only. On novakgs.com it stays off until Gregg says to put it live (Dec 20).
+  if (mode.live) return notFound();
   if (url.pathname === '/portal') return Response.redirect(url.origin + BASE, 301);
   if (request.method === 'POST') {
     const origin = request.headers.get('Origin');
