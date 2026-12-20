@@ -48,11 +48,16 @@ export const PORTAL_LISTINGS = {
 //   quote: optional, set by Gregg: { lines: [[label, value]], total, totalLabel, note } replaces what the request shows
 //   discountPct + discountLabel: optional, applied to the request's estimate to show the client's price
 //   shape: the property's outline as [lon, lat] rings, drawn as a small map on the card
+//   pdf: optional, the file name of the unsigned quote PDF (Gregg, Dec 20: "put the unsigned pdf somewhere in that card
+//        for him to click/view whenever he needs to"). Upload it to R2 at _quotes/<job>/<id>.pdf (not served as a
+//        portal file); the card then shows a View the Quote PDF button, opened through <portal>/_quote/<id>, which only
+//        a visitor who may see the card can open.
 // Only Gregg, the portal's shared password and agency admins see these; other agents don't.
 export const PORTAL_PROJECTS = {
   'hamele-26-244': [
     { id: 'tamarack-305', name: 'Tamarack 305', kind: 'Quote', status: 'Awaiting Your Review', order: 'tamarack',
       discountPct: 40, discountLabel: 'Founding Partner, First Paid Listing Discount (40%)',   // Gregg, Dec 20: "40% off", named by him
+      pdf: '26-247 Land Access Consent and SOW-Quote.pdf',
       where: 'Columbia County', ac: 'About 305 acres, 10 tax parcels in a North and a South block',
       // Tamarack 305 North.kml and Tamarack 305 South.kml (Wisconsin Statewide Parcels V12, read Dec 20, 2026)
       shape: [
@@ -74,8 +79,22 @@ const ORDER_SHOW = ['Package', 'Add-on', 'Options', 'Total acres', 'Address / lo
 const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 // Fills each card's quote from the newest matching request saved by the portal's Step 1 form (R2 _orders/<job>/).
 // isAdmin: Gregg's view also gets a line saying which request was used, or that none was found.
-export async function projectCards(bucket, job, list, isAdmin) {
+export const quotePdfKey = (job, id) => `_quotes/${job}/${id}.pdf`;
+export async function projectCards(bucket, job, list, isAdmin, base) {
   if (!list.length) return [];
+  // cards whose quote PDF is uploaded get a link to it; one not uploaded yet gets a note on Gregg's view only
+  const pdfs = {};
+  await Promise.all(list.filter((p) => p.pdf && /^[\w-]+$/.test(p.id)).map(async (p) => {
+    try { if (await bucket.head(quotePdfKey(job, p.id))) pdfs[p.id] = `${base || ''}_quote/${p.id}`; } catch {}
+  }));
+  const withPdf = (p, card) => {
+    if (pdfs[p.id]) card.pdf = pdfs[p.id];
+    else if (p.pdf && isAdmin) card.adminNote = [card.adminNote, `The quote PDF is not uploaded yet (R2 ${quotePdfKey(job, p.id)}).`].filter(Boolean).join(' ');
+    return card;
+  };
+  return (await projectCardsOnly(bucket, job, list, isAdmin)).map((card, i) => withPdf(list[i], card));
+}
+async function projectCardsOnly(bucket, job, list, isAdmin) {
   let orders = null;
   const want = list.some((p) => p.order && !p.quote);
   if (want) {
@@ -107,7 +126,7 @@ export async function projectCards(bucket, job, list, isAdmin) {
       const off = Math.round(est * p.discountPct) / 100;
       q.discount = { label: p.discountLabel || `Discount (${p.discountPct}%)`, amount: '−' + money(off) };
       q.total = money(Math.round((est - off) * 100) / 100);
-      q.totalLabel = 'Your Price';
+      q.totalLabel = 'Quoted Price';   // Gregg, Dec 20: "update to say 'quoted price'"
     }
     card.quote = q;
     if (isAdmin) card.adminNote = `From your quote request sent ${new Date(hit.at).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${hit.admin ? ' as admin' : ''}.`;

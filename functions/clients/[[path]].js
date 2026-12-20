@@ -23,7 +23,7 @@
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
 import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError, ADMIN_BY_LINE } from '../api/quote.js';
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
-import { PORTAL_PROJECTS, projectsFor, projectCards, projectsScript } from '../_lib/agents.js';
+import { PORTAL_PROJECTS, projectsFor, projectCards, projectsScript, quotePdfKey } from '../_lib/agents.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
 import { pilotAdminRoute, pilotSummary, pilotHomeBlock } from '../_lib/pilots.js';
@@ -1122,6 +1122,23 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       checkPassword: async (pw) => !!pw && safeEqual(await pbkdf2(pw, access.salt, access.iter || 100000), access.hash),
       logEvents: (s, list) => logEvents(env, request, job, s, list), newSid }, rest[0]);
   }
+  // the unsigned quote PDF on an in-progress card (Gregg, Dec 20): only a visitor who may see that card can open it
+  if (rest.length === 2 && rest[0] === '_quote' && PORTAL_PROJECTS[job] && (request.method === 'GET' || request.method === 'HEAD')) {
+    if (!signedIn) return plain(401, 'Not authorized.');
+    let who = agent;
+    if (agent) {
+      who = await agentSession(request, env, bucket, job, false);
+      if (!who && !safeEqual(readCookie(request, COOKIE), expected)) return plain(401, 'Not authorized.');
+    }
+    const p = projectsFor(job, who).find((x) => x.id === rest[1] && x.pdf);
+    const obj = p ? await bucket.get(quotePdfKey(job, p.id)) : null;
+    if (!obj) return plain(404, 'Not found.');
+    const h = new Headers({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${String(p.pdf).replace(/[^\w .,()-]/g, '')}"`,
+      'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Content-Length': String(obj.size) });
+    if (admin) h.append('Set-Cookie', await adminCookie(env, request));
+    else if (!(who && who.mode && who.mode.test)) waitUntil(logEvents(env, request, job, sid, [['download', p.pdf]]));
+    return new Response(request.method === 'HEAD' ? null : obj.body, { status: 200, headers: h });
+  }
   if (rest.some((p) => p.startsWith('_') || p.startsWith('.') || p === '..')) return plain(404, 'Not found.');
   const agentLine = AGENT_PORTALS[job] ? loginLink(base, env, request) : '';
 
@@ -1205,7 +1222,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     if (PORTAL_PROJECTS[job]) {
       // in-progress quotes and projects, left pane of the listings tab (client-order/order-hub.js); agency admins,
       // the shared password and Gregg only
-      const cards = await projectCards(bucket, job, projectsFor(job, agent), admin);
+      const cards = await projectCards(bucket, job, projectsFor(job, agent), admin, base);
       rw = rw.on('head', { element(el) { el.prepend(projectsScript(cards), { html: true }); } });
     }
     if (base !== oldBase) {   // portal: the page's own links to /clients/<job>/ point at the portal address

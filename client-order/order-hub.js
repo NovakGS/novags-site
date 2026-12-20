@@ -756,12 +756,15 @@
           var tot = '';
           if (q.estimate) tot += '<div class="ip-tr' + (q.total ? '' : ' ip-big') + '"><span>Estimated Total, Before Discounts</span><b>' + ipx(q.estimate) + '</b></div>';
           if (q.discount) tot += '<div class="ip-tr"><span>' + ipx(q.discount.label) + '</span><b>' + ipx(q.discount.amount) + '</b></div>';
-          if (q.total) tot += '<div class="ip-tr ip-big"><span>' + ipx(q.totalLabel || 'Your Price') + '</span><b>' + ipx(q.total) + '</b></div>';
+          if (q.total) tot += '<div class="ip-tr ip-big"><span>' + ipx(q.totalLabel || 'Quoted Price') + '</span><b>' + ipx(q.total) + '</b></div>';
           body = (rows ? '<dl class="ip-q">' + rows + '</dl>' : '') + (tot ? '<div class="ip-tot">' + tot + '</div>' : '') +
             '<p class="ip-n">' + (q.note ? ipx(q.note) + ' ' : '') + 'Questions or changes? Call or text Gregg at <a href="tel:+16088200224">608-820-0224</a>.</p>';
         } else {
           body = '<p class="ip-w">The quote details will appear here once they&rsquo;re ready for your review.</p>';
         }
+        // the unsigned quote PDF, served behind the portal sign-in (Gregg, Dec 20: "put the unsigned pdf somewhere in that card")
+        if (p.pdf) body += '<a class="ip-pdf" href="' + ipx(p.pdf) + '" target="_blank" rel="noopener"><span class="ip-pdf-i" aria-hidden="true">PDF</span>' +
+          '<span><b>View the Quote PDF</b><small>Land Access Consent and Scope of Work &amp; Quote, ready for signing</small></span></a>';
         // collapsed to the outline, name and tags, and the line under them; a tap on that top part opens the rest (Gregg, Dec 20)
         var bid = 'ip-b-' + ipx(p.id);
         return '<article class="ip-c" id="ip-' + ipx(p.id) + '"><button type="button" class="ip-hd" aria-expanded="false" aria-controls="' + bid + '">' + ipMap(p.shape) +
