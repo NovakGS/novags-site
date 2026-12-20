@@ -27,6 +27,7 @@ import { PORTAL_PROJECTS, projectsFor, projectCards, projectsScript } from '../_
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
 import { pilotAdminRoute, pilotSummary, pilotHomeBlock } from '../_lib/pilots.js';
+import { requestsRoute, requestsBlock, reviewPath, rememberRequest, rememberedRequest } from '../_lib/sow.js';
 import { adminPasskeyRoute, adminPkButton, withAdminOffer, clearAdminPk } from '../_lib/admin-passkeys.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
@@ -567,7 +568,8 @@ async function adminHome(env, bucket, cookie, linkNote, request) {
       <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
       <td><div class="acts"><a class="pill o" href="/clients/${job}/">Open</a><a class="pill" href="/clients/admin/${job}/">Activity &amp; Password</a></div></td></tr>`;
   }).join('');
-  const body = `<h1>Client Projects</h1><p class="sub">${projects.length} project${projects.length === 1 ? '' : 's'} on novakgs.com. Times are Central.</p>
+  const requests = await requestsBlock(bucket).catch(() => '');
+  const body = `${requests}<h1>Client Projects</h1><p class="sub">${projects.length} project${projects.length === 1 ? '' : 's'} on novakgs.com. Times are Central.</p>
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing), so visits and downloads show as 0.</p>'}
   <div class="card"><table><thead><tr><th>Project</th><th class="hide-s">Published</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
   <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'}</tbody></table></div>
@@ -769,7 +771,7 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   if (!sample) {
     try {
       const l = await bucket.list({ prefix: `_orders/${job}/`, limit: 100 });
-      orders = (await Promise.all((l.objects || []).map(async (o) => { const r = await bucket.get(o.key); return r ? r.json().catch(() => null) : null; })))
+      orders = (await Promise.all((l.objects || []).map(async (o) => { const r = await bucket.get(o.key), j = r ? await r.json().catch(() => null) : null; return j && { ...j, ref: o.key.split('/').pop().replace(/\.json$/, '') }; })))
         .filter(Boolean).sort((x, y) => String(y.at).localeCompare(String(x.at)));
     } catch {}
   }
@@ -846,7 +848,8 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   <div class="card"><table><tbody>${orders.map((o) => `<tr><td><details><summary><span class="chev">›</span><b>${fmtTime(Date.parse(o.at))}</b>
     <span class="muted"> · ${esc(o.order && o.order.name)} · ${esc(o.order && o.order.pkg)}${o.order && o.order.addOn3d ? ' + 3D' : ''}${o.admin ? (o.sharepoint ? ' · Admin' : ' · Test') : ''}${o.sharepoint && !o.sharepoint.ok ? ' · not in SharePoint' : ''}</span></summary>
     <ul class="tl">${[['Email', o.order && o.order.email], ['Phone', o.order && o.order.phone], ...(o.lines || []), ['Notes', o.order && o.order.notes]]
-      .filter(([, v]) => v).map(([k, v]) => `<li><span class="k">${esc(k)}</span> · ${esc(v)}</li>`).join('')}</ul></details></td></tr>`).join('')}</tbody></table></div>` : ''}
+      .filter(([, v]) => v).map(([k, v]) => `<li><span class="k">${esc(k)}</span> · ${esc(v)}</li>`).join('')}</ul></details></td>
+    <td style="vertical-align:top"><div class="acts"><a class="pill o" href="${reviewPath(job, o.ref)}">Review</a></div></td></tr>`).join('')}</tbody></table></div>` : ''}
   ${agentsBlock}<h2>Overview</h2>${tiles}${byLink}
   <h2>Visits</h2><p class="sub">Click a visit to see everything they did, in order. Last 180 days. Your own visits are not counted.
    Locations are approximate, from the visitor's internet connection.</p>
@@ -934,7 +937,7 @@ async function adminRoute(request, env, bucket, rest) {
   if (rest.length === 1 && (rest[0] === '_passkey' || rest[0] === '_pk')) {
     return adminPasskeyRoute(request, env, rest[0], await isAdmin(request, env), () => adminCookie(env));
   }
-  if (!(await isAdmin(request, env))) return redirect('/clients/', clearAdmin);
+  if (!(await isAdmin(request, env))) return redirect('/clients/', [].concat(clearAdmin, rememberRequest(rest)));
   const cookie = await adminCookie(env, request);
   const url = new URL(request.url);
   if (rest[0] === 'go-links') {
@@ -946,6 +949,10 @@ async function adminRoute(request, env, bucket, rest) {
     if (rest.length === 1 && !url.pathname.endsWith('/')) return redirect('/clients/admin/pilots/', [cookie]);
     return pilotAdminRoute(request, env, rest.slice(1), { shell: adminShell, cookie, redirect, plain });
   }
+  // Quote requests from client pages and portals, each as a review form with Make SOW (functions/_lib/sow.js)
+  if (rest[0] === 'requests') return requestsRoute(request, bucket, rest.slice(1), { shell: adminShell, cookie, redirect, plain });
+  const next = rest.length === 0 && rememberedRequest(readCookie(request, 'nv_next'));
+  if (next) return redirect(next.to, [cookie, next.clear]);
   if (rest.length === 0) return adminHome(env, bucket, cookie, goLinkFlash(url), request);
   const job = rest[0];
   if (!SLUG_RE.test(job)) return plain(404, 'Not found.');
@@ -1066,7 +1073,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } });
     if (!admin) waitUntil(logEvents(env, request, job, sid, [['order', `${order.pkg}${order.addOn3d ? ' + 3D' : ''} · ${order.name}`]]));
     try {
-      rec.sharepoint = await savePackageOrder(env, job, title, order, { admin, ...where });
+      rec.sharepoint = await savePackageOrder(env, job, title, order, { admin, ...where, review: url.origin + reviewPath(job, ref) });
     } catch (e) {
       rec.sharepoint = { ok: false, reason: String(e && e.message || e).slice(0, 300) };
       console.error('package order to SharePoint failed:', rec.sharepoint.reason);

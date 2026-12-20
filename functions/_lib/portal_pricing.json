@@ -1,0 +1,16 @@
+{
+  "_source": "Land Package prices on the client portals (novakgs.com, client-order/order-hub.js), Dec 20 2026. Used for quotes made from a portal request. Real Estate Docs keeps re_pricing.json. If the website's prices change, change them here too.",
+  "packages": {
+    "base": {"name": "See", "full": "Listing Media", "base": 199, "rate": 3.40},
+    "p1": {"name": "Read", "full": "Mapped & Measured", "base": 499, "rate": 5.00},
+    "p2": {"name": "Know", "full": "Acreage & Buildability", "base": 649, "rate": 5.50},
+    "p3": {"name": "Experience", "full": "Recreation & Complete Land", "base": 1049, "rate": 10.00}
+  },
+  "map3d": {"base": 149, "rate": 4.50},
+  "skip_see_share": 0.75,
+  "no_ground_credit": 50,
+  "cap_pct": 0.6,
+  "agreed_discounts": [
+    {"source": "client:hamele-26-244", "pct": 15, "label": "Founding Partner", "through": "2027-12-31"}
+  ]
+}

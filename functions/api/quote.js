@@ -731,6 +731,7 @@ async function sendOrderAlert(env, token, list, job, title, o, lines, by = {}) {
     const rows = [['Name', o.name], ['Company/Business', o.company], ['Email', o.email], ['Phone', o.phone], ...lines, ['Notes', o.notes], ...orderAccessLines(o)].filter(([, v]) => v);
     const link = list && list.webUrl ? `<p><a href="${escHtml(list.webUrl)}">Open the quote list in SharePoint</a></p>` : '';
     const html = `<p>New package order ${by.admin ? 'sent from your admin view on' : 'from'} ${pageLabel(job, title, by)}.</p>`
+      + (by.review ? `<p><a href="${escHtml(by.review)}"><b>Review this request and make the SOW</b></a> (admin sign-in)</p>` : '')
       + `<table cellpadding="4">${rows.map(([k, v]) => `<tr><td><b>${escHtml(k)}</b></td><td>${escHtml(v)}</td></tr>`).join('')}</table>${link}`;
     const message = {
       subject: `${by.admin ? 'Admin: ' : ''}New package order: ${o.name} · ${o.pkg}${o.addOn3d ? ' + 3D' : ''}`,
