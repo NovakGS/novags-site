@@ -78,3 +78,6 @@ ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;
 
 /* sign-up: first and last name side by side (one column on narrow phones) */
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (max-width:360px){.two{grid-template-columns:1fr}}
+
+/* sign-in and sign-up screens: the Novak logo centered at the top of the card (Gregg, Dec 20) */
+.solo .logo{display:flex;justify-content:center}
