@@ -1,5 +1,6 @@
 // Signing in: the company portal's own Agent Sign-In (a cell number and a texted 6-digit code), so the app and the portal
-// share one account.
+// share one account. A cell the app doesn't know yet gets the sign-up step: name, email and the company code, which picks
+// the company portal (Gregg, Dec 20).
 import { useState } from 'react';
 import { post } from './api.js';
 import { InstallCard } from './install.jsx';
@@ -21,8 +22,9 @@ function CodeStep({ info, sent, onDone, onBack }) {
   };
   return (
     <Solo info={info}>
-      <div><p className="kicker">Agent Sign-In</p><h1>Enter Your Code</h1></div>
+      <div><p className="kicker">{sent.company ? 'New User Sign-Up' : 'Client Sign-In'}</p><h1>Enter Your Code</h1></div>
       <p className="muted">We sent a 6-digit code to {sent.phone}. It expires in 10 minutes.</p>
+      {sent.company ? <p className="muted">The company code matched <b>{sent.company}</b>. You’ll join its company portal once you enter the code.</p> : null}
       {sent.code ? <p className="test">Test copy, no text sent. Your code: <b>{sent.code}</b></p> : null}
       {error ? <p className="err" role="alert">{error}</p> : null}
       <form className="f" onSubmit={submit}>
@@ -35,18 +37,46 @@ function CodeStep({ info, sent, onDone, onBack }) {
   );
 }
 
-export function SignIn({ info, onDone }) {
-  const [phone, setPhone] = useState(''), [testpw, setTestpw] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(null);
-  if (sent) return <CodeStep info={info} sent={sent} onDone={onDone} onBack={() => setSent(null)} />;
+function RegisterStep({ info, phone, shown, testpw, onSent, onBack }) {
+  const [first, setFirst] = useState(''), [last, setLast] = useState(''), [email, setEmail] = useState(''), [company, setCompany] = useState('');
+  const [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setError('');
-    try { setSent(await post('signin', { phone, testpw })); } catch (x) { setError(x.message); }
+    try { onSent(await post('register', { phone, first, last, email, company, testpw })); } catch (x) { setError(x.message); setBusy(false); }
+  };
+  return (
+    <Solo info={info}>
+      <div><p className="kicker">New User Sign-Up</p><h1>Welcome to the Novak App</h1></div>
+      <p className="muted">We don’t have <b>{shown}</b> yet. Add your name and email, and type the company code your company gave you. We’ll text that number a 6-digit code to finish signing up.</p>
+      {error ? <p className="err" role="alert">{error}</p> : null}
+      <form className="f" onSubmit={submit}>
+        <div className="two">
+          <label className="l">First name<input type="text" autoComplete="given-name" maxLength={30} required autoFocus value={first} onChange={(e) => setFirst(e.target.value)} /></label>
+          <label className="l">Last name<input type="text" autoComplete="family-name" maxLength={40} required value={last} onChange={(e) => setLast(e.target.value)} /></label>
+        </div>
+        <label className="l">Email<input type="email" inputMode="email" autoComplete="email" maxLength={120} required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label className="l">Company code<input type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={40} required value={company} onChange={(e) => setCompany(e.target.value)} /></label>
+        <button className="btn big" type="submit" disabled={busy}>Text Me a Code</button>
+      </form>
+      <p className="faint">By signing up, you agree to get one-time sign-in texts from Novak Geospatial Solutions™. Message and data rates may apply. <a href="/privacy/">Privacy</a></p>
+      <p className="faint"><a href="#/" onClick={(e) => { e.preventDefault(); onBack(); }}>Use a different number</a> · No company code? Call or text <a href="tel:+16088200224">{TEL}</a>.</p>
+    </Solo>
+  );
+}
+
+export function SignIn({ info, onDone }) {
+  const [phone, setPhone] = useState(''), [testpw, setTestpw] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(null), [isNew, setIsNew] = useState(null);
+  if (sent) return <CodeStep info={info} sent={sent} onDone={onDone} onBack={() => { setSent(null); setIsNew(null); }} />;
+  if (isNew) return <RegisterStep info={info} phone={phone} shown={isNew} testpw={testpw} onSent={setSent} onBack={() => setIsNew(null)} />;
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setError('');
+    try { const r = await post('signin', { phone, testpw }); if (r.isNew) setIsNew(r.phone); else setSent(r); } catch (x) { setError(x.message); }
     setBusy(false);
   };
   return (
     <Solo info={info}>
-      <div><p className="kicker">Agent Sign-In</p><h1>Novak App</h1></div>
+      <div><p className="kicker">Client Sign-In</p><h1>Novak App</h1></div>
       <p className="muted">Enter your cell number, and we’ll text you a 6-digit code to sign in. It’s the same sign-in as your company portal. You’ll stay signed in on this device for 30 days.</p>
       {error ? <p className="err" role="alert">{error}</p> : null}
       <form className="f" onSubmit={submit}>
@@ -59,7 +89,7 @@ export function SignIn({ info, onDone }) {
         <button className="btn big" type="submit" disabled={busy}>Continue</button>
       </form>
       <p className="faint">By entering your cell, you agree to get a one-time sign-in text from Novak Geospatial Solutions™. Message and data rates may apply. <a href="/privacy/">Privacy</a></p>
-      <p className="faint">New to your company’s portal? Sign up once from the portal link you were sent, then sign in here with the same cell. Questions? Call or text <a href="tel:+16088200224">{TEL}</a>.</p>
+      <p className="faint">First time here? Enter your cell, and you’ll sign up with your name, email and your company code. Questions? Call or text <a href="tel:+16088200224">{TEL}</a>.</p>
       <InstallCard compact />
     </Solo>
   );

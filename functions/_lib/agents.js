@@ -117,7 +117,14 @@ export async function projectCards(bucket, job, list, isAdmin) {
 export const projectsScript = (list) => `<script>window.NV_PROJECTS=${JSON.stringify(list).replace(/</g, '\\u003c')};</script>`;
 
 // Portals where agents can sign in with their cell. Company names are shown on the sign-in and Team pages.
-export const AGENT_PORTALS = { 'hamele-26-244': { company: 'UC Hunting Properties & United Country Midwest Lifestyle Properties', admin: 'Travis' } };
+// code: the company code a new agent types when signing up in the Novak app (novakgs.com/app) to join this portal
+// (Gregg, Dec 20: "that code is what registers that user to the specific portal they should see... 'uchp'").
+// Each code must be unique; letters and numbers, any case. A new company portal gets its code here.
+export const AGENT_PORTALS = { 'hamele-26-244': { company: 'UC Hunting Properties & United Country Midwest Lifestyle Properties', admin: 'Travis', code: 'uchp' } };
+export const portalByCode = (c) => {
+  const k = String(c || '').trim().toLowerCase();
+  return k ? Object.keys(AGENT_PORTALS).find((j) => String(AGENT_PORTALS[j].code || '').toLowerCase() === k) || '' : '';
+};
 
 export const AGENT_COOKIE = 'nv_agent';
 const PENDING_COOKIE = 'nv_agent_p';
