@@ -91,7 +91,8 @@ export async function projectCards(bucket, job, list, isAdmin) {
     if (p.quote) { card.quote = { ...p.quote, from: 'gregg' }; return card; }
     if (!p.order || !orders) return card;
     const words = String(p.order).toLowerCase();
-    const hit = orders.find((r) => [r.order.address, r.order.parcel, r.order.notes, r.order.company, r.order.name]
+    // the requester's name is never shown on the card; it is only one more place the words can appear
+    const hit = orders.find((r) => [r.order.address, r.order.parcel, r.order.notes, r.order.company, r.order.landowner, r.order.accessNotes, r.order.name]
       .map((x) => String(x || '').toLowerCase()).join(' ').includes(words));
     if (!hit) { if (isAdmin) card.adminNote = `No quote request from this portal mentions “${p.order}” yet.`; return card; }
     const o = hit.order;
