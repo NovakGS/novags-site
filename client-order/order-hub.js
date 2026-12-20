@@ -743,7 +743,7 @@
         var pts = [].concat.apply([], rings), lat0 = pts.reduce(function (a, p) { return a + p[1]; }, 0) / pts.length, k = Math.cos(lat0 * Math.PI / 180);
         var xs = pts.map(function (p) { return p[0] * k; }), ys = pts.map(function (p) { return p[1]; });
         var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
-        var W = 120, H = 120, pad = 10, sc = Math.min((W - 2 * pad) / (x1 - x0 || 1), (H - 2 * pad) / (y1 - y0 || 1));
+        var W = 120, H = 120, pad = 8, sc = Math.min((W - 2 * pad) / (x1 - x0 || 1), (H - 2 * pad) / (y1 - y0 || 1));
         var ox = (W - (x1 - x0) * sc) / 2, oy = (H - (y1 - y0) * sc) / 2;
         return '<svg class="ip-map" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Property outline">' + rings.map(function (r) {
           return '<polygon points="' + r.map(function (p) { return ((p[0] * k - x0) * sc + ox).toFixed(1) + ',' + ((y1 - p[1]) * sc + oy).toFixed(1); }).join(' ') + '"/>';
