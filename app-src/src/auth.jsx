@@ -55,7 +55,7 @@ function RegisterStep({ info, phone, shown, testpw, onSent, onBack }) {
           <label className="l">Last name<input type="text" autoComplete="family-name" maxLength={40} required value={last} onChange={(e) => setLast(e.target.value)} /></label>
         </div>
         <label className="l">Email<input type="email" inputMode="email" autoComplete="email" maxLength={120} required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label className="l">Company code<input type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={40} required value={company} onChange={(e) => setCompany(e.target.value)} /></label>
+        <label className="l">Company code<input type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={40} required value={company} onChange={(e) => setCompany(e.target.value)} /></label>
         <button className="btn big" type="submit" disabled={busy}>Text Me a Code</button>
       </form>
       <p className="faint">By signing up, you agree to get one-time sign-in texts from Novak Geospatial Solutions™. Message and data rates may apply. <a href="/privacy/">Privacy</a></p>

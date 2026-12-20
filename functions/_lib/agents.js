@@ -122,8 +122,10 @@ export const projectsScript = (list) => `<script>window.NV_PROJECTS=${JSON.strin
 // Each code must be unique; letters and numbers, any case. A new company portal gets its code here.
 export const AGENT_PORTALS = { 'hamele-26-244': { company: 'UC Hunting Properties & United Country Midwest Lifestyle Properties', admin: 'Travis', code: 'uchp' } };
 export const portalByCode = (c) => {
-  const k = String(c || '').trim().toLowerCase();
-  return k ? Object.keys(AGENT_PORTALS).find((j) => String(AGENT_PORTALS[j].code || '').toLowerCase() === k) || '' : '';
+  // letters and numbers only, any case: a space, period, quote mark or bold marks copied with the code don't count
+  const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const k = norm(c);
+  return k ? Object.keys(AGENT_PORTALS).find((j) => norm(AGENT_PORTALS[j].code) === k) || '' : '';
 };
 
 export const AGENT_COOKIE = 'nv_agent';

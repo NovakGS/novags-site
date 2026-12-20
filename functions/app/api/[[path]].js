@@ -144,14 +144,19 @@ const ROUTES = {
       return sendCode(ctx, phone, on[0].portal, {});
     }
     // wrong company codes: 5 per connection an hour, so a code can't be guessed by trying many
-    await d.prepare(`CREATE TABLE IF NOT EXISTS ${mode.P}appjoinfails (id INTEGER PRIMARY KEY, ip TEXT, ts INTEGER)`).run();
-    const now = Date.now();
-    const fails = ((await d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}appjoinfails WHERE ip = ? AND ts > ?`).bind(ctx.ip, now - 3600e3).first()) || {}).n || 0;
-    if (fails >= 5) return oops('Too many company codes didn’t match. Please wait an hour, or call or text (608) 820-0224.', 429);
+    // (live only: a test copy already asks for the test copy password, so strangers can't reach this step there)
+    const now = Date.now(), limit = !mode.test;
+    let fails = 0;
+    if (limit) {
+      await d.prepare(`CREATE TABLE IF NOT EXISTS ${mode.P}appjoinfails (id INTEGER PRIMARY KEY, ip TEXT, ts INTEGER)`).run();
+      fails = ((await d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}appjoinfails WHERE ip = ? AND ts > ?`).bind(ctx.ip, now - 3600e3).first()) || {}).n || 0;
+      if (fails >= 5) return oops('Too many company codes didn’t match. Please wait an hour, or call or text (608) 820-0224.', 429);
+    }
     const job = portalByCode(body.company);
     if (!job) {
-      await d.prepare(`INSERT INTO ${mode.P}appjoinfails (ip, ts) VALUES (?, ?)`).bind(ctx.ip, now).run();
-      return oops(`That company code didn’t match. Check it with your company, or call or text (608) 820-0224. ${Math.max(0, 4 - fails)} tries left this hour.`, 400);
+      if (limit) await d.prepare(`INSERT INTO ${mode.P}appjoinfails (ip, ts) VALUES (?, ?)`).bind(ctx.ip, now).run();
+      const typed = String(body.company || '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, 30);
+      return oops(`The company code${typed ? ` “${typed}”` : ''} didn’t match. Check it with your company, or call or text (608) 820-0224.${limit ? ` ${Math.max(0, 4 - fails)} tries left this hour.` : ''}`, 400);
     }
     return sendCode(ctx, phone, job, { n: `${first} ${last}`, f: first, m: email, r: 1 });
   },
