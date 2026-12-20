@@ -21,7 +21,7 @@
 // Saved file links (table go_links) are added from this admin page. The label stays here.
 
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
-import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError } from '../api/quote.js';
+import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError, ADMIN_BY_LINE } from '../api/quote.js';
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
@@ -841,9 +841,9 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   ${flash ? `<p class="note ok">${flash}</p>` : ''}
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
   ${sample ? '' : `<h2>Password</h2>${pwBlock}`}
-  ${orders.length ? `<h2>Package Orders</h2><p class="sub">Sent from the order form on this page. Each one also goes to your Quote Requests list and alert email${orders.some((o) => o.admin) ? '; ones marked Test were sent from your own admin view and went nowhere else' : ''}.</p>
+  ${orders.length ? `<h2>Package Orders</h2><p class="sub">Sent from the order form on this page. Each one also goes to your Quote Requests list and alert email, including ones you send from your admin view (marked Admin)${orders.some((o) => o.admin && !o.sharepoint) ? '. Ones marked Test were sent from your admin view before Dec 20 and went nowhere else' : ''}.</p>
   <div class="card"><table><tbody>${orders.map((o) => `<tr><td><details><summary><span class="chev">›</span><b>${fmtTime(Date.parse(o.at))}</b>
-    <span class="muted"> · ${esc(o.order && o.order.name)} · ${esc(o.order && o.order.pkg)}${o.order && o.order.addOn3d ? ' + 3D' : ''}${o.admin ? ' · Test' : ''}${!o.admin && o.sharepoint && !o.sharepoint.ok ? ' · not in SharePoint' : ''}</span></summary>
+    <span class="muted"> · ${esc(o.order && o.order.name)} · ${esc(o.order && o.order.pkg)}${o.order && o.order.addOn3d ? ' + 3D' : ''}${o.admin ? (o.sharepoint ? ' · Admin' : ' · Test') : ''}${o.sharepoint && !o.sharepoint.ok ? ' · not in SharePoint' : ''}</span></summary>
     <ul class="tl">${[['Email', o.order && o.order.email], ['Phone', o.order && o.order.phone], ...(o.lines || []), ['Notes', o.order && o.order.notes]]
       .filter(([, v]) => v).map(([k, v]) => `<li><span class="k">${esc(k)}</span> · ${esc(v)}</li>`).join('')}</ul></details></td></tr>`).join('')}</tbody></table></div>` : ''}
   ${agentsBlock}<h2>Overview</h2>${tiles}${byLink}
@@ -1034,7 +1034,8 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     if (!(agent && agent.mode.test)) waitUntil(logEvents(env, request, job, sid, list));   // the test copy logs nothing
     return new Response(null, { status: 204 });
   }
-  // package order from the page's order form (How It Works, Step 1). Signed-in clients only, never the admin bar.
+  // package order from the page's order form (How It Works, Step 1). Signed-in clients, and Gregg from the admin view:
+  // his go to the list and alert email too, marked "Submitted by: Novak admin" (Gregg, Dec 20: "Let admin submit too").
   if (rest.length === 1 && rest[0] === '_order') {
     const jsonOut = (body, status = 200) => new Response(JSON.stringify(body), { status,
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
@@ -1053,15 +1054,15 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     const at = new Date().toISOString();
     if (agent && agent.mode.test) return jsonOut({ ok: true, test: true, ref: 'test-copy' });   // test copy: saved nowhere
     if (agent) agent = await agentSession(request, env, bucket, job, false);
-    const rec = { at, job, admin, ...(agent ? { agent: { name: agent.name, phone: agent.phone } } : {}), order, lines: packageOrderLines(order), sharepoint: null };
+    const rec = { at, job, admin, ...(agent ? { agent: { name: agent.name, phone: agent.phone } } : {}), order,
+      lines: [...(admin ? [ADMIN_BY_LINE] : []), ...packageOrderLines(order)], sharepoint: null };
     // always keep a copy in R2 first, so an order is never lost if SharePoint or email is down
     const ref = `${at.replace(/[:.]/g, '-')}-${newSid()}`;
     const key = `_orders/${job}/${ref}.json`;
     await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } });
     if (!admin) waitUntil(logEvents(env, request, job, sid, [['order', `${order.pkg}${order.addOn3d ? ' + 3D' : ''} · ${order.name}`]]));
-    if (admin) return jsonOut({ ok: true, test: true, ref });   // Gregg testing from the admin view: saved in R2 only, no list item or email
     try {
-      rec.sharepoint = await savePackageOrder(env, job, title, order);
+      rec.sharepoint = await savePackageOrder(env, job, title, order, { admin });
     } catch (e) {
       rec.sharepoint = { ok: false, reason: String(e && e.message || e).slice(0, 300) };
       console.error('package order to SharePoint failed:', rec.sharepoint.reason);
@@ -1069,7 +1070,8 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     try { await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } }); } catch {}
     return jsonOut({ ok: true, ref });
   }
-  // Step 2 land access details (How It Works, Step 2). Signed-in clients only. Goes onto the Step 1 request's list item.
+  // Step 2 land access details (How It Works, Step 2). Signed-in clients and the admin view, like Step 1. Goes onto the
+  // Step 1 request's list item.
   if (rest.length === 1 && rest[0] === '_access') {
     const jsonOut = (body, status = 200) => new Response(JSON.stringify(body), { status,
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
@@ -1088,12 +1090,11 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     let title = '';
     try { const m = await bucket.get(`${job}/manifest.json`); if (m) { const j = await m.json(); title = String(j.site || j.title || ''); } } catch {}
     const at = new Date().toISOString();
-    const rec = { at, job, admin, orderRef: ref, access: acc, lines: packageAccessLines(acc), sharepoint: null };
+    const rec = { at, job, admin, orderRef: ref, access: acc, lines: [...(admin ? [ADMIN_BY_LINE] : []), ...packageAccessLines(acc)], sharepoint: null };
     const key = `_access/${job}/${at.replace(/[:.]/g, '-')}-${newSid()}.json`;
     await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } });
-    if (admin) return jsonOut({ ok: true, test: true });   // admin view: R2 only
     try {
-      rec.sharepoint = await savePackageAccess(env, job, title, itemId, acc);
+      rec.sharepoint = await savePackageAccess(env, job, title, itemId, acc, { admin });
     } catch (e) {
       rec.sharepoint = { ok: false, reason: String(e && e.message || e).slice(0, 300) };
       console.error('access details to SharePoint failed:', rec.sharepoint.reason);
