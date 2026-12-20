@@ -46,8 +46,8 @@ function RegisterStep({ info, phone, shown, testpw, onSent, onBack }) {
   };
   return (
     <Solo info={info}>
-      <div><p className="kicker">New User Sign-Up</p><h1>Welcome to the Novak App</h1></div>
-      <p className="muted">We don’t have <b>{shown}</b> yet. Add your name and email, and type the company code your company gave you. We’ll text that number a 6-digit code to finish signing up.</p>
+      <div><p className="kicker">New User Sign-Up</p><h1>Company Portal and Listings</h1></div>
+      <p className="muted">Single-time registration, no need to log-in again for 30 days from this device.</p>
       {error ? <p className="err" role="alert">{error}</p> : null}
       <form className="f" onSubmit={submit}>
         <div className="two">
