@@ -7,6 +7,7 @@ const PAGE_W = 612, PAGE_H = 792, MARGIN = 43.2, CONTENT_W = PAGE_W - 2 * MARGIN
 const FOOTER = 'Novak Geospatial Solutions™, a BUCK2NINETY LLC company  |  info@novakgs.com  |  608-820-0224  |  novakgs.com';
 const NOVAK = { name: 'Gregg Sosoka', company: 'Novak Geospatial Solutions™', email: 'info@novakgs.com', phone: '608-820-0224' };
 export const KEYS = ['base', 'p1', 'p2', 'p3'];
+const ACCESS_NOTE = 'This quote depends on Novak|GS having access to the interior of the property for drone launch sites. If launch sites inside the property can’t be reached, the scope and price will be reviewed with you before any work is done.';
 const MILES_INCLUDED = 50, MILE_RATE = 0.76, VALID_DAYS = 30;      // RE_Forms\re_pricing.json
 
 const SCOPE = {
@@ -327,6 +328,10 @@ function form3(c, d) {
   const B = d.prices, o = d.options, pr = d.property, cl = d.client, pkg = o.package, upto = KEYS.indexOf(pkg), skip = !!o.skip_see && pkg !== 'base', noGround = !!o.no_ground && !skip, fly = !!o.map3d && pkg !== 'p3';
   const q = price(B, o, d.acres), head = (k) => `${quoted(B.packages[k].name)} · ${B.packages[k].full}`, HS = 9.4, TS = 7.6, BS = 7.9, BL = 9.6;
   const f = new Flow(c, 'Form 3', 'Scope of Work and Quote', 'Real Estate Listing Media and Land Intelligence Packages'); f.y += 4;
+  // Gregg, Dec 20: the banner says the quote depends on getting into the property for launch sites
+  const bl = split(ACCESS_NOTE, 8.6, CONTENT_W - 18, true), bh = 9 + bl.length * 11;
+  c.rect(MARGIN, f.y - bh, CONTENT_W, bh, { fill: TINT }); c.rect(MARGIN, f.y - bh, 2.5, bh, { fill: ORANGE });
+  bl.forEach((l, i) => c.text(MARGIN + 10, f.y - 12.5 - i * 11, l, 8.6, { bold: true, color: NAVY })); f.y -= bh + 7;
   f.grid([['Quote #', 'quote_no', d.quoteNo], ['Date', 'quote_date', d.date], ['Job #', 'job_no', d.job || 'Assigned when signed'], ['Valid Through', 'valid_through', d.valid], ['Prepared For', 'client_name', cl.name], ['Brokerage', 'brokerage', cl.company],
     ['Email', 'client_email', cl.email], ['Phone', 'client_phone', cl.phone], ['Property', 'property_location', pr.address], ['Town / County', 'town_county', [pr.town, countyPhrase(pr.county), 'WI'].filter(Boolean).join(', ')],
     ['Tax Parcel #(s)', 'parcels', pr.rows.map((p) => p.id).join(', ')], ['Acres', 'acres', fix(pr.acres)]], 62, 14.5, 12, 8);
