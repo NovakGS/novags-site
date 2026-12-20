@@ -52,6 +52,7 @@ export const PORTAL_LISTINGS = {
 export const PORTAL_PROJECTS = {
   'hamele-26-244': [
     { id: 'tamarack-305', name: 'Tamarack 305', kind: 'Quote', status: 'Awaiting Your Review', order: 'tamarack',
+      discountPct: 40, discountLabel: 'Discount (40%)',   // Gregg, Dec 20: "40% off"
       where: 'Columbia County', ac: 'About 305 acres, 10 tax parcels in a North and a South block',
       // Tamarack 305 North.kml and Tamarack 305 South.kml (Wisconsin Statewide Parcels V12, read Dec 20, 2026)
       shape: [
