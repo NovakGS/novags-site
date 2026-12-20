@@ -732,6 +732,49 @@
     tab.textContent = 'UC Listing Pages';
     how.innerHTML = '<section class="sec"><p class="kick">UC Listing Pages</p><h2>Your Listing Pages</h2>' +
       '<p class="body">Every Land Package delivered for UC Hunting Properties and United Country Midwest Lifestyle Properties is in the pane to the right, each with a link to its customer-facing listing page. New listings are added as they&rsquo;re finished.</p><p class="body oh-ulb"><b>These are the links that will be posted under your listings&rsquo; web addresses.</b></p></section>';
+    // In progress (Gregg, Dec 20): quotes and projects not yet delivered go in this left pane, under the text above;
+    // live listings stay on the right. The cards come from the server (window.NV_PROJECTS, PORTAL_PROJECTS in
+    // functions/_lib/agents.js), with each quote read from the request sent through this portal's Step 1 form.
+    var PJ = Array.isArray(window.NV_PROJECTS) ? window.NV_PROJECTS : [];
+    if (PJ.length) {
+      var ipx = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+      var ipMap = function (rings) {
+        if (!Array.isArray(rings) || !rings.length) return '';
+        var pts = [].concat.apply([], rings), lat0 = pts.reduce(function (a, p) { return a + p[1]; }, 0) / pts.length, k = Math.cos(lat0 * Math.PI / 180);
+        var xs = pts.map(function (p) { return p[0] * k; }), ys = pts.map(function (p) { return p[1]; });
+        var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
+        var W = 120, H = 120, pad = 8, sc = Math.min((W - 2 * pad) / (x1 - x0 || 1), (H - 2 * pad) / (y1 - y0 || 1));
+        var ox = (W - (x1 - x0) * sc) / 2, oy = (H - (y1 - y0) * sc) / 2;
+        return '<svg class="ip-map" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Property outline">' + rings.map(function (r) {
+          return '<polygon points="' + r.map(function (p) { return ((p[0] * k - x0) * sc + ox).toFixed(1) + ',' + ((y1 - p[1]) * sc + oy).toFixed(1); }).join(' ') + '"/>';
+        }).join('') + '</svg>';
+      };
+      var ipCard = function (p) {
+        var q = p.quote, body;
+        if (q && (q.lines && q.lines.length || q.estimate || q.total)) {
+          var rows = (q.lines || []).map(function (l) { return '<div><dt>' + ipx(l[0]) + '</dt><dd>' + ipx(l[1]) + '</dd></div>'; }).join('');
+          var tot = '';
+          if (q.estimate) tot += '<div class="ip-tr' + (q.total ? '' : ' ip-big') + '"><span>Estimated Total, Before Discounts</span><b>' + ipx(q.estimate) + '</b></div>';
+          if (q.discount) tot += '<div class="ip-tr"><span>' + ipx(q.discount.label) + '</span><b>' + ipx(q.discount.amount) + '</b></div>';
+          if (q.total) tot += '<div class="ip-tr ip-big"><span>' + ipx(q.totalLabel || 'Your Price') + '</span><b>' + ipx(q.total) + '</b></div>';
+          body = (rows ? '<dl class="ip-q">' + rows + '</dl>' : '') + (tot ? '<div class="ip-tot">' + tot + '</div>' : '') +
+            '<p class="ip-n">' + (q.note ? ipx(q.note) + ' ' : '') + 'Questions or changes? Call or text Gregg at <a href="tel:+16088200224">608-820-0224</a>.</p>';
+        } else {
+          body = '<p class="ip-w">The quote details will appear here once they&rsquo;re ready for your review.</p>';
+        }
+        return '<article class="ip-c" id="ip-' + ipx(p.id) + '"><div class="ip-hd">' + ipMap(p.shape) +
+          '<div class="ip-ti"><span class="ip-top"><b>' + ipx(p.name) + '</b><em class="ip-k">' + ipx(p.kind || 'Project') + '</em>' +
+          (p.status ? '<em class="ip-s">' + ipx(p.status) + '</em>' : '') + '</span>' +
+          '<span class="ip-m">' + [p.where, p.ac].filter(Boolean).map(ipx).join(' &middot; ') + '</span></div></div>' + body +
+          (p.adminNote ? '<p class="ip-ad">Admin only: ' + ipx(p.adminNote) + '</p>' : '') + '</article>';
+      };
+      var ip = document.createElement('section');
+      ip.className = 'sec oh-ip';
+      ip.innerHTML = '<p class="kick">In Progress</p><h2>Quotes &amp; Projects in Progress</h2>' +
+        '<p class="body">Quotes waiting on your review and Land Packages being made. Once a Land Package is delivered, its listing moves to the pane on the right.</p>' +
+        '<div class="ip-l">' + PJ.map(ipCard).join('') + '</div>';
+      how.appendChild(ip);
+    }
     var L = window.NV_LISTINGS;
     var uc = document.createElement('section');
     uc.className = 'pstage puc'; uc.setAttribute('aria-label', 'UC listing pages'); uc.hidden = true;
