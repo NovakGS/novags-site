@@ -1,0 +1,77 @@
+/* The Novak app's own additions to the portal styles (portal.css, copied from /portal-assets/). */
+html,body{min-height:100%}body{padding-top:env(safe-area-inset-top);overscroll-behavior-y:none}
+.hd{top:0}.hd img{height:38px}
+.hide-sm{display:none}@media (min-width:600px){.hide-sm{display:inline}}
+.loading{padding:24px;text-align:center;color:var(--faint);font-weight:600}
+.solo .card{gap:14px}.solo .logo img{height:54px}
+.btn.face{gap:10px}.btn.pick{justify-content:space-between;width:100%;text-transform:none;letter-spacing:0}
+.btn.pick .faint{font-weight:600}
+/* install guide */
+.install{display:flex;flex-direction:column;gap:10px}
+.install.mini{flex-direction:row;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.install.mini img{border-radius:10px;flex:none}.install.mini span{flex:1;min-width:0}.install.mini b{display:block;font-size:14px}.install.mini small{display:block;color:var(--muted);font-size:12px}
+ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:15px}
+.share-ic{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#eef2f7;color:#1a73e8;vertical-align:middle}
+/* Face ID offer: a bottom sheet on phones, centered on a computer */
+.sheet-back{position:fixed;inset:0;z-index:60;background:rgba(10,13,18,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:440px;background:#fff;border-radius:18px 18px 0 0;padding:26px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;text-align:center}
+@media (min-width:700px){.sheet-back{align-items:center}.sheet{border-radius:16px;padding-bottom:22px}}
+.sheet .big-ic{color:var(--olive);display:grid;place-items:center}.sheet .btn.big{width:100%}
+/* home: the portal's five sections */
+.welcome h1{margin-top:2px}
+.secs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
+@media (min-width:700px){.secs{grid-template-columns:repeat(5,1fr)}}
+.sec{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);font-weight:700;font-size:14px;text-decoration:none}
+.sec:hover{border-color:#b3c1cc}.sec.req{background:var(--orange);border-color:var(--orange);color:#fff}
+@media (max-width:699px){.sec.req{grid-column:1/-1;justify-content:center}}
+.stack{display:flex;flex-direction:column;gap:10px}.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sh h2{margin:0}
+/* listing cards: the portal's Listings card, plus the app's buttons */
+.lcards{display:grid;gap:12px}
+.lcard{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+@media (min-width:760px){.lcard{flex-direction:row}.lcard-img{width:300px;flex:none;aspect-ratio:auto!important;min-height:200px}}
+.lcard-img{display:block;aspect-ratio:16/9;background:var(--tint) center/cover no-repeat}
+.lcard-bd{padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.lcard-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lcard-h h3{margin:0;font-size:19px}
+.lcard p{margin:0}.sm{font-size:13px}
+.lcard-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.lcard-act .btn{gap:6px;min-height:44px;text-transform:none;letter-spacing:0}
+.soon-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--navy)}.soon-h h2{margin:0}
+.stack-btns{display:flex;flex-direction:column;gap:8px;margin-top:6px}.stack-btns .btn{justify-content:flex-start;gap:10px;text-transform:none;letter-spacing:0}
+/* share sheet */
+.sheet.share{max-height:calc(100dvh - 24px);overflow:auto}
+.shbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.shbtns .btn{gap:8px;text-transform:none;letter-spacing:0}
+.sheet .faint.sm{word-break:break-all}
+.qr{width:min(220px,60vw);margin:4px auto}.qr svg{width:100%;height:auto;display:block}
+/* a live page (the portal, a listing page) inside the app */
+.live{position:fixed;inset:0;display:flex;flex-direction:column;background:#fff;z-index:30}
+.live-bar{flex:none;display:flex;align-items:center;gap:6px;height:48px;padding:env(safe-area-inset-top) 8px 0;box-sizing:content-box;background:var(--navy);color:#fff}
+.live-back,.live-act{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px;border:0;border-radius:8px;background:none;color:#fff;font:700 14px "Open Sans",sans-serif;text-decoration:none;cursor:pointer}
+.live-back:hover,.live-act:hover{background:rgba(255,255,255,.12)}
+.live-t{flex:1;min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.live iframe{flex:1;width:100%;border:0;display:block;background:#fff}
+.live-load{position:absolute;left:0;right:0;top:calc(48px + env(safe-area-inset-top));pointer-events:none}
+.tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+/* Novak colors (Gregg, Dec 18: "The color scheme should be Novak colors for the app. 1F3444 for the blue"): the logo's
+   navy blue for buttons, headings and links, orange for accents and Request, black for text. Replaces the portal's olive. */
+:root{--olive:#1F3444;--olive-btn:#2c4a60;--tint:#e8eef3;--navy:#1F3444;--navy-dark:#15242f;--or-dark:#c95f12}
+.btn:hover{background:var(--navy-dark)}.btn.ghost:hover{background:#f3f6f8}
+.btn.accent,.side .req{background:var(--orange);color:#fff}.btn.accent:hover,.side .req:hover{background:var(--or-dark)}
+.tabs a.req{color:var(--orange)}
+.prop:hover{border-color:#b3c1cc}.empty{border-color:#c9d3db;background:#f8fafb}
+.track li.done .b{background:var(--navy);border-color:var(--navy)}.track li.done::before{background:var(--navy)}
+.bar i{background:var(--navy)}
+.side a.on{background:var(--tint);box-shadow:inset 3px 0 0 var(--orange)}
+.solo .card{border-top-color:var(--orange)}
+.welcome{border-top:3px solid var(--orange)}
+.banner.dev{background:#3a2a12}
+.check:has(input:checked){border-color:var(--navy);box-shadow:inset 3px 0 0 var(--orange)}
+.sheet .big-ic{color:var(--navy)}
+.card.welcome{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.hd .co b{white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
+@media (max-width:599px){.hd .co b{font-size:13px}}
+.note-lock{margin:0;padding:8px 10px;border-left:3px solid var(--orange);background:#fff6ee;border-radius:6px;font-size:13px;text-align:left}
+/* Menu (the app's own screen beside the portal) */
+.menu .live-bar{position:sticky;top:0;z-index:20}
+.menu-in{max-width:760px;margin:0 auto;padding:16px 14px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.live-logo img{border-radius:6px;display:block}
