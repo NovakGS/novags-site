@@ -9,6 +9,7 @@
   1156.4
  ],
  "logo": "logo.png",
+ "client_logo": "sample-client-logo.png",
  "limits": "https://maps.novakgs.com/samples/volumetrics/limits.geojson",
  "grid_label_res": 0.21771472116584786,
  "grid_line_res": 1.524003048160935,
