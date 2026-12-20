@@ -77,7 +77,9 @@ export function SignIn({ info, onDone }) {
   return (
     <Solo info={info}>
       <div><p className="kicker">Client Sign-In</p><h1>Novak App</h1></div>
-      <p className="muted">Enter your cell number, and we’ll text you a 6-digit code to sign in. It’s the same sign-in as your company portal. You’ll stay signed in on this device for 30 days.</p>
+      {/* Gregg's wording, Dec 20 */}
+      <p className="muted">Returning users: Sign in with your cell phone and you’ll stay signed in for 30 days.</p>
+      <p className="muted">New Users: Have the ‘company code’ you were provided for the next screen to log-in for the first time.</p>
       {error ? <p className="err" role="alert">{error}</p> : null}
       <form className="f" onSubmit={submit}>
         <label className="l">Cell phone<input type="tel" inputMode="tel" autoComplete="tel" placeholder="(608) 555-0123" required value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
@@ -89,7 +91,7 @@ export function SignIn({ info, onDone }) {
         <button className="btn big" type="submit" disabled={busy}>Continue</button>
       </form>
       <p className="faint">By entering your cell, you agree to get a one-time sign-in text from Novak Geospatial Solutions™. Message and data rates may apply. <a href="/privacy/">Privacy</a></p>
-      <p className="faint">First time here? Enter your cell, and you’ll sign up with your name, email and your company code. Questions? Call or text <a href="tel:+16088200224">{TEL}</a>.</p>
+      <p className="faint">Questions? Call or text <a href="tel:+16088200224">{TEL}</a>.</p>
       <InstallCard compact />
     </Solo>
   );
