@@ -611,6 +611,9 @@ export async function onRequestPost({ request, env }) {
 // Gregg's own submissions from the admin view go the same way (Gregg, Dec 20: "Let admin submit too"), marked
 // "Submitted by: Novak admin" in the item's details and the alert email, so he can tell them apart.
 export const ADMIN_BY_LINE = ['Submitted by', 'Novak admin'];
+// Where it was sent from, for the alert emails: a company portal by its own name and address (by.portal, by.page),
+// any other client page by its title and /clients/<job>/ address.
+const pageLabel = (job, title, by = {}) => `${by.portal ? 'the company portal' : 'the client page'} ${escHtml(title || job)} (${escHtml(by.page || `/clients/${job}/`)})`;
 export const ORDER_CHOICES = {
   listingStatus: ['Coming Soon', 'Active', 'Prospective'],
   propertyType: ['Farm', 'Recreation/Hunting', 'Commercial', 'Lots/Development', 'Home/Structure on Acreage', 'Other'],
@@ -727,7 +730,7 @@ async function sendOrderAlert(env, token, list, job, title, o, lines, by = {}) {
   try {
     const rows = [['Name', o.name], ['Company/Business', o.company], ['Email', o.email], ['Phone', o.phone], ...lines, ['Notes', o.notes], ...orderAccessLines(o)].filter(([, v]) => v);
     const link = list && list.webUrl ? `<p><a href="${escHtml(list.webUrl)}">Open the quote list in SharePoint</a></p>` : '';
-    const html = `<p>New package order ${by.admin ? 'sent from your admin view on' : 'from'} the client page ${escHtml(title || job)} (/clients/${escHtml(job)}/).</p>`
+    const html = `<p>New package order ${by.admin ? 'sent from your admin view on' : 'from'} ${pageLabel(job, title, by)}.</p>`
       + `<table cellpadding="4">${rows.map(([k, v]) => `<tr><td><b>${escHtml(k)}</b></td><td>${escHtml(v)}</td></tr>`).join('')}</table>${link}`;
     const message = {
       subject: `${by.admin ? 'Admin: ' : ''}New package order: ${o.name} · ${o.pkg}${o.addOn3d ? ' + 3D' : ''}`,
@@ -798,7 +801,7 @@ async function sendAccessAlert(env, token, list, job, title, a, by = {}) {
   const from = String(env.QUOTE_ALERT_FROM || 'info@novakgs.com').trim();
   try {
     const rows = [...(by.admin ? [ADMIN_BY_LINE] : []), ...packageAccessLines(a)];
-    const html = `<p>Land access details ${by.admin ? 'sent from your admin view on' : 'from'} the client page ${escHtml(title || job)} (/clients/${escHtml(job)}/). They didn't match a request in the quote list, so here they are.</p>`
+    const html = `<p>Land access details ${by.admin ? 'sent from your admin view on' : 'from'} ${pageLabel(job, title, by)}. They didn't match a request in the quote list, so here they are.</p>`
       + `<table cellpadding="4">${rows.map(([k, v]) => `<tr><td><b>${escHtml(k)}</b></td><td>${escHtml(v)}</td></tr>`).join('')}</table>`;
     const message = {
       subject: `${by.admin ? 'Admin: ' : ''}Land access details: ${title || job}`,

@@ -1052,6 +1052,9 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     }
     let title = '';
     try { const m = await bucket.get(`${job}/manifest.json`); if (m) { const j = await m.json(); title = String(j.site || j.title || ''); } } catch {}
+    // a company portal is named for the portal, not the job folder it is stored under (Gregg, Dec 20: "Fix the label")
+    const where = { page: jobBase(job), portal: !!portalOf(job) };
+    if (where.portal && NAMES[job]) title = NAMES[job].title;
     const at = new Date().toISOString();
     if (agent && agent.mode.test) return jsonOut({ ok: true, test: true, ref: 'test-copy' });   // test copy: saved nowhere
     if (agent) agent = await agentSession(request, env, bucket, job, false);
@@ -1063,7 +1066,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } });
     if (!admin) waitUntil(logEvents(env, request, job, sid, [['order', `${order.pkg}${order.addOn3d ? ' + 3D' : ''} · ${order.name}`]]));
     try {
-      rec.sharepoint = await savePackageOrder(env, job, title, order, { admin });
+      rec.sharepoint = await savePackageOrder(env, job, title, order, { admin, ...where });
     } catch (e) {
       rec.sharepoint = { ok: false, reason: String(e && e.message || e).slice(0, 300) };
       console.error('package order to SharePoint failed:', rec.sharepoint.reason);
@@ -1090,12 +1093,15 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     }
     let title = '';
     try { const m = await bucket.get(`${job}/manifest.json`); if (m) { const j = await m.json(); title = String(j.site || j.title || ''); } } catch {}
+    // a company portal is named for the portal, not the job folder it is stored under (Gregg, Dec 20: "Fix the label")
+    const where = { page: jobBase(job), portal: !!portalOf(job) };
+    if (where.portal && NAMES[job]) title = NAMES[job].title;
     const at = new Date().toISOString();
     const rec = { at, job, admin, orderRef: ref, access: acc, lines: [...(admin ? [ADMIN_BY_LINE] : []), ...packageAccessLines(acc)], sharepoint: null };
     const key = `_access/${job}/${at.replace(/[:.]/g, '-')}-${newSid()}.json`;
     await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } });
     try {
-      rec.sharepoint = await savePackageAccess(env, job, title, itemId, acc, { admin });
+      rec.sharepoint = await savePackageAccess(env, job, title, itemId, acc, { admin, ...where });
     } catch (e) {
       rec.sharepoint = { ok: false, reason: String(e && e.message || e).slice(0, 300) };
       console.error('access details to SharePoint failed:', rec.sharepoint.reason);
