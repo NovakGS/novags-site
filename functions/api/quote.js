@@ -608,6 +608,12 @@ export async function onRequestPost({ request, env }) {
 // Package orders from a signed-in client page (functions/clients/[[path]].js, POST /clients/<job>/_order).
 // The client page checks the job's session cookie first, so no Turnstile here. The order is saved as a
 // "Quote Requests" list item (Source "client:<job>") and Gregg gets the usual alert email. Nothing goes to the client.
+// Gregg's own submissions from the admin view go the same way (Gregg, Dec 20: "Let admin submit too"), marked
+// "Submitted by: Novak admin" in the item's details and the alert email, so he can tell them apart.
+export const ADMIN_BY_LINE = ['Submitted by', 'Novak admin'];
+// Where it was sent from, for the alert emails: a company portal by its own name and address (by.portal, by.page),
+// any other client page by its title and /clients/<job>/ address.
+const pageLabel = (job, title, by = {}) => `${by.portal ? 'the company portal' : 'the client page'} ${escHtml(title || job)} (${escHtml(by.page || `/clients/${job}/`)})`;
 export const ORDER_CHOICES = {
   listingStatus: ['Coming Soon', 'Active', 'Prospective'],
   propertyType: ['Farm', 'Recreation/Hunting', 'Commercial', 'Lots/Development', 'Home/Structure on Acreage', 'Other'],
@@ -683,9 +689,9 @@ function orderAccessLines(o) {
   return [['Landowner', o.landowner || '(blank)'], ['Notify before visits', o.notify ? 'Yes' : 'No'], ['Access notes', o.accessNotes || '(blank)']];
 }
 
-export async function savePackageOrder(env, job, title, o) {
+export async function savePackageOrder(env, job, title, o, by = {}) {
   if (!env.MS_TENANT_ID || !env.MS_CLIENT_ID || !env.SP_SITE_ID || !env.GRAPH_CLIENT_SECRET) return { ok: false, reason: 'sharepoint-not-configured' };
-  const lines = packageOrderLines(o);
+  const lines = [...(by.admin ? [ADMIN_BY_LINE] : []), ...packageOrderLines(o)];
   const token = await getToken(env);
   const list = await ensureList(env, token);
   const siteLocation = o.address || (o.parcel ? `Parcel ${o.parcel}` : '') || (o.lat != null ? `${o.lat.toFixed(6)}, ${o.lng.toFixed(6)}` : '');
@@ -713,21 +719,22 @@ export async function savePackageOrder(env, job, title, o) {
   } catch (err) { console.error('access columns:', err && err.message ? err.message : err); }
   const item = await graph(token, 'POST', `${site(env)}/lists/${list.id}/items`, { fields });
   if (!item.ok) throw new Error(`Order item create failed (${item.status}): ${JSON.stringify(item.data)}`);
-  await sendOrderAlert(env, token, list, job, title, o, lines);
+  await sendOrderAlert(env, token, list, job, title, o, lines, by);
   return { ok: true, id: String(item.data?.id || '') };
 }
 
-async function sendOrderAlert(env, token, list, job, title, o, lines) {
+async function sendOrderAlert(env, token, list, job, title, o, lines, by = {}) {
   const to = String(env.QUOTE_ALERT_TO || 'info@novakgs.com').trim();
   if (!to || to.toLowerCase() === 'off') return;
   const from = String(env.QUOTE_ALERT_FROM || 'info@novakgs.com').trim();
   try {
     const rows = [['Name', o.name], ['Company/Business', o.company], ['Email', o.email], ['Phone', o.phone], ...lines, ['Notes', o.notes], ...orderAccessLines(o)].filter(([, v]) => v);
     const link = list && list.webUrl ? `<p><a href="${escHtml(list.webUrl)}">Open the quote list in SharePoint</a></p>` : '';
-    const html = `<p>New package order from the client page ${escHtml(title || job)} (/clients/${escHtml(job)}/).</p>`
+    const html = `<p>New package order ${by.admin ? 'sent from your admin view on' : 'from'} ${pageLabel(job, title, by)}.</p>`
+      + (by.review ? `<p><a href="${escHtml(by.review)}"><b>Review this request and make the SOW</b></a> (admin sign-in)</p>` : '')
       + `<table cellpadding="4">${rows.map(([k, v]) => `<tr><td><b>${escHtml(k)}</b></td><td>${escHtml(v)}</td></tr>`).join('')}</table>${link}`;
     const message = {
-      subject: `New package order: ${o.name} · ${o.pkg}${o.addOn3d ? ' + 3D' : ''}`,
+      subject: `${by.admin ? 'Admin: ' : ''}New package order: ${o.name} · ${o.pkg}${o.addOn3d ? ' + 3D' : ''}`,
       body: { contentType: 'HTML', content: html },
       toRecipients: to.split(/[,;]\s*/).filter(Boolean).map((address) => ({ emailAddress: { address } })),
     };
@@ -775,7 +782,7 @@ async function ensureAccessColumns(env, token, list) {
     if (!made.ok && made.status !== 409) throw new Error(`Column create failed (${made.status}): ${JSON.stringify(made.data)}`);
   }
 }
-export async function savePackageAccess(env, job, title, itemId, a) {
+export async function savePackageAccess(env, job, title, itemId, a, by = {}) {
   if (!env.MS_TENANT_ID || !env.MS_CLIENT_ID || !env.SP_SITE_ID || !env.GRAPH_CLIENT_SECRET) return { ok: false, reason: 'sharepoint-not-configured' };
   const token = await getToken(env);
   const list = await ensureList(env, token);
@@ -786,19 +793,19 @@ export async function savePackageAccess(env, job, title, itemId, a) {
     if (res.ok) return { ok: true, id: String(itemId) };
     console.error('access details to SharePoint failed:', res.status, JSON.stringify(res.data));
   }
-  await sendAccessAlert(env, token, list, job, title, a);
+  await sendAccessAlert(env, token, list, job, title, a, by);
   return { ok: false, reason: itemId ? 'item-update-failed' : 'no-request-item', emailed: true };
 }
-async function sendAccessAlert(env, token, list, job, title, a) {
+async function sendAccessAlert(env, token, list, job, title, a, by = {}) {
   const to = String(env.QUOTE_ALERT_TO || 'info@novakgs.com').trim();
   if (!to || to.toLowerCase() === 'off') return;
   const from = String(env.QUOTE_ALERT_FROM || 'info@novakgs.com').trim();
   try {
-    const rows = packageAccessLines(a);
-    const html = `<p>Land access details from the client page ${escHtml(title || job)} (/clients/${escHtml(job)}/). They didn't match a request in the quote list, so here they are.</p>`
+    const rows = [...(by.admin ? [ADMIN_BY_LINE] : []), ...packageAccessLines(a)];
+    const html = `<p>Land access details ${by.admin ? 'sent from your admin view on' : 'from'} ${pageLabel(job, title, by)}. They didn't match a request in the quote list, so here they are.</p>`
       + `<table cellpadding="4">${rows.map(([k, v]) => `<tr><td><b>${escHtml(k)}</b></td><td>${escHtml(v)}</td></tr>`).join('')}</table>`;
     const message = {
-      subject: `Land access details: ${title || job}`,
+      subject: `${by.admin ? 'Admin: ' : ''}Land access details: ${title || job}`,
       body: { contentType: 'HTML', content: html },
       toRecipients: to.split(/[,;]\s*/).filter(Boolean).map((address) => ({ emailAddress: { address } })),
     };

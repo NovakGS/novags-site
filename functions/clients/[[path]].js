@@ -21,10 +21,13 @@
 // Saved file links (table go_links) are added from this admin page. The label stays here.
 
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
-import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError } from '../api/quote.js';
+import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError, ADMIN_BY_LINE } from '../api/quote.js';
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
+import { PORTAL_PROJECTS, projectsFor, projectCards, projectsScript } from '../_lib/agents.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
+import { pilotAdminRoute, pilotSummary, pilotHomeBlock } from '../_lib/pilots.js';
+import { requestsRoute, requestsBlock, reviewPath, rememberRequest, rememberedRequest } from '../_lib/sow.js';
 import { adminPasskeyRoute, adminPkButton, withAdminOffer, clearAdminPk } from '../_lib/admin-passkeys.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
@@ -300,7 +303,7 @@ async function noteFail(env, ip) {
 
 // Injected into a client's page: reports which tabs, layers, views and tools they use, and how long they look.
 // Phone layout for client pages: on a phone, map and 3D pages switch to a phone-first layout (phone/v1/phone.js).
-export const PHONE_TAGS = '<link rel="stylesheet" href="/phone/v1/phone.css?v=20261217zc"><script src="/phone/v1/phone.js?v=20261217zb"></script>';
+export const PHONE_TAGS = '<link rel="stylesheet" href="/phone/v1/phone.css?v=20261219a"><script src="/phone/v1/phone.js?v=20261219a"></script>';
 export const BEACON = (base) => `<script>(()=>{const U='${base}_t',q=[];let t,on=Date.now();
 const tx=(e)=>((e&&(e.innerText||e.textContent))||'').replace(/\\s+/g,' ').trim().slice(0,70);
 function send(){if(!q.length)return;const b=JSON.stringify(q.splice(0,40));try{navigator.sendBeacon(U,new Blob([b],{type:'application/json'}))}catch(e){fetch(U,{method:'POST',body:b,keepalive:true})}}
@@ -541,7 +544,7 @@ async function jobInfo(bucket, job) {
   return { job, acc, man, pw };
 }
 
-async function adminHome(env, bucket, cookie, linkNote) {
+async function adminHome(env, bucket, cookie, linkNote, request) {
   const jobs = await listJobs(bucket);
   const infos = await Promise.all(jobs.map((j) => jobInfo(bucket, j)));
   const d = await db(env);
@@ -565,11 +568,13 @@ async function adminHome(env, bucket, cookie, linkNote) {
       <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
       <td><div class="acts"><a class="pill o" href="/clients/${job}/">Open</a><a class="pill" href="/clients/admin/${job}/">Activity &amp; Password</a></div></td></tr>`;
   }).join('');
-  const body = `<h1>Client Projects</h1><p class="sub">${projects.length} project${projects.length === 1 ? '' : 's'} on novakgs.com. Times are Central.</p>
+  const requests = await requestsBlock(bucket).catch(() => '');
+  const body = `${requests}<h1>Client Projects</h1><p class="sub">${projects.length} project${projects.length === 1 ? '' : 's'} on novakgs.com. Times are Central.</p>
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing), so visits and downloads show as 0.</p>'}
   <div class="card"><table><thead><tr><th>Project</th><th class="hide-s">Published</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
   <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'}</tbody></table></div>
   ${portalRows(portals, stats)}
+  ${request ? pilotHomeBlock(await pilotSummary(env, request).catch(() => null)) : ''}
   ${sampleRows(stats)}
   ${qrBlock}
   ${await goSection(env, linkNote)}`;
@@ -766,7 +771,7 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   if (!sample) {
     try {
       const l = await bucket.list({ prefix: `_orders/${job}/`, limit: 100 });
-      orders = (await Promise.all((l.objects || []).map(async (o) => { const r = await bucket.get(o.key); return r ? r.json().catch(() => null) : null; })))
+      orders = (await Promise.all((l.objects || []).map(async (o) => { const r = await bucket.get(o.key), j = r ? await r.json().catch(() => null) : null; return j && { ...j, ref: o.key.split('/').pop().replace(/\.json$/, '') }; })))
         .filter(Boolean).sort((x, y) => String(y.at).localeCompare(String(x.at)));
     } catch {}
   }
@@ -839,11 +844,12 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   ${flash ? `<p class="note ok">${flash}</p>` : ''}
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
   ${sample ? '' : `<h2>Password</h2>${pwBlock}`}
-  ${orders.length ? `<h2>Package Orders</h2><p class="sub">Sent from the order form on this page. Each one also goes to your Quote Requests list and alert email${orders.some((o) => o.admin) ? '; ones marked Test were sent from your own admin view and went nowhere else' : ''}.</p>
+  ${orders.length ? `<h2>Package Orders</h2><p class="sub">Sent from the order form on this page. Each one also goes to your Quote Requests list and alert email, including ones you send from your admin view (marked Admin)${orders.some((o) => o.admin && !o.sharepoint) ? '. Ones marked Test were sent from your admin view before Dec 20 and went nowhere else' : ''}.</p>
   <div class="card"><table><tbody>${orders.map((o) => `<tr><td><details><summary><span class="chev">›</span><b>${fmtTime(Date.parse(o.at))}</b>
-    <span class="muted"> · ${esc(o.order && o.order.name)} · ${esc(o.order && o.order.pkg)}${o.order && o.order.addOn3d ? ' + 3D' : ''}${o.admin ? ' · Test' : ''}${!o.admin && o.sharepoint && !o.sharepoint.ok ? ' · not in SharePoint' : ''}</span></summary>
+    <span class="muted"> · ${esc(o.order && o.order.name)} · ${esc(o.order && o.order.pkg)}${o.order && o.order.addOn3d ? ' + 3D' : ''}${o.admin ? (o.sharepoint ? ' · Admin' : ' · Test') : ''}${o.sharepoint && !o.sharepoint.ok ? ' · not in SharePoint' : ''}</span></summary>
     <ul class="tl">${[['Email', o.order && o.order.email], ['Phone', o.order && o.order.phone], ...(o.lines || []), ['Notes', o.order && o.order.notes]]
-      .filter(([, v]) => v).map(([k, v]) => `<li><span class="k">${esc(k)}</span> · ${esc(v)}</li>`).join('')}</ul></details></td></tr>`).join('')}</tbody></table></div>` : ''}
+      .filter(([, v]) => v).map(([k, v]) => `<li><span class="k">${esc(k)}</span> · ${esc(v)}</li>`).join('')}</ul></details></td>
+    <td style="vertical-align:top"><div class="acts"><a class="pill o" href="${reviewPath(job, o.ref)}">Review</a></div></td></tr>`).join('')}</tbody></table></div>` : ''}
   ${agentsBlock}<h2>Overview</h2>${tiles}${byLink}
   <h2>Visits</h2><p class="sub">Click a visit to see everything they did, in order. Last 180 days. Your own visits are not counted.
    Locations are approximate, from the visitor's internet connection.</p>
@@ -931,14 +937,23 @@ async function adminRoute(request, env, bucket, rest) {
   if (rest.length === 1 && (rest[0] === '_passkey' || rest[0] === '_pk')) {
     return adminPasskeyRoute(request, env, rest[0], await isAdmin(request, env), () => adminCookie(env));
   }
-  if (!(await isAdmin(request, env))) return redirect('/clients/', clearAdmin);
+  if (!(await isAdmin(request, env))) return redirect('/clients/', [].concat(clearAdmin, rememberRequest(rest)));
   const cookie = await adminCookie(env, request);
   const url = new URL(request.url);
   if (rest[0] === 'go-links') {
     if (rest.length !== 1 || request.method !== 'POST') return plain(405, 'Not allowed.');
     return adminGoLinks(request, env, cookie);
   }
-  if (rest.length === 0) return adminHome(env, bucket, cookie, goLinkFlash(url));
+  // Pilot Network sign-ups (functions/_lib/pilots.js)
+  if (rest[0] === 'pilots') {
+    if (rest.length === 1 && !url.pathname.endsWith('/')) return redirect('/clients/admin/pilots/', [cookie]);
+    return pilotAdminRoute(request, env, rest.slice(1), { shell: adminShell, cookie, redirect, plain });
+  }
+  // Quote requests from client pages and portals, each as a review form with Make SOW (functions/_lib/sow.js)
+  if (rest[0] === 'requests') return requestsRoute(request, bucket, rest.slice(1), { shell: adminShell, cookie, redirect, plain });
+  const next = rest.length === 0 && rememberedRequest(readCookie(request, 'nv_next'));
+  if (next) return redirect(next.to, [cookie, next.clear]);
+  if (rest.length === 0) return adminHome(env, bucket, cookie, goLinkFlash(url), request);
   const job = rest[0];
   if (!SLUG_RE.test(job)) return plain(404, 'Not found.');
   if (rest[1] === 'password' && request.method === 'POST' && !SAMPLES[job]) {
@@ -1027,7 +1042,8 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     if (!(agent && agent.mode.test)) waitUntil(logEvents(env, request, job, sid, list));   // the test copy logs nothing
     return new Response(null, { status: 204 });
   }
-  // package order from the page's order form (How It Works, Step 1). Signed-in clients only, never the admin bar.
+  // package order from the page's order form (How It Works, Step 1). Signed-in clients, and Gregg from the admin view:
+  // his go to the list and alert email too, marked "Submitted by: Novak admin" (Gregg, Dec 20: "Let admin submit too").
   if (rest.length === 1 && rest[0] === '_order') {
     const jsonOut = (body, status = 200) => new Response(JSON.stringify(body), { status,
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
@@ -1043,18 +1059,21 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     }
     let title = '';
     try { const m = await bucket.get(`${job}/manifest.json`); if (m) { const j = await m.json(); title = String(j.site || j.title || ''); } } catch {}
+    // a company portal is named for the portal, not the job folder it is stored under (Gregg, Dec 20: "Fix the label")
+    const where = { page: jobBase(job), portal: !!portalOf(job) };
+    if (where.portal && NAMES[job]) title = NAMES[job].title;
     const at = new Date().toISOString();
     if (agent && agent.mode.test) return jsonOut({ ok: true, test: true, ref: 'test-copy' });   // test copy: saved nowhere
     if (agent) agent = await agentSession(request, env, bucket, job, false);
-    const rec = { at, job, admin, ...(agent ? { agent: { name: agent.name, phone: agent.phone } } : {}), order, lines: packageOrderLines(order), sharepoint: null };
+    const rec = { at, job, admin, ...(agent ? { agent: { name: agent.name, phone: agent.phone } } : {}), order,
+      lines: [...(admin ? [ADMIN_BY_LINE] : []), ...packageOrderLines(order)], sharepoint: null };
     // always keep a copy in R2 first, so an order is never lost if SharePoint or email is down
     const ref = `${at.replace(/[:.]/g, '-')}-${newSid()}`;
     const key = `_orders/${job}/${ref}.json`;
     await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } });
     if (!admin) waitUntil(logEvents(env, request, job, sid, [['order', `${order.pkg}${order.addOn3d ? ' + 3D' : ''} · ${order.name}`]]));
-    if (admin) return jsonOut({ ok: true, test: true, ref });   // Gregg testing from the admin view: saved in R2 only, no list item or email
     try {
-      rec.sharepoint = await savePackageOrder(env, job, title, order);
+      rec.sharepoint = await savePackageOrder(env, job, title, order, { admin, ...where, review: url.origin + reviewPath(job, ref) });
     } catch (e) {
       rec.sharepoint = { ok: false, reason: String(e && e.message || e).slice(0, 300) };
       console.error('package order to SharePoint failed:', rec.sharepoint.reason);
@@ -1062,7 +1081,8 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     try { await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } }); } catch {}
     return jsonOut({ ok: true, ref });
   }
-  // Step 2 land access details (How It Works, Step 2). Signed-in clients only. Goes onto the Step 1 request's list item.
+  // Step 2 land access details (How It Works, Step 2). Signed-in clients and the admin view, like Step 1. Goes onto the
+  // Step 1 request's list item.
   if (rest.length === 1 && rest[0] === '_access') {
     const jsonOut = (body, status = 200) => new Response(JSON.stringify(body), { status,
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
@@ -1080,13 +1100,15 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     }
     let title = '';
     try { const m = await bucket.get(`${job}/manifest.json`); if (m) { const j = await m.json(); title = String(j.site || j.title || ''); } } catch {}
+    // a company portal is named for the portal, not the job folder it is stored under (Gregg, Dec 20: "Fix the label")
+    const where = { page: jobBase(job), portal: !!portalOf(job) };
+    if (where.portal && NAMES[job]) title = NAMES[job].title;
     const at = new Date().toISOString();
-    const rec = { at, job, admin, orderRef: ref, access: acc, lines: packageAccessLines(acc), sharepoint: null };
+    const rec = { at, job, admin, orderRef: ref, access: acc, lines: [...(admin ? [ADMIN_BY_LINE] : []), ...packageAccessLines(acc)], sharepoint: null };
     const key = `_access/${job}/${at.replace(/[:.]/g, '-')}-${newSid()}.json`;
     await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } });
-    if (admin) return jsonOut({ ok: true, test: true });   // admin view: R2 only
     try {
-      rec.sharepoint = await savePackageAccess(env, job, title, itemId, acc);
+      rec.sharepoint = await savePackageAccess(env, job, title, itemId, acc, { admin, ...where });
     } catch (e) {
       rec.sharepoint = { ok: false, reason: String(e && e.message || e).slice(0, 300) };
       console.error('access details to SharePoint failed:', rec.sharepoint.reason);
@@ -1185,6 +1207,12 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       const hidden = PORTAL_LISTINGS[job].filter((l) => !mine.includes(l));
       rw = rw.on('head', { element(el) { el.prepend(listingsScript(mine), { html: true }); } });
       if (hidden.length) rw = rw.on('a[href]', { element(el) { const x = el.getAttribute('href') || ''; if (hidden.some((l) => x.startsWith(l.href))) el.remove(); } });
+    }
+    if (PORTAL_PROJECTS[job]) {
+      // in-progress quotes and projects, left pane of the listings tab (client-order/order-hub.js); agency admins,
+      // the shared password and Gregg only
+      const cards = await projectCards(bucket, job, projectsFor(job, agent), admin);
+      rw = rw.on('head', { element(el) { el.prepend(projectsScript(cards), { html: true }); } });
     }
     if (base !== oldBase) {   // portal: the page's own links to /clients/<job>/ point at the portal address
       const text = (await obj.text()).split(oldBase).join(base);
