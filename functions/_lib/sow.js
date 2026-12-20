@@ -90,7 +90,7 @@ function reviewPage(job, ref, rec, review) {
       <p class="muted">One PDF: Land Access Consent, then Scope of Work and Quote. Nothing is sent to the client. Upload it to Dropbox Sign yourself.</p></div>
   </form>
   ${o.notes ? `<div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Client’s Notes</h2><p style="white-space:pre-wrap;margin:0">${esc(o.notes)}</p></div>` : ''}
-  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261220a"></script>`;
+  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261220b"></script>`;
 }
 
 // rest: the path after /clients/admin/requests. Only called once the admin sign-in has been checked.

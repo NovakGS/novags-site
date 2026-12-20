@@ -1,7 +1,7 @@
 // The review form on /clients/admin/requests/<job>/<order>/ (functions/_lib/sow.js serves it, behind the admin sign-in).
 // Fills itself from the order or the last saved review, looks the tax parcels up on the Wisconsin Statewide Parcel Map,
 // shows the price as it will print, and makes the Consent + SOW PDF here in the browser. It never sends anything to a client.
-import { makeSow, price, estimate, money, quoted, KEYS } from './sow-pdf.js?v=20261220a';
+import { makeSow, price, estimate, money, quoted, KEYS } from './sow-pdf.js?v=20261220b';
 
 const D = JSON.parse(document.getElementById('sow-data').textContent), B = D.prices, O = D.order || {};
 const $ = (id) => document.getElementById(id), num = (v) => { const m = String(v ?? '').replace(/,/g, '').match(/\d+(\.\d+)?/); return m ? Number(m[0]) : 0; };
