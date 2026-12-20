@@ -39,6 +39,81 @@ export const PORTAL_LISTINGS = {
       img: '/client-order/listing-thermal.webp' },
   ],
 };
+// In-progress quotes and projects, shown in the left pane of the portal's listings tab while the live listings stay on
+// the right (Gregg, Dec 20). To add one, add an entry here; when its Land Package is delivered, take it out and add the
+// listing to PORTAL_LISTINGS above.
+//   kind/status: the two labels on the card (kind: 'Quote' or 'Project')
+//   order: words to find the quote request sent from this portal's Step 1 form (R2 _orders/<job>/, newest match wins);
+//          the card then shows that request's package, acres and estimate
+//   quote: optional, set by Gregg: { lines: [[label, value]], total, totalLabel, note } replaces what the request shows
+//   discountPct + discountLabel: optional, applied to the request's estimate to show the client's price
+//   shape: the property's outline as [lon, lat] rings, drawn as a small map on the card
+// Only Gregg, the portal's shared password and agency admins see these; other agents don't.
+export const PORTAL_PROJECTS = {
+  'hamele-26-244': [
+    { id: 'tamarack-305', name: 'Tamarack 305', kind: 'Quote', status: 'Awaiting Your Review', order: 'tamarack',
+      where: 'Columbia County', ac: 'About 305 acres, 10 tax parcels in a North and a South block',
+      // Tamarack 305 North.kml and Tamarack 305 South.kml (Wisconsin Statewide Parcels V12, read Dec 20, 2026)
+      shape: [
+        [[-89.63946, 43.62683], [-89.62951, 43.62693], [-89.62952, 43.62335], [-89.62952, 43.61978], [-89.62453, 43.61980],
+          [-89.62453, 43.61775], [-89.62727, 43.61732], [-89.62854, 43.61621], [-89.62897, 43.61584], [-89.62953, 43.61544],
+          [-89.62953, 43.61621], [-89.63453, 43.61620], [-89.63452, 43.61803], [-89.63451, 43.61976], [-89.63951, 43.61974],
+          [-89.63948, 43.62329], [-89.63946, 43.62683]],
+        [[-89.64690, 43.60502], [-89.64691, 43.60533], [-89.64441, 43.60534], [-89.64453, 43.61265], [-89.63955, 43.61266], [-89.63953, 43.61175], [-89.63949, 43.60901], [-89.63946, 43.60724], [-89.63945, 43.60712], [-89.64126, 43.60598], [-89.64357, 43.60502], [-89.64441, 43.60502], [-89.64678, 43.60501], [-89.64690, 43.60502]],
+      ] },
+  ],
+};
+// the quote and project cards this visitor may see: Gregg (no agent), the shared password (no agent), agency admins
+export function projectsFor(job, agent) {
+  const all = PORTAL_PROJECTS[job] || [];
+  if (agent && !agent.quick && agent.role !== 'admin') return [];
+  return all;
+}
+const ORDER_SHOW = ['Package', 'Add-on', 'Options', 'Total acres', 'Address / location', 'Parcel number', 'Listing status', 'Target listing date'];
+const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+// Fills each card's quote from the newest matching request saved by the portal's Step 1 form (R2 _orders/<job>/).
+// isAdmin: Gregg's view also gets a line saying which request was used, or that none was found.
+export async function projectCards(bucket, job, list, isAdmin) {
+  if (!list.length) return [];
+  let orders = null;
+  const want = list.some((p) => p.order && !p.quote);
+  if (want) {
+    orders = [];
+    try {
+      const l = await bucket.list({ prefix: `_orders/${job}/`, limit: 200 });
+      orders = (await Promise.all((l.objects || []).map(async (o) => { const r = await bucket.get(o.key); return r ? r.json().catch(() => null) : null; })))
+        .filter((r) => r && r.order).sort((x, y) => String(y.at).localeCompare(String(x.at)));
+    } catch {}
+  }
+  return list.map((p) => {
+    const card = { id: p.id, name: p.name, kind: p.kind, status: p.status, where: p.where, ac: p.ac, shape: p.shape || null };
+    if (p.quote) { card.quote = { ...p.quote, from: 'gregg' }; return card; }
+    if (!p.order || !orders) return card;
+    const words = String(p.order).toLowerCase();
+    const hit = orders.find((r) => [r.order.address, r.order.parcel, r.order.notes, r.order.company, r.order.name]
+      .map((x) => String(x || '').toLowerCase()).join(' ').includes(words));
+    if (!hit) { if (isAdmin) card.adminNote = `No quote request from this portal mentions “${p.order}” yet.`; return card; }
+    const o = hit.order;
+    const lines = (Array.isArray(hit.lines) ? hit.lines : []).filter((x) => Array.isArray(x) && ORDER_SHOW.includes(x[0]))
+      .map(([k, v]) => {   // "Experience (Recreation & Complete Land)" reads as ‘Experience’ Land Package: Recreation & Complete Land
+        const m = k === 'Package' && /^([^()]+?)\s*\(([^)]+)\)(.*)$/.exec(String(v));
+        return [k, m ? `‘${m[1]}’ Land Package: ${m[2]}${m[3]}` : v];
+      });
+    const est = Number(String(o.estimate || '').replace(/[^0-9.]/g, ''));
+    const q = { from: 'request', at: hit.at, lines, estimate: est > 0 ? money(est) : '' };
+    if (est > 0 && p.discountPct > 0) {
+      const off = Math.round(est * p.discountPct) / 100;
+      q.discount = { label: p.discountLabel || `Discount (${p.discountPct}%)`, amount: '−' + money(off) };
+      q.total = money(Math.round((est - off) * 100) / 100);
+      q.totalLabel = 'Your Price';
+    }
+    card.quote = q;
+    if (isAdmin) card.adminNote = `From your quote request sent ${new Date(hit.at).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${hit.admin ? ' as admin' : ''}.`;
+    return card;
+  });
+}
+export const projectsScript = (list) => `<script>window.NV_PROJECTS=${JSON.stringify(list).replace(/</g, '\\u003c')};</script>`;
+
 // Portals where agents can sign in with their cell. Company names are shown on the sign-in and Team pages.
 export const AGENT_PORTALS = { 'hamele-26-244': { company: 'UC Hunting Properties & United Country Midwest Lifestyle Properties', admin: 'Travis' } };
 

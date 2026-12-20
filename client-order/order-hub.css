@@ -330,3 +330,29 @@ a.oh-big:hover .ohm-stage{border-color:var(--or)}
 /* Gregg, Dec 16: the two company names under "Company Portal", smaller, in the UCHP green */
 .uch .uch-t p.oh-sttl{margin:3px 0 0;font-size:16px;line-height:1.3;font-weight:700;color:var(--or)}
 @media (max-width:600px){.uch .uch-t p.oh-sttl{font-size:13.5px}}
+
+/* In Progress quotes and projects, left pane of the listings tab (Gregg, Dec 20) */
+.oh-ip{margin-top:6px;padding-top:18px;border-top:1px solid var(--edge,#e3e6ea)}
+.ip-l{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+.ip-c{border:1px solid var(--edge,#e3e6ea);border-left:4px solid var(--or,#e8711a);border-radius:12px;background:var(--panel,#fff);color:var(--ink,#1d242b);padding:14px 16px 12px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.ip-hd{display:flex;gap:14px;align-items:center}
+.ip-map{flex:none;width:76px;height:76px;border-radius:8px;background:#eef1ec;border:1px solid var(--edge,#e3e6ea)}
+.ip-map polygon{fill:rgba(var(--or-rgb,232,113,26),.18);stroke:var(--or,#e8711a);stroke-width:2;stroke-linejoin:round}
+.ip-ti{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ip-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ip-top b{font-size:18px}
+.ip-k,.ip-s{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:999px}
+.ip-k{background:rgba(var(--or-rgb,232,113,26),.12);color:var(--or,#e8711a)}
+.ip-s{background:rgba(214,140,20,.16);color:#9a5d00}
+.ip-m{font-size:14px;line-height:1.35}
+.ip-q{margin:12px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;font-size:14px}
+.ip-q div{min-width:0}.ip-q dt{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#5d6873)}
+.ip-q dd{margin:2px 0 0;overflow-wrap:anywhere}
+.ip-tot{margin-top:12px;border-top:1px solid var(--edge,#e3e6ea);padding-top:10px;display:flex;flex-direction:column;gap:4px}
+.ip-tr{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.ip-tr.ip-big{font-size:16px}.ip-tr.ip-big b{font-size:20px;color:var(--or,#e8711a)}
+.ip-n,.ip-w{margin:10px 0 0;font-size:13.5px;line-height:1.45;color:var(--muted,#5d6873)}
+.ip-n a{color:inherit;font-weight:600}
+.ip-w{padding:10px 12px;border:1.5px dashed var(--edge,#c9ced5);border-radius:10px}
+.ip-ad{margin:10px 0 0;font-size:12.5px;color:#8a5a00;background:#fff6e0;border-radius:8px;padding:6px 10px}
+@media (max-width:560px){.ip-q{grid-template-columns:1fr}}

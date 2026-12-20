@@ -23,6 +23,7 @@
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
 import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError, ADMIN_BY_LINE } from '../api/quote.js';
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
+import { PORTAL_PROJECTS, projectsFor, projectCards, projectsScript } from '../_lib/agents.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
 import { pilotAdminRoute, pilotSummary, pilotHomeBlock } from '../_lib/pilots.js';
@@ -1187,6 +1188,12 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       const hidden = PORTAL_LISTINGS[job].filter((l) => !mine.includes(l));
       rw = rw.on('head', { element(el) { el.prepend(listingsScript(mine), { html: true }); } });
       if (hidden.length) rw = rw.on('a[href]', { element(el) { const x = el.getAttribute('href') || ''; if (hidden.some((l) => x.startsWith(l.href))) el.remove(); } });
+    }
+    if (PORTAL_PROJECTS[job]) {
+      // in-progress quotes and projects, left pane of the listings tab (client-order/order-hub.js); agency admins,
+      // the shared password and Gregg only
+      const cards = await projectCards(bucket, job, projectsFor(job, agent), admin);
+      rw = rw.on('head', { element(el) { el.prepend(projectsScript(cards), { html: true }); } });
     }
     if (base !== oldBase) {   // portal: the page's own links to /clients/<job>/ point at the portal address
       const text = (await obj.text()).split(oldBase).join(base);
