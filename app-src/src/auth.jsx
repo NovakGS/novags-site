@@ -78,7 +78,7 @@ export function SignIn({ info, onDone }) {
     <Solo info={info}>
       <div><p className="kicker">Client Sign-In</p><h1>Company Portal Login</h1></div>
       {/* Gregg's wording, Dec 20 */}
-      <p className="muted"><b>Returning users:</b> Sign in with your cell phone and you’ll stay signed in for 30 days.</p>
+      <p className="muted"><b>Returning Users:</b> Sign in with your cell phone and you’ll stay signed in for 30 days.</p>
       <p className="muted"><b>New Users:</b> Have the ‘company code’ you were provided for the next screen to log-in for the first time.</p>
       {error ? <p className="err" role="alert">{error}</p> : null}
       <form className="f" onSubmit={submit}>
