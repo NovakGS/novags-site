@@ -119,20 +119,43 @@
   .ph-body img { display: block; width: 100%; height: auto; border-radius: 8px 8px 26px 26px; }
   .phone figcaption { margin-top: 14px; font-size: 15px; font-weight: 600; }
 
-  /* packages strip */
-  .pkrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; max-width: 980px; margin: 4px auto 0; text-align: left; }
-  .pkc { display: flex; flex-direction: column; gap: 3px; padding: 8px 8px 12px; border: 1px solid var(--edge); border-radius: 14px; background: var(--panel); color: var(--ink); text-decoration: none; transition: border-color .2s, transform .2s; }
-  .pkc:hover { border-color: var(--orange); transform: translateY(-2px); }
-  .pk-img { position: relative; display: block; margin-bottom: 8px; border-radius: 9px; overflow: hidden; background: #0c1016; }
-  .pk-img img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
-  .pk-n { position: absolute; top: 8px; left: 8px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--orange); color: #160b02; font-size: 13px; font-weight: 800; box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
-  .pips { display: flex; gap: 4px; margin: 0 4px 6px; }
-  .pips i { flex: 1; height: 5px; border-radius: 3px; background: var(--edge); }
-  .pips i.on { background: var(--orange); }
-  .pkc b { padding: 0 4px; font-size: 16px; font-weight: 700; }
-  .pkc .pk-s { padding: 0 4px; font-size: 13.5px; color: var(--muted); }
-  .pk-note { margin: 12px 0 0; font-size: 13.5px; color: var(--faint); }
-  .hero3 .pdf-card { margin: 16px auto 26px; }
+  /* package tiers */
+  .tiers { --c-see: #8a3c0a; --c-read: #c95a12; --c-know: #f29445; --c-experience: #fbd3ac;
+    max-width: 900px; margin: 0 auto; text-align: left; }
+  .tiers-cap { margin: 0 0 10px; text-align: center; font-size: 13.5px; color: var(--faint); }
+  .tiers-cap .cap-m { display: none; }
+  @media (hover: none) { .tiers-cap .cap-d { display: none; } .tiers-cap .cap-m { display: inline; } }
+  .tier { position: relative; }
+  .tier + .tier { margin-top: 6px; }
+  .tier-btn { display: grid; grid-template-columns: 250px 1fr; align-items: center; gap: 14px; width: 100%; padding: 6px 10px 6px 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s; }
+  .tier-lab { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+  .tier-lab b { font-size: 15.5px; font-weight: 700; }
+  .tier-lab span { font-size: 12.5px; color: var(--muted); }
+  .tier-bar { display: flex; height: 16px; border-radius: 5px; overflow: hidden; }
+  .tier-bar .sg { display: block; height: 100%; }
+  .tier-bar .sg + .sg { box-shadow: inset 2px 0 0 var(--panel-solid, #0f141b); }
+  .sg-see { background: var(--c-see); } .sg-read { background: var(--c-read); } .sg-know { background: var(--c-know); } .sg-experience { background: var(--c-experience); }
+  .t-experience .tier-btn { border-color: rgba(232,113,26,.6); }
+  .t-experience .tier-lab b { color: var(--orange); }
+  .tier-pop { display: none; position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; max-width: 620px; margin: 0 auto; padding: 14px 16px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--solid); box-shadow: 0 18px 44px rgba(0,0,0,.35); }
+  .tier.open .tier-pop { display: block; }
+  .tier.open .tier-btn { border-color: var(--orange); }
+  @media (hover: hover) { .tier:hover .tier-pop, .tier:focus-within .tier-pop { display: block; } .tier:hover .tier-btn { border-color: var(--orange); } }
+  .tp-h { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+  .tp-h b { color: var(--ink); }
+  .tp-k { margin: 0 0 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--orange); }
+  .tier-pop ul { margin: 0; padding: 0 0 0 18px; }
+  .tier-pop li { margin: 3px 0; font-size: 13.5px; line-height: 1.4; }
+  .tier-pop li span { color: var(--muted); }
+  .tier-pop li em { font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: var(--orange); border-radius: 4px; padding: 1px 5px; vertical-align: 1px; }
+  .tp-plus { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--edge); font-size: 13px; font-weight: 600; color: var(--muted); }
+  .tiers-key { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; margin: 12px 0 0; font-size: 12.5px; color: var(--faint); }
+  .tiers-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-left: 6px; }
+  .tiers-key span { flex-basis: 100%; text-align: center; margin-top: 2px; }
+  .hero3 .pdf-card { margin: 18px auto 26px; }
+  html[data-theme="light"] .tiers { --c-see: #fbd3ac; --c-read: #f29445; --c-know: #c95a12; --c-experience: #7d3507; }
+  html[data-theme="light"] .tier-bar .sg + .sg { box-shadow: inset 2px 0 0 #fff; }
+  html[data-theme="light"] .tier-pop { box-shadow: 0 18px 44px rgba(20,30,40,.22); }
 
   /* full-size viewer */
   .shot-lb { width: 96vw; max-width: 1700px; height: 94vh; max-height: 94vh; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #0c1016; }
@@ -209,8 +232,10 @@
     .ph-spk { top: 8px; width: 40px; height: 5px; margin-left: -20px; }
     .ph-body img { border-radius: 5px 5px 16px 16px; }
     .phone figcaption { font-size: 13.5px; margin-top: 10px; }
-    .pkrow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .pkc b { font-size: 14.5px; } .pkc .pk-s { font-size: 12.5px; }
+    .tier-btn { grid-template-columns: 1fr; gap: 6px; padding: 8px 12px; }
+    .tier-lab { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+    .tier-lab b { font-size: 14.5px; }
+    .tier-pop { position: static; margin-top: 6px; max-width: none; box-shadow: none; }
     .shot-lb { width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; border-radius: 0; }
     .shot-pane img { width: 1400px; max-width: none; }
     .shot-hint { display: block; padding: 0 18px 8px; font-size: 12.5px; color: #aeb7c0; }
@@ -266,13 +291,58 @@
     <p class="eyebrow">Land Intelligence &middot; Southern Wisconsin</p>
     <h1><span class="h1-pre">Photos Show the Land.</span> <span class="h1-main">Land Intelligence <span class="scribble">Explains It.<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 60 8, 120 6, 180 9 S 270 14, 296 8"/><path d="M18 20 C 90 14, 170 13, 286 15"/></svg></span></span></h1>
     <p class="lede2">Most drone work for land stops at aerial photos and a short video. A Novak|GS Land Package measures the property, reads the ground under the trees, puts the public records on the same map, and counts deer at night with thermal, so you can see what the land is and what it can do before you buy, sell, or plan.</p>
-    <div class="pkrow" aria-label="The four Land Packages">
-      <a class="pkc" href="/case-studies/real-estate/residential/"><span class="pk-img"><img src="/land-intelligence/img/pk-see.webp" width="600" height="450" alt="Edited aerial photo with the property lines marked" loading="lazy" decoding="async"><span class="pk-n">1</span></span><span class="pips" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span><b>&lsquo;See&rsquo; Package</b><span class="pk-s">Listing Media</span></a>
-      <a class="pkc" href="/samples/land-intelligence/essentials/"><span class="pk-img"><img src="/land-intelligence/img/pk-read.webp" width="600" height="450" alt="Leaf-off aerial map with 2-ft contours and shaded relief" loading="lazy" decoding="async"><span class="pk-n">2</span></span><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></span><b>&lsquo;Read&rsquo; Package</b><span class="pk-s">Mapped &amp; Measured</span></a>
-      <a class="pkc" href="/samples/land-intelligence/due-diligence/"><span class="pk-img"><img src="/land-intelligence/img/pk-know.webp" width="600" height="450" alt="Candidate build sites and driveway routes drawn on the aerial map" loading="lazy" decoding="async"><span class="pk-n">3</span></span><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><b>&lsquo;Know&rsquo; Package</b><span class="pk-s">Acreage &amp; Buildability</span></a>
-      <a class="pkc" href="/samples/land-intelligence/complete/"><span class="pk-img"><img src="/land-intelligence/img/pk-experience.webp" width="600" height="450" alt="Night thermal photo of a deer, circled" loading="lazy" decoding="async"><span class="pk-n">4</span></span><span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><b>&lsquo;Experience&rsquo; Package</b><span class="pk-s">Recreation &amp; Complete Land</span></a>
+    <div class="tiers" aria-label="The four Land Packages, each built on the one below it">
+      <p class="tiers-cap"><span class="cap-d">Hover over a package to see what it includes.</span><span class="cap-m">Tap a package to see what it includes.</span></p>
+      <div class="tier t-experience">
+        <button class="tier-btn" type="button" aria-expanded="false" aria-controls="tp-experience">
+          <span class="tier-lab"><b>&lsquo;Experience&rsquo; Package</b><span>Recreation &amp; Complete Land &middot; 20 Items</span></span>
+          <span class="tier-bar" style="width:100%"><i class="sg sg-see" style="width:20.000%"></i><i class="sg sg-read" style="width:45.000%"></i><i class="sg sg-know" style="width:20.000%"></i><i class="sg sg-experience" style="width:15.000%"></i></span>
+        </button>
+        <div class="tier-pop" id="tp-experience" role="region" aria-label="What the Experience Package includes">
+          <p class="tp-h"><b>&lsquo;Experience&rsquo; Package</b> &middot; Extra Flights and Return Visits</p>
+          <p class="tp-k">Adds</p>
+          <ul><li><b>Night Thermal Map and Wildlife Count</b> <span>aligned to the aerial; likely and possible groups</span></li><li><b>Baselines for Repeat Visits</b> <span>cover and canopy, erosion watch lines, repeat photo points (GPX)</span></li><li><b>3D Interactive Parcel Map</b> <em>Featured</em> <span>fly around, measure; YouTube fly-thru</span></li></ul>
+          <p class="tp-plus">Plus everything in &lsquo;See,&rsquo; &lsquo;Read,&rsquo; and &lsquo;Know&rsquo;</p>
+        </div>
+      </div>
+      <div class="tier t-know">
+        <button class="tier-btn" type="button" aria-expanded="false" aria-controls="tp-know">
+          <span class="tier-lab"><b>&lsquo;Know&rsquo; Package</b><span>Acreage &amp; Buildability &middot; 17 Items</span></span>
+          <span class="tier-bar" style="width:85%"><i class="sg sg-see" style="width:23.529%"></i><i class="sg sg-read" style="width:52.941%"></i><i class="sg sg-know" style="width:23.529%"></i></span>
+        </button>
+        <div class="tier-pop" id="tp-know" role="region" aria-label="What the Know Package includes">
+          <p class="tp-h"><b>&lsquo;Know&rsquo; Package</b> &middot; Where to Build, What Is There, and How the Land Works</p>
+          <p class="tp-k">Adds</p>
+          <ul><li><b>Candidate Build Sites, Driveway Routes, and Pond Screening</b> <span>site acres, driveway length and grade</span></li><li><b>Buildings, Driveway Grade, and Cover Acres</b> <span>square feet, grade %, acres</span></li><li><b>Cover, Canopy Height, and Field Edges</b> <span>LiDAR canopy height in ft, acres by cover</span></li><li><b>Terrain Read and Terrain Guide</b> <span>ridges, draws, benches, travel hubs; two-page overview</span></li></ul>
+          <p class="tp-plus">Plus everything in &lsquo;See&rsquo; and &lsquo;Read&rsquo;</p>
+        </div>
+      </div>
+      <div class="tier t-read">
+        <button class="tier-btn" type="button" aria-expanded="false" aria-controls="tp-read">
+          <span class="tier-lab"><b>&lsquo;Read&rsquo; Package</b><span>Mapped &amp; Measured &middot; 13 Items</span></span>
+          <span class="tier-bar" style="width:65%"><i class="sg sg-see" style="width:30.769%"></i><i class="sg sg-read" style="width:69.231%"></i></span>
+        </button>
+        <div class="tier-pop" id="tp-read" role="region" aria-label="What the Read Package includes">
+          <p class="tp-h"><b>&lsquo;Read&rsquo; Package</b> &middot; The Mapping Flight, the Terrain, and the Public Record</p>
+          <p class="tp-k">Adds</p>
+          <ul><li><b>Leaf-Off Aerial Map and Elevation Models</b> <span>RTK orthomosaic at 1.5-in pixels; drone surface and bare-earth</span></li><li><b>Terrain</b> <span>shaded relief, slope classes, 2-ft contours, south-facing slopes, drainage paths, cross-sections</span></li><li><b>Parcels and Assessment</b> <span>tax parcels, boundary dimensions, roads, assessment records</span></li><li><b>Floodplain and Water</b> <span>FEMA zones, wetlands, streams, ponds</span></li><li><b>Zoning and Permits</b> <span>zoning, shoreland and wetland districts, resource corridors, permits</span></li><li><b>Soils, Geology, and Wells</b> <span>soil map units and ratings, depth to bedrock, well records</span></li><li><b>Property History</b> <span>USGS topo maps back to 1907, land use by year</span></li><li><b>Public Land and DNR Records Nearby</b> <span>distance</span></li><li><b>Interactive Map and Downloads</b> <span>report (PDF), Google Earth, GIS layers, onX and Gaia GPS files</span></li></ul>
+          <p class="tp-plus">Plus everything in &lsquo;See&rsquo;</p>
+        </div>
+      </div>
+      <div class="tier t-see">
+        <button class="tier-btn" type="button" aria-expanded="false" aria-controls="tp-see">
+          <span class="tier-lab"><b>&lsquo;See&rsquo; Package</b><span>Listing Media &middot; 4 Items</span></span>
+          <span class="tier-bar" style="width:20%"><i class="sg sg-see" style="width:100.000%"></i></span>
+        </button>
+        <div class="tier-pop" id="tp-see" role="region" aria-label="What the See Package includes">
+          <p class="tp-h"><b>&lsquo;See&rsquo; Package</b> &middot; The Base for Every Listing</p>
+          <p class="tp-k">Includes</p>
+          <ul><li><b>Edited Aerial Photos With Property Lines</b> <span>up to 25, 8 marked</span></li><li><b>Raw Aerial Video Clips</b> <span>up to 5</span></li><li><b>Ground-Level Exterior Photos</b> <span>up to 10, edited</span></li><li><b>Edited Listing Video</b> <span>60&ndash;90 sec, MLS-compliant and branded</span></li></ul>
+          <p class="tp-plus">3D Interactive Parcel Map available as an add-on</p>
+        </div>
+      </div>
+      <p class="tiers-key"><i class="sg-see"></i>&lsquo;See&rsquo; <i class="sg-read"></i>&lsquo;Read&rsquo; <i class="sg-know"></i>&lsquo;Know&rsquo; <i class="sg-experience"></i>&lsquo;Experience&rsquo; <span>Each package includes everything below it.</span></p>
     </div>
-    <p class="pk-note">Each package includes everything in the ones before it.</p>
     <a class="pdf-card" href="/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=3" target="_blank" rel="noopener" data-pdf-view>
         <img src="/land-intelligence/comparison-thumb.webp?v=3" width="360" height="466" alt="Page preview: Standard Listing Media vs. Novak|GS Land Intelligence comparison chart" loading="lazy" decoding="async">
         <span class="pdf-tx"><b>Standard Listing Media vs. Land Intelligence</b><span>One-page chart of what each Land Package includes</span><em>View full size <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14L21 3M21 14v7H3V3h7"/></svg></em></span>
@@ -395,6 +465,15 @@
   });
   lb.querySelector('[data-shot-close]').addEventListener('click',function(){ lb.close(); });
   lb.addEventListener('click',function(e){ if(e.target===lb) lb.close(); });
+})();
+(function(){
+  var ts=document.querySelectorAll('.tier');
+  function closeAll(x){ ts.forEach(function(t){ if(t!==x){ t.classList.remove('open'); t.querySelector('.tier-btn').setAttribute('aria-expanded','false'); } }); }
+  ts.forEach(function(t){ var b=t.querySelector('.tier-btn');
+    b.addEventListener('click',function(e){ var o=!t.classList.contains('open'); closeAll(t); t.classList.toggle('open',o); b.setAttribute('aria-expanded',o?'true':'false'); });
+  });
+  document.addEventListener('click',function(e){ if(!e.target.closest('.tier')) closeAll(null); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeAll(null); });
 })();
 (function(){
   var v=document.querySelector('.hero-vid video'); if(!v) return;
