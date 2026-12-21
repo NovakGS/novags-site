@@ -74,7 +74,18 @@
   .btn-ghost { border: 1px solid var(--edge); background: var(--panel); color: var(--ink); }
   .btn-ghost:hover { border-color: var(--orange); transform: translateY(-1px); }
   .btn-primary svg, .btn-ghost svg { width: 18px; height: 18px; flex: none; }
-  .frame.hero-vid { margin-top: 44px; }
+  .frame.hero-vid { margin-top: 0; }
+  /* Flight Routes beside what every package's website holds (Gregg, Dec 21) */
+  .hv-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 34px; align-items: center; margin-top: 48px; text-align: left; }
+  .hv-lede { margin: 0 0 18px; font-size: 18px; line-height: 1.55; color: var(--ink); text-wrap: pretty; }
+  .dl-chart { border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); overflow: hidden; }
+  .dl-row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 12px 14px; align-items: start; }
+  .dl-row + .dl-row { border-top: 1px solid var(--edge); }
+  .dl-lab { display: flex; align-items: center; gap: 7px; margin: 3px 0 0; font-family: "Roboto Mono", Consolas, monospace; font-size: 12px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--orange); }
+  .dl-lab svg { width: 17px; height: 17px; flex: none; }
+  .dl-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+  .dl-tags li { padding: 3px 9px; border-radius: 6px; background: rgba(127,168,203,.14); color: var(--ink); font-size: 13px; line-height: 1.35; }
+
   .vid-wait { aspect-ratio: 1630 / 1090; display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 15px; }
   @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
@@ -241,7 +252,7 @@
     .lede2 { font-size: 16.5px; }
     .cta-row { width: 100%; }
     .cta-row .btn-primary, .cta-row .btn-ghost { flex: 1 1 100%; }
-    .frame.hero-vid { margin-top: 30px; }
+    .frame.hero-vid { margin-top: 0; }
     .contact { width: 100%; }
     .contact > a, .contact .split { flex: 1 1 100%; }
     .contact a { justify-content: center; font-size: 16px; }
@@ -263,6 +274,7 @@
     .tier-btn { grid-template-columns: 1fr; gap: 6px; padding: 8px 12px; }
     .tier-lab { flex-direction: column; }
     .tier-lab b { font-size: 14.5px; white-space: normal; }
+    .hv-split { grid-template-columns: 1fr; gap: 22px; margin-top: 34px; } .hv-lede { font-size: 16.5px; text-align: center; } .dl-row { grid-template-columns: 78px 1fr; padding: 11px 12px; } .dl-tags li { font-size: 12.5px; }
     .good-for { gap: 6px; margin: -6px auto 24px; } .good-for .gf-lab { flex-basis: 100%; text-align: center; margin: 0 0 2px; } .good-for li:not(.gf-lab) { padding: 5px 11px; font-size: 13.5px; }
     .tier-pop { position: static; margin-top: 6px; max-width: none; box-shadow: none; }
     .tp-head { padding: 12px 16px; } .tp-head b { font-size: 16.5px; } .tp-k { margin: 12px 16px 4px; } .tier-pop ul { padding: 0 16px; } .tp-plus { padding: 10px 16px 12px; }
@@ -410,10 +422,16 @@
         </a>
       </div>
     </div>
-    <figure class="frame hero-vid">
+    <div class="hv-split">
+      <div class="hv-text">
+        <p class="hv-lede">Every Novak|GS Land Intelligence Package is delivered on a hosted interactive website for desktop and mobile browsing of all maps, media, and reports.</p>
+        <div class="dl-chart" aria-label="What the website holds"><div class="dl-row dl-maps"><p class="dl-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>Maps</span></p><ul class="dl-tags"><li>High Resolution Aerial Map</li><li>Elevation Models</li><li>Terrain and 2-ft Contours</li><li>Parcels and Assessment</li><li>Floodplain and Water</li><li>Zoning and Permits</li><li>Soils, Geology, and Wells</li><li>Property History</li><li>Cover and Canopy Height</li><li>Night Thermal Map</li><li>3D Interactive Parcel Map</li></ul></div><div class="dl-row dl-media"><p class="dl-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span>Media</span></p><ul class="dl-tags"><li>Aerial Photos with Property Lines</li><li>Edited Listing Video</li><li>Raw Aerial Video Clips</li><li>Ground-Level Photos</li><li>Fly-Thru Video</li></ul></div><div class="dl-row dl-reps"><p class="dl-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>Reports</span></p><ul class="dl-tags"><li>Property Report (PDF)</li><li>Build Site and Driveway Screening</li><li>Terrain Guide</li><li>Wildlife Count</li><li>Baselines for Repeat Visits</li><li>Google Earth, GIS, onX, and Gaia GPS Files</li></ul></div></div>
+      </div>
+      <figure class="frame hero-vid">
       <div class="fr-bar" aria-hidden="true"><i></i><i></i><i></i><span>Flight Routes</span></div>
       <video src="/land-intelligence/media/flight-routes.mp4" poster="/land-intelligence/media/flight-routes-poster.webp" width="1630" height="1090" autoplay muted loop playsinline preload="metadata" aria-label="Looping video of the drone flight routes on a Novak|GS map"></video>
     </figure>
+    </div>
   </header>
 
   <section class="section show" id="map2d" aria-labelledby="map2d-h">
