@@ -5,12 +5,13 @@
 //   #/portal/_passkey|_team  the portal's own Face ID / fingerprint page and (agency admins) Manage Team & Listings
 //   #/listing/<id>[/<tab>]   the live listing page, opened at a tab, or on the map at your location (onsite)
 //   #/add                    Add a Company: join another company portal with its company code
-//   #/admin, #/open/<job>    Gregg signed in as admin: his admin page, or a company portal as admin
+//   #/admin, #/open/<job>    Gregg signed in as admin: his admin page, or a company portal as admin (#/admin asks
+//                            for the admin password first when the admin sign-in has run out)
 //   #/get
 import { useCallback, useEffect, useState } from 'react';
 import { get, post } from './api.js';
 import { Loading } from './ui.jsx';
-import { SignIn } from './auth.jsx';
+import { SignIn, AdminSignIn } from './auth.jsx';
 import { GetApp } from './install.jsx';
 import { Menu, SECTIONS } from './screens.jsx';
 import { LiveFrame } from './frame.jsx';
@@ -52,6 +53,8 @@ export default function App() {
   if (me === undefined || !info) return <div className="solo"><Loading /></div>;
   if (me && me.error) return <div className="solo"><div className="card"><p className="err">{me.error}</p><button className="btn" onClick={refresh}>Try Again</button></div></div>;
   if (!me) return <SignIn info={info} onDone={refresh} />;
+  // the Admin Page row in Menu, once the 24-hour admin sign-in has run out: the admin password again (Gregg, Dec 21)
+  if (a === 'admin' && !me.admin) return <AdminSignIn info={info} onDone={refresh} onBack={() => { location.hash = '#/menu'; }} backText="Back to Menu" />;
   if (me.admin && a === 'admin') return <AdminFrame me={me} which="admin" />;
   if (me.admin && a === 'open' && b) return <AdminFrame me={me} which={b} />;
   if (!me.agent) return <AdminHome me={me} signOut={signOut} />;   // signed in as admin only

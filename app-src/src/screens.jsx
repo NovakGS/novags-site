@@ -6,7 +6,6 @@ import { Icon } from './ui.jsx';
 import { ShareSheet } from './share.jsx';
 import { TestBanner } from './auth.jsx';
 import { post } from './api.js';
-import { AdminCard } from './admin.jsx';
 
 export const SECTIONS = [
   ['how', 'How It Works', 'steps'], ['pricing', 'Pricing', 'price'], ['get', 'What You Get', 'gift'],
@@ -65,8 +64,17 @@ function Companies({ me, onSwitched }) {
               : <button className="btn small ghost" type="button" disabled={!!busy} onClick={() => go(p.job)}>Switch</button>}
           </div>
         ))}
+        {/* Gregg's own admin page (Dec 21: "Add the Admin row"), on a device that has signed in as admin; it opens the
+            admin page and every portal as admin, and asks for the admin password when that sign-in has run out */}
+        {me.adminDevice ? (
+          <div className="co-row">
+            <div><b>Admin Page</b><div className="faint">Novak Admin{me.admin ? '' : ' · asks for the admin password'}</div></div>
+            <a className="btn small ghost" href="#/admin">{me.admin ? 'Open' : 'Sign In'}</a>
+          </div>
+        ) : null}
       </div>
       <div className="stack-btns"><a className="btn ghost" href="#/add"><Icon n="props" size={18} />Add a Company</a></div>
+      {me.adminDevice ? null : <p className="faint"><a href="#/admin">Novak admin sign-in</a></p>}
     </section>
   );
 }
@@ -96,7 +104,6 @@ export function Menu({ me, signOut, onSwitched }) {
           </div>
         </section>
         <Companies me={me} onSwitched={onSwitched} />
-        <AdminCard me={me} />
         <section className="card soon">
           <div className="soon-h"><Icon n="drone" /><h2>Pilot Network</h2><span className="chip gray">Coming Later</span></div>
           <p className="muted sm">A place for out-of-area drone operators to sign up and for Novak to track the captures they fly.</p>

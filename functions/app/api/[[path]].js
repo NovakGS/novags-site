@@ -122,6 +122,10 @@ async function companyCode(ctx) {
 // and every company portal as admin. Signing in on the admin page also signs the app in.
 const adminPortals = () => Object.entries(COMPANY_PORTALS).map(([slug, p]) => ({ job: p.job, company: p.company, url: `${PORTAL_ROOT}${slug}/` }));
 const adminInfo = () => ({ page: '/clients/admin/', portals: adminPortals() });
+// this device has signed in as admin before (no secret: it only shows Gregg's Admin Page row in the app, which still asks
+// for the admin password once the 24-hour admin sign-in has run out)
+export const ADMIN_DEVICE = 'nv_admd=1; Path=/app/; Max-Age=34128000; HttpOnly; Secure; SameSite=Lax';
+const adminDevice = (request) => A.cookieOf(request, 'nv_admd') === '1';
 
 const ROUTES = {
   // ------------------------------------------------------------------------------------------------ sign-in
@@ -260,7 +264,7 @@ const ROUTES = {
       ctx.waitUntil(noteFail(env, ctx.ip));
       return oops('That password didn’t work.', 401);
     }
-    return json({ ok: true }, 200, [await adminCookie(env, null, APP), await adminCookie(env, null, '/clients/'), await adminCookie(env, null, PORTAL_ROOT)]);
+    return json({ ok: true }, 200, [await adminCookie(env, null, APP), await adminCookie(env, null, '/clients/'), await adminCookie(env, null, PORTAL_ROOT), ADMIN_DEVICE]);
   },
 
   'POST signout': async (ctx) => {
@@ -300,6 +304,7 @@ const ROUTES = {
         .map((r) => ({ job: r.portal, company: AGENT_PORTALS[r.portal].company, role: r.role === 'admin' ? 'Agency Admin' : 'Agent', current: r.portal === job })),
       listings,
       admin: admin ? adminInfo() : null,
+      adminDevice: admin || adminDevice(ctx.request),
     }, 200, [await A.sessionCookie(ctx.bucket, job, ctx.mode, base, a), ...(admin ? [await adminCookie(ctx.env, ctx.request, '/clients/'), await adminCookie(ctx.env, ctx.request, PORTAL_ROOT)] : [])]);
   },
 };

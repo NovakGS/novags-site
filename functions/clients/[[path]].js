@@ -396,7 +396,7 @@ async function generalLogin(request, env, bucket, waitUntil) {
   if (env.ADMIN_PASSWORD && safeEqual(given, env.ADMIN_PASSWORD)) {
     // every password sign-in asks about Face ID / fingerprint again until it is set up in this browser
     // the Novak app reads its own copy, so signing in here also opens Admin in the app (Gregg, Dec 21)
-    return redirect('/clients/admin/', [await adminCookie(env), await adminCookie(env, null, '/app/'), ...(page.pre ? [] : [clearAdminPk])]);
+    return redirect('/clients/admin/', [await adminCookie(env), await adminCookie(env, null, '/app/'), 'nv_admd=1; Path=/app/; Max-Age=34128000; HttpOnly; Secure; SameSite=Lax', ...(page.pre ? [] : [clearAdminPk])]);
   }
   const jobs = await listJobs(bucket);
   const recent = await Promise.all(jobs.map(async (job) => {

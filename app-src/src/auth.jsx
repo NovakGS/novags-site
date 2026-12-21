@@ -65,11 +65,11 @@ function RegisterStep({ info, phone, shown, testpw, onSent, onBack }) {
 }
 
 // Gregg's own sign-in: the admin password, the same as novakgs.com/clients/ (Dec 21)
-function AdminSignIn({ info, onDone, onBack }) {
+export function AdminSignIn({ info, onDone, onBack, backText }) {
   const [pw, setPw] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setError('');
-    try { await post('adminsignin', { password: pw }); location.hash = '#/'; onDone(); } catch (x) { setError(x.message); setBusy(false); }
+    try { await post('adminsignin', { password: pw }); await onDone(); } catch (x) { setError(x.message); setBusy(false); }
   };
   return (
     <Solo info={info}>
@@ -80,7 +80,7 @@ function AdminSignIn({ info, onDone, onBack }) {
         <label className="l">Admin password<input type="password" autoComplete="current-password" required autoFocus value={pw} onChange={(e) => setPw(e.target.value)} /></label>
         <button className="btn big" type="submit" disabled={busy}>Sign In</button>
       </form>
-      <p className="faint"><a href="#/" onClick={(e) => { e.preventDefault(); onBack(); }}>Back to Client Sign-In</a></p>
+      <p className="faint"><a href="#/" onClick={(e) => { e.preventDefault(); onBack(); }}>{backText || 'Back to Client Sign-In'}</a></p>
     </Solo>
   );
 }
@@ -88,7 +88,7 @@ function AdminSignIn({ info, onDone, onBack }) {
 export function SignIn({ info, onDone }) {
   const [phone, setPhone] = useState(''), [testpw, setTestpw] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(null), [isNew, setIsNew] = useState(null), [admin, setAdmin] = useState(false);
-  if (admin) return <AdminSignIn info={info} onDone={onDone} onBack={() => setAdmin(false)} />;
+  if (admin) return <AdminSignIn info={info} onDone={async () => { location.hash = '#/'; await onDone(); }} onBack={() => setAdmin(false)} />;
   if (sent) return <CodeStep info={info} sent={sent} onDone={onDone} onBack={() => { setSent(null); setIsNew(null); }} />;
   if (isNew) return <RegisterStep info={info} phone={phone} shown={isNew} testpw={testpw} onSent={setSent} onBack={() => setIsNew(null)} />;
   const submit = async (e) => {
