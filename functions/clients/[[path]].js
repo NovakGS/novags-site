@@ -27,7 +27,7 @@ import { PORTAL_PROJECTS, projectsFor, projectCards, projectsScript } from '../_
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
 import { pilotAdminRoute, pilotSummary, pilotHomeBlock } from '../_lib/pilots.js';
-import { requestsRoute, requestsBlock, reviewPath, rememberRequest, rememberedRequest } from '../_lib/sow.js';
+import { requestsRoute, requestsBlock, deletedNote, reviewPath, rememberRequest, rememberedRequest } from '../_lib/sow.js';
 import { adminPasskeyRoute, adminPkButton, withAdminOffer, clearAdminPk } from '../_lib/admin-passkeys.js';
 import { COMPANY_PORTALS, PORTALS, PORTAL_ROOT, PORTAL_BY_JOB } from '../_lib/company-portals.js';
 
@@ -614,7 +614,7 @@ async function adminHome(env, bucket, cookie, linkNote, request) {
       <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
       <td><div class="acts"><a class="pill o" href="/clients/${job}/">Open</a><a class="pill" href="/clients/admin/${job}/">Activity &amp; Password</a></div></td></tr>`;
   }).join('');
-  const requests = await requestsBlock(bucket).catch(() => '');
+  const requests = await requestsBlock(bucket, request ? deletedNote(new URL(request.url)) : '').catch(() => '');
   const body = `${requests}<h1>Client Projects</h1><p class="sub">${projects.length} project${projects.length === 1 ? '' : 's'} on novakgs.com. Times are Central.</p>
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing), so visits and downloads show as 0.</p>'}
   <div class="card"><table><thead><tr><th>Project</th><th class="hide-s">Published</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
