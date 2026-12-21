@@ -321,8 +321,9 @@
   .q-hero { text-align: center; margin: 26px auto 0; max-width: 820px; }
   .q-hero h1 { margin: 10px 0 12px; font-size: 44px; line-height: 1.1; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
   .q-hero p.q-lede { margin: 0 auto; max-width: 680px; font-size: 18px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
-  .q-grid { display: grid; grid-template-columns: minmax(300px, 38%) 1fr; gap: 26px; align-items: start; }
-  .q-left { position: sticky; top: 16px; }
+  .q-grid { max-width: 900px; margin: 0 auto; }   /* one column: each step opens in place under itself (Gregg, Dec 21) */
+  .q-left { position: static; }
+  .q-step .q-view { margin-top: 8px; }
   .q-left .kicker { text-align: left; }
   .q-left h2 { margin: 0 0 14px; font-size: 26px; font-weight: 750; }
   .q-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -336,7 +337,7 @@
   .q-step.on .q-chev { transform: rotate(90deg); }
   .q-st > span { display: none; font-size: 14px; line-height: 1.5; color: var(--muted); }
   .q-step.on .q-st > span { display: block; }
-  .q-right { min-width: 0; }
+  .q-right { display: none; }
   .q-view { border: 1px solid var(--edge); border-radius: 16px; background: var(--panel); padding: 22px 24px 24px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   .q-kick { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--orange); }
   .q-phead h2 { margin: 0 0 6px; font-size: 28px; font-weight: 750; line-height: 1.2; }
@@ -429,10 +430,7 @@
   .leaflet-container { font: inherit; }
   @media (max-width: 1100px) { .q-pks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 860px) {
-    .q-grid { grid-template-columns: 1fr; }
-    .q-left { position: static; }
-    .q-right { display: none; }
-    .q-step .q-view { margin-top: 8px; padding: 16px 14px 18px; }
+    .q-step .q-view { padding: 16px 14px 18px; }
     .q-hero h1 { font-size: 32px; }
     .q-hero p.q-lede { font-size: 16.5px; }
     .q-phead h2 { font-size: 23px; }
@@ -537,6 +535,6 @@
     <p><span class="tm">Elevated Data | Grounded Truth</span><br>&copy; 2026 Novak Geospatial Solutions&trade;, a BUCK2NINETY LLC company &middot; Cross Plains, Wisconsin</p>
   </footer>
 </div>
-<script src="/land-intelligence/quote/quote.js?v=1" defer></script>
+<script src="/land-intelligence/quote/quote.js?v=2" defer></script>
 </body>
 </html>

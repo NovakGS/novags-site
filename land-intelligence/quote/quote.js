@@ -5,7 +5,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var steps = $$('.q-step'), views = $$('.q-view'), right = $('#q-right');
-  var phone = window.matchMedia('(max-width: 860px)');
+  var phone = { matches: true };   // one column everywhere: each step opens in place under itself (Gregg, Dec 21)
   var cur = 0;
 
   // ---- steps: one open at a time; on a computer the open step shows on the right, on a phone it opens in place ----
@@ -22,7 +22,7 @@
     views.forEach(function (v, j) { v.hidden = j !== i; });
     if (i === 0) initMap();
     if (scroll) {
-      var t = phone.matches ? steps[i] : (right.getBoundingClientRect().top < 0 ? right : null);
+      var t = steps[i];
       if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
@@ -33,7 +33,6 @@
     var b = e.target.closest && e.target.closest('.q-go'); if (!b) return;
     show(+b.getAttribute('data-go'), true);
   });
-  if (phone.addEventListener) phone.addEventListener('change', place); else if (phone.addListener) phone.addListener(place);
 
   // ---- prices: a base for each property plus a rate for each acre (the portal's standard prices) ----
   var PK = [
