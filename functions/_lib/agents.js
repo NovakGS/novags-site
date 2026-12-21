@@ -34,7 +34,7 @@ import { COMPANY_PORTALS } from './company-portals.js';
 export const PORTAL_LISTINGS = {
   'hamele-26-244': [
     { id: 'peaceful-waters', name: 'Peaceful Waters', agent: 'Travis Hamele', where: 'Town of Caledonia, Columbia County',
-      pkg: 'Complete Land Intelligence Package', ac: 'About 376 acres, 11 tax parcels',
+      pkg: '‘Experience’ the Land Package', ac: 'About 376 acres, 11 tax parcels',
       flown: 'Mapped December 3, 2026; thermal and deer count December 7, 2026', status: 'Live',
       note: 'Aerial photos and video added once they&rsquo;re shot', href: '/listings/UCHP/peaceful-waters/',
       img: '/client-order/listing-thermal.webp' },
