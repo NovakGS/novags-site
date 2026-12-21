@@ -169,3 +169,15 @@
 
   place(); show(0, false);
 })();
+/* layout check: ?dbg lists elements that reach past the window's right edge */
+(function () {
+  if (!/dbg/.test(location.search)) return;
+  setTimeout(function () {
+    var W = document.documentElement.clientWidth, out = [];
+    [].forEach.call(document.querySelectorAll('body *'), function (el) {
+      var r = el.getBoundingClientRect(); if (r.width && r.right > W + 1) out.push(el.tagName + '.' + String(el.className).slice(0, 40) + ' r=' + Math.round(r.right) + ' w=' + Math.round(r.width));
+    });
+    var d = document.createElement('pre'); d.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;background:#fff;color:#000;font:11px monospace;max-height:60vh;overflow:auto;padding:6px;max-width:90vw;white-space:pre-wrap';
+    d.textContent = 'W=' + W + ' scrollW=' + document.documentElement.scrollWidth + '\n' + out.slice(0, 40).join('\n'); document.body.appendChild(d);
+  }, 2500);
+})();
