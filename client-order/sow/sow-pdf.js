@@ -15,7 +15,7 @@ const SCOPE = {
     ['Edited aerial video', '60–90 seconds set to music; MLS-compliant (unbranded) and branded versions'],
     ['Ground-level exterior photos', 'up to 10, edited'],
     ['Raw aerial video clips', 'up to 5, unedited, for your in-house media editor if you have one']],
-  p1: [['Leaf-off aerial map and elevation models', 'RTK orthomosaic at 1.5-in pixels; drone surface and bare-earth'],
+  p1: [['High resolution aerial map and elevation models', 'RTK orthomosaic at 1.5-in pixels; drone surface and bare-earth'],
     ['Terrain', 'shaded relief, slope classes, 2-ft contours, south-facing slopes, drainage paths, cross-sections'],
     ['Parcels and assessment', 'tax parcels, boundary dimensions, roads, assessment records'],
     ['Floodplain and water', 'FEMA zones, wetlands, streams, ponds'],
