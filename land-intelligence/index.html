@@ -63,6 +63,10 @@
   .hero3 h1 .scribble path { fill: none; stroke: var(--orange); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .hero3 h1 .scribble path + path { stroke-width: 3; opacity: .85; }
   .lede2 { max-width: 760px; margin: 0 auto 26px; font-size: 18.5px; line-height: 1.6; color: var(--muted); text-wrap: pretty; }
+  /* who it's for (Gregg, Dec 21) */
+  .good-for { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: -8px auto 30px; padding: 0; list-style: none; }
+  .good-for .gf-lab { font-family: "Roboto Mono", Consolas, monospace; font-size: 12.5px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+  .good-for li:not(.gf-lab) { padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(232,113,26,.55); background: rgba(232,113,26,.1); color: var(--ink); font-size: 14.5px; font-weight: 600; line-height: 1.2; }
   .cta-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
   .btn-primary, .btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 13px 26px; border-radius: 999px; font-size: 17px; font-weight: 600; text-decoration: none; transition: background .2s, border-color .2s, transform .2s; }
   .btn-primary { background: var(--orange); color: #160b02; box-shadow: 0 8px 26px rgba(232,113,26,.28); }
@@ -259,6 +263,7 @@
     .tier-btn { grid-template-columns: 1fr; gap: 6px; padding: 8px 12px; }
     .tier-lab { flex-direction: column; }
     .tier-lab b { font-size: 14.5px; white-space: normal; }
+    .good-for { gap: 6px; margin: -6px auto 24px; } .good-for .gf-lab { flex-basis: 100%; text-align: center; margin: 0 0 2px; } .good-for li:not(.gf-lab) { padding: 5px 11px; font-size: 13.5px; }
     .tier-pop { position: static; margin-top: 6px; max-width: none; box-shadow: none; }
     .tp-head { padding: 12px 16px; } .tp-head b { font-size: 16.5px; } .tp-k { margin: 12px 16px 4px; } .tier-pop ul { padding: 0 16px; } .tp-plus { padding: 10px 16px 12px; }
     .tp-it b { font-size: 14.5px; } .tp-it > span { font-size: 13px; }
@@ -317,6 +322,7 @@
     <p class="eyebrow">Land Intelligence &middot; Southern Wisconsin</p>
     <h1><span class="h1-pre">Photos Show the Land.</span> <span class="h1-main">Land Intelligence <span class="scribble">Explains It.<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 60 8, 120 6, 180 9 S 270 14, 296 8"/><path d="M18 20 C 90 14, 170 13, 286 15"/></svg></span></span></h1>
     <p class="lede2">Most drone work for land stops at aerial photos and a short video. A Novak|GS Land Intelligence Package measures the property, reads the ground under the trees, puts the public records on the same map, and counts deer at night with thermal, so you can see what the land is and what it can do before you buy, sell, or plan.</p>
+    <ul class="good-for" aria-label="Good for"><li class="gf-lab" aria-hidden="true">Good For</li><li>Realtors</li><li>Brokerages</li><li>Hunters</li><li>Property Owners</li></ul>
     <div class="tiers" aria-label="The four Land Intelligence Packages, each built on the one below it">
       <p class="tiers-cap"><span class="cap-d">Hover over a package to see what it includes.</span><span class="cap-m">Tap a package to see what it includes.</span></p>
       <div class="tier t-experience">
