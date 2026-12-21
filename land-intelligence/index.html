@@ -76,12 +76,12 @@
   .btn-primary svg, .btn-ghost svg { width: 18px; height: 18px; flex: none; }
   .frame.hero-vid { margin-top: 0; }
   /* Flight Routes beside what every package's website holds (Gregg, Dec 21) */
-  .hv-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 34px; align-items: center; margin-top: 48px; text-align: left; }
-  .hv-lede { margin: 0 0 18px; font-size: 18px; line-height: 1.55; color: var(--ink); text-wrap: pretty; }
+  .hv-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 34px; align-items: center; width: min(1280px, 100vw - 48px); margin: 48px 0 0 50%; translate: -50% 0; text-align: left; }
+  .hv-lede { margin: 0 0 16px; font-size: 17.5px; line-height: 1.55; color: var(--ink); text-wrap: pretty; }
   .dl-chart { border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); overflow: hidden; }
-  .dl-row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 12px 14px; align-items: start; }
+  .dl-row { padding: 11px 14px 12px; }
   .dl-row + .dl-row { border-top: 1px solid var(--edge); }
-  .dl-lab { display: flex; align-items: center; gap: 7px; margin: 3px 0 0; font-family: "Roboto Mono", Consolas, monospace; font-size: 12px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--orange); }
+  .dl-lab { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-family: "Roboto Mono", Consolas, monospace; font-size: 12px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--orange); }
   .dl-lab svg { width: 17px; height: 17px; flex: none; }
   .dl-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
   .dl-tags li { padding: 3px 9px; border-radius: 6px; background: rgba(127,168,203,.14); color: var(--ink); font-size: 13px; line-height: 1.35; }
@@ -274,7 +274,7 @@
     .tier-btn { grid-template-columns: 1fr; gap: 6px; padding: 8px 12px; }
     .tier-lab { flex-direction: column; }
     .tier-lab b { font-size: 14.5px; white-space: normal; }
-    .hv-split { grid-template-columns: 1fr; gap: 22px; margin-top: 34px; } .hv-lede { font-size: 16.5px; text-align: center; } .dl-row { grid-template-columns: 78px 1fr; padding: 11px 12px; } .dl-tags li { font-size: 12.5px; }
+    .hv-split { grid-template-columns: 1fr; gap: 22px; width: auto; margin: 34px 0 0; translate: none; } .hv-lede { font-size: 16.5px; text-align: center; } .dl-row { padding: 10px 12px 11px; } .dl-tags li { font-size: 12.5px; }
     .good-for { gap: 6px; margin: -6px auto 24px; } .good-for .gf-lab { flex-basis: 100%; text-align: center; margin: 0 0 2px; } .good-for li:not(.gf-lab) { padding: 5px 11px; font-size: 13.5px; }
     .tier-pop { position: static; margin-top: 6px; max-width: none; box-shadow: none; }
     .tp-head { padding: 12px 16px; } .tp-head b { font-size: 16.5px; } .tp-k { margin: 12px 16px 4px; } .tier-pop ul { padding: 0 16px; } .tp-plus { padding: 10px 16px 12px; }
