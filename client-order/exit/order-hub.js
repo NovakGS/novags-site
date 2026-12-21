@@ -2,7 +2,7 @@
   'use strict';
   var pilot = document.getElementById('pp-pilot');
   var stepsEl = pilot && pilot.querySelector('.hsteps');
-  var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=3', CUR_THUMB = '/land-intelligence/comparison-thumb.webp?v=3';
+  var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=4', CUR_THUMB = '/land-intelligence/comparison-thumb.webp?v=4';
   var HUB_BASE = (document.currentScript && document.currentScript.src) ? new URL('.', document.currentScript.src).href : '/client-order/exit/';
 
   function ohmInit(ms) {
