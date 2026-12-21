@@ -3,7 +3,11 @@
 //   /clients/admin/requests/                 every order sent from a client page or portal, newest first
 //   /clients/admin/requests/<job>/<order>/   one order as an editable form, with Make SOW: the Land Access Consent and the
 //                                            Scope of Work and Quote as one PDF, made in the browser (client-order/sow/)
-//   POST .../<order>/save                    keeps the edited form in R2 as _sow/<job>/<order>.json
+//   POST .../<order>/save                    keeps the edited form in R2 as _sow/<job>/<order>.json. Make SOW also keeps the
+//                                            request's In Progress card for its company portal there (Gregg, Dec 21: "can we
+//                                            build it in that it then goes directly into the 'in progress' listings (left pane)
+//                                            on it's company portal?"); functions/_lib/agents.js shows it. Save Without Making
+//                                            keeps the card from the last Make SOW, if there was one.
 //   POST .../<order>/delete                  takes the request off these pages (Gregg, Dec 21: "add a delete function so i can
 //                                            delete certain quotes"): its order copy and saved review move to _deleted/<job>/<order>.json,
 //                                            which no page reads, so one deleted by mistake can still be brought back by hand.
@@ -15,7 +19,8 @@
 // Prices are the portal's (portal_pricing.json, a copy of 99_Tools\RE_Forms\portal_pricing.json). The portal's own prices are in
 // client-order/order-hub.js: change all three together.
 import PRICES from './portal_pricing.json';
-import { PORTAL_PROJECTS } from './agents.js';
+import { PORTAL_PROJECTS, cardRequest, isSowCard } from './agents.js';
+import { PORTAL_BY_JOB } from './company-portals.js';
 
 const REF_RE = /^[\w-]{10,80}$/, JOB_RE = /^[a-z0-9][a-z0-9-]{2,80}$/;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -39,9 +44,7 @@ async function cardFeeds(bucket, list) {
     const recs = (await Promise.all(list.filter((x) => x.job === job).map(async (x) => ({ ...x, rec: await readJson(bucket, `_orders/${job}/${x.ref}.json`) }))))
       .filter((x) => x.rec && x.rec.order).sort((a, b) => String(b.rec.at).localeCompare(String(a.rec.at)));
     want.forEach((p) => {
-      const words = String(p.order).toLowerCase(), o = (r) => r.rec.order;
-      const hit = recs.find((r) => [o(r).address, o(r).parcel, o(r).notes, o(r).company, o(r).landowner, o(r).accessNotes, o(r).name]
-        .map((v) => String(v || '').toLowerCase()).join(' ').includes(words));
+      const hit = cardRequest(p, recs);
       if (hit) out.set(`${job}/${hit.ref}`, p.name);
     });
   }));
@@ -56,9 +59,12 @@ async function newest(bucket, n) {
 }
 const number = (rec) => (rec.sharepoint && rec.sharepoint.ok && rec.sharepoint.id ? `QR-${rec.sharepoint.id}` : `QR-${String(rec.at).slice(5, 16).replace(/\D/g, '')}`);
 const title = (o) => o.landowner || o.address || o.name;
-// the Delete button: the confirm box reads what to say from these
-const delBtn = (job, ref, rec, card, back) => `<button type="button" class="pill del" data-del="${reviewPath(job, ref)}delete" data-back="${back}"
-  data-name="${esc(title(rec.order))}" data-no="${esc(number(rec))}" data-when="${esc(when(rec.at))}" data-card="${esc(card || '')}">Delete</button>`;
+// the In Progress card a made SOW puts on its company portal (none when a hand-written card already reads this request)
+const sowCardName = (job, review, card) => (!card && PORTAL_BY_JOB[job] && isSowCard(review) ? review.card.name : '');
+// the Delete button: the confirm box reads what to say from these. card: the hand-written portal card this request fills;
+// made: the portal card its SOW put there
+const delBtn = (job, ref, rec, card, back, made = '') => `<button type="button" class="pill del" data-del="${reviewPath(job, ref)}delete" data-back="${back}"
+  data-name="${esc(title(rec.order))}" data-no="${esc(number(rec))}" data-when="${esc(when(rec.at))}" data-card="${esc(card || '')}" data-made="${esc(made)}">Delete</button>`;
 // one confirm box per page, opened by any Delete button on it
 const DELETE_UI = `<style>
   .pill.del:hover { border-color:#c0392b; color:#c0392b; } .pill.red { background:#c0392b; border-color:#c0392b; color:#fff; font-weight:600; } .pill.red:hover { filter:brightness(1.08); color:#fff; }
@@ -77,7 +83,7 @@ const DELETE_UI = `<style>
 <script>(()=>{const d=document.getElementById('nv-del');if(!d)return;const f=d.querySelector('form'),q=(n)=>d.querySelector('[data-f="'+n+'"]');
 document.addEventListener('click',(e)=>{const b=e.target.closest('button[data-del]');if(!b)return;f.action=b.dataset.del;f.back.value=b.dataset.back;
 q('name').textContent=b.dataset.name;q('line').textContent=b.dataset.no+' · sent '+b.dataset.when;const c=q('card');
-c.hidden=!b.dataset.card;c.textContent=b.dataset.card?'This request fills the '+b.dataset.card+' quote card on the company portal. Once it’s gone, the card shows the next newest request that matches, or no quote if there isn’t one.':'';
+c.hidden=!b.dataset.card&&!b.dataset.made;c.textContent=b.dataset.card?'This request fills the '+b.dataset.card+' quote card on the company portal. Once it’s gone, the card shows the next newest request that matches, or no quote if there isn’t one.':b.dataset.made?'Its SOW put the '+b.dataset.made+' card under In Progress on the company portal. Deleting the request takes that card off.':'';
 d.showModal();});q('keep').addEventListener('click',()=>d.close());
 f.addEventListener('submit',()=>{f.querySelectorAll('button').forEach((x)=>{x.disabled=true;});});})();</script>`;
 function table(rows, back = 'list') {
@@ -85,8 +91,8 @@ function table(rows, back = 'list') {
     const o = rec.order;
     return `<tr><td><b>${esc(title(o))}</b><div class="muted">${esc([o.name, o.company].filter(Boolean).join(', '))}</div><div class="muted">${esc(number(rec))} · ${when(rec.at)}${rec.admin ? ' · sent from your admin view' : ''}</div></td>
       <td>${esc(String(o.pkg || '').split(' (')[0])}${o.addOn3d ? ' + 3D' : ''}<div class="muted">${[o.acres && `${esc(o.acres)} acres`, o.estimate && `estimate ${esc(o.estimate)}`].filter(Boolean).join(' · ')}</div></td>
-      <td>${review ? (review.made ? `PDF made ${when(review.made)}` : `Review saved ${when(review.saved)}`) : 'New'}${rec.sharepoint && rec.sharepoint.ok ? '' : '<div class="muted">Not in SharePoint</div>'}</td>
-      <td><div class="acts"><a class="pill o" href="${reviewPath(job, ref)}">Review</a>${delBtn(job, ref, rec, card, back)}</div></td></tr>`;
+      <td>${review ? (review.made ? `PDF made ${when(review.made)}` : `Review saved ${when(review.saved)}`) : 'New'}${sowCardName(job, review, card) ? '<div class="muted">In Progress on the portal</div>' : ''}${rec.sharepoint && rec.sharepoint.ok ? '' : '<div class="muted">Not in SharePoint</div>'}</td>
+      <td><div class="acts"><a class="pill o" href="${reviewPath(job, ref)}">Review</a>${delBtn(job, ref, rec, card, back, sowCardName(job, review, card))}</div></td></tr>`;
   }).join('') || '<tr><td colspan="4" class="muted">No requests yet.</td></tr>'}</tbody></table></div>${rows.length ? DELETE_UI : ''}`;
 }
 
@@ -118,7 +124,8 @@ function reviewPage(job, ref, rec, review, card) {
   const o = rec.order, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
   const discount = PRICES.agreed_discounts.find((x) => x.source === `client:${job}` && today <= x.through) || null;
   const { agreed_discounts, _source, ...prices } = PRICES;
-  const data = { order: o, review: review ? review.review : null, prices, discount, quoteNo: number(rec), saveUrl: reviewPath(job, ref) + 'save' };
+  const data = { order: o, review: review ? review.review : null, prices, discount, quoteNo: number(rec), saveUrl: reviewPath(job, ref) + 'save',
+    portal: PORTAL_BY_JOB[job] ? `${PORTAL_BY_JOB[job].admin}’s company` : '' };
   return `${CSS}<p class="muted"><a href="/clients/admin/requests/">← All Quote Requests</a></p><h1>${esc(title(o))}</h1>
   <p class="sub">${esc(number(rec))} · sent ${when(rec.at)}${rec.admin ? ' from your admin view' : ''} · client saw ${esc(o.estimate || 'no estimate')}${review ? ` · review saved ${when(review.saved)}` : ''}</p>
   <form id="review" class="sow" novalidate>
@@ -141,12 +148,29 @@ function reviewPage(job, ref, rec, review, card) {
     <div class="card"><h2>4. Make the PDF</h2><ul class="checks" id="checks"></ul>
       <div class="go"><button type="button" class="pill o" id="make" disabled>Make SOW</button><button type="button" class="pill" id="save">Save Without Making</button></div>
       <p class="muted" id="msg" role="status"></p><p id="done" hidden><a id="open" target="_blank" rel="noopener">Open the PDF</a> · <a id="file"></a></p>
-      <p class="muted">One PDF: Land Access Consent, then Scope of Work and Quote. Nothing is sent to the client. Upload it to Dropbox Sign yourself.</p></div>
+      <p class="muted">One PDF: Land Access Consent, then Scope of Work and Quote. Nothing is sent to the client. Upload it to Dropbox Sign yourself.</p>${PORTAL_BY_JOB[job] ? `<p class="muted">Make SOW also puts this quote under In Progress on ${esc(PORTAL_BY_JOB[job].admin)}’s company portal, where only you, the portal password and its agency admins see it.${sowCardName(job, review, card) ? ' It’s there now.' : ''}</p>` : ''}</div>
   </form>
   ${o.notes ? `<div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Client’s Notes</h2><p style="white-space:pre-wrap;margin:0">${esc(o.notes)}</p></div>` : ''}
   <div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Delete This Request</h2>
-    <p class="muted" style="margin:0 0 12px">Takes it off your Quote Requests list, with its saved review.</p>${delBtn(job, ref, rec, card, 'review')}</div>${DELETE_UI}
-  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261220a"></script>`;
+    <p class="muted" style="margin:0 0 12px">Takes it off your Quote Requests list, with its saved review${sowCardName(job, review, card) ? ' and its card under In Progress on the company portal' : ''}.</p>${delBtn(job, ref, rec, card, 'review', sowCardName(job, review, card))}</div>${DELETE_UI}
+  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261221a"></script>`;
+}
+
+// The portal card sent with Make SOW (client-order/sow/sow-form.js portalCard), kept to plain text, short lists and numbers.
+function cleanCard(c) {
+  if (!c || typeof c !== 'object') return null;
+  const t = (v, n = 200) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const q = c.quote && typeof c.quote === 'object' ? c.quote : {};
+  const lines = (Array.isArray(q.lines) ? q.lines : []).slice(0, 14).filter((l) => Array.isArray(l) && t(l[0])).map((l) => [t(l[0], 80), t(l[1], 400)]);
+  let left = 3000;   // points in the outline
+  const shape = (Array.isArray(c.shape) ? c.shape : []).slice(0, 60).map((r) => (Array.isArray(r) ? r : [])
+    .filter((p) => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]) && Math.abs(+p[0]) <= 180 && Math.abs(+p[1]) <= 90)
+    .map((p) => [Math.round(+p[0] * 1e5) / 1e5, Math.round(+p[1] * 1e5) / 1e5])).filter((r) => r.length >= 3 && (left -= r.length) >= 0);
+  const d = q.discount && typeof q.discount === 'object' && t(q.discount.label) ? { label: t(q.discount.label, 120), amount: t(q.discount.amount, 30) } : null;
+  const name = t(c.name, 120);
+  if (!name) return null;
+  return { name, where: t(c.where), ac: t(c.ac), shape,
+    quote: { lines, estimate: t(q.estimate, 30), estimateLabel: t(q.estimateLabel, 60), ...(d ? { discount: d } : {}), total: t(q.total, 30), totalLabel: t(q.totalLabel, 60), note: t(q.note, 300) } };
 }
 
 // rest: the path after /clients/admin/requests. Only called once the admin sign-in has been checked.
@@ -176,12 +200,13 @@ export async function requestsRoute(request, bucket, rest, { shell, cookie, redi
   if (act === 'save' && request.method === 'POST') {
     const out = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
     const origin = request.headers.get('Origin'); if (origin !== url.origin) return out({ ok: false }, 403);
-    const text = await request.text(); if (text.length > 40000) return out({ ok: false }, 413);
+    const text = await request.text(); if (text.length > 120000) return out({ ok: false }, 413);
     let j; try { j = JSON.parse(text); } catch { return out({ ok: false }, 400); }
     if (!j || typeof j.review !== 'object' || !j.review) return out({ ok: false }, 400);
     const review = Object.fromEntries(Object.entries(j.review).slice(0, 40).map(([k, v]) => [String(k).slice(0, 40), typeof v === 'boolean' ? v : String(v ?? '').slice(0, 6000)]));
     const now = new Date().toISOString(), old = await readJson(bucket, key);
-    await bucket.put(key, JSON.stringify({ review, saved: now, made: j.made ? now : (old && old.made) || '' }, null, 2), { httpMetadata: { contentType: 'application/json' } });
+    const card = j.made ? cleanCard(j.card) : (old && old.card) || null;
+    await bucket.put(key, JSON.stringify({ review, saved: now, made: j.made ? now : (old && old.made) || '', ...(card ? { card } : {}) }, null, 2), { httpMetadata: { contentType: 'application/json' } });
     return out({ ok: true });
   }
   if (act || request.method !== 'GET') return plain(404, 'Not found.');

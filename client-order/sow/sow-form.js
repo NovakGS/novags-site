@@ -130,18 +130,46 @@ async function find() {
   } catch (e) { if (me !== look) return; lookErr = e.message === 'Failed to fetch' ? 'The state parcel service could not be reached. Try Look Up Again.' : e.message; $('found').textContent = ''; }
   show();
 }
-async function save(made) {
-  const r = await fetch(D.saveUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ review: read(), made }) }).catch(() => null);
+// The card Make SOW puts under In Progress on the request's company portal (functions/_lib/agents.js shows it; Gregg, Dec 21):
+// the same price as the PDF, the property's outline from the parcel lookup, and nothing about the requester.
+function portalCard(v, o, ac, quoteNo) {
+  const P = B.packages[v.package], q = price(B, o, ac), $$ = (n) => money(n).replace(/^–/, '−');
+  const lines = [['Package', `${quoted(P.name)}: ${P.full}`]];
+  const opts = [o.map3d && v.package !== 'p3' && '3D Interactive Parcel Map', o.skip_see && 'Listing Media left out', o.no_ground && 'No ground-level photos',
+    o.exp_at_read && `${quoted('Experience')} for the ${quoted('Read')} price`].filter(Boolean);
+  if (opts.length) lines.push(['Options', opts.join('; ')]);
+  lines.push(['Total acres', ac.toLocaleString('en-US', { maximumFractionDigits: 2 })]);
+  if (prop && prop.rows.some((r) => r.address)) lines.push(['Address / location', prop.address]);
+  if (prop && prop.rows.length) lines.push([prop.rows.length === 1 ? 'Parcel number' : 'Parcel numbers', prop.rows.map((r) => r.id).join(', ')]);
+  const vla = q.lines.find((l) => l[0] === 'Value Listing Adjustment'); if (vla) lines.push([vla[0], `${$$(vla[2])}, ${vla[1]}`]);
+  lines.push(['Mileage', q.mileage ? $$(q.mileage) : 'Included']);
+  if (v.delivery) lines.push(['Target delivery', v.delivery]);
+  const quote = { lines, note: `Quote ${quoteNo}.`, totalLabel: 'Your Price', total: $$(q.total) };
+  if (q.discount > 0) {
+    const pct = num(v.discount_pct);
+    Object.assign(quote, { estimate: $$(q.total + q.discount), estimateLabel: 'Total Before Discounts', discount: { label: q.label + (pct && !q.label.includes('%') ? ` (${pct}%)` : ''), amount: '−' + money(q.discount) } });
+  }
+  // the outline: every ring of the subject parcels, thinned to about 600 points
+  const rings = prop ? prop.map.subject.flatMap((s) => s.rings) : [], all = rings.reduce((t, r) => t + r.length, 0), step = Math.max(1, Math.ceil(all / 600));
+  const shape = rings.map((r) => r.filter((p, i) => i % step === 0 || i === r.length - 1).map((p) => [Math.round(p[0] * 1e5) / 1e5, Math.round(p[1] * 1e5) / 1e5])).filter((r) => r.length >= 3);
+  const counties = prop ? prop.county.split(', ').filter(Boolean) : [], county = counties.length ? `${counties.join(' and ')} Count${counties.length > 1 ? 'ies' : 'y'}` : '';
+  const n = prop ? prop.rows.length : 0;
+  return { name: v.title || v.owner || (prop && prop.address) || O.address || 'Quote', where: [prop && prop.town.split(', ').length === 1 ? prop.town : '', county].filter(Boolean).join(', '),
+    ac: `About ${Math.round(ac).toLocaleString('en-US')} acres${n ? `, ${n} tax parcel${n === 1 ? '' : 's'}` : ''}`, shape, quote };
+}
+async function save(made, card) {
+  const r = await fetch(D.saveUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ review: read(), made, ...(card ? { card } : {}) }) }).catch(() => null);
   return !!(r && r.ok && (await r.json().catch(() => ({}))).ok);
 }
 const say = (t) => { $('msg').textContent = t; };
 async function make() {
   const v = read(), o = options(v); busy = true; show(); say('Making the PDF…');
   try {
-    const name = `${v.job || D.quoteNo} Land Access Consent and SOW-Quote.pdf`;
-    const pdf = await makeSow({ prices: B, options: o, acres: pricedAcres(v), client: { name: v.name, company: v.company, email: v.email, phone: v.phone }, owner: v.owner, accessNotes: v.notes, title: v.title, job: v.job, quoteNo: v.job ? `Q-${v.job}` : D.quoteNo, property: prop });
+    const name = `${v.job || D.quoteNo} Land Access Consent and SOW-Quote.pdf`, quoteNo = v.job ? `Q-${v.job}` : D.quoteNo;
+    const pdf = await makeSow({ prices: B, options: o, acres: pricedAcres(v), client: { name: v.name, company: v.company, email: v.email, phone: v.phone }, owner: v.owner, accessNotes: v.notes, title: v.title, job: v.job, quoteNo, property: prop });
     const a = $('file'); if (a.href) URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(pdf); a.download = name; a.textContent = `Download ${name} again`; $('done').hidden = false; $('open').href = a.href; a.click();
-    say((await save(true)) ? 'The PDF is in your downloads, and this review is saved. Nothing was sent.' : 'The PDF is in your downloads. Nothing was sent. This review could not be saved, so sign in again before you leave the page.');
+    let card = null; try { card = portalCard(v, o, pricedAcres(v), quoteNo); } catch (e) { console.error(e); }
+    say((await save(true, card)) ? `The PDF is in your downloads, and this review is saved.${D.portal && card ? ` It’s under In Progress on ${D.portal} portal.` : ''} Nothing was sent.` : 'The PDF is in your downloads. Nothing was sent. This review could not be saved, so sign in again before you leave the page.');
   } catch (e) { console.error(e); say('The PDF was not made: ' + e.message); }
   busy = false; show();
 }
