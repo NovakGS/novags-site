@@ -329,7 +329,9 @@
   .q-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .q-sbtn { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 13px 14px; border: 1px solid var(--edge); border-left: 4px solid transparent; border-radius: 12px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s, background .2s; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   .q-sbtn:hover { border-color: rgba(232,113,26,.55); }
-  .q-step.on .q-sbtn { border-color: rgba(232,113,26,.45); border-left-color: var(--orange); background: rgba(232,113,26,.09); }
+  .q-step.on .q-sbtn { border-color: rgba(31,52,68,.55); border-left-color: #1f3444; background: rgba(31,52,68,.14); }   /* open step accent #1F3444 (Gregg, Dec 21) */
+  .q-step.on .q-n { background: #1f3444; color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+  html[data-theme="dark"] .q-step.on .q-sbtn { border-color: rgba(127,168,203,.55); background: rgba(31,52,68,.55); }
   .q-n { flex: none; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--orange); color: #160b02; font-weight: 800; font-size: 14px; margin-top: 1px; }
   .q-st { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .q-st b { font-size: 16px; font-weight: 700; line-height: 1.3; }
@@ -423,7 +425,7 @@
   .q-prev { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 6px; background: rgba(232,113,26,.15); color: var(--orange); font-weight: 700; font-size: 13px; }
   .q-done .q-nav { justify-content: center; } .q-done .q-nav .btn-primary { margin-left: 0; }
   .q-help-row { margin: 26px 0 0; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; color: var(--muted); font-size: 15px; }
-  html[data-theme="light"] .q-step.on .q-sbtn { background: #fff4eb; }
+  html[data-theme="light"] .q-step.on .q-sbtn { background: #edf2f6; }
   html[data-theme="light"] .q-pk.on { background: #fff6ef; }
   html[data-theme="light"] .q-est { background: #fff6ef; }
   html[data-theme="light"] .q-sbtn, html[data-theme="light"] .q-view { box-shadow: 0 1px 2px rgba(20,30,40,.06); }
