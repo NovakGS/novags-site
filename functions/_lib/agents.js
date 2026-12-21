@@ -39,8 +39,12 @@ export const PORTAL_LISTINGS = {
       note: 'Aerial photos and video added once they&rsquo;re shot', href: '/listings/UCHP/peaceful-waters/',
       img: '/client-order/listing-thermal.webp' },
   ],
-  // EXIT Professional Real Estate (Gregg, Dec 20): no listing yet; 26-246 will be its first
-  'exit-portal': [],
+  // EXIT Professional Real Estate (Gregg, Dec 21: "it should show the york listing, not peaceful waters")
+  'exit-portal': [
+    { id: 'town-of-york', name: 'Town of York', agent: 'Lexie Benson', where: 'Town of York, Green County',
+      ac: 'About 22.7 acres, 1 tax parcel', status: 'Live', href: '/listings/EXIT/town-of-york-23ac/',
+      img: '/client-portals/exit/img/listing-york.jpg' },
+  ],
 };
 // In-progress quotes and projects, shown in the left pane of the portal's listings tab while the live listings stay on
 // the right (Gregg, Dec 20). To add one, add an entry here; when its Land Package is delivered, take it out and add the

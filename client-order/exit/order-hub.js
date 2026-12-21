@@ -180,7 +180,7 @@
     if (nl && act) { nl.classList.add('oh-nr'); act.insertBefore(nl, act.firstChild); }
     var pill = h.querySelector('.uch-t .for');
 
-    if (pill) pill.remove();
+    if (pill) pill.innerHTML = '<i></i>Founding Partner';
 
     var tp = h.querySelector('.uch-t p');
     if (tp) {
