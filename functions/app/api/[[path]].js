@@ -21,6 +21,7 @@
 import { AGENT_PORTALS, portalByCode, agentMode, normPhone, showPhone, firstName, listingsFor, APP_AGENTS as A } from '../../_lib/agents.js';
 import { PORTALS, PORTAL_ROOT, logEvents, newSid, listingJob } from '../../clients/[[path]].js';
 import { checkDevPassword, devPasswordHint } from '../../_lib/portal.js';
+import { sendAppSignupAlert } from '../../api/quote.js';
 
 const APP = '/app/';
 const APP_COOKIE = 'nv_app', APP_PENDING = 'nv_app_p';
@@ -183,6 +184,15 @@ const ROUTES = {
       await d.prepare(`INSERT INTO ${mode.P}agents (portal, phone, name, first, email, role, status, all_listings, listings, epoch, created, last_seen, visits)
         VALUES (?, ?, ?, ?, ?, 'agent', 'on', 1, '[]', 1, ?, ?, 0)`).bind(pend.j, pend.p, pend.n || 'New Agent', pend.f || null, pend.m || null, now, now).run();
       await A.logChange(d, mode, pend.j, `${pend.n || 'New Agent'} (sign-up)`, `Signed up in the Novak app with the company code, ${showPhone(pend.p)}`);
+      // email Gregg about the new person (live only; a test copy emails nobody). Runs after the answer, so a failed
+      // email never holds up or undoes the sign-up.
+      if (!mode.test) {
+        const P = AGENT_PORTALS[pend.j];
+        ctx.waitUntil(sendAppSignupAlert(ctx.env, {
+          name: pend.n, phone: showPhone(pend.p), email: pend.m, company: P.company, code: P.code, when: now,
+          portalUrl: new URL(ctx.request.url).origin + portalBase(pend.j),
+        }));
+      }
     }
     const on = (await rowsFor(d, mode, pend.p)).filter((r) => r.status === 'on');
     if (!on.length) return oops('This number’s access is turned off.', 403);

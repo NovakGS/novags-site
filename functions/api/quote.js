@@ -817,3 +817,46 @@ async function sendAccessAlert(env, token, list, job, title, a, by = {}) {
 }
 
 export { UserError as QuoteUserError };
+
+// Email alert for each new person who signs up in the Novak app (novakgs.com/app) with a company code.
+// Gregg, Dec 21 2026: "i get an email notification whenever a new person registers at novakgs.com/app".
+// Sent through Graph the same way as the quote alerts (from QUOTE_ALERT_FROM, default info@novakgs.com).
+// APP_SIGNUP_ALERT_TO overrides who gets it (default gregg@novakgs.com); APP_SIGNUP_ALERT_TO=off turns it off.
+// Never throws: a failed email only leaves a line in the Pages log, and the sign-up itself is already saved.
+export async function sendAppSignupAlert(env, s) {
+  try {
+    const to = String(env.APP_SIGNUP_ALERT_TO || 'gregg@novakgs.com').trim();
+    if (!to || to.toLowerCase() === 'off') return { sent: false, reason: 'off' };
+    if (!env.MS_TENANT_ID || !env.MS_CLIENT_ID || !env.GRAPH_CLIENT_SECRET) return { sent: false, reason: 'graph-not-configured' };
+    const from = String(env.QUOTE_ALERT_FROM || 'info@novakgs.com').trim();
+    const { subject, html } = appSignupEmail(s);
+    const message = {
+      subject,
+      body: { contentType: 'HTML', content: html },
+      toRecipients: to.split(/[,;]\s*/).filter(Boolean).map((address) => ({ emailAddress: { address } })),
+    };
+    if (EMAIL_OK.test(s.email || '')) message.replyTo = [{ emailAddress: { address: s.email, name: s.name || s.email } }];
+    const token = await getToken(env);
+    const res = await graph(token, 'POST', `/users/${encodeURIComponent(from)}/sendMail`, { message, saveToSentItems: false });
+    if (!res.ok) { console.error('app sign-up alert failed:', res.status, JSON.stringify(res.data)); return { sent: false, reason: `graph-${res.status}` }; }
+    return { sent: true };
+  } catch (err) {
+    console.error('app sign-up alert failed:', err && err.message ? err.message : err);
+    return { sent: false, reason: 'error' };
+  }
+}
+// s: name, phone (shown form), email, company, code, when (ms), portalUrl
+export function appSignupEmail(s) {
+  const when = new Date(s.when || Date.now()).toLocaleString('en-US', {
+    timeZone: 'America/Chicago', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+  }) + ' CT';
+  const rows = [
+    ['Name', s.name], ['Cell', s.phone], ['Email', s.email],
+    ['Company', s.company ? `${s.company}${s.code ? ` (code ${s.code})` : ''}` : s.code], ['Signed up', when],
+  ].filter(([, v]) => v);
+  const link = s.portalUrl ? `<p><a href="${escHtml(s.portalUrl)}">Open the company portal</a> (Manage Team shows them as an Agent)</p>` : '';
+  const html = `<p>A new person signed up in the Novak app at novakgs.com/app.</p>`
+    + `<table cellpadding="4">${rows.map(([k, v]) => `<tr><td><b>${escHtml(k)}</b></td><td>${escHtml(v)}</td></tr>`).join('')}</table>`
+    + `<p>They joined as an Agent and can see all of that company's listings until an agency admin changes it.</p>${link}`;
+  return { subject: `New Novak app sign-up: ${s.name || s.phone}${s.company ? ' · ' + s.company : ''}`, html };
+}
