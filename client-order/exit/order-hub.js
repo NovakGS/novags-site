@@ -259,9 +259,9 @@
       '@media(max-width:900px){.li-pk2.pw-pk ul.pkl{column-count:1}}' +
       '@media(max-width:640px){.li-pk2.pw-pk .pk>img,.li-pk2.pw-pk .pk>.lmg{height:140px!important;max-height:140px;width:100%;object-fit:cover;overflow:hidden}.li-pk2.pw-pk .pk>.lmg img{height:100%!important;object-fit:cover}.li-pk2.pw-pk .pw-lm{grid-template-columns:1fr}}';
     document.head.appendChild(css);
-    var MAP = { Read: ['fan-parcels.webp', '26-246 Town of York leaf-off aerial map with parcel lines'],
-                Know: ['fan-soils.webp', '26-246 Town of York soils map'],
-                Experience: ['fan-thermal.webp', '26-246 Town of York night thermal map'] };
+    var MAP = { Read: ['fan-parcels.webp', 'Sample Listing leaf-off aerial map with parcel lines'],
+                Know: ['fan-soils.webp', 'Sample Listing soils map'],
+                Experience: ['fan-thermal.webp', 'Sample Listing night thermal map'] };
     cards.forEach(function (c) {
       var b = c.querySelector('.pkhead b'), s = c.querySelector('.pk-t strong'); if (!b || !s) return;
       var name = pkName(b.textContent), full = s.textContent.trim(); if (!name) return;
@@ -296,7 +296,7 @@
       var pick = [clean['01'], clean['02'], clean['10'], parcel['07'] || clean['07']];
       if (pick.some(function (p) { return !p; })) return;
       function u(p) { return /^\//.test(p) ? p : JB + p.split('/').map(encodeURIComponent).join('/'); }
-      imgs.forEach(function (im, i) { if (pick[i]) { im.src = u(pick[i]); im.removeAttribute('srcset'); im.alt = 'Aerial photo of 26-246 Town of York'; } });
+      imgs.forEach(function (im, i) { if (pick[i]) { im.src = u(pick[i]); im.removeAttribute('srcset'); im.alt = 'Aerial photo of Sample Listing'; } });
     }).catch(function () {});
   }
   pwCards();
@@ -390,13 +390,13 @@
   (function () {
     var card = views[2] && views[2].querySelector('.oh-card'); if (!card) return;
     var fig = function (src, alt, cap) { return '<figure class="oh-flf"><img src="' + src + '" alt="' + alt + '" width="1200" height="930" loading="lazy" decoding="async"><figcaption>' + cap + '</figcaption></figure>'; };
-    var mapF = fig('img/pkg/map-t1.webp', '26-246 Town of York daytime aerial map', 'Mapping Flight');
+    var mapF = fig('img/pkg/map-t1.webp', 'Sample Listing daytime aerial map', 'Mapping Flight');
     var d = document.createElement('div');
     d.className = 'oh-fl';
     d.innerHTML =
       '<div class="oh-flr"><p class="oh-flh">&lsquo;See,&rsquo; &lsquo;Read,&rsquo; and &lsquo;Know&rsquo; Land Packages</p><div class="oh-flc">' + mapF + '<b class="oh-fln">One day, one flight</b></div></div>' +
       '<div class="oh-flr"><p class="oh-flh">&lsquo;Experience&rsquo; Land Package</p><div class="oh-flc">' + mapF +
-      '<span class="oh-plus" aria-label="plus">+</span>' + fig('img/pkg/map-t3.webp', '26-246 Town of York night thermal map', 'Thermal Flight') + '<b class="oh-fln">2 flights, usually different days</b></div></div>';
+      '<span class="oh-plus" aria-label="plus">+</span>' + fig('img/pkg/map-t3.webp', 'Sample Listing night thermal map', 'Thermal Flight') + '<b class="oh-fln">2 flights, usually different days</b></div></div>';
     card.appendChild(d);
   })();
 
@@ -494,12 +494,12 @@
 
       var card = big; card.target = '_blank'; card.rel = 'noopener';
       var di = card.querySelector('.dv-i'); if (!di) return;
-      var P = [['ortho', 'Orthomosaic', 'Ortho', 'Leaf-off drone orthomosaic of 26-246 Town of York, flight date to come'],
-               ['thermal', 'Night Thermal', 'Thermal', 'Night thermal map of 26-246 Town of York, flight date to come'],
+      var P = [['ortho', 'Orthomosaic', 'Ortho', 'Leaf-off drone orthomosaic of Sample Listing, sample flight'],
+               ['thermal', 'Night Thermal', 'Thermal', 'Night thermal map of Sample Listing, sample flight'],
                ['landforms', 'Landforms', 'Landforms', 'Landforms layer over the drone aerial: ridges, shoulders, bottoms and drainages'],
                ['parcels', 'Tax Parcels', 'Parcels', 'County tax parcel lines over the drone aerial'],
                ['soils', 'Soils', 'Soils', 'NRCS soil map units over the drone aerial']];
-      var n = P.length, h = '<div class="ohm" data-ohm data-static role="img" aria-label="26-246 Town of York map layers: Orthomosaic, Night Thermal, Landforms, Tax Parcels, and Soils"><div class="ohm-stage">';
+      var n = P.length, h = '<div class="ohm" data-ohm data-static role="img" aria-label="Sample Listing map layers: Orthomosaic, Night Thermal, Landforms, Tax Parcels, and Soils"><div class="ohm-stage">';
       P.forEach(function (p, i) { h += '<div class="ohm-layer"' + (i ? ' style="clip-path:inset(0 0 0 ' + (i / n * 100).toFixed(3) + '%)"' : '') + '><img src="' + HUB_BASE + 'fan-' + p[0] + '.webp" alt="' + p[3] + '" width="1000" height="700" decoding="async"' + (i ? ' loading="lazy"' : '') + '></div>'; });
       P.forEach(function (p, i) { h += '<span class="ohm-label" data-full="' + p[1] + '" data-short="' + p[2] + '" aria-hidden="true"><span><b>' + (i + 1) + '</b><span class="nm">' + p[1] + '</span></span></span>'; });
       for (var i = 1; i < n; i++) h += '<div class="ohm-handle" style="left:' + (i / n * 100).toFixed(3) + '%"><span class="ohm-curve"></span><span class="ohm-corner"></span></div>';
@@ -511,7 +511,7 @@
     var hm = d3.querySelector('.dv-home'); if (hm) hm.textContent = hm.textContent.replace(/client-facing/i, 'customer-facing');
 
     if (d3.tagName === 'A') { d3.href = '#3d'; d3.target = '_blank'; d3.rel = 'noopener'; }
-    var d3i = d3.querySelector('img'); if (d3i) d3i.alt = '26-246 Town of York in 3D: the Drone Model built from the 26-246 drone photos';
+    var d3i = d3.querySelector('img'); if (d3i) d3i.alt = 'Sample Listing in 3D: the Drone Model built from the sample drone photos';
     var smp = document.querySelector('#pp-sample .smp'); if (!smp) return;
     var it = smp.querySelectorAll('.smpi'); if (it.length !== 3) return;
     var fix = function (el, from, to) { var t = el.querySelector(':scope > b'); if (t && t.firstChild) t.firstChild.nodeValue = t.firstChild.nodeValue.replace(from, to); };
@@ -591,7 +591,7 @@
       var d3src = d3i ? (d3i.currentSrc || d3i.src) : '';
       var SHOTS = [
         { k: 'layers', wide: 1, el: strip, h: 'Map Layers', x: 'Two dozen or more layers: the drone orthomosaic, night thermal, landforms, tax parcels, soils, and more. Buyers turn each one on and off and set how see-through it is.' },
-        { k: 'kmz', alt: 'The 26-246 Town of York map in Google Earth', h: 'Google Earth Map (KMZ)', x: 'Every map layer in one Google Earth file that opens on a phone or computer with a single tap. Terrain features, cover, edges, and contours also come as GPX and KML files for outdoor apps such as onX, Gaia GPS, HuntStand, and BaseMap.' },
+        { k: 'kmz', alt: 'The Sample Listing map in Google Earth', h: 'Google Earth Map (KMZ)', x: 'Every map layer in one Google Earth file that opens on a phone or computer with a single tap. Terrain features, cover, edges, and contours also come as GPX and KML files for outdoor apps such as onX, Gaia GPS, HuntStand, and BaseMap.' },
         { k: 'routes', h: 'Flight Routes', x: 'Each video&rsquo;s flight path is drawn on the map, so buyers see exactly where every clip was flown.' },
         { k: 'photos', h: 'Photos on the Map', x: 'Numbered pins show where each aerial photo was taken and which way the camera faced. Click one to open it on the map, with the property line drawn in.' },
         { k: 'video', h: 'Videos in the Map', x: 'Click a flight path and its aerial video plays right on the map, with the drone&rsquo;s height shown.' },
