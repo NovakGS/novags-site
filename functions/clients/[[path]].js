@@ -859,8 +859,8 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
     <th style="text-align:right">Files</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="muted">No visits yet.</td></tr>'}</tbody></table></div>`;
   }
   const body = `<p class="muted"><a href="/clients/admin/">← All Projects</a></p>
-  <h1>${esc(site)}</h1><p class="sub">${sample ? `Public sample page · <a href="${esc(sample.path)}">novakgs.com${esc(sample.path)}</a>` : `${esc(man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || '')}
-   · <a href="/clients/${job}/">Open the page</a> · <a href="https://novakgs.com${jobBase(job)}">novakgs.com${jobBase(job)}</a>`}${P ? ` · Company code <b>${esc(P.code)}</b>` : ''}</p>
+  <h1>${esc(site)}</h1><p class="sub">${sample ? `Public sample page · <a href="${esc(sample.path)}">novakgs.com${esc(sample.path)}</a>` : `${[esc(man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || ''),
+   `<a href="/clients/${job}/">Open the page</a>`].filter(Boolean).join(' · ')} · <a href="https://novakgs.com${jobBase(job)}">novakgs.com${jobBase(job)}</a>`}${P ? ` · Company code <b>${esc(P.code)}</b>` : ''}</p>
   ${flash ? `<p class="note ok">${flash}</p>` : ''}
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
   ${sample ? '' : P ? `<h2>Company Code</h2>${codeBlock}` : `<h2>Password</h2>${pwBlock}`}
