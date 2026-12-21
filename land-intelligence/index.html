@@ -120,7 +120,7 @@
   .phone figcaption { margin-top: 14px; font-size: 15px; font-weight: 600; }
 
   /* package tiers */
-  .tiers { --c-see: #8a3c0a; --c-read: #c95a12; --c-know: #f29445; --c-experience: #fbd3ac;
+  .tiers { --c-see: #b9d4ea; --c-read: #7fa8cb; --c-know: #436f95; --c-experience: #1f3444;
     max-width: 900px; margin: 0 auto; text-align: left; }
   .tiers-cap { margin: 0 0 10px; text-align: center; font-size: 13.5px; color: var(--faint); }
   .tiers-cap .cap-m { display: none; }
@@ -133,29 +133,38 @@
   .tier-lab span { font-size: 12.5px; color: var(--muted); }
   .tier-bar { display: flex; height: 16px; border-radius: 5px; overflow: hidden; }
   .tier-bar .sg { display: block; height: 100%; }
-  .tier-bar .sg + .sg { box-shadow: inset 2px 0 0 var(--panel-solid, #0f141b); }
+  .tier-bar .sg + .sg { box-shadow: inset 2px 0 0 #0f141b; }
   .sg-see { background: var(--c-see); } .sg-read { background: var(--c-read); } .sg-know { background: var(--c-know); } .sg-experience { background: var(--c-experience); }
-  .t-experience .tier-btn { border-color: rgba(232,113,26,.6); }
-  .t-experience .tier-lab b { color: var(--orange); }
-  .tier-pop { display: none; position: absolute; z-index: 20; top: calc(100% - 1px); left: 0; right: 0; max-width: 620px; margin: 0 auto; padding: 14px 16px 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--solid); box-shadow: 0 18px 44px rgba(0,0,0,.35); }
+  .t-experience .tier-btn { border-color: rgba(127,168,203,.7); }
+  .t-experience .tier-lab b { color: #9cc0e0; }
+  .tier-pop { display: none; position: absolute; z-index: 20; top: calc(100% - 1px); left: 0; right: 0; max-width: 600px; margin: 0 auto; overflow: hidden; border: 1px solid var(--edge); border-radius: 14px; background: var(--solid); box-shadow: 0 22px 50px rgba(0,0,0,.4); }
   .tier.open .tier-pop { display: block; }
-  .tier.open .tier-btn { border-color: var(--orange); }
-  @media (hover: hover) { .tier:hover .tier-pop, .tier:focus-within .tier-pop { display: block; } .tier:hover .tier-btn { border-color: var(--orange); } }
-  .tp-h { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
-  .tp-h b { color: var(--ink); }
-  .tp-k { margin: 0 0 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--orange); }
-  .tier-pop ul { margin: 0; padding: 0 0 0 18px; }
-  .tier-pop li { margin: 3px 0; font-size: 13.5px; line-height: 1.4; }
-  .tier-pop li span { color: var(--muted); }
-  .tier-pop li em { font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: var(--orange); border-radius: 4px; padding: 1px 5px; vertical-align: 1px; }
-  .tp-plus { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--edge); font-size: 13px; font-weight: 600; color: var(--muted); }
+  .tier.open .tier-btn { border-color: var(--c-read); }
+  @media (hover: hover) { .tier:hover .tier-pop, .tier:focus-within .tier-pop { display: block; } .tier:hover .tier-btn { border-color: var(--c-read); } }
+  .tp-head { display: flex; flex-direction: column; gap: 2px; padding: 14px 20px; background: var(--hd, #1f3444); color: #fff; }
+  .t-see .tp-head { --hd: #b9d4ea; color: #12202b; } .t-read .tp-head { --hd: #7fa8cb; color: #0d1a24; } .t-know .tp-head { --hd: #436f95; } .t-experience .tp-head { --hd: #1f3444; }
+  .tp-head b { font-size: 18px; font-weight: 700; }
+  .tp-head span { font-size: 13.5px; opacity: .88; }
+  .tp-k { margin: 14px 20px 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .tier-pop ul { list-style: none; margin: 0; padding: 0 20px; }
+  .tier-pop li { display: flex; gap: 11px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--edge); }
+  .tier-pop li:first-child { border-top: 0; }
+  .tp-ck { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+  .tp-ck circle { fill: #436f95; } .tp-ck path { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .tp-it { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .tp-it b { font-size: 15px; font-weight: 650; line-height: 1.3; color: var(--ink); }
+  .tp-it > span { font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+  .tier-pop li em { margin-left: 6px; vertical-align: 2px; font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: var(--orange); border-radius: 4px; padding: 2px 6px; }
+  .tp-plus { margin: 6px 0 0; padding: 11px 20px 13px; background: rgba(127,168,203,.12); border-top: 1px solid var(--edge); font-size: 13.5px; font-weight: 600; color: var(--ink); }
   .tiers-key { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; margin: 12px 0 0; font-size: 12.5px; color: var(--faint); }
   .tiers-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-left: 6px; }
   .tiers-key span { flex-basis: 100%; text-align: center; margin-top: 2px; }
   .hero3 .pdf-card { margin: 18px auto 26px; }
-  html[data-theme="light"] .tiers { --c-see: #fbd3ac; --c-read: #f29445; --c-know: #c95a12; --c-experience: #7d3507; }
+  html[data-theme="light"] .t-experience .tier-lab b { color: #1f3444; }
+  html[data-theme="light"] .t-experience .tier-btn { border-color: #1f3444; }
+  html[data-theme="light"] .tp-plus { background: #eef4f9; }
   html[data-theme="light"] .tier-bar .sg + .sg { box-shadow: inset 2px 0 0 #fff; }
-  html[data-theme="light"] .tier-pop { box-shadow: 0 18px 44px rgba(20,30,40,.22); }
+  html[data-theme="light"] .tier-pop { box-shadow: 0 22px 50px rgba(20,30,40,.24); }
 
   /* full-size viewer */
   .shot-lb { width: 96vw; max-width: 1700px; height: 94vh; max-height: 94vh; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #0c1016; }
@@ -236,6 +245,8 @@
     .tier-lab { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
     .tier-lab b { font-size: 14.5px; }
     .tier-pop { position: static; margin-top: 6px; max-width: none; box-shadow: none; }
+    .tp-head { padding: 12px 16px; } .tp-head b { font-size: 16.5px; } .tp-k { margin: 12px 16px 4px; } .tier-pop ul { padding: 0 16px; } .tp-plus { padding: 10px 16px 12px; }
+    .tp-it b { font-size: 14.5px; } .tp-it > span { font-size: 13px; }
     .shot-lb { width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; border-radius: 0; }
     .shot-pane img { width: 1400px; max-width: none; }
     .shot-hint { display: block; padding: 0 18px 8px; font-size: 12.5px; color: #aeb7c0; }
@@ -299,9 +310,9 @@
           <span class="tier-bar" style="width:100%"><i class="sg sg-see" style="width:20.000%"></i><i class="sg sg-read" style="width:45.000%"></i><i class="sg sg-know" style="width:20.000%"></i><i class="sg sg-experience" style="width:15.000%"></i></span>
         </button>
         <div class="tier-pop" id="tp-experience" role="region" aria-label="What the Experience Package includes">
-          <p class="tp-h"><b>&lsquo;Experience&rsquo; Package</b> &middot; Extra Flights and Return Visits</p>
+          <div class="tp-head"><b>&lsquo;Experience&rsquo; Package</b><span>Extra Flights and Return Visits</span></div>
           <p class="tp-k">Adds</p>
-          <ul><li><b>Night Thermal Map and Wildlife Count</b> <span>aligned to the aerial; likely and possible groups</span></li><li><b>Baselines for Repeat Visits</b> <span>cover and canopy, erosion watch lines, repeat photo points (GPX)</span></li><li><b>3D Interactive Parcel Map</b> <em>Featured</em> <span>fly around, measure; YouTube fly-thru</span></li></ul>
+          <ul><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Night Thermal Map and Wildlife Count</b><span>Aligned to the aerial; likely and possible groups</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Baselines for Repeat Visits</b><span>Cover and canopy, erosion watch lines, repeat photo points (GPX)</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>3D Interactive Parcel Map <em>Featured</em></b><span>Fly around, measure; YouTube fly-thru</span></span></li></ul>
           <p class="tp-plus">Plus everything in &lsquo;See,&rsquo; &lsquo;Read,&rsquo; and &lsquo;Know&rsquo;</p>
         </div>
       </div>
@@ -311,9 +322,9 @@
           <span class="tier-bar" style="width:85%"><i class="sg sg-see" style="width:23.529%"></i><i class="sg sg-read" style="width:52.941%"></i><i class="sg sg-know" style="width:23.529%"></i></span>
         </button>
         <div class="tier-pop" id="tp-know" role="region" aria-label="What the Know Package includes">
-          <p class="tp-h"><b>&lsquo;Know&rsquo; Package</b> &middot; Where to Build, What Is There, and How the Land Works</p>
+          <div class="tp-head"><b>&lsquo;Know&rsquo; Package</b><span>Where to Build, What Is There, and How the Land Works</span></div>
           <p class="tp-k">Adds</p>
-          <ul><li><b>Candidate Build Sites, Driveway Routes, and Pond Screening</b> <span>site acres, driveway length and grade</span></li><li><b>Buildings, Driveway Grade, and Cover Acres</b> <span>square feet, grade %, acres</span></li><li><b>Cover, Canopy Height, and Field Edges</b> <span>LiDAR canopy height in ft, acres by cover</span></li><li><b>Terrain Read and Terrain Guide</b> <span>ridges, draws, benches, travel hubs; two-page overview</span></li></ul>
+          <ul><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Candidate Build Sites, Driveway Routes, and Pond Screening</b><span>Site acres, driveway length and grade</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Buildings, Driveway Grade, and Cover Acres</b><span>Square feet, grade %, acres</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Cover, Canopy Height, and Field Edges</b><span>LiDAR canopy height in ft, acres by cover</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Terrain Read and Terrain Guide</b><span>Ridges, draws, benches, travel hubs; two-page overview</span></span></li></ul>
           <p class="tp-plus">Plus everything in &lsquo;See&rsquo; and &lsquo;Read&rsquo;</p>
         </div>
       </div>
@@ -323,9 +334,9 @@
           <span class="tier-bar" style="width:65%"><i class="sg sg-see" style="width:30.769%"></i><i class="sg sg-read" style="width:69.231%"></i></span>
         </button>
         <div class="tier-pop" id="tp-read" role="region" aria-label="What the Read Package includes">
-          <p class="tp-h"><b>&lsquo;Read&rsquo; Package</b> &middot; The Mapping Flight, the Terrain, and the Public Record</p>
+          <div class="tp-head"><b>&lsquo;Read&rsquo; Package</b><span>The Mapping Flight, the Terrain, and the Public Record</span></div>
           <p class="tp-k">Adds</p>
-          <ul><li><b>Leaf-Off Aerial Map and Elevation Models</b> <span>RTK orthomosaic at 1.5-in pixels; drone surface and bare-earth</span></li><li><b>Terrain</b> <span>shaded relief, slope classes, 2-ft contours, south-facing slopes, drainage paths, cross-sections</span></li><li><b>Parcels and Assessment</b> <span>tax parcels, boundary dimensions, roads, assessment records</span></li><li><b>Floodplain and Water</b> <span>FEMA zones, wetlands, streams, ponds</span></li><li><b>Zoning and Permits</b> <span>zoning, shoreland and wetland districts, resource corridors, permits</span></li><li><b>Soils, Geology, and Wells</b> <span>soil map units and ratings, depth to bedrock, well records</span></li><li><b>Property History</b> <span>USGS topo maps back to 1907, land use by year</span></li><li><b>Public Land and DNR Records Nearby</b> <span>distance</span></li><li><b>Interactive Map and Downloads</b> <span>report (PDF), Google Earth, GIS layers, onX and Gaia GPS files</span></li></ul>
+          <ul><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Leaf-Off Aerial Map and Elevation Models</b><span>RTK orthomosaic at 1.5-in pixels; drone surface and bare-earth</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Terrain</b><span>Shaded relief, slope classes, 2-ft contours, south-facing slopes, drainage paths, cross-sections</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Parcels and Assessment</b><span>Tax parcels, boundary dimensions, roads, assessment records</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Floodplain and Water</b><span>FEMA zones, wetlands, streams, ponds</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Zoning and Permits</b><span>Zoning, shoreland and wetland districts, resource corridors, permits</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Soils, Geology, and Wells</b><span>Soil map units and ratings, depth to bedrock, well records</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Property History</b><span>USGS topo maps back to 1907, land use by year</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Public Land and DNR Records Nearby</b><span>Distance</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Interactive Map and Downloads</b><span>Report (PDF), Google Earth, GIS layers, onX and Gaia GPS files</span></span></li></ul>
           <p class="tp-plus">Plus everything in &lsquo;See&rsquo;</p>
         </div>
       </div>
@@ -335,9 +346,9 @@
           <span class="tier-bar" style="width:20%"><i class="sg sg-see" style="width:100.000%"></i></span>
         </button>
         <div class="tier-pop" id="tp-see" role="region" aria-label="What the See Package includes">
-          <p class="tp-h"><b>&lsquo;See&rsquo; Package</b> &middot; The Base for Every Listing</p>
+          <div class="tp-head"><b>&lsquo;See&rsquo; Package</b><span>The Base for Every Listing</span></div>
           <p class="tp-k">Includes</p>
-          <ul><li><b>Edited Aerial Photos With Property Lines</b> <span>up to 25, 8 marked</span></li><li><b>Raw Aerial Video Clips</b> <span>up to 5</span></li><li><b>Ground-Level Exterior Photos</b> <span>up to 10, edited</span></li><li><b>Edited Listing Video</b> <span>60&ndash;90 sec, MLS-compliant and branded</span></li></ul>
+          <ul><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Edited Aerial Photos With Property Lines</b><span>Up to 25, 8 marked</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Raw Aerial Video Clips</b><span>Up to 5</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Ground-Level Exterior Photos</b><span>Up to 10, edited</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Edited Listing Video</b><span>60&ndash;90 sec, MLS-compliant and branded</span></span></li></ul>
           <p class="tp-plus">3D Interactive Parcel Map available as an add-on</p>
         </div>
       </div>
