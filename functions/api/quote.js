@@ -595,6 +595,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (step === '1') return json(await createStep1(env, fd));
+    if (step === 'li') return json(await createLiQuote(env, fd, request));
     if (step === 'details') return json(await updateLead(env, fd));
     return json(await createLegacy(env, fd));
   } catch (err) {
@@ -602,6 +603,31 @@ export async function onRequestPost({ request, env }) {
     console.error('quote submission failed:', err && err.message ? err.message : err);
     return json({ ok: false, error: 'Something went wrong on our end. Please call or text 608-820-0224, or email info@novakgs.com.' }, 500);
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Public Land Intelligence quote (novakgs.com/land-intelligence/quote/, Gregg Dec 21 2026): the company portal's Step 1
+// form, open to anyone. Same checks, list item and alert email as a portal order, marked as coming from the quote page.
+// A copy goes to R2 first (_orders/li-quote/) so a request is never lost. On any address other than novakgs.com
+// (branch previews) nothing is saved or sent: the page shows "Preview only".
+const LI_ROLES = ['Real Estate Agent or Broker', 'Landowner', 'Buyer', 'Other'];
+async function createLiQuote(env, fd, request) {
+  const o = readPackageOrder(fd);
+  const role = oneOf(str(fd, 'role', 60), LI_ROLES);
+  const host = new URL(request.url).hostname;
+  if (host !== 'novakgs.com' && host !== 'www.novakgs.com') {
+    return { ok: true, preview: true, lines: [...(role ? [['You are', role]] : []), ...packageOrderLines(o)] };
+  }
+  const at = new Date().toISOString();
+  const ref = `${at.replace(/[:.]/g, '-')}-${crypto.randomUUID().slice(0, 8)}`;
+  if (env.CLIENT_DATA) {
+    try {
+      await env.CLIENT_DATA.put(`_orders/li-quote/${ref}.json`, JSON.stringify({ at, role, order: o }, null, 2), { httpMetadata: { contentType: 'application/json' } });
+    } catch (err) { console.error('li quote R2 copy failed:', err && err.message ? err.message : err); }
+  }
+  const saved = await savePackageOrder(env, 'li-quote', 'Land Intelligence Quote', o, { public: true, page: '/land-intelligence/quote/', role, source: 'li-quote' });
+  if (!saved || !saved.ok) throw new Error(`li quote not saved: ${saved && saved.reason}`);
+  return { ok: true, ref };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -613,9 +639,10 @@ export async function onRequestPost({ request, env }) {
 export const ADMIN_BY_LINE = ['Submitted by', 'Novak admin'];
 // Where it was sent from, for the alert emails: a company portal by its own name and address (by.portal, by.page),
 // any other client page by its title and /clients/<job>/ address.
-const pageLabel = (job, title, by = {}) => `${by.portal ? 'the company portal' : 'the client page'} ${escHtml(title || job)} (${escHtml(by.page || `/clients/${job}/`)})`;
+const pageLabel = (job, title, by = {}) => by.public ? `the Land Intelligence quote page (${escHtml(by.page || '/land-intelligence/quote/')})`
+  : `${by.portal ? 'the company portal' : 'the client page'} ${escHtml(title || job)} (${escHtml(by.page || `/clients/${job}/`)})`;
 export const ORDER_CHOICES = {
-  listingStatus: ['Coming Soon', 'Active', 'Prospective'],
+  listingStatus: ['Coming Soon', 'Active', 'Prospective', 'Not for Sale'],   // 'Not for Sale': public Land Intelligence quote (Dec 21)
   propertyType: ['Farm', 'Recreation/Hunting', 'Commercial', 'Lots/Development', 'Home/Structure on Acreage', 'Other'],
 };
 const siteSizeOf = (acres) => {
@@ -691,7 +718,7 @@ function orderAccessLines(o) {
 
 export async function savePackageOrder(env, job, title, o, by = {}) {
   if (!env.MS_TENANT_ID || !env.MS_CLIENT_ID || !env.SP_SITE_ID || !env.GRAPH_CLIENT_SECRET) return { ok: false, reason: 'sharepoint-not-configured' };
-  const lines = [...(by.admin ? [ADMIN_BY_LINE] : []), ...packageOrderLines(o)];
+  const lines = [...(by.admin ? [ADMIN_BY_LINE] : []), ...(by.role ? [['You are', by.role]] : []), ...packageOrderLines(o)];
   const token = await getToken(env);
   const list = await ensureList(env, token);
   const siteLocation = o.address || (o.parcel ? `Parcel ${o.parcel}` : '') || (o.lat != null ? `${o.lat.toFixed(6)}, ${o.lng.toFixed(6)}` : '');
@@ -707,7 +734,7 @@ export async function savePackageOrder(env, job, title, o, by = {}) {
     Services: `Land Intelligence: ${o.pkg}${o.addOn3d ? '\n3D Interactive Parcel Map' : ''}`,
     ServiceDetails: lines.map(([k, v]) => `${k}: ${v}`).join('\n'),
     Notes: o.notes,
-    Source: `client:${job}`.slice(0, 255),
+    Source: (by.source || `client:${job}`).slice(0, 255),
     Status: 'New',
     SubmittedAt: new Date().toISOString(),
   });
@@ -730,11 +757,11 @@ async function sendOrderAlert(env, token, list, job, title, o, lines, by = {}) {
   try {
     const rows = [['Name', o.name], ['Company/Business', o.company], ['Email', o.email], ['Phone', o.phone], ...lines, ['Notes', o.notes], ...orderAccessLines(o)].filter(([, v]) => v);
     const link = list && list.webUrl ? `<p><a href="${escHtml(list.webUrl)}">Open the quote list in SharePoint</a></p>` : '';
-    const html = `<p>New package order ${by.admin ? 'sent from your admin view on' : 'from'} ${pageLabel(job, title, by)}.</p>`
+    const html = `<p>${by.public ? 'New Land Intelligence quote request' : 'New package order'} ${by.admin ? 'sent from your admin view on' : 'from'} ${pageLabel(job, title, by)}.</p>`
       + (by.review ? `<p><a href="${escHtml(by.review)}"><b>Review this request and make the SOW</b></a> (admin sign-in)</p>` : '')
       + `<table cellpadding="4">${rows.map(([k, v]) => `<tr><td><b>${escHtml(k)}</b></td><td>${escHtml(v)}</td></tr>`).join('')}</table>${link}`;
     const message = {
-      subject: `${by.admin ? 'Admin: ' : ''}New package order: ${o.name} · ${o.pkg}${o.addOn3d ? ' + 3D' : ''}`,
+      subject: `${by.admin ? 'Admin: ' : ''}${by.public ? 'New Land Intelligence quote' : 'New package order'}: ${o.name} · ${o.pkg}${o.addOn3d ? ' + 3D' : ''}`,
       body: { contentType: 'HTML', content: html },
       toRecipients: to.split(/[,;]\s*/).filter(Boolean).map((address) => ({ emailAddress: { address } })),
     };
