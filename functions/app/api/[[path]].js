@@ -19,7 +19,8 @@
 // Test copy (any other address): pa_test_ tables, no texts (the code shows on screen), and the test copy password is
 // asked, the same rule the portal's test copy has. Two sample numbers sign in as test agents of the UCHP portal there.
 import { AGENT_PORTALS, portalByCode, agentMode, normPhone, showPhone, firstName, listingsFor, APP_AGENTS as A } from '../../_lib/agents.js';
-import { PORTALS, PORTAL_ROOT, logEvents, newSid, listingJob } from '../../clients/[[path]].js';
+import { PORTALS, PORTAL_ROOT, logEvents, newSid, listingJob, isAdmin, adminCookie, lockedOut, noteFail } from '../../clients/[[path]].js';
+import { COMPANY_PORTALS } from '../../_lib/company-portals.js';
 import { checkDevPassword, devPasswordHint } from '../../_lib/portal.js';
 
 const APP = '/app/';
@@ -113,6 +114,13 @@ async function companyCode(ctx) {
   }
   return { job };
 }
+
+// Gregg's own sign-in (Dec 21: "when i sign in, i want to be able to choose my admin page, or log in to any portal"):
+// the admin password (the same one as novakgs.com/clients/, with its lockout), never a phone number. It gives the same
+// 24-hour admin sign-in as the admin page, for /clients/, the portals and the app, so the app can open the admin page
+// and every company portal as admin. Signing in on the admin page also signs the app in.
+const adminPortals = () => Object.entries(COMPANY_PORTALS).map(([slug, p]) => ({ job: p.job, company: p.company, url: `${PORTAL_ROOT}${slug}/` }));
+const adminInfo = () => ({ page: '/clients/admin/', portals: adminPortals() });
 
 const ROUTES = {
   // ------------------------------------------------------------------------------------------------ sign-in
@@ -233,9 +241,21 @@ const ROUTES = {
       `nv_sid=${s}; Path=${base}; HttpOnly; Secure; SameSite=Lax`]);
   },
 
+  'POST adminsignin': async (ctx) => {
+    const { env, request, body } = ctx;
+    if (!env.ADMIN_PASSWORD) return oops('Admin sign-in isn’t set up on this copy of the site.', 503);
+    if (await lockedOut(env, ctx.ip)) return oops('Too many tries. Please wait and try again.', 429);
+    const given = String(body.password || '');
+    if (!given || !A.safeEqual(given, env.ADMIN_PASSWORD)) {
+      ctx.waitUntil(noteFail(env, ctx.ip));
+      return oops('That password didn’t work.', 401);
+    }
+    return json({ ok: true }, 200, [await adminCookie(env, null, APP), await adminCookie(env, null, '/clients/'), await adminCookie(env, null, PORTAL_ROOT)]);
+  },
+
   'POST signout': async (ctx) => {
     const a = await session(ctx);
-    const cookies = [A.clearCookie(APP_COOKIE, APP)];
+    const cookies = [A.clearCookie(APP_COOKIE, APP), A.clearCookie('nv_admin', APP)];
     if (a) { const base = portalBase(a.portal); cookies.push(A.clearCookie('nv_agent', base), A.clearCookie('nv_sid', base)); }
     return json({ ok: true }, 200, cookies);
   },
@@ -245,6 +265,12 @@ const ROUTES = {
   // so a portal page opened in the app never asks again while the app is signed in.
   'GET me': async (ctx) => {
     const a = await session(ctx);
+    const admin = await isAdmin(ctx.request, ctx.env);
+    // Gregg signed in as admin with no agent account in the app: the admin page and every company portal
+    if (!a && admin) {
+      return json({ test: ctx.mode.test, admin: adminInfo(), agent: null, portal: null, portals: [], listings: [] }, 200,
+        [await adminCookie(ctx.env, ctx.request, '/clients/'), await adminCookie(ctx.env, ctx.request, PORTAL_ROOT)]);
+    }
     if (!a) return oops('Please sign in.', 401, [A.clearCookie(APP_COOKIE, APP)]);
     const job = a.portal, P = AGENT_PORTALS[job], base = portalBase(job), origin = new URL(ctx.request.url).origin;
     // locked: the listing page has its own password set on the admin page (LISTINGS in functions/clients), so a buyer
@@ -263,7 +289,8 @@ const ROUTES = {
       portals: (await rowsFor(ctx.d, ctx.mode, a.phone)).filter((r) => r.status === 'on' && AGENT_PORTALS[r.portal])
         .map((r) => ({ job: r.portal, company: AGENT_PORTALS[r.portal].company, role: r.role === 'admin' ? 'Agency Admin' : 'Agent', current: r.portal === job })),
       listings,
-    }, 200, [await A.sessionCookie(ctx.bucket, job, ctx.mode, base, a)]);
+      admin: admin ? adminInfo() : null,
+    }, 200, [await A.sessionCookie(ctx.bucket, job, ctx.mode, base, a), ...(admin ? [await adminCookie(ctx.env, ctx.request, '/clients/'), await adminCookie(ctx.env, ctx.request, PORTAL_ROOT)] : [])]);
   },
 };
 

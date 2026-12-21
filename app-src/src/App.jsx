@@ -5,6 +5,7 @@
 //   #/portal/_passkey|_team  the portal's own Face ID / fingerprint page and (agency admins) Manage Team & Listings
 //   #/listing/<id>[/<tab>]   the live listing page, opened at a tab, or on the map at your location (onsite)
 //   #/add                    Add a Company: join another company portal with its company code
+//   #/admin, #/open/<job>    Gregg signed in as admin: his admin page, or a company portal as admin
 //   #/get
 import { useCallback, useEffect, useState } from 'react';
 import { get, post } from './api.js';
@@ -15,6 +16,7 @@ import { Menu, SECTIONS } from './screens.jsx';
 import { LiveFrame } from './frame.jsx';
 import { ShareSheet } from './share.jsx';
 import { AddCompany, CompanySwitch } from './company.jsx';
+import { AdminHome, AdminFrame } from './admin.jsx';
 
 function readHash() { return location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean).map(decodeURIComponent); }
 function useHash() {
@@ -50,6 +52,9 @@ export default function App() {
   if (me === undefined || !info) return <div className="solo"><Loading /></div>;
   if (me && me.error) return <div className="solo"><div className="card"><p className="err">{me.error}</p><button className="btn" onClick={refresh}>Try Again</button></div></div>;
   if (!me) return <SignIn info={info} onDone={refresh} />;
+  if (me.admin && a === 'admin') return <AdminFrame me={me} which="admin" />;
+  if (me.admin && a === 'open' && b) return <AdminFrame me={me} which={b} />;
+  if (!me.agent) return <AdminHome me={me} signOut={signOut} />;   // signed in as admin only
   if (a === 'add') return <AddCompany info={info} me={me} onDone={refresh} />;
 
   // the app opens on the company portal itself (Gregg, Dec 18: "it's a duplication of efforts...we don't need the first page")

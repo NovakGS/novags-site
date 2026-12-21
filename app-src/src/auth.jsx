@@ -64,9 +64,31 @@ function RegisterStep({ info, phone, shown, testpw, onSent, onBack }) {
   );
 }
 
+// Gregg's own sign-in: the admin password, the same as novakgs.com/clients/ (Dec 21)
+function AdminSignIn({ info, onDone, onBack }) {
+  const [pw, setPw] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setError('');
+    try { await post('adminsignin', { password: pw }); location.hash = '#/'; onDone(); } catch (x) { setError(x.message); setBusy(false); }
+  };
+  return (
+    <Solo info={info}>
+      <div><p className="kicker">Novak Admin</p><h1>Admin Sign-In</h1></div>
+      <p className="muted">Opens your admin page and every company portal. Same password as novakgs.com/clients/.</p>
+      {error ? <p className="err" role="alert">{error}</p> : null}
+      <form className="f" onSubmit={submit}>
+        <label className="l">Admin password<input type="password" autoComplete="current-password" required autoFocus value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+        <button className="btn big" type="submit" disabled={busy}>Sign In</button>
+      </form>
+      <p className="faint"><a href="#/" onClick={(e) => { e.preventDefault(); onBack(); }}>Back to Client Sign-In</a></p>
+    </Solo>
+  );
+}
+
 export function SignIn({ info, onDone }) {
   const [phone, setPhone] = useState(''), [testpw, setTestpw] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(null), [isNew, setIsNew] = useState(null);
+  const [sent, setSent] = useState(null), [isNew, setIsNew] = useState(null), [admin, setAdmin] = useState(false);
+  if (admin) return <AdminSignIn info={info} onDone={onDone} onBack={() => setAdmin(false)} />;
   if (sent) return <CodeStep info={info} sent={sent} onDone={onDone} onBack={() => { setSent(null); setIsNew(null); }} />;
   if (isNew) return <RegisterStep info={info} phone={phone} shown={isNew} testpw={testpw} onSent={setSent} onBack={() => setIsNew(null)} />;
   const submit = async (e) => {
@@ -93,6 +115,7 @@ export function SignIn({ info, onDone }) {
       <p className="faint">By entering your cell, you agree to get a one-time sign-in text from Novak Geospatial Solutions™. Message and data rates may apply. <a href="/privacy/">Privacy</a></p>
       <p className="faint">Questions? Call or text <a href="tel:+16088200224">{TEL}</a>.</p>
       <InstallCard compact />
+      <p className="faint"><a href="#/" onClick={(e) => { e.preventDefault(); setAdmin(true); }}>Novak admin sign-in</a></p>
     </Solo>
   );
 }

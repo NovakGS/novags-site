@@ -6,6 +6,7 @@ import { Icon } from './ui.jsx';
 import { ShareSheet } from './share.jsx';
 import { TestBanner } from './auth.jsx';
 import { post } from './api.js';
+import { AdminCard } from './admin.jsx';
 
 export const SECTIONS = [
   ['how', 'How It Works', 'steps'], ['pricing', 'Pricing', 'price'], ['get', 'What You Get', 'gift'],
@@ -95,6 +96,7 @@ export function Menu({ me, signOut, onSwitched }) {
           </div>
         </section>
         <Companies me={me} onSwitched={onSwitched} />
+        <AdminCard me={me} />
         <section className="card soon">
           <div className="soon-h"><Icon n="drone" /><h2>Pilot Network</h2><span className="chip gray">Coming Later</span></div>
           <p className="muted sm">A place for out-of-area drone operators to sign up and for Novak to track the captures they fly.</p>
