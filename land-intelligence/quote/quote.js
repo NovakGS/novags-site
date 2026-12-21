@@ -34,19 +34,10 @@
     show(+b.getAttribute('data-go'), true);
   });
 
-  // ---- prices: a base for each property plus a rate for each acre (the portal's standard prices) ----
   var PK = [
-    { key: 'see', name: 'See', full: 'Listing Media', base: 199, rate: 3.40 },
-    { key: 'read', name: 'Read', full: 'Mapped & Measured', base: 499, rate: 5.00 },
-    { key: 'know', name: 'Know', full: 'Acreage & Buildability', base: 649, rate: 5.50 },
-    { key: 'experience', name: 'Experience', full: 'Recreation & Complete Land', base: 1049, rate: 10.00 }
+    { key: 'see', name: 'See', full: 'Listing Media' }, { key: 'read', name: 'Read', full: 'Mapped & Measured' },
+    { key: 'know', name: 'Know', full: 'Acreage & Buildability' }, { key: 'experience', name: 'Experience', full: 'Recreation & Complete Land' }
   ];
-  var P3D = { base: 149, rate: 4.50 }, NO_GROUND = 50;
-  function priceOf(o, ac) { return Math.round(o.base + o.rate * ac); }
-  function skipSee(ac) { return Math.round(priceOf(PK[0], ac) * 0.75); }
-  function usd(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
-  function rateTxt(o) { return usd(o.base) + ' + $' + o.rate.toFixed(2) + '/acre'; }
-  function acTxt(ac) { return (Math.round(ac * 100) / 100).toLocaleString('en-US') + ' acres'; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var Q = function (n) { return '&lsquo;' + n + '&rsquo; the Land Package'; };
 
@@ -54,10 +45,10 @@
   f.startedAt.value = String(Date.now());
   function acres() { var a = parseFloat(String(f.acres.value).replace(/,/g, '')); return a > 0 ? a : 0; }
   function pick() { var r = $('input[name=package]:checked', form); return r ? PK.filter(function (o) { return o.key === r.dataset.k; })[0] : null; }
+  // No prices on the public quote (Gregg, Dec 21: "Hide the prices"); the price comes on the SOW and Quote in Step 2.
   function update() {
-    var ac = acres(), p = pick(), lines = [], tot = 0;
+    var p = pick();
     $$('.q-pk', form).forEach(function (l) { l.classList.toggle('on', !!(p && p.key === l.dataset.k)); });
-    PK.forEach(function (o) { $('.q-pkp[data-k=' + o.key + ']', form).textContent = ac ? usd(priceOf(o, ac)) : rateTxt(o); });
     var incl = p && p.key === 'experience';
     f.addOn3d.disabled = !p || incl; if (incl) f.addOn3d.checked = true; else if (!p) f.addOn3d.checked = false;
     if (p && !incl && f.addOn3d.dataset.wasIncl) f.addOn3d.checked = false;
@@ -65,27 +56,13 @@
     $('#q-o3d').classList.toggle('dis', f.addOn3d.disabled);
     $('.q-o3dn').innerHTML = incl ? 'Included with ' + Q('Experience') + '.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' :
       'Pick ' + Q('See') + ', ' + Q('Read') + ', or ' + Q('Know') + ' to add it. ' + Q('Experience') + ' already includes it.';
-    $('#q-p3d').textContent = incl ? 'Included' : ac ? '+' + usd(priceOf(P3D, ac)) : '+' + rateTxt(P3D);
-    $('#q-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus;75% of ' + Q('See');
     f.skipSee.disabled = !p || p.key === 'see'; if (f.skipSee.disabled) f.skipSee.checked = false;
     $('#q-osee').classList.toggle('dis', f.skipSee.disabled);
     f.noGroundPhotos.disabled = f.skipSee.checked; if (f.skipSee.checked) f.noGroundPhotos.checked = false;
     $('#q-ognd').classList.toggle('dis', f.noGroundPhotos.disabled);
     var pt = $('input[name=propertyType]:checked', form);
     f.propertyTypeOther.hidden = !(pt && pt.value === 'Other');
-    if (p && ac) {
-      var pp = priceOf(p, ac); tot += pp;
-      lines.push([Q(p.name) + ': ' + esc(p.full) + ' <small>' + acTxt(ac) + ' at ' + rateTxt(p) + '</small>', usd(pp)]);
-      if (incl) lines.push(['3D Interactive Parcel Map', 'Included']);
-      else if (f.addOn3d.checked) { var a3 = priceOf(P3D, ac); tot += a3; lines.push(['3D Interactive Parcel Map', '+' + usd(a3)]); }
-      if (f.skipSee.checked) { var ss = skipSee(ac); tot -= ss; lines.push(['Leave Out ' + Q('See'), '&minus;' + usd(ss)]); }
-      if (f.noGroundPhotos.checked) { tot -= NO_GROUND; lines.push(['No Ground-Level Photos', '&minus;' + usd(NO_GROUND)]); }
-      $('#q-tot').textContent = usd(tot); f.estimate.value = usd(tot);
-    } else {
-      $('#q-tot').innerHTML = '&mdash;'; f.estimate.value = '';
-      lines.push([!p && !ac ? 'Pick a Land Package and enter total acres to see the estimate.' : !p ? 'Pick a Land Package to see the estimate.' : 'Enter total acres to see the estimate.', '']);
-    }
-    $('#q-estl').innerHTML = lines.map(function (l) { return '<div><span>' + l[0] + '</span><em>' + l[1] + '</em></div>'; }).join('');
+    f.estimate.value = '';
   }
   form.addEventListener('input', update); form.addEventListener('change', update); update();
   f.notesNA.addEventListener('change', function () { f.accessNotes.disabled = this.checked; if (this.checked) f.accessNotes.value = ''; });
@@ -152,7 +129,7 @@
         var p = pick();
         try { window.dataLayer && window.dataLayer.push({ event: 'li_quote_submit', li_package: p.name }); } catch (ex) {}
         done.innerHTML = '<div class="q-card"><h2>Thanks, Your Request Is In.</h2><p>I&rsquo;ll review it and be in touch soon. Next, you&rsquo;ll get an email to sign the documents in Step 2.</p>' +
-          '<p class="q-sum"><b>' + Q(esc(p.name)) + ': ' + esc(p.full) + '</b>' + (f.estimate.value ? ' &middot; estimate ' + esc(f.estimate.value) : '') + '<br>' + esc(where()) + '</p>' +
+          '<p class="q-sum"><b>' + Q(esc(p.name)) + ': ' + esc(p.full) + '</b><br>' + esc(where()) + '</p>' +
           (x.j.preview ? '<p class="q-prev">Preview only: nothing was sent.</p>' : '') +
           '<div class="q-nav"><button type="button" class="btn-primary q-go" data-go="1">Next: Step 2</button><button type="button" class="btn-ghost q-again">Start Another Request</button></div></div>';
         form.hidden = true; done.hidden = false;
