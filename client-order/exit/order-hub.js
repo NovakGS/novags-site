@@ -1,11 +1,10 @@
-/* Novak|GS client page order hub: How It Works steps open in the right pane; Step 1 is the Requested Land Package/Service form. */
 (function () {
   'use strict';
   var pilot = document.getElementById('pp-pilot');
   var stepsEl = pilot && pilot.querySelector('.hsteps');
   var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=3', CUR_THUMB = '/land-intelligence/comparison-thumb.webp?v=3';
   var HUB_BASE = (document.currentScript && document.currentScript.src) ? new URL('.', document.currentScript.src).href : '/client-order/exit/';
-  // Page strip (same behaviour as the home page's service books): drag an edge, tap or swipe a page, or pick a key
+
   function ohmInit(ms) {
     if (!ms) return;
     var each = function (l, f) { Array.prototype.forEach.call(l, f); };
@@ -112,8 +111,6 @@
   var sample = document.querySelector('.psample');
   if (!pilot || !stepsEl || !main) return;
 
-  // UC Hunting Properties fonts and colors (Gregg, Dec 14): Roboto, UCHP olive accent, brown in place of blue,
-  // and UCHP's "New" green for status chips. Only colors and fonts change; map imagery and map-legend swatches stay as they are.
   (function () {
     if (!document.getElementById('uch')) return;
     var lk = document.createElement('link');
@@ -131,7 +128,7 @@
         .replace(/'Roboto Mono',\s*Consolas,\s*monospace/g, "'Roboto',Helvetica,Arial,sans-serif")
         .replace(/"Roboto Mono"|'Roboto Mono'|Roboto Mono/g, "'Roboto'")
         .replace(/\bRoboto\b/g, "'Roboto'");
-      // text on an accent background follows the accent: white on the dark olive, near-black on the light olive
+
       t = t.replace(/\{([^{}]*)\}/g, function (m, d) {
         if (!/background(-color)?:\s*(#e8711a|#e8721c|var\(--or)/i.test(d)) return m;
         return '{' + d.replace(/(^|;)\s*color:\s*(#12161c|#fff|#ffffff)(\s*!important)?/gi, '$1color:var(--on-or)$3') + '}';
@@ -160,9 +157,9 @@
       '[data-dark]{--or:#5fb8c2;--or-rgb:95,184,194;--on-or:#12161c;--blue:#8cc9cf;--blue-rgb:140,201,207}' +
       '.hl-root,.hl-root button,.hl-root input,.hl-root select,.hl-root textarea{font-family:\'Roboto\',Helvetica,Arial,sans-serif}' +
       '.uc-s{background:#2e7d32;color:#fff}' +
-      // Gregg, Dec 14: the navy "Your web team:" tags in UC colors; the orange "Novak|GS:" tags stay Novak orange
+
       '.who.who-x{background:var(--or);color:var(--on-or);border-color:var(--or)}' +
-      // the page gives these cards fixed light backgrounds; in dark mode they need dark ones
+
       'html:not([data-theme="light"]) .smpi,html:not([data-theme="light"]) .smp-pdf a{background:var(--panel-solid);border-color:var(--edge)}' +
       'html:not([data-theme="light"]) .smpi{border-left-color:var(--or)}' +
       'html:not([data-theme="light"]) .smpi-ft{background:rgba(var(--or-rgb),.10);border-color:var(--or)}' +
@@ -171,23 +168,20 @@
       'html:not([data-theme="light"]) .smpi span,html:not([data-theme="light"]) .smp-pdf span,html:not([data-theme="light"]) .soon,html:not([data-theme="light"]) .smpi-ft .ft-how{color:var(--muted)}' +
       'html:not([data-theme="light"]) .smpi-ft span,html:not([data-theme="light"]) .smpi-ft span strong,html:not([data-theme="light"]) .smpi-ft .ft-bold{color:var(--ink)}';
     document.head.appendChild(st);
-    // the pricing note names the add-on column by its color, which is now green
+
     var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), tn;
     while ((tn = tw.nextNode())) if (tn.nodeValue.indexOf('orange column') > -1) tn.nodeValue = tn.nodeValue.replace('orange column', 'teal column');
   })();
 
-  // Header: Travis's logos stay on the left, the Novak|GS logo moves to the right side,
-  // and the pill reads as his company's private portal (Gregg, Dec 14)
   ['uch', 'uch-mini'].forEach(function (id) {
     var h = document.getElementById(id); if (!h) return;
     var x = h.querySelector('.uch-pair .uch-x'); if (x) x.remove();
     var nl = h.querySelector('.uch-pair .uch-nlogo'), act = h.querySelector('.uch-act');
     if (nl && act) { nl.classList.add('oh-nr'); act.insertBefore(nl, act.firstChild); }
     var pill = h.querySelector('.uch-t .for');
-    // Gregg, Dec 16: the pill reads just "Founding Partner"; the title is "Company Portal", with the two company
-    // names under it as a smaller sub-title in the UCHP green (main header only; the compact header keeps one line)
-        if (pill) pill.remove();
-    // Gregg, Dec 14: the text beside the pill becomes one large bold title
+
+    if (pill) pill.remove();
+
     var tp = h.querySelector('.uch-t p');
     if (tp) {
       tp.className = 'oh-ttl'; tp.textContent = 'Company Portal';
@@ -198,11 +192,9 @@
       }
     }
   });
-  // Gregg, Dec 15: the portal is named "UC Hunting Properties & United Country Midwest Lifestyle Properties Portal"
+
   if (/\/client-portals\/exit\/|exit-portal/i.test(location.pathname)) document.title = 'EXIT Professional Real Estate Portal | Novak Geospatial Solutions\u2122';
 
-  // Header: the Novak|GS tagline in Novak orange capitals under the logo, Menu and theme switch row,
-  // stretched to that row's full width (Gregg, Dec 14). Main header only; the compact header stays one line.
   (function () {
     var h = document.getElementById('uch'), act = h && h.querySelector('.uch-act'); if (!act || act.querySelector('.oh-tag')) return;
     var row = document.createElement('div'); row.className = 'oh-actr';
@@ -222,10 +214,8 @@
     var lg = row.querySelector('img'); if (lg && !lg.complete) lg.addEventListener('load', fit);
   })();
 
-  // How It Works heading: no "First" (Gregg, Dec 14)
   (function () { var h = document.querySelector('#the-test h2'); if (h && /Six Steps to Your First Listing/.test(h.textContent)) h.textContent = 'Six Steps to Your Listing'; })();
 
-  // ---- prices: a base for each listing plus a rate for each acre ----
   var PK = [
     { key: 'see', name: 'See', full: 'Listing Media', base: 199, rate: 3.40 },
     { key: 'read', name: 'Read', full: 'Mapped & Measured', base: 499, rate: 5.00 },
@@ -241,8 +231,6 @@
   function usd(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-  // ---- Peaceful Waters portal package cards (Gregg, Dec 15): package name as the big title, full name as the small
-  //      label, cards about a third shorter, Peaceful Waters thumbnails, and Listing Media's three kinds of files ----
   var PW_PORTAL = /\/client-portals\/exit\/|\/clients\/exit-portal\//i.test(location.pathname);
   function pkName(t) { return String(t || '').replace(/[‘’'"]/g, '').replace(/\s*(Land\s+)?Package\b[\s\S]*$/i, '').trim(); }
   function pwCards() {
@@ -292,7 +280,7 @@
       }
     });
   }
-  // 'See' card: four of the Peaceful Waters MLS photos (three clean, one with parcel lines), from the portal's own MLS files
+
   function pwSeeThumbs(c) {
     var imgs = c.querySelectorAll('.lmg img'); if (!imgs.length) return;
     var JB = location.pathname.replace(/[^/]*$/, '');
@@ -314,7 +302,6 @@
   pwCards();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pwCards);
 
-  // ---- features from the page's own package cards ----
   function features(name) {
     var card = null;
     document.querySelectorAll('.li-pk2 .pk').forEach(function (c) { var b = c.querySelector('.pkhead b'); if (c.dataset.pkg ? c.dataset.pkg === name : (b && pkName(b.textContent) === name)) card = c; });
@@ -339,7 +326,6 @@
     return h;
   }
 
-  // ---- right-pane section ----
   var pord = document.createElement('section');
   pord.className = 'pstage pord';
   pord.setAttribute('aria-label', 'Order steps');
@@ -347,26 +333,26 @@
   (sample || main).insertAdjacentElement('afterend', pord);
 
   var lis = [].slice.call(stepsEl.children).filter(function (x) { return x.tagName === 'LI'; });
-  // Step 2 title (Gregg, Dec 14)
+
   (function (li) {
     var b = li && li.querySelector('b');
     if (b) b.textContent = 'Sign Documents: Land Consent, SOW, & Quote';
   })(lis[1]);
-  // Step 3 wording (Gregg, Dec 14; Dec 18: "make it first person plural (\"we\"), not I")
+
   (function (li) {
     if (!li) return;
     var b = li.querySelector('b'), sp = li.querySelector('span');
     if (b) b.textContent = 'Flight(s)';
     if (sp) sp.innerHTML = 'We monitor weather to fly on the next best weather day possible.<br><br>&lsquo;Experience&rsquo; Land Package includes a separate thermal flight, which will take place either same day or another day, about 2-3 hours after darkness.<br><br>You will be notified when the flights are complete.';
   })(lis[2]);
-  // Step 4 wording (Gregg, Dec 14)
+
   (function (li) {
     if (!li) return;
     var b = li.querySelector('b'), sp = li.querySelector('span');
     if (b) b.textContent = 'Flights & Land Packages are Processed';
     if (sp) sp.innerHTML = 'Processing time increases with both size of property being flown and the level of resolution for the product. Higher-resolution products including 3D inspection-quality products may double processing time.<br><br>Generally, turnaround time for small to medium projects will be a week or less from flight to delivery. Larger parcels (75+ acres) will be about 2 weeks or less.';
   })(lis[3]);
-  // Step 5 wording (Gregg, Dec 14; Dec 18: the listing goes up on the company portal with a 'Review' tag in place of 'Live' until it's reviewed)
+
   (function (li) {
     if (!li) return;
     var sp = li.querySelector('span');
@@ -383,7 +369,7 @@
     if (i === 0) v.innerHTML = formHTML();
     else if (i === 1) v.innerHTML = accessHTML(li);
     else if (i === lis.length - 1 && document.getElementById('hosting')) {
-      // last step: the hosting steps themselves, the same section the left pane's link opens
+
       var hb = li.querySelector('b'), hs = document.getElementById('hosting').cloneNode(true);
       hs.removeAttribute('id'); hs.querySelectorAll('[id]').forEach(function (x) { x.removeAttribute('id'); });
       hs.classList.add('oh-host');
@@ -400,7 +386,7 @@
     li.addEventListener('click', open);
     li.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === li) { e.preventDefault(); show(i, true); } });
   });
-  // Step 3: which flights each package includes, with Peaceful Waters thumbnails (Gregg, Dec 14)
+
   (function () {
     var card = views[2] && views[2].querySelector('.oh-card'); if (!card) return;
     var fig = function (src, alt, cap) { return '<figure class="oh-flf"><img src="' + src + '" alt="' + alt + '" width="1200" height="930" loading="lazy" decoding="async"><figcaption>' + cap + '</figcaption></figure>'; };
@@ -413,8 +399,7 @@
       '<span class="oh-plus" aria-label="plus">+</span>' + fig('img/pkg/map-t3.webp', '26-246 Town of York night thermal map', 'Thermal Flight') + '<b class="oh-fln">2 flights, usually different days</b></div></div>';
     card.appendChild(d);
   })();
-  // Step 5: two sections, Delivery & Review and Payment (Gregg, Dec 14). Dec 18: no picture of a delivery email ("that doesn't exist");
-  // Stripe's ways to pay stay, and the invoice is emailed once the review is complete.
+
   (function () {
     var card = views[4] && views[4].querySelector('.oh-card'); if (!card) return;
     var kept = card.innerHTML;
@@ -428,24 +413,24 @@
           '<figcaption>The invoice will be emailed once the review is complete. It is processed by Stripe, which allows you to pay how you want.</figcaption></figure>' +
       '</div>';
   })();
-  // The hosting steps live in the last step's right pane, so the How It Works tab drops its own copy (Gregg, Dec 14)
+
   (function () {
     var hs = document.getElementById('hosting'), last = lis.length - 1;
     if (!hs || !views[last] || !views[last].querySelector('.oh-host')) return;
     hs.style.display = 'none';
-    // capture on the window, so the page's own #hosting link handler (which leaves the steps) never runs
+
     window.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a[href="#hosting"]');
       if (!a || !lis[last].contains(a)) return;
       e.preventDefault(); e.stopImmediatePropagation(); show(last, true);
     }, true);
   })();
-  // What You Get: Gregg's wording, a picture of the customer page's Contact tab, and both media versions (Gregg, Dec 14)
+
   (function () {
     var sec = document.getElementById('delivered'); if (!sec) return;
     var p = sec.querySelector('p.body');
     if (p) {
-      // Gregg, Dec 14: no Contact tab picture; say where Novak|GS shows (the Contact tab and the footer credit)
+
       p.textContent = 'Your customer-facing Land Package arrives with calls-to-action (CTA) buttons leading buyers directly to calling/texting or emailing you. Everything on the page is branded for EXIT Professional Real Estate. Novak|GS information is only shown on the Contact tab, and in a one-line \u201cMaps, imagery and video \u00a9 2026 Novak Geospatial Solutions\u2122, a BUCK2NINETY LLC company\u201d credit in the footer.';
     }
     sec.querySelectorAll('.card').forEach(function (c) {
@@ -454,22 +439,22 @@
         sp.textContent = 'Edited aerial photos, ground-level exterior photos, and the aerial video play right in the browser, full size, with no app to install. Photos and videos are delivered in both MLS-compliant versions and full-resolution versions, for the listing gallery, social posts, and email.';
     });
   })();
-  // Portal footer: right-justified, no tagline, no city/state or Part 107 line (Gregg, Dec 14)
+
   (function () {
     var f = document.querySelector('footer.pfoot'); if (!f) return;
     f.textContent = '\u00a9 2026 Novak Geospatial Solutions\u2122, a BUCK2NINETY LLC company';
     f.style.textAlign = 'right';
   })();
-  // No Intro tab: drop it and its pane, and open on the tab after it (Gregg, Dec 14)
+
   (function () {
     var t = document.querySelector('.ptab[data-pane="note"]'), pane = document.getElementById('pp-note');
     if (!t) return;
     var wasOn = t.classList.contains('on'), next = t.nextElementSibling;
-    // hidden, not removed: the page's own tab script still looks the pane up by id
+
     t.hidden = true; t.style.display = 'none'; if (pane) pane.style.display = 'none';
     if (wasOn && next && next.click) next.click();
   })();
-  // Founding Partner card: Novak|GS logo on top, "Prepared for", then Travis's two logos; no 40% line (Gregg, Dec 14)
+
   (function () {
     var card = document.querySelector('#founding-partners .fp'); if (!card) return;
     var pair = card.querySelector('.fp-pair');
@@ -486,7 +471,7 @@
       pair.classList.add('oh-prep-pair');
     }
     card.querySelectorAll('p.fp-deal').forEach(function (d) { if (/40%/.test(d.textContent)) d.remove(); });
-    // Gregg, Dec 14: no paragraph under the logos; the 15% line in two bold paragraphs
+
     var why = card.querySelector('p.fp-why'); if (why) why.remove();
     var nx = card.querySelector('p.fp-next');
     if (nx && /15%/.test(nx.textContent)) {
@@ -496,8 +481,7 @@
       nx.parentNode.insertBefore(nx2, nx.nextSibling);
     }
   })();
-  // Peaceful Waters Listing tab: the customer-facing listing page is the large card on the left (Card 1),
-  // the MLS-ready media (Card 2) and the 3D map (Card 3) stack on the right (Gregg, Dec 14)
+
   (function () {
     var g = sample && sample.querySelector('.dv-g'); if (!g || g.classList.contains('oh-flip')) return;
     var big = g.querySelector('a.dv-c[href*="/listings/"]'), mls = g.querySelector('.dv-off'), d3 = g.querySelector('.dv-ft'), sep = g.querySelector('.dv-sep');
@@ -505,12 +489,9 @@
     g.classList.add('oh-flip'); big.classList.add('oh-big');
     [big, sep, mls, d3].forEach(function (n) { if (n) g.appendChild(n); });
     var bt = big.querySelector('.dv-t b'); if (bt) bt.textContent = 'Customer-Facing Listing Page';
-    // Gregg, Dec 14: a wider capture that shows the whole property on the Thermal & Deer view
-    // Gregg, Dec 14 (later): the picture becomes a strip of "pages", one per real Peaceful Waters map layer,
-    // like the novakgs.com home page: Ortho, Thermal, Landforms, Parcels, Soils.
+
     (function () {
-      // Gregg, Dec 15: the strip is a still picture now (no tapping, dragging, Reset or layer chips);
-      // the whole card is one link to the customer-facing listing page
+
       var card = big; card.target = '_blank'; card.rel = 'noopener';
       var di = card.querySelector('.dv-i'); if (!di) return;
       var P = [['ortho', 'Orthomosaic', 'Ortho', 'Leaf-off drone orthomosaic of 26-246 Town of York, flight date to come'],
@@ -528,7 +509,7 @@
       ohmInit(w.querySelector('[data-ohm]'));
     })();
     var hm = d3.querySelector('.dv-home'); if (hm) hm.textContent = hm.textContent.replace(/client-facing/i, 'customer-facing');
-    // Gregg, Dec 15: Card 3 opens the 3D Interactive Map on the customer-facing listing page (the Drone Model; the draped aerial is gone)
+
     if (d3.tagName === 'A') { d3.href = '#3d'; d3.target = '_blank'; d3.rel = 'noopener'; }
     var d3i = d3.querySelector('img'); if (d3i) d3i.alt = '26-246 Town of York in 3D: the Drone Model built from the 26-246 drone photos';
     var smp = document.querySelector('#pp-sample .smp'); if (!smp) return;
@@ -539,10 +520,10 @@
     fix(it[0], /Card 1:/, 'Card 2:'); txt(it[0], 'The first (top) card will take you', 'The top card on the right will take you');
     fix(it[2], /Card 3:/, 'Card 3:'); txt(it[2], 'The third card will open', 'The bottom card on the right will open');
     smp.insertBefore(it[1], it[0]);
-    // The tab becomes "What You Get" (Gregg, Dec 16; was "Sample", Dec 14); each card shows its title only and opens on a click, closing any other
+
     var st = document.querySelector('.ptab[data-pane="sample"]'); if (st) st.textContent = 'What You Get';
     var acc = smp.querySelectorAll('.smpi');
-    // Gregg, Dec 15: the open card on the left highlights its card on the right (Card 1 the listing page, Card 2 the MLS media, Card 3 the 3D map)
+
     var right = [big, mls, d3];
     var openOne = function (el) {
       acc.forEach(function (x, i) {
@@ -556,7 +537,7 @@
       h.addEventListener('click', function (e) { if (e.target.closest('a')) return; openOne(x); });
       h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOne(x); } });
     });
-    // Gregg, Dec 15: Card 3 (3D map) goes away, since it's part of Card 1 now; Card 1 reads as four bullets in his words
+
     if (acc[2]) acc[2].remove(); d3.remove();
     var c1 = acc[0] && acc[0].querySelector(':scope > span');
     if (c1) c1.innerHTML = '<ul class="oh-c1"><li>Customer-facing interactive page hosted on Novak|GS servers under your URL, website style, and branding.</li>' +
@@ -566,9 +547,6 @@
     var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), nd;
     while ((nd = tw.nextNode())) if (/see\s+three\s+cards/.test(nd.nodeValue)) nd.nodeValue = nd.nodeValue.replace(/see(\s+)three(\s+)cards/, 'see$1two$2cards');
 
-    // Gregg, Dec 16: "move the MLS Media Package card (image and all) to the left pane under the card descriptions. Make the
-    // sample generic, not just focused on Peaceful Waters. Then make the right pane a series of images showcasing the various
-    // features of the interactive map including layers, flight routes, inlaid videos and photos, measurement tools etc."
     (function () {
       var pane = document.getElementById('pp-sample'); if (!pane || pane.querySelector('.oh-mlsl')) return;
       var css = document.createElement('style');
@@ -590,11 +568,10 @@
         '@media (max-width:1100px){.oh-shots{grid-template-columns:1fr}}';
       document.head.appendChild(css);
 
-      // generic wording on the left (the page's own words name Peaceful Waters)
       var h2 = pane.querySelector('h2');
       if (h2) {
         var kick = h2.previousElementSibling, desc = h2.nextElementSibling;
-        if (kick && kick.textContent.trim().length < 40 && kick.tagName === 'P') kick.remove();   // no "Sample" kicker (Gregg, Dec 16)
+        if (kick && kick.textContent.trim().length < 40 && kick.tagName === 'P') kick.remove();
         h2.textContent = 'What Every Listing Gets';
         if (desc && desc.tagName === 'P') desc.innerHTML = 'Each Land Package is delivered in two parts: the customer-facing listing page your buyers explore, and MLS-ready media for your listing. The pictures on this tab come from a delivered listing; yours is flown and built for your property.';
       }
@@ -605,12 +582,11 @@
         c2.innerHTML = 'Every aerial photo sized and numbered to your MLS&rsquo;s photo rules, with no logos or contact info, ready to upload, plus the aerial videos. Download them one at a time or all at once from the card below.';
         keep.forEach(function (k) { c2.appendChild(document.createTextNode(' ')); c2.appendChild(k); });
       }
-      // the MLS card, image and all, goes under the card descriptions
+
       mls.classList.add('oh-mlsl');
       smp.parentNode.insertBefore(mls, smp.nextSibling);
       right[1] = mls;
 
-      // the right pane: the interactive map, feature by feature
       var strip = big.querySelector('.oh-msw'), href = big.getAttribute('href') || '';
       var d3src = d3i ? (d3i.currentSrc || d3i.src) : '';
       var SHOTS = [
@@ -639,7 +615,7 @@
         f.className = 'oh-shot' + (s.wide ? ' oh-wide' : ''); f.setAttribute('data-k', s.k);
         if (s.el) f.appendChild(s.el);
         else {
-          // a feature without its picture yet (client-order/showcase/<key>.webp) is left out until the file is there
+
           var im = document.createElement('img');
           im.src = s.src || HUB_BASE + 'showcase/' + s.k + '.webp?v=3';
           if (s.fit) { im.style.objectFit = 'contain'; im.style.background = '#3a2e24'; }
@@ -655,7 +631,7 @@
       right[0] = show;
     })();
   })();
-  // Pricing tab: the Lot Series and Farm Data add-ons have no listed price, so their label says Quoted Separately (Gregg, Dec 15)
+
   (function () {
     function qs() {
       var n = 0;
@@ -671,7 +647,7 @@
     }
     if (qs() < 2) { setTimeout(qs, 300); setTimeout(qs, 1500); }
   })();
-  // How It Works: no "From My LinkedIn" section at the bottom (Gregg, Dec 15)
+
   (function () {
     function drop() {
       var hs = document.querySelectorAll('h2');
@@ -685,7 +661,7 @@
     }
     if (!drop()) { setTimeout(drop, 300); setTimeout(drop, 1500); }
   })();
-  // Peaceful Waters Listing tab: no "Peaceful Waters · Town of Caledonia" line or "Your First Listing" heading over the cards (Gregg, Dec 15)
+
   (function () {
     function drop() {
       var root = document.querySelector('.psample') || document, hs = root.querySelectorAll('h1,h2,h3');
@@ -702,8 +678,7 @@
     }
     if (!drop()) { setTimeout(drop, 300); setTimeout(drop, 1500); }
   })();
-  // MLS rules PDFs (Gregg, Dec 15): one general SCWMLS Photo and Video Rules PDF with no realtor named, kept at
-  // /docs/mls-photo-video-rules.pdf; the separate "Summary of Listing Rules" PDF comes off the page
+
   (function () {
     var DOC = '/docs/mls-photo-video-rules.pdf';
     function fix() {
@@ -717,20 +692,16 @@
     }
     if (!fix()) { setTimeout(fix, 300); setTimeout(fix, 1500); }
   })();
-  // "Behind the Scenes & FAQ" becomes "UC Listing Pages": its content moves to the end of How It Works,
-  // and its right pane lists every listing package delivered for the company, each linked (Gregg, Dec 14)
+
   (function () {
     var tab = document.querySelector('.ptab[data-pane="how"]'), how = document.getElementById('pp-how');
-    // the cards come from the server (window.NV_LISTINGS, functions/_lib/agents.js), so an agent's page holds only
-    // the listings that agent may see
+
     if (!tab || !how || !Array.isArray(window.NV_LISTINGS)) return;
     while (how.firstChild) pilot.appendChild(how.firstChild);
     tab.textContent = 'EXIT Listing Pages';
     how.innerHTML = '<section class="sec"><p class="kick">EXIT Listing Pages</p><h2>Your Listing Pages</h2>' +
       '<p class="body">Every Land Package delivered for EXIT Professional Real Estate is in the pane to the right, each with a link to its customer-facing listing page. New listings are added as they&rsquo;re finished.</p><p class="body oh-ulb"><b>These are the links that will be posted under your listings&rsquo; web addresses.</b></p></section>';
-    // In progress (Gregg, Dec 20): quotes and projects not yet delivered go in this left pane, under the text above;
-    // live listings stay on the right. The cards come from the server (window.NV_PROJECTS, PORTAL_PROJECTS in
-    // functions/_lib/agents.js), with each quote read from the request sent through this portal's Step 1 form.
+
     var PJ = Array.isArray(window.NV_PROJECTS) ? window.NV_PROJECTS : [];
     if (PJ.length) {
       var ipx = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -758,7 +729,7 @@
         } else {
           body = '<p class="ip-w">The quote details will appear here once they&rsquo;re ready for your review.</p>';
         }
-        // collapsed to the outline, name and tags, and the line under them; a tap on that top part opens the rest (Gregg, Dec 20)
+
         var bid = 'ip-b-' + ipx(p.id);
         return '<article class="ip-c" id="ip-' + ipx(p.id) + '"><button type="button" class="ip-hd" aria-expanded="false" aria-controls="' + bid + '">' + ipMap(p.shape) +
           '<span class="ip-ti"><span class="ip-top"><b>' + ipx(p.name) + '</b><em class="ip-k">' + ipx(p.kind || 'Project') + '</em>' +
@@ -822,9 +793,6 @@
   new MutationObserver(sync).observe(pilot, { attributes: true, attributeFilter: ['class'] });
   sync();
 
-  // ---- link to the page's package comparison PDF, with a small picture of it ----
-  // The current chart (See, Read, Know, Experience; Dec 13) lives with the Land Intelligence page on novakgs.com.
-  // A client page published earlier can carry an older copy, so both the hub link and the page's own PDF bar point here.
   (function () {
     var r = document.querySelector('[aria-label="Package comparison (PDF)"]'); if (!r) return;
     r.querySelectorAll('a[href$=".pdf"]').forEach(function (a) { a.setAttribute('href', CUR_PDF); });
@@ -836,7 +804,6 @@
       '<span><b>Land Package Comparison Chart</b><small>PDF &middot; Every feature in each Land Package, side by side</small></span><em>Open the PDF</em></a>';
   }
 
-  // ---- Step 1 form ----
   function formHTML() {
     var pk = PK.map(function (o) {
       return '<label class="oh-pk" data-k="' + o.key + '"><input type="radio" name="package" value="' + esc(o.name + ' (' + o.full + ')') + '" data-k="' + o.key + '" required>' +
@@ -933,7 +900,6 @@
   form.addEventListener('input', update); form.addEventListener('change', update); update();
   f.notesNA.addEventListener('change', function () { f.accessNotes.disabled = this.checked; if (this.checked) f.accessNotes.value = ''; });
 
-  // pop-ups: hover on devices with a mouse, tap/click toggles anywhere
   form.querySelectorAll('.oh-nm, .oh-i').forEach(function (n) {
     n.addEventListener('click', function (e) {
       var pop = n.closest('.oh-pk').querySelector('.oh-pop'), was = pop.classList.contains('open');
@@ -944,7 +910,6 @@
   document.addEventListener('click', function (e) { if (!e.target.closest('.oh-pk')) form.querySelectorAll('.oh-pop.open').forEach(function (x) { x.classList.remove('open'); }); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') form.querySelectorAll('.oh-pop.open').forEach(function (x) { x.classList.remove('open'); }); });
 
-  // ---- map inlay (Leaflet, loaded the first time Step 1 shows) ----
   var map = null, pin = null, mapLoading = false;
   function initMap() {
     if (map) { setTimeout(function () { map.invalidateSize(); }, 50); return; }
@@ -976,7 +941,6 @@
     f.lat.value = ''; f.lng.value = ''; pord.querySelector('#oh-pin').textContent = 'No pin yet.'; this.hidden = true;
   });
 
-  // ---- send ----
   var err = pord.querySelector('#oh-err');
   function fail(msg, el) { err.textContent = msg; err.hidden = false; if (el && el.focus) el.focus(); }
   form.addEventListener('submit', function (e) {
@@ -1005,7 +969,7 @@
       .catch(function (ex) { fail(ex.message); })
       .then(function () { btn.disabled = false; btn.textContent = 'Send My Request'; });
   });
-  // ---- Step 2: what happens after the request (Gregg's words, Dec 14) ----
+
   function accessHTML(li) {
     var b = li.querySelector('b');
     return '<div class="phead"><div><p class="kick">Step 2 of ' + lis.length + '</p><h1>' + esc(b ? b.textContent.trim() : '') + '</h1></div></div>' +
@@ -1021,7 +985,6 @@
   function forProp() {}
 })();
 
-/* Live portal: load the 15% Founding Partner pricing and quoted package names for the Pricing tab once (the preview adds it itself). */
 (function () {
   if (document.querySelector('script[src*="pricing-fp.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/exit/';
@@ -1030,7 +993,6 @@
   document.body.appendChild(s);
 })();
 
-/* MLS-Ready Media Package card (Gregg, Dec 15): opens the download panel once the job's mls/mls.json exists. */
 (function () {
   if (document.querySelector('script[src*="mls-package.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/exit/';
@@ -1039,8 +1001,6 @@
   document.body.appendChild(s);
 })();
 
-/* Company Portal: light only (Gregg, Dec 16: "the portal should not have a dark toggle option. default light only").
-   The light/dark switch in the header is hidden, and the page is kept on its light theme even if a dark choice was saved. */
 (function () {
   if (!/^\/client-portals\/|^\/clientportals\/|^\/clients\/exit-portal\//i.test(location.pathname)) return;
   var root = document.documentElement;
@@ -1058,7 +1018,6 @@
   });
 })();
 
-/* Company Portal tour (Gregg, Dec 16): a click-through tour of the portal, with a Tour button beside Menu. */
 (function () {
   if (!document.getElementById('pp-pilot') || document.querySelector('script[src*="portal-tour.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/exit/';
@@ -1067,8 +1026,6 @@
   document.body.appendChild(s);
 })();
 
-// Gregg, Dec 16: the "Featured" tag on the Pricing tab (Experience card, 3D Interactive Parcel Map) sat as a big pill
-// across the line's text. Any short Featured tag on the portal reads as a small inline tag instead, in the portal's colour.
 (function () {
   var st = document.createElement('style');
   st.textContent = '.oh-ftag{display:inline-block!important;position:static!important;transform:none!important;float:none!important;inset:auto!important;' +
@@ -1087,11 +1044,6 @@
   fix(); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
 })();
 
-/* Gregg, Dec 18 (company portal): "under what you get' on company portal remove "Card 1:" and "Card 2:" leave the parts
-   after the :", "center-justify the 'founding partner' chip at the top", and on the Pricing tab: "put a jump link button to
-   the package descriptions. put the value listing cap at the top, above the featured card '3d interactive parcel map' the the
-   add-ons at the very bottom, put the package comparison charge above the pricing table." Each step applies once the part it
-   moves is on the page (the page and the Founding Partner pricing build in steps), and leaves the page as it is otherwise. */
 (function () {
   var st = document.createElement('style');
   st.textContent = '#uch .uch-t .for{display:flex!important;width:-moz-fit-content;width:fit-content;max-width:100%;margin-left:auto!important;margin-right:auto!important;align-self:center!important}' +
@@ -1101,23 +1053,23 @@
   document.head.appendChild(st);
   var pane = function () { return document.getElementById('pp-pricing') || (function () { var t = document.querySelector('table.prt2'); return t && (t.closest('[role=tabpanel]') || t.closest('section')); })(); };
   var done = {};
-  // 1. What You Get: "Card 1: Customer-Facing Listing Page" reads "Customer-Facing Listing Page"
+
   function cards() {
     var root = document.getElementById('pp-sample'); if (!root) return false;
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, hit = false;
     while ((n = w.nextNode())) if (/^\s*Card \d+:\s*/.test(n.nodeValue)) { n.nodeValue = n.nodeValue.replace(/^(\s*)Card \d+:\s*/, '$1'); hit = true; }
     return hit || !!root.querySelector('.smpi');
   }
-  // 2. Pricing: the Value Listing Cap first, above the featured 3D Interactive Parcel Map line
+
   function cap() {
     var p = pane(), c = p && p.querySelector('.licap'); if (!c) return false;
-    if (!/0\.6%/.test(c.textContent)) return false;   // wait for the Founding Partner wording (pricing-fp.js)
+    if (!/0\.6%/.test(c.textContent)) return false;
     var feat = null;
     for (var s = c.previousElementSibling; s; s = s.previousElementSibling) if (/3D Interactive Parcel Map/i.test(s.textContent)) feat = s;
     if (feat) c.parentNode.insertBefore(c, feat);
     return true;
   }
-  // 3. Pricing: the Package Comparison Chart just above the price table
+
   function chart() {
     var p = pane(), t = p && p.querySelector('table.prt2'); if (!t) return false;
     var a = document.querySelector('[aria-label="Package comparison (PDF)"]');
@@ -1129,7 +1081,7 @@
     box.parentNode.insertBefore(a, box);
     return true;
   }
-  // 4. Pricing: a button that jumps to the package descriptions (the tiered package cards)
+
   function jump() {
     var p = pane(), cardsEl = document.querySelector('.li-pk2'); if (!p || !cardsEl) return false;
     if (p.querySelector('.oh-jump')) return true;
@@ -1142,7 +1094,7 @@
     at.parentNode.insertBefore(b, at.nextSibling);
     return true;
   }
-  // 5. Pricing: the Lot Series and Farm Data add-ons at the very bottom, after the package descriptions
+
   function addons() {
     var cardsEl = document.querySelector('.li-pk2'); if (!cardsEl) return false;
     var lot = null; document.querySelectorAll('strong').forEach(function (b) { if (!lot && b.textContent.trim() === 'Lot Series') lot = b; });
@@ -1156,8 +1108,7 @@
     stage.appendChild(box);
     return true;
   }
-  // 6. How It Works, Step 1: a button that goes to the Request tab (Gregg, Dec 18: "step one should have a jump link button
-  //    taking them to the request tab"). Phones use the Request button in the portal's section bar; wider screens open Step 1's form.
+
   function reqBtn() {
     var li = document.querySelector('#pp-pilot .hsteps > li'); if (!li) return false;
     if (li.querySelector('.oh-jump')) return true;

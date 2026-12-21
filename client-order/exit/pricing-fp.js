@@ -1,5 +1,3 @@
-/* Gregg's style (Dec 14): package names in single quotes. Dec 16: followed by Land Package or Land Packages, site-wide:
-   'Read,' 'Know,' or 'Experience' Land Packages; 'See' Land Package. */
 (function () {
   var N = '(See|Read|Know|Experience)';
   var LQ = '\u2018', RQ = '\u2019';
@@ -7,7 +5,7 @@
   var LIST = new RegExp('([Tt]he )?' + N + ', ' + N + ',? (or|and) (?:the )?' + N + ' ([Pp]ackages?)\\b', 'g');
   var ONE = new RegExp('([Tt]he )?' + N + ' (Packages?)\\b', 'g');
   var PRICE = new RegExp('\\bthe ' + N + ' price\\b', 'g');
-  // already in quotes, but without "Land": 'See' package, 'Know' Packages, 'Read,' package
+
   var QUOTED = new RegExp('[\u2018\'](See|Read|Know|Experience)(,?)[\u2019\']\\s+(?!Land\\b)[Pp]ackage(s?)\\b', 'g');
   function fix(t) {
     var o = t;

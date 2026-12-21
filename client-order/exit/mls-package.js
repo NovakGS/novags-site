@@ -1,8 +1,3 @@
-/* Peaceful Waters portal, Card 2 "MLS-Ready Media Package" (Gregg, Dec 15): once the MLS-ready photos and videos
-   are uploaded (hamele-26-244/mls/mls.json + downloads/mls/...), the card opens a panel to download them, one at a time
-   or all at once. Until mls.json exists the card stays Coming Soon.
-   Gregg, Dec 16: the card sits in the Sample tab's left pane, under the card descriptions (order-hub.js moves it there),
-   and its wording is generic: it is the sample of what every listing gets. */
 (function () {
   'use strict';
   var card = document.querySelector('#pp-sample .dv-off') || document.querySelector('.psample .dv-off'); if (!card) return;
@@ -15,8 +10,7 @@
 
   fetch(MAN, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (M) {
     var groups = (M.groups || []).filter(function (g) { return g.items && g.items.length; }); if (!groups.length) return;
-    // Gregg, Dec 16: one set of photos and one of videos, not a separate folder per flight date. Groups of the same kind
-    // are merged (a file listed twice shows once), and only the "All" ZIPs are offered when there are any.
+
     var byKind = {}, merged = [];
     groups.forEach(function (g) {
       var k = g.kind === 'video' ? 'video' : 'photo';
@@ -56,7 +50,6 @@
       '@media(max-width:600px){.mlp-p{padding:20px 16px 22px}.mlp-g{grid-template-columns:repeat(2,1fr)}}';
     document.head.appendChild(css);
 
-    // the card: live, opens the panel
     card.classList.remove('dv-off'); card.classList.add('mlp-card'); card.removeAttribute('aria-disabled');
     card.setAttribute('role', 'button'); card.tabIndex = 0;
     var di = card.querySelector('.dv-i');
@@ -68,7 +61,7 @@
       var dropSoon = function () { document.querySelectorAll('button,[role=button],li,a').forEach(function (bt) { if (!bt.closest('.psample') && bt !== card && /MLS-Ready Media Package/.test(bt.textContent) && bt.textContent.length < 120) { bt.querySelectorAll('em').forEach(function (e) { if (/Coming Soon/i.test(e.textContent)) e.remove(); }); } }); };
       dropSoon(); new MutationObserver(dropSoon).observe(document.body, { childList: true, subtree: true });
       var b = t.querySelector('.dv-b'); if (b) { b.classList.remove('dv-b-off'); b.innerHTML = 'Open the MLS Package &rarr;'; }
-      // Gregg, Dec 16: the card's title reads "Sample MLS-Ready Media Package"
+
       var tb = t.querySelector('b,strong,h3'); if (tb && /^MLS-Ready/.test(tb.textContent.trim())) tb.textContent = 'Sample ' + tb.textContent.trim();
     }
 
@@ -101,5 +94,5 @@
     ov.querySelector('.mlp-x').addEventListener('click', close);
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
     document.addEventListener('keydown', function (e) { if (!ov.hidden && e.key === 'Escape') close(); });
-  }).catch(function () { /* not uploaded yet: the card stays Coming Soon */ });
+  }).catch(function () {   });
 })();
