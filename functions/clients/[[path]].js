@@ -258,7 +258,7 @@ async function adminKey(env) {
 async function adminSig(env, exp) {
   return hex(await crypto.subtle.sign('HMAC', await adminKey(env), new TextEncoder().encode('admin:' + exp)));
 }
-async function isAdmin(request, env) {
+export async function isAdmin(request, env) {
   if (!env.ADMIN_PASSWORD) return false;
   const [exp, sig] = readCookie(request, ADMIN_COOKIE).split('.');
   if (!exp || !sig || Number(exp) < Date.now() / 1000) return false;
@@ -267,7 +267,7 @@ async function isAdmin(request, env) {
 // The cookie is kept by the browser (Max-Age) until the signed expiry, so one sign-in per browser lasts 24 hours,
 // across browser restarts. Pass the request of an already verified admin to re-send the cookie with the same
 // expiry; without it (a fresh password sign-in) a new 24-hour window starts. Activity never extends the window.
-async function adminCookie(env, request, path = '/clients/') {
+export async function adminCookie(env, request, path = '/clients/') {
   const now = Math.floor(Date.now() / 1000);
   let exp = request ? Number(readCookie(request, ADMIN_COOKIE).split('.')[0]) : 0;
   if (!(exp > now) || exp > now + ADMIN_TTL) exp = now + ADMIN_TTL;
@@ -275,7 +275,7 @@ async function adminCookie(env, request, path = '/clients/') {
 }
 // signing out ends the admin cookie both under /clients/ and under the portal addresses
 const clearAdmin = [`${ADMIN_COOKIE}=; Path=/clients/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`,
-  `${ADMIN_COOKIE}=; Path=${PORTAL_ROOT}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`];
+  `${ADMIN_COOKIE}=; Path=${PORTAL_ROOT}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`, `${ADMIN_COOKIE}=; Path=/app/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`];
 
 function redirect(location, cookies = []) {
   const h = new Headers({ Location: location, 'Cache-Control': 'no-store' });
@@ -333,7 +333,7 @@ async function purge(d) {
   await d.batch([d.prepare('DELETE FROM events WHERE ts < ?').bind(Date.now() - 180 * 86400e3),
     d.prepare('DELETE FROM fails WHERE ts < ?').bind(Date.now() - 86400e3)]);
 }
-async function lockedOut(env, ip) {
+export async function lockedOut(env, ip) {
   try {
     const d = await db(env);
     if (!d) return false;
@@ -341,7 +341,7 @@ async function lockedOut(env, ip) {
     return (r && r.n) >= 10;
   } catch { return false; }
 }
-async function noteFail(env, ip) {
+export async function noteFail(env, ip) {
   try { const d = await db(env); if (d) await d.prepare('INSERT INTO fails (ip, ts) VALUES (?, ?)').bind(ip, Date.now()).run(); } catch {}
 }
 
@@ -395,7 +395,8 @@ async function generalLogin(request, env, bucket, waitUntil) {
   if (!given) return loginPage('/clients/', page, 401, true);
   if (env.ADMIN_PASSWORD && safeEqual(given, env.ADMIN_PASSWORD)) {
     // every password sign-in asks about Face ID / fingerprint again until it is set up in this browser
-    return redirect('/clients/admin/', [await adminCookie(env), ...(page.pre ? [] : [clearAdminPk])]);
+    // the Novak app reads its own copy, so signing in here also opens Admin in the app (Gregg, Dec 21)
+    return redirect('/clients/admin/', [await adminCookie(env), await adminCookie(env, null, '/app/'), ...(page.pre ? [] : [clearAdminPk])]);
   }
   const jobs = await listJobs(bucket);
   const recent = await Promise.all(jobs.map(async (job) => {
