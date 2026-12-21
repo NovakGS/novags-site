@@ -43,7 +43,8 @@ export const PORTAL_LISTINGS = {
   'exit-portal': [],
 };
 // In-progress quotes and projects, shown in the left pane of the portal's listings tab while the live listings stay on
-// the right (Gregg, Dec 20). To add one, add an entry here; when its Land Package is delivered, take it out and add the
+// the right (Gregg, Dec 20). Since Dec 21 a quote gets its card by itself when its SOW is made (sowCards below), so these
+// hand-written entries are only for a card that has no made SOW. To add one, add an entry here; when its Land Package is delivered, take it out and add the
 // listing to PORTAL_LISTINGS above.
 //   kind/status: the two labels on the card (kind: 'Quote' or 'Project')
 //   order: words to find the quote request sent from this portal's Step 1 form (R2 _orders/<job>/, newest match wins);
@@ -68,37 +69,40 @@ export const PORTAL_PROJECTS = {
   ],
 };
 // the quote and project cards this visitor may see: Gregg (no agent), the shared password (no agent), agency admins
+export const seesProjects = (agent) => !(agent && !agent.quick && agent.role !== 'admin');
 export function projectsFor(job, agent) {
-  const all = PORTAL_PROJECTS[job] || [];
-  if (agent && !agent.quick && agent.role !== 'admin') return [];
-  return all;
+  return seesProjects(agent) ? PORTAL_PROJECTS[job] || [] : [];
 }
 const ORDER_SHOW = ['Package', 'Add-on', 'Options', 'Total acres', 'Address / location', 'Parcel number', 'Listing status', 'Target listing date'];
 const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
-// Fills each card's quote from the newest matching request saved by the portal's Step 1 form (R2 _orders/<job>/).
-// isAdmin: Gregg's view also gets a line saying which request was used, or that none was found.
-export async function projectCards(bucket, job, list, isAdmin) {
-  if (!list.length) return [];
-  let orders = null;
-  const want = list.some((p) => p.order && !p.quote);
-  if (want) {
-    orders = [];
-    try {
-      const l = await bucket.list({ prefix: `_orders/${job}/`, limit: 200 });
-      orders = (await Promise.all((l.objects || []).map(async (o) => { const r = await bucket.get(o.key); return r ? r.json().catch(() => null) : null; })))
-        .filter((r) => r && r.order).sort((x, y) => String(y.at).localeCompare(String(x.at)));
-    } catch {}
-  }
+const atTime = (at) => new Date(at).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const readJson = async (bucket, key) => { const o = await bucket.get(key); return o ? o.json().catch(() => null) : null; };
+async function keysUnder(bucket, prefix) {
+  const out = []; let cursor;
+  do { const l = await bucket.list({ prefix, limit: 1000, cursor }); (l.objects || []).forEach((o) => out.push(o.key)); cursor = l.truncated ? l.cursor : undefined; } while (cursor);
+  return out;
+}
+const refOf = (key) => String(key).split('/').pop().replace(/\.json$/, '');
+// the request a hand-written card above reads its quote from: the newest of this portal's requests whose details mention
+// the card's words (records: newest first, each { ref, rec }). The requester's name is never shown on the card; it is only
+// one more place the words can appear. functions/_lib/sow.js uses the same rule to mark these requests on the admin pages.
+export function cardRequest(p, records) {
+  if (!p.order || p.quote) return null;
+  const words = String(p.order).toLowerCase();
+  return records.find(({ rec: r }) => [r.order.address, r.order.parcel, r.order.notes, r.order.company, r.order.landowner, r.order.accessNotes, r.order.name]
+    .map((x) => String(x || '').toLowerCase()).join(' ').includes(words)) || null;
+}
+// Fills each hand-written card's quote from its request (R2 _orders/<job>/). isAdmin: Gregg's view also gets a line saying
+// which request was used, or that none was found. used: the refs of the requests used, so a made SOW isn't shown twice.
+function handCards(list, records, isAdmin, used) {
   return list.map((p) => {
     const card = { id: p.id, name: p.name, kind: p.kind, status: p.status, where: p.where, ac: p.ac, shape: p.shape || null };
     if (p.quote) { card.quote = { ...p.quote, from: 'gregg' }; return card; }
-    if (!p.order || !orders) return card;
-    const words = String(p.order).toLowerCase();
-    // the requester's name is never shown on the card; it is only one more place the words can appear
-    const hit = orders.find((r) => [r.order.address, r.order.parcel, r.order.notes, r.order.company, r.order.landowner, r.order.accessNotes, r.order.name]
-      .map((x) => String(x || '').toLowerCase()).join(' ').includes(words));
-    if (!hit) { if (isAdmin) card.adminNote = `No quote request from this portal mentions “${p.order}” yet.`; return card; }
-    const o = hit.order;
+    if (!p.order) return card;
+    const found = cardRequest(p, records);
+    if (!found) { if (isAdmin) card.adminNote = `No quote request from this portal mentions “${p.order}” yet.`; return card; }
+    used.add(found.ref);
+    const hit = found.rec, o = hit.order;
     const lines = (Array.isArray(hit.lines) ? hit.lines : []).filter((x) => Array.isArray(x) && ORDER_SHOW.includes(x[0]))
       .map(([k, v]) => {   // "Experience (Recreation & Complete Land)" reads as ‘Experience’ Land Package: Recreation & Complete Land
         const m = k === 'Package' && /^([^()]+?)\s*\(([^)]+)\)(.*)$/.exec(String(v));
@@ -113,9 +117,41 @@ export async function projectCards(bucket, job, list, isAdmin) {
       q.totalLabel = 'Your Price';
     }
     card.quote = q;
-    if (isAdmin) card.adminNote = `From your quote request sent ${new Date(hit.at).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${hit.admin ? ' as admin' : ''}.`;
+    if (isAdmin) card.adminNote = `From your quote request sent ${atTime(hit.at)}${hit.admin ? ' as admin' : ''}.`;
     return card;
   });
+}
+// Quotes whose SOW was made (Gregg, Dec 21: "can we build it in that it then goes directly into the 'in progress' listings
+// (left pane) on it's company portal?"). Make SOW on the admin review page (functions/_lib/sow.js) saves the card with the
+// review, in R2 _sow/<job>/<request>.json as `card`, worked out in the browser from the same prices as the PDF. Every
+// company portal then shows one card for each of its requests with a made SOW, newest first, after the hand-written ones.
+// Save Without Making doesn't add a card or change one. Making the SOW again replaces the card. Deleting the request
+// (which removes its review too) takes the card off. A request that already fills a hand-written card is left to that card.
+export const isSowCard = (s) => !!(s && s.made && s.card && typeof s.card === 'object' && s.card.name);
+async function sowCards(bucket, job, records, isAdmin, used) {
+  const have = new Set(records.map((x) => x.ref));
+  const reviews = (await Promise.all((await keysUnder(bucket, `_sow/${job}/`)).map(async (k) => ({ ref: refOf(k), s: await readJson(bucket, k) }))))
+    .filter((x) => have.has(x.ref) && !used.has(x.ref) && isSowCard(x.s)).sort((a, b) => String(b.s.made).localeCompare(String(a.s.made)));
+  return reviews.map(({ ref, s }) => {
+    const c = s.card;
+    const card = { id: 'sow-' + ref.slice(-12).replace(/[^\w-]/g, ''), name: c.name, kind: 'Quote', status: 'Awaiting Your Review',
+      where: c.where || '', ac: c.ac || '', shape: Array.isArray(c.shape) && c.shape.length ? c.shape : null, quote: { ...(c.quote || {}), from: 'sow' } };
+    if (isAdmin) card.adminNote = `From the SOW you made ${atTime(s.made)}. Deleting its quote request takes this card off.`;
+    return card;
+  });
+}
+// every In Progress card on a company portal's listings tab, for this visitor
+export async function portalProjects(bucket, job, agent, isAdmin) {
+  if (!seesProjects(agent)) return [];
+  let records = [];
+  try {
+    records = (await Promise.all((await keysUnder(bucket, `_orders/${job}/`)).map(async (k) => ({ ref: refOf(k), rec: await readJson(bucket, k) }))))
+      .filter((x) => x.rec && x.rec.order).sort((x, y) => String(y.rec.at).localeCompare(String(x.rec.at)));
+  } catch {}
+  const used = new Set(), hand = handCards(PORTAL_PROJECTS[job] || [], records, isAdmin, used);
+  let made = [];
+  try { made = await sowCards(bucket, job, records, isAdmin, used); } catch {}
+  return [...hand, ...made];
 }
 export const projectsScript = (list) => `<script>window.NV_PROJECTS=${JSON.stringify(list).replace(/</g, '\\u003c')};</script>`;
 

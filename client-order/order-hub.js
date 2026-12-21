@@ -729,8 +729,9 @@
     how.innerHTML = '<section class="sec"><p class="kick">UC Listing Pages</p><h2>Your Listing Pages</h2>' +
       '<p class="body">Every Land Package delivered for UC Hunting Properties and United Country Midwest Lifestyle Properties is in the pane to the right, each with a link to its customer-facing listing page. New listings are added as they&rsquo;re finished.</p><p class="body oh-ulb"><b>These are the links that will be posted under your listings&rsquo; web addresses.</b></p></section>';
     // In progress (Gregg, Dec 20): quotes and projects not yet delivered go in this left pane, under the text above;
-    // live listings stay on the right. The cards come from the server (window.NV_PROJECTS, PORTAL_PROJECTS in
-    // functions/_lib/agents.js), with each quote read from the request sent through this portal's Step 1 form.
+    // live listings stay on the right. The cards come from the server (window.NV_PROJECTS, functions/_lib/agents.js): the
+    // hand-written ones, each quote read from the request sent through this portal's Step 1 form, and since Dec 21 one for
+    // each quote whose SOW Gregg made on his admin page, with the SOW's price.
     var PJ = Array.isArray(window.NV_PROJECTS) ? window.NV_PROJECTS : [];
     if (PJ.length) {
       var ipx = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -750,7 +751,7 @@
         if (q && (q.lines && q.lines.length || q.estimate || q.total)) {
           var rows = (q.lines || []).map(function (l) { return '<div><dt>' + ipx(l[0]) + '</dt><dd>' + ipx(l[1]) + '</dd></div>'; }).join('');
           var tot = '';
-          if (q.estimate) tot += '<div class="ip-tr' + (q.total ? '' : ' ip-big') + '"><span>Estimated Total, Before Discounts</span><b>' + ipx(q.estimate) + '</b></div>';
+          if (q.estimate) tot += '<div class="ip-tr' + (q.total ? '' : ' ip-big') + '"><span>' + ipx(q.estimateLabel || 'Estimated Total, Before Discounts') + '</span><b>' + ipx(q.estimate) + '</b></div>';
           if (q.discount) tot += '<div class="ip-tr"><span>' + ipx(q.discount.label) + '</span><b>' + ipx(q.discount.amount) + '</b></div>';
           if (q.total) tot += '<div class="ip-tr ip-big"><span>' + ipx(q.totalLabel || 'Your Price') + '</span><b>' + ipx(q.total) + '</b></div>';
           body = (rows ? '<dl class="ip-q">' + rows + '</dl>' : '') + (tot ? '<div class="ip-tot">' + tot + '</div>' : '') +
