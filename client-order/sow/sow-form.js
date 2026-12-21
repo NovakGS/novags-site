@@ -139,7 +139,7 @@ function portalCard(v, o, ac, quoteNo) {
     o.exp_at_read && `${quoted('Experience')} for the ${quoted('Read')} price`].filter(Boolean);
   if (opts.length) lines.push(['Options', opts.join('; ')]);
   lines.push(['Total acres', ac.toLocaleString('en-US', { maximumFractionDigits: 2 })]);
-  if (prop && prop.address) lines.push(['Address / location', prop.address]);
+  if (prop && prop.rows.some((r) => r.address)) lines.push(['Address / location', prop.address]);
   if (prop && prop.rows.length) lines.push([prop.rows.length === 1 ? 'Parcel number' : 'Parcel numbers', prop.rows.map((r) => r.id).join(', ')]);
   const vla = q.lines.find((l) => l[0] === 'Value Listing Adjustment'); if (vla) lines.push([vla[0], `${$$(vla[2])}, ${vla[1]}`]);
   lines.push(['Mileage', q.mileage ? $$(q.mileage) : 'Included']);
@@ -169,7 +169,7 @@ async function make() {
     const pdf = await makeSow({ prices: B, options: o, acres: pricedAcres(v), client: { name: v.name, company: v.company, email: v.email, phone: v.phone }, owner: v.owner, accessNotes: v.notes, title: v.title, job: v.job, quoteNo, property: prop });
     const a = $('file'); if (a.href) URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(pdf); a.download = name; a.textContent = `Download ${name} again`; $('done').hidden = false; $('open').href = a.href; a.click();
     let card = null; try { card = portalCard(v, o, pricedAcres(v), quoteNo); } catch (e) { console.error(e); }
-    say((await save(true, card)) ? `The PDF is in your downloads, and this review is saved.${D.portal && card ? ` It’s under In Progress on the ${D.portal} portal.` : ''} Nothing was sent.` : 'The PDF is in your downloads. Nothing was sent. This review could not be saved, so sign in again before you leave the page.');
+    say((await save(true, card)) ? `The PDF is in your downloads, and this review is saved.${D.portal && card ? ` It’s under In Progress on ${D.portal} portal.` : ''} Nothing was sent.` : 'The PDF is in your downloads. Nothing was sent. This review could not be saved, so sign in again before you leave the page.');
   } catch (e) { console.error(e); say('The PDF was not made: ' + e.message); }
   busy = false; show();
 }
