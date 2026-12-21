@@ -112,6 +112,8 @@ export function SignIn({ info, onDone }) {
         </>) : null}
         <button className="btn big" type="submit" disabled={busy}>Continue</button>
       </form>
+      {/* project-password clients (the old /clients/ login) still get in from here (Gregg, Dec 21) */}
+      <p className="muted">Have a project password? <a href="/clients/">Open Your Project</a></p>
       <p className="faint">By entering your cell, you agree to get a one-time sign-in text from Novak Geospatial Solutions™. Message and data rates may apply. <a href="/privacy/">Privacy</a></p>
       <p className="faint">Questions? Call or text <a href="tel:+16088200224">{TEL}</a>.</p>
       <InstallCard compact />
