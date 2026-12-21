@@ -111,6 +111,14 @@
   .keys li { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 14.5px; font-weight: 600; line-height: 1.3; }
   .keys b { flex: none; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--orange); color: #160b02; font-size: 12.5px; font-weight: 800; }
 
+  /* phones */
+  .phones { display: flex; justify-content: center; gap: 48px; }
+  .phone { margin: 0; width: 300px; text-align: center; }
+  .ph-body { position: relative; padding: 34px 11px 14px; border-radius: 40px; background: #0b0e12; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 24px 60px rgba(0,0,0,.42), inset 0 0 0 2px #23292f; }
+  .ph-spk { position: absolute; top: 14px; left: 50%; width: 70px; height: 7px; margin-left: -35px; border-radius: 999px; background: #262c33; }
+  .ph-body img { display: block; width: 100%; height: auto; border-radius: 8px 8px 26px 26px; }
+  .phone figcaption { margin-top: 14px; font-size: 15px; font-weight: 600; }
+
   /* full-size viewer */
   .shot-lb { width: 96vw; max-width: 1700px; height: 94vh; max-height: 94vh; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #0c1016; }
   .shot-lb[open] { display: flex; flex-direction: column; }
@@ -177,8 +185,15 @@
     .pin { width: 18px; height: 18px; margin: -9px 0 0 -9px; font-size: 10px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.92), 0 2px 6px rgba(0,0,0,.5); }
     .fr-zoom { right: 8px; bottom: 8px; padding: 5px 10px; font-size: 12px; }
     .fr-zoom .z-d { display: none; } .fr-zoom .z-m { display: inline; }
-    .keys { grid-template-columns: 1fr; gap: 8px; margin-top: 14px; }
-    .keys li { padding: 9px 12px; font-size: 14px; }
+    .keys { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+    .keys li { padding: 8px 10px; gap: 8px; font-size: 13px; }
+    .keys b { width: 21px; height: 21px; font-size: 11px; }
+    .phones { gap: 14px; }
+    .phone { width: 44vw; max-width: 210px; }
+    .ph-body { padding: 20px 6px 8px; border-radius: 24px; }
+    .ph-spk { top: 8px; width: 40px; height: 5px; margin-left: -20px; }
+    .ph-body img { border-radius: 5px 5px 16px 16px; }
+    .phone figcaption { font-size: 13.5px; margin-top: 10px; }
     .shot-lb { width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; border-radius: 0; }
     .shot-pane img { width: 1400px; max-width: none; }
     .shot-hint { display: block; padding: 0 18px 8px; font-size: 12.5px; color: #aeb7c0; }
@@ -194,6 +209,7 @@
   html[data-theme="light"] .fr-bar i { background: #c3c9cf; }
   html[data-theme="light"] .fr-bar i:first-child { background: #e0574f; } html[data-theme="light"] .fr-bar i:nth-child(2) { background: #e8b21a; } html[data-theme="light"] .fr-bar i:nth-child(3) { background: #23955a; }
   html[data-theme="light"] .fr-bar span { color: #46515d; }
+  html[data-theme="light"] .ph-body { box-shadow: 0 18px 44px rgba(20,30,40,.25), inset 0 0 0 2px #23292f; }
   html[data-theme="light"] .keys li, html[data-theme="light"] .pdf-card { box-shadow: 0 1px 2px rgba(20,30,40,.06); }
 </style>
 <script src="/topo.js?v=3" defer></script>
@@ -264,8 +280,8 @@
     <h2 id="map2d-h">The 2D Map</h2>
     <figure class="frame">
       <div class="fr-bar" aria-hidden="true"><i></i><i></i><i></i><span>2D Map: Orthomosaic</span></div>
-      <button class="fr-shot" type="button" data-full="/land-intelligence/img/map-2d-2552.webp" data-alt="Novak|GS 2D interactive map of a 22.7-acre listing: layer list, quick views, measure tools, contours, drainage paths, photo locations, video flight paths, and an open aerial photo" aria-label="View the 2D Map: Orthomosaic screenshot full size">
-        <img src="/land-intelligence/img/map-2d-1400.webp" srcset="/land-intelligence/img/map-2d-800.webp 800w, /land-intelligence/img/map-2d-1400.webp 1400w, /land-intelligence/img/map-2d-2552.webp 2552w" sizes="(max-width: 1112px) calc(100vw - 32px), 1080px" width="2552" height="1242" alt="Novak|GS 2D interactive map of a 22.7-acre listing: layer list, quick views, measure tools, contours, drainage paths, photo locations, video flight paths, and an open aerial photo" loading="lazy" decoding="async">
+      <button class="fr-shot" type="button" data-full="/land-intelligence/img/map-2d-2552.webp" data-alt="Novak|GS 2D interactive map of a 22.7-acre sample property: layer list, quick views, measure tools, contours, drainage paths, photo locations, video flight paths, and an open aerial photo" aria-label="View the 2D Map: Orthomosaic screenshot full size">
+        <img src="/land-intelligence/img/map-2d-1400.webp" srcset="/land-intelligence/img/map-2d-800.webp 800w, /land-intelligence/img/map-2d-1400.webp 1400w, /land-intelligence/img/map-2d-2552.webp 2552w" sizes="(max-width: 1112px) calc(100vw - 32px), 1080px" width="2552" height="1242" alt="Novak|GS 2D interactive map of a 22.7-acre sample property: layer list, quick views, measure tools, contours, drainage paths, photo locations, video flight paths, and an open aerial photo" loading="lazy" decoding="async">
         <span class="pin" style="left:14.8%;top:10.8%" aria-hidden="true">1</span><span class="pin" style="left:14.8%;top:22.1%" aria-hidden="true">2</span><span class="pin" style="left:34.5%;top:12.1%" aria-hidden="true">3</span><span class="pin" style="left:75.0%;top:12.1%" aria-hidden="true">4</span><span class="pin" style="left:37.0%;top:26.9%" aria-hidden="true">5</span><span class="pin" style="left:64.5%;top:25.7%" aria-hidden="true">6</span><span class="pin" style="left:57.5%;top:55.5%" aria-hidden="true">7</span><span class="pin" style="left:32.8%;top:79.1%" aria-hidden="true">8</span>
         <span class="fr-zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span class="z-d">View Full Size</span><span class="z-m">Tap to Enlarge</span></span>
       </button>
@@ -285,6 +301,21 @@
       </button>
     </figure>
     <ol class="keys" aria-label="What the numbers show"><li><b>1</b>The Whole Property as a 3D Model</li><li><b>2</b>Built From 9,427 Drone Photos</li><li><b>3</b>One-Tap Camera Views</li><li><b>4</b>Measure on the Model</li><li><b>5</b>Video Flight Paths at Drone Height</li><li><b>6</b>Numbered Photo Locations</li><li><b>7</b>Canopy Height From Public LiDAR</li></ol>
+  </section>
+
+  <section class="section show" id="phone" aria-labelledby="phone-h">
+    <p class="kicker">Phone Layout</p>
+    <h2 id="phone-h">Made for the Phone in Your Pocket</h2>
+    <div class="phones">
+      <figure class="phone">
+        <div class="ph-body"><span class="ph-spk" aria-hidden="true"></span><img src="/land-intelligence/img/legend-phone-540.webp" srcset="/land-intelligence/img/legend-phone-540.webp 540w, /land-intelligence/img/legend-phone-1080.webp 1080w" sizes="(max-width: 760px) 44vw, 300px" width="1080" height="1816" alt="The Novak|GS map on a phone: hunting strategy layers on the property with the map legend open over the map" loading="lazy" decoding="async"></div>
+        <figcaption>Map Legend</figcaption>
+      </figure>
+      <figure class="phone">
+        <div class="ph-body"><span class="ph-spk" aria-hidden="true"></span><img src="/land-intelligence/img/sighting-phone-540.webp" srcset="/land-intelligence/img/sighting-phone-540.webp 540w, /land-intelligence/img/sighting-phone-1080.webp 1080w" sizes="(max-width: 760px) 44vw, 300px" width="1080" height="1816" alt="The Novak|GS map on a phone: a confirmed deer sighting from the night thermal flight, with its thermal photo" loading="lazy" decoding="async"></div>
+        <figcaption>Thermal Deer Sightings</figcaption>
+      </figure>
+    </div>
   </section>
 
   <section class="section closing" aria-labelledby="closing">
