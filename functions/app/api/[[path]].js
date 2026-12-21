@@ -93,6 +93,27 @@ async function sendCode(ctx, phone, job, extra) {
   return json({ phone: showPhone(phone), code: mode.test ? code : '', company: extra.r ? AGENT_PORTALS[job].company : '' }, 200, [pc]);
 }
 
+// the company code typed in the app: { job } for a match, or { res } with the answer to send. Wrong company codes are
+// limited to 5 per connection an hour, so a code can't be guessed by trying many (live only: a test copy already asks for
+// the test copy password, so strangers can't reach this step there).
+async function companyCode(ctx) {
+  const { mode, d, body } = ctx;
+  const now = Date.now(), limit = !mode.test;
+  let fails = 0;
+  if (limit) {
+    await d.prepare(`CREATE TABLE IF NOT EXISTS ${mode.P}appjoinfails (id INTEGER PRIMARY KEY, ip TEXT, ts INTEGER)`).run();
+    fails = ((await d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}appjoinfails WHERE ip = ? AND ts > ?`).bind(ctx.ip, now - 3600e3).first()) || {}).n || 0;
+    if (fails >= 5) return { res: oops('Too many company codes didn’t match. Please wait an hour, or call or text (608) 820-0224.', 429) };
+  }
+  const job = portalByCode(body.company);
+  if (!job) {
+    if (limit) await d.prepare(`INSERT INTO ${mode.P}appjoinfails (ip, ts) VALUES (?, ?)`).bind(ctx.ip, now).run();
+    const typed = String(body.company || '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, 30);
+    return { res: oops(`The company code${typed ? ` “${typed}”` : ''} didn’t match. Check it with your company, or call or text (608) 820-0224.${limit ? ` ${Math.max(0, 4 - fails)} tries left this hour.` : ''}`, 400) };
+  }
+  return { job };
+}
+
 const ROUTES = {
   // ------------------------------------------------------------------------------------------------ sign-in
   'GET info': async (ctx) => json({
@@ -143,22 +164,9 @@ const ROUTES = {
       if (!on.length) return oops(`This number’s access is turned off. Ask ${AGENT_PORTALS[rows[0].portal].admin} or Novak Geospatial Solutions™.`, 403);
       return sendCode(ctx, phone, on[0].portal, {});
     }
-    // wrong company codes: 5 per connection an hour, so a code can't be guessed by trying many
-    // (live only: a test copy already asks for the test copy password, so strangers can't reach this step there)
-    const now = Date.now(), limit = !mode.test;
-    let fails = 0;
-    if (limit) {
-      await d.prepare(`CREATE TABLE IF NOT EXISTS ${mode.P}appjoinfails (id INTEGER PRIMARY KEY, ip TEXT, ts INTEGER)`).run();
-      fails = ((await d.prepare(`SELECT COUNT(*) AS n FROM ${mode.P}appjoinfails WHERE ip = ? AND ts > ?`).bind(ctx.ip, now - 3600e3).first()) || {}).n || 0;
-      if (fails >= 5) return oops('Too many company codes didn’t match. Please wait an hour, or call or text (608) 820-0224.', 429);
-    }
-    const job = portalByCode(body.company);
-    if (!job) {
-      if (limit) await d.prepare(`INSERT INTO ${mode.P}appjoinfails (ip, ts) VALUES (?, ?)`).bind(ctx.ip, now).run();
-      const typed = String(body.company || '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, 30);
-      return oops(`The company code${typed ? ` “${typed}”` : ''} didn’t match. Check it with your company, or call or text (608) 820-0224.${limit ? ` ${Math.max(0, 4 - fails)} tries left this hour.` : ''}`, 400);
-    }
-    return sendCode(ctx, phone, job, { n: `${first} ${last}`, f: first, m: email, r: 1 });
+    const found = await companyCode(ctx);
+    if (found.res) return found.res;
+    return sendCode(ctx, phone, found.job, { n: `${first} ${last}`, f: first, m: email, r: 1 });
   },
 
   'POST verify': async (ctx) => {
@@ -182,7 +190,7 @@ const ROUTES = {
       // unticks some, the same as signing up from the portal link
       await d.prepare(`INSERT INTO ${mode.P}agents (portal, phone, name, first, email, role, status, all_listings, listings, epoch, created, last_seen, visits)
         VALUES (?, ?, ?, ?, ?, 'agent', 'on', 1, '[]', 1, ?, ?, 0)`).bind(pend.j, pend.p, pend.n || 'New Agent', pend.f || null, pend.m || null, now, now).run();
-      await A.logChange(d, mode, pend.j, `${pend.n || 'New Agent'} (sign-up)`, `Signed up in the Novak app with the company code, ${showPhone(pend.p)}`);
+      await A.logChange(d, mode, pend.j, `${pend.n || 'New Agent'} (sign-up)`, `${pend.add ? 'Added this company in the Novak app' : 'Signed up in the Novak app'} with the company code, ${showPhone(pend.p)}`);
     }
     const on = (await rowsFor(d, mode, pend.p)).filter((r) => r.status === 'on');
     if (!on.length) return oops('This number’s access is turned off.', 403);
@@ -195,6 +203,34 @@ const ROUTES = {
       if (!mode.test) ctx.waitUntil(logEvents(ctx.env, ctx.request, a.portal, s, [['login', 'Novak app'], ['agent', `${a.name} · ${showPhone(a.phone)}`]]));
     }
     return json({ ok: true }, 200, cookies);
+  },
+
+  // Add Company (Gregg, Dec 21: "a single phone number can register to multiple portals"): a signed-in person types
+  // another company's code, gets a texted code at the same cell, and joins that portal as an Agent (POST verify), with
+  // the name and email they already gave. The app then opens the new company; the switcher (POST switch) moves between them.
+  'POST addcompany': async (ctx) => {
+    const a = await session(ctx);
+    if (!a) return oops('Please sign in.', 401);
+    const found = await companyCode(ctx);
+    if (found.res) return found.res;
+    const mine = await rowsFor(ctx.d, ctx.mode, a.phone);
+    const row = mine.find((r) => r.portal === found.job);
+    if (row && row.status !== 'on') return oops(`Your access to ${AGENT_PORTALS[found.job].company} is turned off. Ask ${AGENT_PORTALS[found.job].admin} or Novak Geospatial Solutions™.`, 403);
+    if (row) return oops(`You’re already in ${AGENT_PORTALS[found.job].company}. Switch to it at the top of the app.`, 409);
+    return sendCode(ctx, a.phone, found.job, { n: a.name, f: a.first || null, m: a.email || null, r: 1, add: 1 });
+  },
+
+  // the company switcher: another portal this same cell already belongs to, with no new code (the cell was confirmed
+  // when it joined that portal)
+  'POST switch': async (ctx) => {
+    const a = await session(ctx);
+    if (!a) return oops('Please sign in.', 401);
+    const to = (await rowsFor(ctx.d, ctx.mode, a.phone)).find((r) => r.portal === String(ctx.body.job || '') && r.status === 'on');
+    if (!to) return oops('That company isn’t one of yours.', 403);
+    const base = portalBase(to.portal), s = newSid();
+    await ctx.d.prepare(`UPDATE ${ctx.mode.P}agents SET last_seen = ?, visits = visits + 1 WHERE id = ?`).bind(Date.now(), to.id).run();
+    return json({ ok: true }, 200, [await appCookie(ctx, to), await A.sessionCookie(ctx.bucket, to.portal, ctx.mode, base, to),
+      `nv_sid=${s}; Path=${base}; HttpOnly; Secure; SameSite=Lax`]);
   },
 
   'POST signout': async (ctx) => {
@@ -223,6 +259,9 @@ const ROUTES = {
       test: ctx.mode.test,
       agent: { name: a.name, first: firstName(a), phone: showPhone(a.phone), admin: a.role === 'admin', role: a.role === 'admin' ? 'Agency Admin' : 'Agent' },
       portal: { job, url: base, company: P.company, admin: P.admin },
+      // every company this cell belongs to, for the switcher and Add Company
+      portals: (await rowsFor(ctx.d, ctx.mode, a.phone)).filter((r) => r.status === 'on' && AGENT_PORTALS[r.portal])
+        .map((r) => ({ job: r.portal, company: AGENT_PORTALS[r.portal].company, role: r.role === 'admin' ? 'Agency Admin' : 'Agent', current: r.portal === job })),
       listings,
     }, 200, [await A.sessionCookie(ctx.bucket, job, ctx.mode, base, a)]);
   },

@@ -10,11 +10,11 @@ const Logo = () => <div className="logo"><img src="/logo-light-v2.png" alt="Nova
 const Foot = () => <p className="foot">Novak Geospatial Solutions™,<br />a BUCK2NINETY LLC company<br /><a href="tel:+16088200224">{TEL}</a></p>;
 export const TestBanner = ({ on }) => (on ? <div className="banner dev"><b>Test copy</b><span>No texts are sent here. Codes show on the screen.</span></div> : null);
 
-function Solo({ info, children }) {
+export function Solo({ info, children }) {
   return (<><TestBanner on={info && info.test} /><div className="solo"><div className="card"><Logo />{children}<Foot /></div></div></>);
 }
 
-function CodeStep({ info, sent, onDone, onBack }) {
+export function CodeStep({ info, sent, onDone, onBack, kicker, backText }) {
   const [code, setCode] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setError('');
@@ -22,7 +22,7 @@ function CodeStep({ info, sent, onDone, onBack }) {
   };
   return (
     <Solo info={info}>
-      <div><p className="kicker">{sent.company ? 'New User Sign-Up' : 'Client Sign-In'}</p><h1>Enter Your Code</h1></div>
+      <div><p className="kicker">{kicker || (sent.company ? 'New User Sign-Up' : 'Client Sign-In')}</p><h1>Enter Your Code</h1></div>
       <p className="muted">We sent a 6-digit code to {sent.phone}. It expires in 10 minutes.</p>
       {sent.company ? <p className="muted">The company code matched <b>{sent.company}</b>. You’ll join its company portal once you enter the code.</p> : null}
       {sent.code ? <p className="test">Test copy, no text sent. Your code: <b>{sent.code}</b></p> : null}
@@ -32,7 +32,7 @@ function CodeStep({ info, sent, onDone, onBack }) {
           value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></label>
         <button className="btn big" type="submit" disabled={busy}>Sign In</button>
       </form>
-      <p className="faint"><a href="#/" onClick={(e) => { e.preventDefault(); onBack(); }}>Use a different number or send a new code</a></p>
+      <p className="faint"><a href="#/" onClick={(e) => { e.preventDefault(); onBack(); }}>{backText || 'Use a different number or send a new code'}</a></p>
     </Solo>
   );
 }

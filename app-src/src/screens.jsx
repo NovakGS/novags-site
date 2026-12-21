@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Icon } from './ui.jsx';
 import { ShareSheet } from './share.jsx';
 import { TestBanner } from './auth.jsx';
+import { post } from './api.js';
 
 export const SECTIONS = [
   ['how', 'How It Works', 'steps'], ['pricing', 'Pricing', 'price'], ['get', 'What You Get', 'gift'],
@@ -42,7 +43,34 @@ function ListingList({ me }) {
 }
 
 // Menu: what the app adds to the portal. The portal itself already has its sections, Face ID, Manage Team and Sign Out.
-export function Menu({ me, signOut }) {
+// the companies this cell belongs to: switch between them, or add another with its company code
+function Companies({ me, onSwitched }) {
+  const [busy, setBusy] = useState(''), [error, setError] = useState('');
+  const list = me.portals && me.portals.length ? me.portals : [{ job: me.portal.job, company: me.portal.company, role: me.agent.role, current: true }];
+  const go = async (job) => {
+    setBusy(job); setError('');
+    try { await post('switch', { job }); location.hash = '#/'; await onSwitched(); } catch (x) { setError(x.message); }
+    setBusy('');
+  };
+  return (
+    <section className="card">
+      <p className="kicker">Your Companies</p>
+      {error ? <p className="err" role="alert">{error}</p> : null}
+      <div className="cos">
+        {list.map((p) => (
+          <div className="co-row" key={p.job}>
+            <div><b>{p.company}</b><div className="faint">{p.role}</div></div>
+            {p.current ? <span className="chip done"><i className="dot" />Open Now</span>
+              : <button className="btn small ghost" type="button" disabled={!!busy} onClick={() => go(p.job)}>Switch</button>}
+          </div>
+        ))}
+      </div>
+      <div className="stack-btns"><a className="btn ghost" href="#/add"><Icon n="props" size={18} />Add a Company</a></div>
+    </section>
+  );
+}
+
+export function Menu({ me, signOut, onSwitched }) {
   return (
     <div className="menu">
       <div className="live-bar">
@@ -66,6 +94,7 @@ export function Menu({ me, signOut }) {
             <button className="btn ghost" type="button" onClick={signOut}>Sign Out</button>
           </div>
         </section>
+        <Companies me={me} onSwitched={onSwitched} />
         <section className="card soon">
           <div className="soon-h"><Icon n="drone" /><h2>Pilot Network</h2><span className="chip gray">Coming Later</span></div>
           <p className="muted sm">A place for out-of-area drone operators to sign up and for Novak to track the captures they fly.</p>
