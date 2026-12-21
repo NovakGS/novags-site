@@ -808,7 +808,7 @@
     var pk = PK.map(function (o) {
       return '<label class="oh-pk" data-k="' + o.key + '"><input type="radio" name="package" value="' + esc(o.name + ' (' + o.full + ')') + '" data-k="' + o.key + '" required>' +
         '<span class="oh-pkb"><span class="oh-pkn"><b class="oh-nm" tabindex="0" aria-describedby="oh-pop-' + o.key + '">' + o.name + '</b><i class="oh-i" aria-hidden="true">i</i></span>' +
-        '<span class="oh-pkf">' + esc(o.full) + (o.key === 'exp' ? ' <em>3D included</em>' : '') + '</span>' +
+        '<span class="oh-pkf">' + esc(o.full) + (o.key === 'exp' ? ' <em style="text-transform:none;letter-spacing:.02em">w/ 3D Map</em>' : '')   /* Gregg, Dec 21: 'w/ 3D Map' */ + '</span>' +
         '<span class="oh-pkp" data-k="' + o.key + '">' + rateTxt(o) + '</span></span>' +
         '<span class="oh-pop" id="oh-pop-' + o.key + '" role="tooltip"><strong>' + o.name + ': ' + esc(o.full) + '</strong>' + features(o.name) +
         (o.key === 'exp' ? '<p class="oh-pb">The 3D Interactive Parcel Map is included.</p>' : '') + '</span></label>';
