@@ -127,10 +127,11 @@
   @media (hover: none) { .tiers-cap .cap-d { display: none; } .tiers-cap .cap-m { display: inline; } }
   .tier { position: relative; }
   .tier + .tier { margin-top: 6px; }
-  .tier-btn { display: grid; grid-template-columns: 250px 1fr; align-items: center; gap: 14px; width: 100%; padding: 6px 10px 6px 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s; }
+  .tier-btn { display: grid; grid-template-columns: 300px 1fr; align-items: center; gap: 14px; width: 100%; padding: 6px 10px 6px 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s; }
   .tier-lab { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
   .tier-lab b { font-size: 15.5px; font-weight: 700; }
   .tier-lab span { font-size: 12.5px; color: var(--muted); }
+  .tier-chip { display: inline-block; margin-left: 6px; vertical-align: 2px; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; line-height: 1.4; color: #fff; background: var(--orange); border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
   .tier-bar { display: flex; height: 16px; border-radius: 5px; overflow: hidden; }
   .tier-bar .sg { display: block; height: 100%; }
   .tier-bar .sg + .sg { box-shadow: inset 2px 0 0 #0f141b; }
@@ -308,7 +309,7 @@
       <p class="tiers-cap"><span class="cap-d">Hover over a package to see what it includes.</span><span class="cap-m">Tap a package to see what it includes.</span></p>
       <div class="tier t-experience">
         <button class="tier-btn" type="button" aria-expanded="false" aria-controls="tp-experience">
-          <span class="tier-lab"><b>&lsquo;Experience&rsquo; the Land Package</b><span>Recreation &amp; Complete Land &middot; 20 Items</span></span>
+          <span class="tier-lab"><b>&lsquo;Experience&rsquo; the Land Package <em class="tier-chip">3D Map</em></b><span>Recreation &amp; Complete Land &middot; 20 Items</span></span>
           <span class="tier-bar" style="width:100%"><i class="sg sg-see" style="width:20.000%"></i><i class="sg sg-read" style="width:45.000%"></i><i class="sg sg-know" style="width:20.000%"></i><i class="sg sg-experience" style="width:15.000%"></i></span>
         </button>
         <div class="tier-pop" id="tp-experience" role="region" aria-label="What Experience the Land Package includes">
