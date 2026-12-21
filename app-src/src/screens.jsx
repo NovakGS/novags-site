@@ -35,7 +35,7 @@ export function ListingCard({ l, onShare }) {
 
 function ListingList({ me }) {
   const [sharing, setSharing] = useState(null);
-  if (!me.listings.length) return <div className="empty">Your next listing will appear here once its Land Package is delivered.</div>;
+  if (!me.listings.length) return <div className="empty">Your next listing will appear here once its Land Intelligence Package is delivered.</div>;
   return (<>
     <div className="lcards">{me.listings.map((l) => <ListingCard key={l.id} l={l} onShare={setSharing} />)}</div>
     {sharing ? <ShareSheet l={sharing} close={() => setSharing(null)} /> : null}

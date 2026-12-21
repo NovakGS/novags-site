@@ -34,7 +34,7 @@ import { COMPANY_PORTALS } from './company-portals.js';
 export const PORTAL_LISTINGS = {
   'hamele-26-244': [
     { id: 'peaceful-waters', name: 'Peaceful Waters', agent: 'Travis Hamele', where: 'Town of Caledonia, Columbia County',
-      pkg: 'Complete Land Intelligence Package', ac: 'About 376 acres, 11 tax parcels',
+      pkg: '‘Experience’ the Land Package', ac: 'About 376 acres, 11 tax parcels',
       flown: 'Mapped December 3, 2026; thermal and deer count December 7, 2026', status: 'Live',
       note: 'Aerial photos and video added once they&rsquo;re shot', href: '/listings/UCHP/peaceful-waters/',
       img: '/client-order/listing-thermal.webp' },
@@ -108,9 +108,9 @@ function handCards(list, records, isAdmin, used) {
     used.add(found.ref);
     const hit = found.rec, o = hit.order;
     const lines = (Array.isArray(hit.lines) ? hit.lines : []).filter((x) => Array.isArray(x) && ORDER_SHOW.includes(x[0]))
-      .map(([k, v]) => {   // "Experience (Recreation & Complete Land)" reads as ‘Experience’ Land Package: Recreation & Complete Land
+      .map(([k, v]) => {   // "Experience (Recreation & Complete Land)" reads as ‘Experience’ the Land Package: Recreation & Complete Land
         const m = k === 'Package' && /^([^()]+?)\s*\(([^)]+)\)(.*)$/.exec(String(v));
-        return [k, m ? `‘${m[1]}’ Land Package: ${m[2]}${m[3]}` : v];
+        return [k, m ? `‘${m[1]}’ the Land Package: ${m[2]}${m[3]}` : v];
       });
     const est = Number(String(o.estimate || '').replace(/[^0-9.]/g, ''));
     const q = { from: 'request', at: hit.at, lines, estimate: est > 0 ? money(est) : '' };

@@ -1,5 +1,5 @@
 /* Novak|GS Land Intelligence quote (novakgs.com/land-intelligence/quote/): the company portal's How It Works steps,
-   with Step 1 as the Requested Land Package form (Gregg, Dec 21 2026). Sends to /api/quote (step "li"). */
+   with Step 1 as the Requested Land Intelligence Package form (Gregg, Dec 21 2026). Sends to /api/quote (step "li"). */
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -115,7 +115,7 @@
   function where() { return f.address.value.trim() || (f.parcel.value.trim() ? 'Parcel ' + f.parcel.value.trim() : 'Map pin ' + f.lat.value + ', ' + f.lng.value); }
   form.addEventListener('submit', function (e) {
     e.preventDefault(); err.hidden = true;
-    if (!pick()) return fail('Please pick a Land Package.', $('input[name=package]', form));
+    if (!pick()) return fail('Please pick a Land Intelligence Package.', $('input[name=package]', form));
     if (!f.name.value.trim()) return fail('Please add your name.', f.name);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value.trim())) return fail('Please add a valid email.', f.email);
     if (f.phone.value.trim() && f.phone.value.replace(/\D/g, '').length < 10) return fail('Please add a full phone number, or leave it blank.', f.phone);

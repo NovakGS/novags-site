@@ -36,7 +36,7 @@
     ['Baselines', 'Erosion Watch Lines', 'experience', 'soon'],
     ['Baselines', 'Repeat Photo Points', 'experience', 'soon']
   ];
-  var TIP = { na: 'Not present on this property', pkg: 'Not available in the selected Land Package', soon: 'On this property and in the reports; not on the map yet' };
+  var TIP = { na: 'Not present on this property', pkg: 'Not available in the selected Land Intelligence Package', soon: 'On this property and in the reports; not on the map yet' };
   var css = document.createElement('style');
   css.textContent =
     '.pw-nf-note{margin:0 0 10px;padding:8px 10px;border-radius:6px;background:#f3f1ec;border:1px solid #e2ddd2;font:12.5px/1.45 "Open Sans",Arial,sans-serif;color:#3c3a35}' +
@@ -88,7 +88,7 @@
   });
   var note = document.createElement('p'); note.className = 'pw-nf-note';
   // Gregg, Dec 15: more prominent; each symbol in bold on its own line, then a dash and the definition
-  note.innerHTML = '<span class="pw-nf-h">Grayed-Out Layers</span><span class="pw-nf-l"><b>*</b> &ndash; Not present on this property</span><span class="pw-nf-l"><b>^</b> &ndash; Not available in the selected Land Package</span><span class="pw-nf-n"><b>Note:</b> This entire tract has only about 9 ft of relief and lies within the floodplain, so it lacks most of the terrain features shown on other properties&rsquo; maps.</span>';
+  note.innerHTML = '<span class="pw-nf-h">Grayed-Out Layers</span><span class="pw-nf-l"><b>*</b> &ndash; Not present on this property</span><span class="pw-nf-l"><b>^</b> &ndash; Not available in the selected Land Intelligence Package</span><span class="pw-nf-n"><b>Note:</b> This entire tract has only about 9 ft of relief and lies within the floodplain, so it lacks most of the terrain features shown on other properties&rsquo; maps.</span>';
   grps.insertBefore(note, grps.firstChild);
   // the map facts list the tools at the top of the map, now with the GPS point (the page rewrites them per map card)
   function tools() { Array.prototype.forEach.call(document.querySelectorAll('dd'), function (e) {
@@ -161,7 +161,7 @@
 // Gregg, Dec 16: "on the listing page, change this chip to "'Experience' Complete Land Intelligence Package"".
 // Only the chip in the Property Facts chip row (beside "Mapped Dec 3, 2026") changes.
 (function () {
-  var OLD = 'Complete Land Intelligence Package', NEW = "'Experience' Complete Land Intelligence Package";
+  var OLD = 'Complete Land Intelligence Package', NEW = "'Experience' the Land Package";
   function run() {
     var all = document.querySelectorAll('span,div,li,p,em,b');
     for (var i = 0; i < all.length; i++) {
