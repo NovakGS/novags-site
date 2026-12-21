@@ -5,7 +5,7 @@
    returns an element, or a function that returns a list of elements (the spotlight then covers all of them). A step
    whose target is in another left-side tab opens that tab first, and the tour goes back to the starting tab when it
    ends. Steps with nothing visible are dropped when the tour starts. Nothing here names a job: the company name, tab
-   names, and Land Package names are read from the page, so any portal on the same template and order hub gets the tour.
+   names, and Land Intelligence Package names are read from the page, so any portal on the same template and order hub gets the tour.
    Loaded by order-hub.js. */
 (function () {
   'use strict';
@@ -136,7 +136,7 @@
       x: function () {
         var c = company();
         return (c ? 'This is the private portal for <b>' + esc(c) + '</b>. ' : '') +
-          'Order Land Packages for a listing here, and your finished listing media and pages are delivered back here. ' +
+          'Order Land Intelligence Packages for a listing here, and your finished listing media and pages are delivered back here. ' +
           'This tour takes about a minute. Use Next and Back, or Skip tour to look around on your own.';
       } },
     { h: 'The Tabs', t: [tabBar, '.ptab[data-pane="pilot"]'],
@@ -146,13 +146,13 @@
     { h: 'Delivered Under Your Brand', pane: 'pilot', t: [brand],
       x: 'Buyers see your brand. Novak|GS is credited only on the Contact tab and in the footer.' },
     { h: 'The Order Form', pane: 'pilot', prep: form1, t: ['.pord #oh-v1 .phead', '.pord #oh-v1', '.pord'],
-      x: function () { return 'Order a Land Package for a listing here, starting with Step 1 of ' + nSteps() + '. Prices update as you go.'; } },
-    { h: 'Land Package Comparison Chart', pane: 'pilot', prep: form1, t: ['.pord .oh-pdf', '[aria-label="Package comparison (PDF)"]'],
-      x: 'A PDF with every feature in each Land Package, side by side. Click it to open the PDF.' },
-    { h: 'Pick a Land Package', pane: 'pilot', prep: form1, t: [pkgCards, '.pord .oh-pk'],
+      x: function () { return 'Order a Land Intelligence Package for a listing here, starting with Step 1 of ' + nSteps() + '. Prices update as you go.'; } },
+    { h: 'Land Intelligence Package Comparison Chart', pane: 'pilot', prep: form1, t: ['.pord .oh-pdf', '[aria-label="Package comparison (PDF)"]'],
+      x: 'A PDF with every feature in each Land Intelligence Package, side by side. Click it to open the PDF.' },
+    { h: 'Pick a Land Intelligence Package', pane: 'pilot', prep: form1, t: [pkgCards, '.pord .oh-pk'],
       x: function () {
         var n = pkgNames();
-        return (n.length ? 'Choose ' + quoted(n, 'or') + ' the Land Package. ' : '') + 'Hover over or tap the <b>&#9432;</b> beside a name to see what each Land Package includes. Each shows its base price plus a rate for each acre.';
+        return (n.length ? 'Choose ' + quoted(n, 'or') + ' the Land Package. ' : '') + 'Hover over or tap the <b>&#9432;</b> beside a name to see what each Land Intelligence Package includes. Each shows its base price plus a rate for each acre.';
       } },
     { h: 'Add or Leave Out', pane: 'pilot', prep: form1, t: [function () { return fset('Add or Leave Out'); }, function () { var o = $('.pord #oh-o3d'); return o && o.closest('fieldset'); }],
       x: 'Add the 3D Interactive Parcel Map, or take money off by leaving out &lsquo;See&rsquo; the Land Package or the ground-level photos.' },

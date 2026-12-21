@@ -141,7 +141,7 @@ function reviewPage(job, ref, rec, review, card) {
       <div class="w ticks">${tick('map3d', '3D Interactive Parcel Map')}${tick('skip_see', 'Leave out Listing Media')}${tick('no_ground', 'No ground-level photos')}</div>
       ${inp('acres', 'Acres for the price', 'inputmode="decimal"')}${inp('package_price', 'Package price (blank = portal price)', 'inputmode="decimal" placeholder="Portal price"')}
       ${inp('discount_pct', 'Discount %', 'inputmode="decimal"')}${inp('discount_label', 'Discount name')}
-      <div class="w" id="dealrow">${tick('exp_at_read', 'First listing deal: ‘Experience’ the Land for ‘Read’ the Land price')}</div>
+      <div class="w" id="dealrow">${tick('exp_at_read', 'First listing deal: ‘Experience’ the Land Package for ‘Read’ the Land Package price')}</div>
       ${inp('list_price', 'Listing price', 'inputmode="decimal"')}${inp('miles', 'Round-trip miles (blank = included up to 50)', 'inputmode="decimal"')}
       ${inp('delivery', 'Target delivery (optional)', 'placeholder="January 4, 2027"')}${inp('job', 'Job number (optional)', 'placeholder="26-247"')}</div>
       <table style="margin-top:14px"><tbody id="lines"></tbody></table></div>

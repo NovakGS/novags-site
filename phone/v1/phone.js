@@ -484,7 +484,7 @@
     var pt = $('table.prt2');
     if (pt && !pt.parentNode.classList.contains('nvp-tscroll')) {
       var wrap = el('div', 'nvp-tscroll'); pt.parentNode.insertBefore(wrap, pt); wrap.appendChild(pt);
-      wrap.parentNode.insertBefore(el('p', 'nvp-thint', 'Slide the table sideways to see every Land Package \u2192'), wrap);
+      wrap.parentNode.insertBefore(el('p', 'nvp-thint', 'Slide the table sideways to see every Land Intelligence Package \u2192'), wrap);
     }
     // on a phone the listings sit below this text, not beside it
     (function () {

@@ -44,7 +44,7 @@
       }
     }
     var cap = document.querySelector('.licap');
-    if (cap) cap.innerHTML = '<b>Value Listing Cap:</b> No Land Package ever costs more than 0.6% of the listing price.';
+    if (cap) cap.innerHTML = '<b>Value Listing Cap:</b> No Land Intelligence Package ever costs more than 0.6% of the listing price.';
     var sec = t.closest('section') || document;
     var notes = sec.querySelectorAll('p.body span');
     for (var j = 0; j < notes.length; j++) {
@@ -78,7 +78,9 @@
     t = t.replace(/\btake 2\/3 of (?=\u2018See\u2019 the Land Package price)/, 'take 75% of ');
     t = t.replace(QUOTED, function (m, a, c, s) { return LQ + a + c + RQ + ' the Land Package' + s; });
     t = t.replace(OLD, LQ + '$1$2' + RQ + ' the Land $3');
-    t = t.replace(/\bRequested Package\/Service\b/g, 'Requested Land Package/Service');
+    t = t.replace(/\bRequested Package\/Service\b/g, 'Requested Land Intelligence Package/Service');
+    // Dec 21: the packages as an idea are Land Intelligence Packages; one by name is 'Read' the Land Package
+    t = t.replace(/\bLand (Packages?)\b/g, function (m, w, i, all) { return /[\u2019'] the $/.test(all.slice(0, i)) ? m : 'Land Intelligence ' + w; });
     return t === o ? null : t;
   }
   function walk(root) {
