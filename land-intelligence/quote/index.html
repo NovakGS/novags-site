@@ -366,6 +366,7 @@
   .q-pk { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 12px 12px 10px; border: 1px solid var(--edge); border-top: 5px solid var(--pc); border-radius: 12px; cursor: pointer; transition: border-color .2s, background .2s; }
   .q-pk.t-see { --pc: #b9d4ea; } .q-pk.t-read { --pc: #7fa8cb; } .q-pk.t-know { --pc: #436f95; } .q-pk.t-experience { --pc: #1f3444; }
   html[data-theme="dark"] .q-pk.t-experience, .q-pk.t-experience { --pc: #1f3444; }
+  .q-pkp { white-space: nowrap; }
   .q-pk:hover { border-color: var(--orange); border-top-color: var(--pc); }
   .q-pk.on { border-color: var(--orange); border-top-color: var(--pc); background: rgba(232,113,26,.08); box-shadow: 0 0 0 1px var(--orange) inset; }
   .q-pk input { position: absolute; opacity: 0; pointer-events: none; }
@@ -391,7 +392,7 @@
   .q-f input, .q-f textarea, .q-other { width: 100%; padding: 11px 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--solid); color: var(--ink); font: inherit; font-size: 16px; font-weight: 400; }
   .q-f input:focus, .q-f textarea:focus, .q-other:focus { outline: 2px solid var(--orange); outline-offset: 0; border-color: transparent; }
   .q-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .q-chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .q-f .q-chip input, .q-chip input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; pointer-events: none; }
   .q-chip span { display: inline-block; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
   .q-chip input:checked + span { background: var(--orange); border-color: var(--orange); color: #160b02; }
   .q-chip input:focus-visible + span { outline: 2px solid var(--orange); outline-offset: 2px; }
@@ -402,7 +403,7 @@
   .q-map { height: 260px; border-radius: 12px; border: 1px solid var(--edge); overflow: hidden; background: var(--solid); }
   .q-pin { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
   .q-na { display: inline-flex; gap: 8px; align-items: center; margin-top: 6px; color: var(--ink); font-weight: 600; }
-  .q-na input { width: 18px; height: 18px; accent-color: var(--orange); }
+  .q-f .q-na input { width: 18px; height: 18px; padding: 0; flex: none; accent-color: var(--orange); }
   .q-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   .q-est { margin: 4px 0 14px; padding: 14px 16px; border-radius: 14px; background: rgba(232,113,26,.09); border: 1px solid rgba(232,113,26,.4); }
   .q-estl div { display: flex; justify-content: space-between; gap: 14px; padding: 4px 0; font-size: 14px; }
