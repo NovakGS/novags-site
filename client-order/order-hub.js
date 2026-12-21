@@ -792,7 +792,7 @@
           '<span class="uc-m">' + l.where + ' &middot; ' + l.ac + ' &middot; <span class="uc-p">' + l.pkg + '</span></span>' +
           '<span class="uc-d">' + l.flown + '. ' + l.note + '.</span><span class="dv-b">Open the Listing Page &rarr;</span></span></a>';
       }).join('') +
-      '<p class="uc-e">' + (L.length ? 'Your next listing will appear here once its Land Package is delivered.' : 'No listings are shared with you yet. Ask your agency admin or Novak Geospatial Solutions&trade;.') + '</p></div></div>';
+      '<p class="uc-e">' + (L.length ? 'Your next listing will appear here once its Land Package is delivered.' : window.NV_LISTINGS_TOTAL === 0 ? 'Your first listing will appear here once its Land Package is delivered.' : 'No listings are shared with you yet. Ask your agency admin or Novak Geospatial Solutions&trade;.') + '</p></div></div>';
     (sample || main).insertAdjacentElement('afterend', uc);
     function syncUC() {
       var on = how.classList.contains('on');

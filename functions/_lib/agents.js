@@ -27,6 +27,7 @@
 // row per agent per device) and pa_pkused (challenges already used, so a sign-in can't be replayed). Turning an agent
 // off also deletes their passkeys. The checks are in functions/_lib/passkeys.js.
 import { b64u, unb64u, readClientData, checkNewKey, checkSignature, deviceName } from './passkeys.js';
+import { COMPANY_PORTALS } from './company-portals.js';
 
 // Listing cards each portal shows under UC Listing Pages, by job. Moved here from client-order/order-hub.js so that
 // a listing an agent can't see is never sent to their browser.
@@ -38,6 +39,8 @@ export const PORTAL_LISTINGS = {
       note: 'Aerial photos and video added once they&rsquo;re shot', href: '/listings/UCHP/peaceful-waters/',
       img: '/client-order/listing-thermal.webp' },
   ],
+  // EXIT Professional Real Estate (Gregg, Dec 20): no listing yet; 26-246 will be its first
+  'exit-portal': [],
 };
 // In-progress quotes and projects, shown in the left pane of the portal's listings tab while the live listings stay on
 // the right (Gregg, Dec 20). To add one, add an entry here; when its Land Package is delivered, take it out and add the
@@ -119,8 +122,9 @@ export const projectsScript = (list) => `<script>window.NV_PROJECTS=${JSON.strin
 // Portals where agents can sign in with their cell. Company names are shown on the sign-in and Team pages.
 // code: the company code a new agent types when signing up in the Novak app (novakgs.com/app) to join this portal
 // (Gregg, Dec 20: "that code is what registers that user to the specific portal they should see... 'uchp'").
-// Each code must be unique; letters and numbers, any case. A new company portal gets its code here.
-export const AGENT_PORTALS = { 'hamele-26-244': { company: 'UC Hunting Properties & United Country Midwest Lifestyle Properties', admin: 'Travis', code: 'uchp' } };
+// Each code must be unique; letters and numbers, any case. A new company portal gets its entry, code included, in
+// functions/_lib/company-portals.js (Gregg, Dec 20: EXIT's portal, code "exit"); this table is made from it.
+export const AGENT_PORTALS = Object.fromEntries(Object.values(COMPANY_PORTALS).map((p) => [p.job, { company: p.company, admin: p.admin, code: p.code, color: p.color }]));
 export const portalByCode = (c) => {
   // letters and numbers only, any case: a space, period, quote mark or bold marks copied with the code don't count
   const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -134,6 +138,8 @@ const SESSION_DAYS = 30;
 const CODE_MIN = 10, CODE_TRIES = 5;
 const PK_COOKIE = 'nv_pk';         // this browser: the passkey's id once used here, 1 = has one, 0 = chose Not Now
 const PORTAL_GREEN = '#556d3d';   // the UCHP portal's green
+// each portal's own main color (company-portals.js), for the Manage Team button and the Face ID pop-up
+const portalColor = (job) => (AGENT_PORTALS[job] && AGENT_PORTALS[job].color) || PORTAL_GREEN;
 const PK_MIN = 5, PK_MAX = 10;     // minutes to answer a prompt; passkeys per agent
 const NOVAK_TEL = '+16088200224';
 
@@ -286,7 +292,8 @@ export function listingsFor(job, agent) {
 }
 export const offerPasskey = (request) => !cookieOf(request, PK_COOKIE);
 const knownPk = (request) => { const v = cookieOf(request, PK_COOKIE); return /^[A-Za-z0-9_-]+$/.test(v) && v !== '0' ? v : ''; };
-export const listingsScript = (list) => `<script>window.NV_LISTINGS=${JSON.stringify(list).replace(/</g, '\\u003c')};</script>`;
+// total: how many listings the portal has in all, so a new company's empty tab says its first listing is coming
+export const listingsScript = (list, total) => `<script>window.NV_LISTINGS=${JSON.stringify(list).replace(/</g, '\\u003c')};window.NV_LISTINGS_TOTAL=${Number(total) || 0};</script>`;
 
 // the slim bar across the top of the portal for a signed-in agent
 export const AGENT_BAR = (agent, base, offer) => `<style>body:has(#app){display:flex;flex-direction:column}body:has(#app) #app{flex:1;min-height:0;height:auto!important}
@@ -295,11 +302,11 @@ export const AGENT_BAR = (agent, base, offer) => `<style>body:has(#app){display:
 .nv-agent a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px;white-space:nowrap}.nv-agent a:hover{color:#e8711a;border-color:#e8711a}
 .nv-agent em{font-style:normal;color:#e8711a;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
 .nv-agent i{font-style:normal;display:inline-block;margin-left:8px;padding:3px 9px;border-radius:999px;background:rgba(232,113,26,.16);border:1px solid #e8711a;color:#ffb27a;font:600 10px/1.2 Roboto,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;vertical-align:1px}
-.nv-agent a.nv-team{background:${PORTAL_GREEN};border-color:${PORTAL_GREEN};color:#fff;font-weight:600}.nv-agent a.nv-team:hover{background:#667f4b;border-color:#667f4b;color:#fff}
+.nv-agent a.nv-team{background:${portalColor(agent.portal)};border-color:${portalColor(agent.portal)};color:#fff;font-weight:600}.nv-agent a.nv-team:hover{${portalColor(agent.portal) === PORTAL_GREEN ? 'background:#667f4b;border-color:#667f4b' : 'filter:brightness(1.12)'};color:#fff}
 .nv-agent small{font-size:inherit}@media (max-width:640px){.nv-agent{gap:8px}.nv-agent span{flex:1 0 100%}.nv-agent small{display:none}}@media (max-width:370px){.nv-agent a{font-size:12px;padding:4px 10px}}</style>
 <script>window.NV_AGENT=${JSON.stringify({ first: firstName(agent) }).replace(/</g, '\\u003c')};</script>
 <div class="nv-agent"><span>Welcome, <b>${esc(firstName(agent))}</b>${agent.role === 'admin' ? '<i>Agency Admin</i>' : ''}${agent.mode.test ? ' <em>Test copy</em>' : ''}</span>
-${agent.role === 'admin' ? `<a class="nv-team" href="${base}_team">Manage Team<small> &amp; Listings</small></a>` : ''}<a href="${base}_passkey">Face ID / Fingerprint</a><a href="${base}_signout">Sign Out</a></div>${offer ? PK_OFFER(base) : ''}`;
+${agent.role === 'admin' ? `<a class="nv-team" href="${base}_team">Manage Team<small> &amp; Listings</small></a>` : ''}<a href="${base}_passkey">Face ID / Fingerprint</a><a href="${base}_signout">Sign Out</a></div>${offer ? PK_OFFER(base, portalWords(agent.portal)) : ''}`;
 
 // ---------------------------------------------------------------------------------------------- texting
 // Quo's API wants the line's id (PN...), not its number. The Production secret QUO_FROM holds the number
@@ -525,7 +532,7 @@ export async function agentRoute(ctx, name) {
       return go(`${base}_passkey`, [clearCookie(PK_COOKIE, base)]);   // may have been this device's: offer setup here again
     }
     const mine = await passkeysOf(d, mode, job, me.id);
-    return passkeyPage(base, mine, url.searchParams.get('ok') === '1', !!knownPk(request));
+    return passkeyPage(base, mine, url.searchParams.get('ok') === '1', !!knownPk(request), portalWords(job));
   }
   if (name === '_pk') return passkeyApi(ctx, d);
 
@@ -643,7 +650,9 @@ async function passkeyApi(ctx, d) {
 // A pop-up in the middle of the screen (Gregg, Dec 17). The portal page turns Novak orange into its own green, so the
 // main button is set to that green with white text.
 // words and colors of the pop-up and its page; the admin login has its own (functions/_lib/admin-passkeys.js)
-export const PK_WORDS = { kicker: 'Agent Sign-In', title: 'Skip the Code Next Time?', other: 'a texted code', home: 'the Portal', color: PORTAL_GREEN, ink: '#fff' };
+export const PK_WORDS = { kicker: 'Agent Sign-In', title: 'Skip the Code Next Time?', other: 'a texted code', home: 'the Portal', color: PORTAL_GREEN, ink: '#fff', tour: true };
+// the same words in a portal's own color (tour: on a wide screen the pop-up waits until the portal's tour is done)
+export const portalWords = (job) => ({ ...PK_WORDS, color: portalColor(job) });
 export const PK_OFFER = (base, w = PK_WORDS) => `<style>.nv-pk{box-sizing:border-box;width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:26px 22px 22px;border:0;border-radius:16px;background:#fff;color:#12161c;font:15px/1.5 Roboto,"Open Sans",Arial,sans-serif;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:auto}
 .nv-pk::backdrop{background:rgba(10,13,18,.62)}.nv-pk [hidden]{display:none!important}.nv-pk svg{display:block;width:52px;height:52px;margin:0 auto 12px;color:${w.color}}
 .nv-pk h2{margin:0 0 8px;padding:0;border:0;color:#12161c;font:700 21px/1.25 Roboto,"Open Sans",Arial,sans-serif;letter-spacing:0;text-transform:none}.nv-pk p{margin:0;color:#3d4650;font:inherit}.nv-pk p.e{margin-top:12px;color:#b3261e}
@@ -671,7 +680,7 @@ function no(){if(none)none.hidden=false}
 function done(j){if(!msg)return void(location.href=j.to);box.querySelector('[data-pk-h]').innerHTML='You&rsquo;re All Set';msg.textContent='Next time, sign in on this device with your face, fingerprint, or device PIN.';add.hidden=true;later.textContent='Go to ${w.home}';later.className='o';later.focus()}
 // the portal's tour starts by itself on a computer's first visit: wait until it is done
 function show(){if(!later)return void(box.hidden=false);if(!box.showModal)return;var t;function seen(){try{return localStorage.getItem('novakgs-portal-tour-v1')==='1'}catch(e){return true}}
- if(${w !== PK_WORDS}||matchMedia('(max-width:860px)').matches||seen())box.showModal();else t=setInterval(function(){if(seen()){clearInterval(t);box.showModal()}},500)}
+ if(${!w.tour}||matchMedia('(max-width:860px)').matches||seen())box.showModal();else t=setInterval(function(){if(seen()){clearInterval(t);box.showModal()}},500)}
 var P=window.PublicKeyCredential;
 if(!P||!P.isUserVerifyingPlatformAuthenticatorAvailable)return no();
 P.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){if(ok)show();else no()},no);

@@ -29,6 +29,7 @@ import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agen
 import { pilotAdminRoute, pilotSummary, pilotHomeBlock } from '../_lib/pilots.js';
 import { requestsRoute, requestsBlock, reviewPath, rememberRequest, rememberedRequest } from '../_lib/sow.js';
 import { adminPasskeyRoute, adminPkButton, withAdminOffer, clearAdminPk } from '../_lib/admin-passkeys.js';
+import { COMPANY_PORTALS, PORTALS, PORTAL_ROOT, PORTAL_BY_JOB } from '../_lib/company-portals.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 // Client portals: a company's own address for a job's page, novakgs.com/client-portals/<name>/ (functions/client-portals).
@@ -37,8 +38,8 @@ const MAX_AGE = 60 * 60 * 24 * 30;
 // Gregg, Dec 16: it moved again, to /client-portals/uchp-ucmlp/. Both older addresses forward there
 // (functions/clientportal and functions/clientportals), and a realtor already signed in stays signed in.
 // Portal names are lowercase. The admin opens a portal at its own address too, and the admin page lists portals apart.
-export const PORTALS = { 'uchp-ucmlp': 'hamele-26-244' };
-export const PORTAL_ROOT = '/client-portals/';
+// Gregg, Dec 20: every company portal is one entry in functions/_lib/company-portals.js (EXIT's at /client-portals/exit/).
+export { PORTALS, PORTAL_ROOT };
 const portalOf = (job) => Object.keys(PORTALS).find((n) => PORTALS[n] === job) || '';
 // Listing pages with their own login (Gregg, Dec 15: "this also needs to have it's own login w/ password reset, and
 // tracked on my admin page"). Each is a project here under its own slug, so the admin page lists it with its visits,
@@ -53,10 +54,9 @@ export const LISTINGS = {
 export const DISABLED = { 'hamele-uc-hunting-cf9323': 'Travis Hamele - Proposal Example' };
 // How a project is named here, over its page's own title (Gregg, Dec 15: rename the card "UC Hunting Properties &
 // United Country Midwest Lifestyle Properties Portal"; the admin page lists it as that portal, not as the old proposal).
-export const NAMES = {
-  'hamele-26-244': { title: 'UC Hunting Properties & United Country Midwest Lifestyle Properties Portal',
-    subtitle: 'Company Portal · novakgs.com/client-portals/uchp-ucmlp/ · Travis Hamele' },
-};
+// Each company portal is named from its entry in functions/_lib/company-portals.js.
+export const NAMES = Object.fromEntries(Object.entries(COMPANY_PORTALS).map(([slug, p]) => [p.job,
+  { title: p.title, subtitle: `Company Portal · novakgs.com${PORTAL_ROOT}${slug}/ · ${p.contact}` }]));
 export const listingJob = (path) => Object.keys(LISTINGS).find((j) => LISTINGS[j].path === path) || '';
 const jobBase = (job) => (LISTINGS[job] ? LISTINGS[job].path : portalOf(job) ? `${PORTAL_ROOT}${portalOf(job)}/` : `/clients/${job}/`);
 const COOKIE = 'nv_client';
@@ -558,6 +558,8 @@ async function adminHome(env, bucket, cookie, linkNote, request) {
   const qrBlock = await qrSection(env);
   infos.sort((a, b) => ((stats[b.job] || {}).last || b.man?._uploaded || 0) - ((stats[a.job] || {}).last || a.man?._uploaded || 0));
   const portals = infos.filter((x) => portalOf(x.job)), projects = infos.filter((x) => !portalOf(x.job));
+  // a company portal whose page isn't uploaded yet is listed too, with its code (Gregg, Dec 20: EXIT's portal)
+  Object.keys(PORTAL_BY_JOB).forEach((j) => { if (!portals.some((x) => x.job === j)) portals.push({ job: j, acc: null, man: null, pw: null, missing: true }); });
   const rows = projects.map(({ job, acc, man }) => {
     const s = stats[job] || {};
     const L = LISTINGS[job];
@@ -584,15 +586,18 @@ async function adminHome(env, bucket, cookie, linkNote, request) {
 // Company portals (Gregg, Dec 16: "i want company portals tracked under a different section on my admin page")
 function portalRows(portals, stats) {
   if (!portals.length) return '';
-  const rows = portals.map(({ job, acc, man }) => {
-    const s = stats[job] || {}, N = NAMES[job], base = jobBase(job);
+  const rows = portals.map(({ job, acc, man, missing }) => {
+    const s = stats[job] || {}, N = NAMES[job], base = jobBase(job), P = PORTAL_BY_JOB[job];
     const site = (N && N.title) || (man && man.site) || (acc && acc.title) || job;
-    return `<tr><td><b>${esc(site)}</b><div class="muted">novakgs.com${esc(base)}${N && N.subtitle ? ' · ' + esc(N.subtitle.split(' · ').pop()) : ''}</div></td>
+    return `<tr><td><b>${esc(site)}</b><div class="muted">novakgs.com${esc(base)}${N && N.subtitle ? ' · ' + esc(N.subtitle.split(' · ').pop()) : ''}${missing ? ' · page not uploaded yet' : ''}</div></td>
+      <td>${P ? `<code class="cc">${esc(P.code)}</code>` : '—'}</td>
       <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
-      <td><div class="acts"><a class="pill o" href="/clients/${job}/">Open</a><a class="pill" href="/clients/admin/${job}/">Activity &amp; Password</a></div></td></tr>`;
+      <td><div class="acts">${missing ? '' : `<a class="pill o" href="/clients/${job}/">Open</a>`}<a class="pill" href="/clients/admin/${job}/">Activity &amp; Code</a></div></td></tr>`;
   }).join('');
-  return `<h2>Company Portals</h2><p class="sub">Each partner company's own portal: who opened it, what they used, and the package orders sent from it.</p>
-  <div class="card"><table><thead><tr><th>Portal</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
+  return `<h2>Company Portals</h2><p class="sub">Each partner company's own portal: its company code, who opened it, what they used, and the package orders sent from it.
+  New users type the company code once in the Novak app (novakgs.com/app), and it joins them to that company's portal.</p>
+  <style>code.cc{font:600 14px "Roboto Mono",Consolas,monospace;letter-spacing:.08em;background:#f1f3f5;border:1px solid #dde2e7;border-radius:6px;padding:2px 8px}</style>
+  <div class="card"><table><thead><tr><th>Portal</th><th>Company Code</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
   <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -744,7 +749,8 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   const sample = SAMPLES[job];
   const info = sample ? { acc: null, man: null, pw: null } : await jobInfo(bucket, job);
   const L = LISTINGS[job];
-  if (!sample && !L && !info.acc && !info.man && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
+  const P = PORTAL_BY_JOB[job];   // a company portal (functions/_lib/company-portals.js)
+  if (!sample && !L && !P && !info.acc && !info.man && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
   const { acc, man, pw } = info;
   const site = sample ? sample.site : (NAMES[job] && NAMES[job].title) || (man && man.site) || (acc && acc.title) || (L && L.title) || job;
   const d = await db(env);
@@ -816,6 +822,20 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
       <button class="pill" type="submit" name="generate" value="1" formnovalidate>Generate One</button>
       <span class="muted">Takes effect immediately and signs out anyone using the old password.</span></form></div>`;
 
+  // Company portals (Gregg, Dec 20: "update admin page to reflect the company code for every company portal rather than
+  // the password"): the company code is what joins a new user to the portal, so it takes the password's place here.
+  // The shared password record stays in storage, since the portal page and the test copies still read it; its controls
+  // are kept in a closed fold below the code until Gregg decides whether to retire it.
+  const codeBlock = P ? `<div class="card"><div class="pw"><span class="muted">Company code</span>
+    <code id="ccv" style="font-size:18px;letter-spacing:.1em">${esc(P.code)}</code>
+    <button class="pill" type="button" onclick="navigator.clipboard.writeText(document.getElementById('ccv').textContent);this.textContent='Copied'">Copy</button></div>
+    <p class="muted" style="margin:10px 0 0">New users open <a href="https://novakgs.com/app">novakgs.com/app</a>, enter their name, cell and email, and type
+    <b>${esc(P.code)}</b> once. It joins them to the ${esc(P.title)} as an Agent. Letters and numbers only; capitals don&rsquo;t matter. To change a code, ask Claude
+    (it lives in the site code, functions/_lib/company-portals.js).</p></div>
+    ${pw && pw.pw || acc ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Shared portal password (older sign-in)</summary>
+      <p class="muted" style="margin:8px 0">Still works for anyone who has it, and the test copies still ask for it. Agents sign in with their cell instead.</p>${pwBlock}</details>`
+    : `<p class="muted" style="margin-top:10px">${info.man || await bucket.head(`${job}/index.html`) ? 'No shared password is set for this portal.' : 'The portal page isn&rsquo;t uploaded yet. It&rsquo;s built by Make Client Pages from the company&rsquo;s client sheet.'}</p>`}` : '';
+
   let agentsBlock = '';
   if (AGENT_PORTALS[job] && request) {
     const mode = agentMode(env, request);
@@ -840,10 +860,10 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   }
   const body = `<p class="muted"><a href="/clients/admin/">← All Projects</a></p>
   <h1>${esc(site)}</h1><p class="sub">${sample ? `Public sample page · <a href="${esc(sample.path)}">novakgs.com${esc(sample.path)}</a>` : `${esc(man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || '')}
-   · <a href="/clients/${job}/">Open the page</a> · <a href="https://novakgs.com${jobBase(job)}">novakgs.com${jobBase(job)}</a>`}</p>
+   · <a href="/clients/${job}/">Open the page</a> · <a href="https://novakgs.com${jobBase(job)}">novakgs.com${jobBase(job)}</a>`}${P ? ` · Company code <b>${esc(P.code)}</b>` : ''}</p>
   ${flash ? `<p class="note ok">${flash}</p>` : ''}
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
-  ${sample ? '' : `<h2>Password</h2>${pwBlock}`}
+  ${sample ? '' : P ? `<h2>Company Code</h2>${codeBlock}` : `<h2>Password</h2>${pwBlock}`}
   ${orders.length ? `<h2>Package Orders</h2><p class="sub">Sent from the order form on this page. Each one also goes to your Quote Requests list and alert email, including ones you send from your admin view (marked Admin)${orders.some((o) => o.admin && !o.sharepoint) ? '. Ones marked Test were sent from your admin view before Dec 20 and went nowhere else' : ''}.</p>
   <div class="card"><table><tbody>${orders.map((o) => `<tr><td><details><summary><span class="chev">›</span><b>${fmtTime(Date.parse(o.at))}</b>
     <span class="muted"> · ${esc(o.order && o.order.name)} · ${esc(o.order && o.order.pkg)}${o.order && o.order.addOn3d ? ' + 3D' : ''}${o.admin ? (o.sharepoint ? ' · Admin' : ' · Test') : ''}${o.sharepoint && !o.sharepoint.ok ? ' · not in SharePoint' : ''}</span></summary>
@@ -979,7 +999,8 @@ async function adminRoute(request, env, bucket, rest) {
   if (request.method !== 'GET') return plain(405, 'Not allowed.');
   const flash = url.searchParams.get('a') ? esc(url.searchParams.get('a')) : url.searchParams.get('ok') ? 'New password is set. Click Show to see it, then send it to the client.'
     : url.searchParams.get('e') === 'short' ? 'Passwords need at least 8 characters. Nothing was changed.'
-    : url.searchParams.get('e') === 'nopw' ? 'This project has no password yet, so nobody can open it. Set one below first.' : '';
+    : url.searchParams.get('e') === 'nopw' ? (PORTAL_BY_JOB[job] ? 'This portal&rsquo;s page isn&rsquo;t uploaded yet, so there&rsquo;s nothing to open.'
+      : 'This project has no password yet, so nobody can open it. Set one below first.') : '';
   return adminJob(env, bucket, job, cookie, flash, request);
 }
 
@@ -988,7 +1009,7 @@ const ADMIN_BAR = (job) => `<style>body:has(#app){display:flex;flex-direction:co
 .nv-admin{flex:none;display:flex;align-items:center;gap:12px;padding:6px 14px;background:#0a0d12;color:#e6eaee;font:13px Roboto,Arial,sans-serif;border-bottom:2px solid #e8711a}
 .nv-admin a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px}.nv-admin a:hover{color:#e8711a;border-color:#e8711a}
 .nv-admin b{color:#e8711a;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:11px}</style>
-<div class="nv-admin"><a href="/clients/admin/">← Back to Admin</a><a href="/clients/admin/${job}/">Activity &amp; Password</a><b>Admin view · not tracked</b></div>`;
+<div class="nv-admin"><a href="/clients/admin/">← Back to Admin</a><a href="/clients/admin/${job}/">Activity &amp; ${PORTAL_BY_JOB[job] ? 'Code' : 'Password'}</a><b>Admin view · not tracked</b></div>`;
 
 export async function onRequest({ request, env, params, waitUntil }, opts = {}) {
   const bucket = env.CLIENT_DATA;
@@ -1013,7 +1034,8 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   let access;
   try { access = await accessObj.json(); } catch { return plain(503, 'This page is not available right now.'); }
   // the sign-in screen shows the portal's own name (the stored title stays for the password record)
-  if (NAMES[job]) access = { ...access, title: NAMES[job].title, subtitle: 'Founding Partner Company Portal' };
+  if (NAMES[job]) access = { ...access, title: NAMES[job].title,
+    subtitle: PORTAL_BY_JOB[job] && PORTAL_BY_JOB[job].foundingPartner ? 'Founding Partner Company Portal' : 'Company Portal' };
   if (!access.hash || !access.salt) return plain(503, 'This page is not available right now.');
   const expected = await sessionToken(access, job);
   const admin = await isAdmin(request, env);
@@ -1205,7 +1227,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       // to listings they can't see are taken out
       const mine = listingsFor(job, agent);
       const hidden = PORTAL_LISTINGS[job].filter((l) => !mine.includes(l));
-      rw = rw.on('head', { element(el) { el.prepend(listingsScript(mine), { html: true }); } });
+      rw = rw.on('head', { element(el) { el.prepend(listingsScript(mine, PORTAL_LISTINGS[job].length), { html: true }); } });
       if (hidden.length) rw = rw.on('a[href]', { element(el) { const x = el.getAttribute('href') || ''; if (hidden.some((l) => x.startsWith(l.href))) el.remove(); } });
     }
     if (PORTAL_PROJECTS[job]) {

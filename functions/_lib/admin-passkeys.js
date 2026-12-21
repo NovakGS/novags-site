@@ -12,7 +12,7 @@ const BASE = '/clients/admin/', PATH = '/clients/';
 const MIN = 5, MAX = 10;
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-const WORDS = { ...PK_WORDS, kicker: 'Admin Sign-In', title: 'Skip the Password Next Time?', other: 'the password', home: 'Admin', color: '#e8711a', ink: '#12161c' };
+const WORDS = { ...PK_WORDS, kicker: 'Admin Sign-In', title: 'Skip the Password Next Time?', other: 'the password', home: 'Admin', color: '#e8711a', ink: '#12161c', tour: false };
 
 const read = (request) => {
   const m = /(?:^|;\s*)nv_apk=([A-Za-z0-9_-]+)/.exec(request.headers.get('Cookie') || '');
