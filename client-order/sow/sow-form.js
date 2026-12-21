@@ -1,7 +1,7 @@
 // The review form on /clients/admin/requests/<job>/<order>/ (functions/_lib/sow.js serves it, behind the admin sign-in).
 // Fills itself from the order or the last saved review, looks the tax parcels up on the Wisconsin Statewide Parcel Map,
 // shows the price as it will print, and makes the Consent + SOW PDF here in the browser. It never sends anything to a client.
-import { makeSow, price, estimate, money, quoted, KEYS } from './sow-pdf.js?v=20261220a';
+import { makeSow, price, estimate, money, quoted, KEYS } from './sow-pdf.js?v=20261221b';
 
 const D = JSON.parse(document.getElementById('sow-data').textContent), B = D.prices, O = D.order || {};
 const $ = (id) => document.getElementById(id), num = (v) => { const m = String(v ?? '').replace(/,/g, '').match(/\d+(\.\d+)?/); return m ? Number(m[0]) : 0; };
@@ -136,7 +136,7 @@ function portalCard(v, o, ac, quoteNo) {
   const P = B.packages[v.package], q = price(B, o, ac), $$ = (n) => money(n).replace(/^–/, '−');
   const lines = [['Package', `${quoted(P.name)}: ${P.full}`]];
   const opts = [o.map3d && v.package !== 'p3' && '3D Interactive Parcel Map', o.skip_see && 'Listing Media left out', o.no_ground && 'No ground-level photos',
-    o.exp_at_read && `${quoted('Experience')} for the ${quoted('Read')} price`].filter(Boolean);
+    o.exp_at_read && `${quoted('Experience')} for ${quoted('Read')} price`].filter(Boolean);
   if (opts.length) lines.push(['Options', opts.join('; ')]);
   lines.push(['Total acres', ac.toLocaleString('en-US', { maximumFractionDigits: 2 })]);
   if (prop && prop.rows.some((r) => r.address)) lines.push(['Address / location', prop.address]);

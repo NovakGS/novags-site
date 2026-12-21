@@ -108,9 +108,9 @@ function handCards(list, records, isAdmin, used) {
     used.add(found.ref);
     const hit = found.rec, o = hit.order;
     const lines = (Array.isArray(hit.lines) ? hit.lines : []).filter((x) => Array.isArray(x) && ORDER_SHOW.includes(x[0]))
-      .map(([k, v]) => {   // "Experience (Recreation & Complete Land)" reads as ‘Experience’ Land Package: Recreation & Complete Land
+      .map(([k, v]) => {   // "Experience (Recreation & Complete Land)" reads as ‘Experience’ the Land Package: Recreation & Complete Land
         const m = k === 'Package' && /^([^()]+?)\s*\(([^)]+)\)(.*)$/.exec(String(v));
-        return [k, m ? `‘${m[1]}’ Land Package: ${m[2]}${m[3]}` : v];
+        return [k, m ? `‘${m[1]}’ the Land Package: ${m[2]}${m[3]}` : v];
       });
     const est = Number(String(o.estimate || '').replace(/[^0-9.]/g, ''));
     const q = { from: 'request', at: hit.at, lines, estimate: est > 0 ? money(est) : '' };

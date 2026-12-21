@@ -38,7 +38,7 @@ const fix = (v, d = 2) => Number(v).toLocaleString('en-US', { minimumFractionDig
 const gen = (v) => Number(Number(v).toPrecision(6)).toLocaleString('en-US', { maximumFractionDigits: 6 });
 const round2 = (v) => Number(v.toFixed(2));
 export const money = (v) => (v < 0 ? '–' : '') + '$' + fix(Math.abs(v)).replace(/\.00$/, '');
-export const quoted = (n) => `‘${n}’ Land Package`;
+export const quoted = (n) => `‘${n}’ the Land Package`;
 const whole = (x) => Math.floor(x + 0.5 + 1e-9);
 function at(o, acres, pct = 0) {       // discounted rates are rounded down to the cent, as on the portal's Pricing tab
   if (!pct) return whole(o.base + o.rate * acres);
@@ -73,13 +73,13 @@ export function price(B, o, acres) {
   const skip = !!o.skip_see && pkg !== 'base';
   if (skip) {
     const s = whole(at(B.packages.base, acres) * B.skip_see_share);
-    lines.push(['Listing Media left out', `${gen(B.skip_see_share * 100)}% of the ${quoted('See')} price`, -s]); before -= s;
+    lines.push(['Listing Media left out', `${gen(B.skip_see_share * 100)}% of ${quoted('See')} price`, -s]); before -= s;
     net -= whole(at(B.packages.base, acres, pct) * B.skip_see_share);
   }
   const off = round2(before - net), label = String(o.discount_label || '').trim() || 'Discount';
   if (off > 0) {
     let d = pct ? `${gen(pct)}% off` : '';
-    if (deal) d = `${quoted('Experience')} for the ${quoted('Read')} price${d ? ', ' + d : ''}`;
+    if (deal) d = `${quoted('Experience')} for ${quoted('Read')} price${d ? ', ' + d : ''}`;
     lines.push([label, d, -off]);
   }
   if (o.no_ground && !skip) lines.push(['No ground-level photos', 'subtracted from the package price', -B.no_ground_credit]);
@@ -93,9 +93,9 @@ function includesText(B, pkg, skip) {
   const n = KEYS.slice(skip ? 1 : 0, KEYS.indexOf(pkg)).map((k) => B.packages[k].name);
   if (pkg === 'base') return 'Listing Media.';
   if (!n.length) return 'Listing Media is left out at your request.';
-  if (n.length === 1) return `Includes the ${quoted(n[0])}.`;
+  if (n.length === 1) return `Includes ${quoted(n[0])}.`;
   const q = n.map((x, i) => `‘${x}${n.length > 2 && i < n.length - 1 ? ',' : ''}’`);
-  return `Includes the ${q.slice(0, -1).join(' ')} and ${q[q.length - 1]} Land Packages.`;
+  return `Includes ${q.slice(0, -1).join(' ')} and ${q[q.length - 1]} the Land Packages.`;
 }
 
 // ---------------------------------------------------------------- text: Windows-1252, the standard Helvetica fonts
