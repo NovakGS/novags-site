@@ -47,7 +47,51 @@ const portalOf = (job) => Object.keys(PORTALS).find((n) => PORTALS[n] === job) |
 // Until a password is set on the admin page, the listing stays open to anyone with the link, and visits are tracked.
 export const LISTINGS = {
   'uchp-peaceful-waters': { path: '/listings/UCHP/peaceful-waters/', title: 'Peaceful Waters Listing Page', subtitle: 'UC Hunting Properties · Listing' },
+  'exit-town-of-york-23ac': { path: '/listings/EXIT/town-of-york-23ac/', title: 'Town of York Listing Page', subtitle: 'EXIT Professional Real Estate · Listing' },
 };
+// Every published listing shows on the admin page without a code change (Gregg, Dec 21: York was missing). Each folder
+// _listings/<brand>/<property>/ in R2 is added here as <brand>-<property>. Its name comes from an optional
+// _listing.json next to the page ({ "title": "...", "subtitle": "..." }), else from the page's <title>.
+const BRAND_NAMES = { UCHP: 'UC Hunting Properties', EXIT: 'EXIT Professional Real Estate' };
+let listingsFound = 0;
+export async function loadListings(bucket) {
+  if (!bucket || Date.now() - listingsFound < 300000) return;
+  listingsFound = Date.now();
+  const dirs = async (prefix) => {
+    const out = [];
+    let cursor;
+    do {
+      const l = await bucket.list({ prefix, delimiter: '/', limit: 1000, cursor });
+      (l.delimitedPrefixes || []).forEach((d) => out.push(d.slice(prefix.length).replace(/\/$/, '')));
+      cursor = l.truncated ? l.cursor : undefined;
+    } while (cursor);
+    return out;
+  };
+  try {
+    for (const b of await dirs('_listings/')) {
+      if (!b || b.startsWith('_') || b.startsWith('.')) continue;
+      for (const pr of await dirs(`_listings/${b}/`)) {
+        if (!pr || pr.startsWith('_') || pr.startsWith('.')) continue;
+        const path = `/listings/${b}/${pr}/`;
+        if (listingJob(path)) continue;
+        const slug = `${b}-${pr}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+        if (!SLUG_RE.test(slug) || LISTINGS[slug] || DISABLED[slug]) continue;
+        let rec = {};
+        const r = await bucket.get(`_listings/${b}/${pr}/_listing.json`);
+        if (r) { try { rec = await r.json(); } catch {} }
+        let title = String(rec.title || '');
+        if (!title) {
+          const h = await bucket.get(`_listings/${b}/${pr}/index.html`);
+          if (!h) continue;
+          const m = /<title[^>]*>([^<]*)<\/title>/i.exec((await h.text()).slice(0, 20000));
+          title = m ? m[1].split(/\s[|\u2014\u2013-]\s/)[0].replace(/&amp;/g, '&').trim() : '';
+          title = title ? `${title} Listing Page` : pr;
+        }
+        LISTINGS[slug] = { path, title, subtitle: String(rec.subtitle || `${BRAND_NAMES[b] || b} · Listing`), found: true };
+      }
+    }
+  } catch { listingsFound = 0; }
+}
 // Disabled projects (Gregg, Dec 15: "disable 'travis hamele - proposal example' and remove it from my list"). The files
 // stay in R2 and the old activity stays in the database, but the page answers "no longer available", its password no
 // longer opens anything, and the admin list leaves it out.
@@ -1015,6 +1059,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   const bucket = env.CLIENT_DATA;
   if (!bucket) return plain(503, 'Client pages are not available right now.');
   waitUntil = waitUntil || ((p) => p);
+  await loadListings(bucket);
 
   const parts = (Array.isArray(params.path) ? params.path : [params.path || '']).filter(Boolean);
   const job = parts[0] || '';

@@ -4,7 +4,7 @@
 // underscore keeps them out of the /clients/ admin list). No password; every response is noindex, nofollow,
 // so nothing here shows up in search engines. Link-preview bots (Facebook, LinkedIn) can still read the pages.
 import { buildPwLayers } from '../_lib/pw-layers.js';
-import { listingJob, listingGate, PHONE_TAGS } from '../clients/[[path]].js';
+import { listingJob, listingGate, loadListings, PHONE_TAGS } from '../clients/[[path]].js';
 const TYPES = {
   html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
   json: 'application/json', geojson: 'application/geo+json', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
@@ -37,6 +37,7 @@ function parseRange(header, size) {
 export async function onRequest({ request, env, params, waitUntil }) {
   const bucket = env.CLIENT_DATA;
   if (!bucket) return plain(503, 'This listing is not available right now.');
+  await loadListings(bucket);
   // A listing with its own login (LISTINGS in functions/clients): password, sign-in and tracking come from there.
   let gate = null;
   {
