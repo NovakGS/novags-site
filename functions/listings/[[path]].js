@@ -4,6 +4,7 @@
 // underscore keeps them out of the /clients/ admin list). No password; every response is noindex, nofollow,
 // so nothing here shows up in search engines. Link-preview bots (Facebook, LinkedIn) can still read the pages.
 import { buildPwLayers } from '../_lib/pw-layers.js';
+import { KIT_PAGES } from '../_lib/listing-registry.js';
 import { listingJob, listingGate, PHONE_TAGS } from '../clients/[[path]].js';
 const TYPES = {
   html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
@@ -56,10 +57,12 @@ export async function onRequest({ request, env, params, waitUntil }) {
 
   const dir = url.pathname.endsWith('/');
   let key = `_listings/${parts.join('/')}${dir ? '/index.html' : ''}`;
-  // Peaceful Waters (Gregg, Dec 15): the map plays the MLS-ready videos from Travis's package (job hamele-26-244),
-  // so they are kept in one place. videos.json lists them; mls-video/<group>/<file>.mp4 streams one.
-  const PW_JOB = parts[0] === 'UCHP' && parts[1] === 'peaceful-waters' ? 'hamele-26-244' : null;
-  const PW_GROUPS = ['videos', 'videos-parcel'];
+  // Listing pages built from the kit (kit/sheets/listings, first Peaceful Waters, Gregg, Dec 15-16). The map plays the
+  // MLS-ready videos from the agent's package job, so they are kept in one place: videos.json lists them;
+  // mls-video/<group>/<file>.mp4 streams one.
+  const KP = Object.prototype.hasOwnProperty.call(KIT_PAGES, `${parts[0]}/${parts[1]}`) ? KIT_PAGES[`${parts[0]}/${parts[1]}`] : null;
+  const PW_JOB = KP ? KP.job : null;
+  const PW_GROUPS = KP ? KP.videoGroups : [];
   let inline = false;
   if (PW_JOB && parts.length === 3 && parts[2] === 'videos.json') {
     const out = [];
@@ -71,23 +74,23 @@ export async function onRequest({ request, env, params, waitUntil }) {
   }
   // layers.json: the report features drawn as map layers (built from the GIS Layers download + WI DNR, cached a day)
   if (PW_JOB && parts.length === 3 && parts[2] === 'layers.json') {
-    const cache = caches.default, ck = new Request(`${url.origin}/listings/UCHP/peaceful-waters/layers.json?v=2`);
+    const cache = caches.default, ck = new Request(`${url.origin}/listings/${parts[0]}/${parts[1]}/layers.json?v=${KP.layers.v}`);
     let hit = await cache.match(ck);
     if (!hit) {
-      const body = JSON.stringify(await buildPwLayers(bucket, '_listings/UCHP/peaceful-waters/files/26-244-gis-layers.zip'));
+      const body = JSON.stringify(await buildPwLayers(bucket, KP.layers.zip, KP.layers.geo));
       hit = new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400', 'X-Robots-Tag': NOINDEX } });
       await cache.put(ck, hit.clone());
     }
     return new Response(hit.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': NOINDEX } });
   }
-  // agent-photo: Travis's headshot for the Contact tab (listing-fixes/peaceful-waters-contact.js). Copied once from
-  // his United Country Midwest Lifestyle Auctions agent page (fixed address below) into R2, then served from there.
+  // agent-photo: the agent's headshot for the Contact tab (listing-fixes/<prefix>-contact.js). Copied once from the
+  // agent's own page (the fixed address in the listing sheet) into R2, then served from there.
   if (PW_JOB && parts.length === 3 && parts[2] === 'agent-photo') {
-    const ak = '_listings/UCHP/peaceful-waters/img/agent-travis-hamele-headshot.png';
+    const ak = KP.headshot.key;
     const ah = { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=86400', 'X-Robots-Tag': NOINDEX };
     const saved = await bucket.get(ak);
     if (saved) return new Response(saved.body, { headers: { ...ah, 'Content-Type': saved.httpMetadata?.contentType || 'image/png' } });
-    const r = await fetch('https://midwestlifestyleauctions.com/wp-content/uploads/2017/02/Travis-Head-Shot-1.png');
+    const r = await fetch(KP.headshot.src);
     if (!r.ok || !/^image\/(png|jpe?g)/i.test(r.headers.get('Content-Type') || '')) return plain(404, 'Not found.');
     const buf = await r.arrayBuffer();
     if (buf.byteLength < 2000 || buf.byteLength > 2000000) return plain(404, 'Not found.');
@@ -117,14 +120,16 @@ export async function onRequest({ request, env, params, waitUntil }) {
     if (!r0 || (m0 && Number(m0[1] || 0) === 0)) gate.download(parts[3]);
   }
 
-  // Per-listing script added after the page was built (Peaceful Waters: 3D shows the Drone Model only, #3d opens it).
-  // Peaceful Waters also gets the photo gallery (Parcel/Clean switch, north arrows) and the map's photo pins and video flight paths.
-  const EXTRA = { '_listings/UCHP/peaceful-waters/index.html': ['/listing-fixes/peaceful-waters-3d.js?v=3', '/listing-fixes/peaceful-waters-gallery.js?v=8', '/listing-fixes/peaceful-waters-photo-map.js?v=16', '/listing-fixes/peaceful-waters-thermal.js?v=2', '/listing-fixes/peaceful-waters-3d-pins.js?v=11', '/listing-fixes/peaceful-waters-inlay.js?v=8', '/listing-fixes/peaceful-waters-panel.js?v=14', '/listing-fixes/peaceful-waters-gps.js?v=4', '/listing-fixes/peaceful-waters-layers.js?v=15', '/listing-fixes/peaceful-waters-zoom.js?v=1', '/listing-fixes/peaceful-waters-counts.js?v=2', '/listing-fixes/peaceful-waters-contact.js?v=1', '/listing-fixes/peaceful-waters-tour.js?v=1', '/listing-fixes/peaceful-waters-measure.js?v=3'] };
+  // Per-listing scripts added after the page was built (3D Drone Model, photo gallery, photo pins and flight paths,
+  // map layers, measuring, tour and the rest: one listing-fixes/<prefix>-<name>.js each, from the kit's templates).
+  const EXTRA = KP && key === KP.page ? { [key]: KP.scripts } : {};
   if (EXTRA[key]) {
     const obj = await bucket.get(key);
     if (!obj) return plain(404, 'Not found.');
     let t = await obj.text();
-    if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwContact(pwDownloads(pwFooter(pwPropFacts(pwZoomOut(t)))));
+    t = pwFooter(pwPropFacts(pwZoomOut(t, KP.zoom), KP.swaps));
+    // Peaceful Waters only (Gregg, Dec 16): Travis's office phone and address, and the rebuilt Downloads card wording
+    if (key === '_listings/UCHP/peaceful-waters/index.html') t = pwContact(pwDownloads(t));
     // phone layout (phone/v1), the same as client pages: phones get it by themselves, desktops are left as they are
     t = t.replace(/<\/head>/i, `${PHONE_TAGS}</head>`);
     const beacon = gate && request.method === 'GET' ? gate.view(h) : '';
@@ -158,17 +163,18 @@ export async function onRequest({ request, env, params, waitUntil }) {
   return new Response(obj.body, { status: 200, headers: h });
 }
 
-// Peaceful Waters (Gregg, Dec 15): "allow the entire map to zoom out more to a radius of 5 miles".
+// Listing zoom (Gregg, Dec 15, for Peaceful Waters): "allow the entire map to zoom out more to a radius of 5 miles".
 // The page's own zoom code is in the built HTML in R2, so it is widened here as it is served:
 // - zoom floor: 10 miles fit in the view (the property is ~0.65 mi across, ~1.23 mi tall)
 // - pan limit: about 5 miles past the property each way (7.2 widths across, 3.6 heights down)
 // - fully zoomed out, the property stays centered instead of pinned to one side
-// The imagery out there comes from listing-fixes/peaceful-waters-zoom.js. Each change applies only if the page's
-// code still reads as expected; otherwise the page is served unchanged.
-function pwZoomOut(t) {
+// The numbers come from the listing sheet's zoom block (Peaceful Waters' are above). The imagery out there comes from
+// listing-fixes/<prefix>-zoom.js. Each change applies only if the page's code still reads as expected; otherwise the
+// page is served unchanged.
+function pwZoomOut(t, z) {
   const swaps = [
-    ['MINS=0.2;', 'MINS=Math.min(0.2,W/(SW*15.37),H/(SH*8.16));'],
-    ['PAD=2.05;', 'PAD=7.2,PADY=3.6;'],
+    ['MINS=0.2;', `MINS=${z.mins};`],
+    ['PAD=2.05;', `PAD=${z.pad},PADY=${z.pady};`],
     ['function cl(v,view,len){var p=len*PAD;', 'function cl(v,view,len,pd){var p=len*(pd||PAD);if(view-len-p>p)return (view-len)/2;'],
     ['y=cl(y,wrap.clientHeight,SH*s);', 'y=cl(y,wrap.clientHeight,SH*s,PADY);'],
   ];
@@ -178,21 +184,17 @@ function pwZoomOut(t) {
 }
 
 
-// Peaceful Waters Property tab (Gregg, Dec 15, "Take them off"): the stand-site and pinch-point counts come off,
-// since those layers are no longer on the map. The hunting button shows the layers that are on it, and the note
-// drops the stand-site sentence. Each swap applies only where its text is found once.
-function pwPropFacts(t) {
-  const swaps = [
-    ['<dt>Stand and camera sites</dt><dd>15, each with its best winds and a walk-in route that stays off open ground</dd><dt>Cover pinch points</dt><dd>12</dd>', ''],
-    ['data-show="aerial,bedding,stands,routes,pinch,deer,boundary"', 'data-show="aerial,bedding,corners,edges,deer,boundary"'],
-    [' Check stand sites on the ground before hanging a stand.</p>', '</p>'],
-  ];
+// Per-listing text fixes on the built page, from the listing sheet's html_swaps. Peaceful Waters' Property tab
+// (Gregg, Dec 15, "Take them off"): the stand-site and pinch-point counts come off, since those layers are no longer
+// on the map; the hunting button shows the layers that are on it, and the note drops the stand-site sentence.
+// Each swap applies only where its text is found once.
+function pwPropFacts(t, swaps) {
   for (const [a, b] of swaps) if (t.split(a).length === 2) t = t.replace(a, () => b);
   return t;
 }
 
 
-// Peaceful Waters footer (Gregg, Dec 16, "Add my line"): the brokerage line stays as it is, and the Novak|GS
+// Listing footer (Gregg, Dec 16, "Add my line", for Peaceful Waters; on every kit listing): the brokerage line stays as it is, and the Novak|GS
 // credit beside it now states the copyright on the maps, imagery and video. Applies only where the credit is found once.
 function pwFooter(t) {
   const a = '<span>Mapping by <b>Novak Geospatial Solutions&trade;</b>, a BUCK2NINETY LLC company</span>';

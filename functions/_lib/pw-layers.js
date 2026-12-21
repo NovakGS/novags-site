@@ -1,14 +1,17 @@
-// Peaceful Waters listing (Gregg, Dec 15): the public-record and stewardship features from the package reports,
-// drawn as real layers on the 2D map. Built from the job's own GIS Layers download (the same data the reports use)
-// plus WI DNR's Wetland Inventory, open water and roads, all converted to the map's own 3600 x 6770 drawing units.
-const U = [77.09324146597072, 0.0882868744442078, 6895.897890351774];
-const V = [0.03416727393800113, -56.33310716293911, 2454.9507913543257];
-const W = 3600, H = 6770;
+// Listing pages (first built for Peaceful Waters, Gregg, Dec 15): the public-record and stewardship features from the
+// package reports, drawn as real layers on the 2D map. Built from the job's own GIS Layers download (the same data the
+// reports use) plus WI DNR's Wetland Inventory, open water and roads, all converted to the map's own drawing units.
+// Each listing's map fit (U, V), map size (W x H) and DNR search boxes come from its listing sheet (kit/sheets/listings).
 const DNR = 'https://dnrmaps.wi.gov/arcgis/rest/services/';
 const R = (v) => Math.round(v);
-const P = (c) => [(U[0] * c[0] + U[1] * c[1] + U[2]) * W, (V[0] * c[0] + V[1] * c[1] + V[2]) * H];
-const NEAR = [[-60, -60], [W + 60, -60], [W + 60, H + 60], [-60, H + 60]];
-const WIDE = [[-5000, -6000], [W + 5000, -6000], [W + 5000, H + 6000], [-5000, H + 6000]];
+// lon/lat -> drawing units, and the two clip boxes (just past the map; far past it), for one listing's map
+function geoOf({ U, V, W, H }) {
+  return {
+    P: (c) => [(U[0] * c[0] + U[1] * c[1] + U[2]) * W, (V[0] * c[0] + V[1] * c[1] + V[2]) * H],
+    NEAR: [[-60, -60], [W + 60, -60], [W + 60, H + 60], [-60, H + 60]],
+    WIDE: [[-5000, -6000], [W + 5000, -6000], [W + 5000, H + 6000], [-5000, H + 6000]],
+  };
+}
 
 function clip(pts, E) {
   let out = pts;
@@ -47,7 +50,7 @@ function dpRing(r, t) {
   return h1.concat(h2.slice(1, -1));
 }
 // polygon -> [svg path, label point, area in drawing units]
-function poly(g, t, E) {
+function poly(g, t, E, P) {
   const polys = !g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
   let s = '', best = null, ba = 0;
   for (const p of polys) p.forEach((ring, ri) => {
@@ -62,11 +65,11 @@ function poly(g, t, E) {
   });
   return [s, best, R(ba / 2)];
 }
-function line(g, t) {
+function line(g, t, P) {
   const ls = !g ? [] : g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
   return ls.map((l) => 'M' + dp(l.map(P), t).map((v) => R(v[0]) + ' ' + R(v[1])).join('L')).join('');
 }
-const pt = (f) => { const p = P(f.geometry.coordinates); return [R(p[0]), R(p[1])]; };
+const pt = (f, P) => { const p = P(f.geometry.coordinates); return [R(p[0]), R(p[1])]; };
 const nm = (s) => String(s == null ? '' : s).trim();
 
 async function unzip(buf) {
@@ -97,7 +100,8 @@ async function dnr(path, layer, bbox, fields) {
   } catch (e) { return []; }
 }
 
-export async function buildPwLayers(bucket, zipKey) {
+export async function buildPwLayers(bucket, zipKey, geo) {
+  const { P, NEAR, WIDE } = geoOf(geo);
   const out = { v: 1 };
   const obj = await bucket.get(zipKey);
   if (obj) {
@@ -111,34 +115,34 @@ export async function buildPwLayers(bucket, zipKey) {
     const fema = {};
     for (const f of await gj('Essentials/fema_flood_zones.geojson')) {
       const p = f.properties, k = p.ZONE_SUBTY === 'FLOODWAY' ? 'fw' : p.FLD_ZONE === 'AE' ? 'ae' : null;
-      if (k) fema[k] = (fema[k] || '') + poly(f.geometry, 2, NEAR)[0];
+      if (k) fema[k] = (fema[k] || '') + poly(f.geometry, 2, NEAR, P)[0];
     }
     out.fema = fema;
-    out.zone = (await gj('Due Diligence/zoning.geojson')).map((f) => { const r = poly(f.geometry, 3, WIDE); return [nm(f.properties.ZONING_DISTRICT), r[0], r[1], r[2]]; }).filter((z) => z[1]);
-    out.pland = (await gj('Due Diligence/public_land.geojson')).map((f) => { const r = poly(f.geometry, 5, WIDE); return [nm(f.properties.name), r[0], r[1], r[2]]; }).filter((z) => z[1]);
-    out.wells = (await gj('Due Diligence/wells_bedrock_depth.geojson')).map((f) => pt(f).concat([nm(f.properties.ID), f.properties['Well depth (ft)'], f.properties['Depth to bedrock (ft)']]));
-    out.cs = (await gj('Due Diligence/contaminated_site_records.geojson')).map((f) => pt(f).concat([nm(f.properties.name), nm(f.properties.status)]));
-    out.rpp = (await gj('Stewardship/repeat_photo_points.geojson')).map((f) => pt(f).concat([nm(f.properties.name)]));
+    out.zone = (await gj('Due Diligence/zoning.geojson')).map((f) => { const r = poly(f.geometry, 3, WIDE, P); return [nm(f.properties.ZONING_DISTRICT), r[0], r[1], r[2]]; }).filter((z) => z[1]);
+    out.pland = (await gj('Due Diligence/public_land.geojson')).map((f) => { const r = poly(f.geometry, 5, WIDE, P); return [nm(f.properties.name), r[0], r[1], r[2]]; }).filter((z) => z[1]);
+    out.wells = (await gj('Due Diligence/wells_bedrock_depth.geojson')).map((f) => pt(f, P).concat([nm(f.properties.ID), f.properties['Well depth (ft)'], f.properties['Depth to bedrock (ft)']]));
+    out.cs = (await gj('Due Diligence/contaminated_site_records.geojson')).map((f) => pt(f, P).concat([nm(f.properties.name), nm(f.properties.status)]));
+    out.rpp = (await gj('Stewardship/repeat_photo_points.geojson')).map((f) => pt(f, P).concat([nm(f.properties.name)]));
     out.tp = (await gj('Essentials/tax_parcels.geojson')).map((f) => {
-      const q = f.properties, r = poly(f.geometry, 2, WIDE);
+      const q = f.properties, r = poly(f.geometry, 2, WIDE, P);
       return [nm(q.PARCELID), r[0], r[1], nm(q.property_class || q.PROPCLASS), q.ASSDACRES, q.CNTASSDVALUE, q.ESTFMKVALUE, q.TAXROLLYEAR, q.acres_in_boundary, q.LNDVALUE, q.IMPVALUE];
     });
   }
-  const bb = '-89.5005,43.5060,-89.4838,43.5260', big = '-89.5300,43.4950,-89.4550,43.5370';
+  const bb = geo.bb, big = geo.big;
   const wwi = 'DW_Map_Dynamic/WT_Wisconsin_Wetland_Inventory_NWI_WTM_Ext_Dynamic_L16';
   const [wet, ponds, roads] = await Promise.all([dnr(wwi, 2, bb, 'WWI_ATTRIBUTE'), dnr(wwi, 12, bb, 'WWI_ATTRIBUTE'), dnr('DW_Map_Dynamic/EN_Query_Layers_WTM_Ext', 6, big, 'NAME,REF,TYPE')]);
   const w = {};
   for (const f of wet) {
     const a = f.properties.WWI_ATTRIBUTE || '', m = a.match(/^P(EM|FO|SS|AB|UB|US|ML)/);
     let k = m ? m[1] : 'Pf'; if (k === 'ML') k = 'EM'; if (k === 'US' || k === 'AB') k = 'UB';
-    w[k] = (w[k] || '') + poly(f.geometry, 4, NEAR)[0];
+    w[k] = (w[k] || '') + poly(f.geometry, 4, NEAR, P)[0];
   }
   out.wet = w;
-  out.pond = ponds.map((f) => poly(f.geometry, 3, NEAR)[0]).join('');
+  out.pond = ponds.map((f) => poly(f.geometry, 3, NEAR, P)[0]).join('');
   const rd = {};
   for (const f of roads) {
     const p = f.properties, n = nm(p.NAME) || nm(p.REF), k = (p.TYPE || '') + '|' + n;
-    rd[k] = (rd[k] || '') + line(f.geometry, 3);
+    rd[k] = (rd[k] || '') + line(f.geometry, 3, P);
   }
   out.roads = Object.keys(rd).map((k) => [k.split('|')[0], k.split('|')[1], rd[k]]);
   return out;
