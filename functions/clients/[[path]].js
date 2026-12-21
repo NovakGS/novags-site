@@ -832,7 +832,7 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
     <p class="muted" style="margin:10px 0 0">New users open <a href="https://novakgs.com/app">novakgs.com/app</a>, enter their name, cell and email, and type
     <b>${esc(P.code)}</b> once. It joins them to the ${esc(P.title)} as an Agent. Letters and numbers only; capitals don&rsquo;t matter. To change a code, ask Claude
     (it lives in the site code, functions/_lib/company-portals.js).</p></div>
-    ${pw && pw.pw || acc ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Shared portal password (older sign-in)</summary>
+    ${pw && pw.pw || (acc && !acc.sealed) ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Shared portal password (older sign-in)</summary>
       <p class="muted" style="margin:8px 0">Still works for anyone who has it, and the test copies still ask for it. Agents sign in with their cell instead.</p>${pwBlock}</details>`
     : `<p class="muted" style="margin-top:10px">${info.man || await bucket.head(`${job}/index.html`) ? 'No shared password is set for this portal.' : 'The portal page isn&rsquo;t uploaded yet. It&rsquo;s built by Make Client Pages from the company&rsquo;s client sheet.'}</p>`}` : '';
 
@@ -1029,7 +1029,18 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   if (parts.length === 1 && !url.pathname.endsWith('/')) return Response.redirect(url.origin + base, 301);
   const rest = parts.slice(1);
 
-  const accessObj = await bucket.get(`${job}/_access.json`);
+  let accessObj = await bucket.get(`${job}/_access.json`);
+  // a company portal signs people in with the company code and texted codes, not a shared password. Its page still
+  // needs a password record (it keys the sign-in cookies), so the first visit after the page is uploaded seals one
+  // with a random password that nobody is told and that is never stored in plain form.
+  if (!accessObj && PORTAL_BY_JOB[job] && (await bucket.head(`${job}/index.html`))) {
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+    const secret = hex(crypto.getRandomValues(new Uint8Array(32)));
+    const acc = { title: PORTAL_BY_JOB[job].title, subtitle: 'Company Portal', sealed: true, salt, iter: 100000,
+      hash: await pbkdf2(secret, salt, 100000), updated: new Date().toISOString().slice(0, 19) };
+    await bucket.put(`${job}/_access.json`, JSON.stringify(acc), { httpMetadata: { contentType: 'application/json' } });
+    accessObj = await bucket.get(`${job}/_access.json`);
+  }
   if (!accessObj) return (await isAdmin(request, env)) ? redirect(`/clients/admin/${job}/?e=nopw`, [await adminCookie(env, request)]) : plain(404, 'Not found.');
   let access;
   try { access = await accessObj.json(); } catch { return plain(503, 'This page is not available right now.'); }
