@@ -232,7 +232,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   var PW_PORTAL = /\/client-portals\/exit\/|\/clients\/exit-portal\//i.test(location.pathname);
-  function pkName(t) { return String(t || '').replace(/[‘’'"]/g, '').replace(/\s*(Land\s+)?Package\b[\s\S]*$/i, '').trim(); }
+  function pkName(t) { return String(t || '').replace(/[‘’'"]/g, '').replace(/\s*((the\s+)?Land\s+)?Package\b[\s\S]*$/i, '').trim(); }
   function pwCards() {
     if (!PW_PORTAL) return;
     var wrap = document.querySelector('.li-pk2'); if (!wrap || wrap.classList.contains('pw-pk')) return;
@@ -266,7 +266,7 @@
       var b = c.querySelector('.pkhead b'), s = c.querySelector('.pk-t strong'); if (!b || !s) return;
       var name = pkName(b.textContent), full = s.textContent.trim(); if (!name) return;
       c.dataset.pkg = name;
-      s.textContent = '‘' + name + '’ Land Package';
+      s.textContent = '‘' + name + '’ the Land Package';
       b.textContent = full;
       var m = MAP[name], im = null; c.querySelectorAll('img').forEach(function (x) { if (!im && !x.closest('.lmg') && !x.closest('.pk-t')) im = x; });
       if (m && im) { im.src = HUB_BASE + m[0]; im.removeAttribute('srcset'); im.alt = m[1]; }
@@ -343,7 +343,7 @@
     if (!li) return;
     var b = li.querySelector('b'), sp = li.querySelector('span');
     if (b) b.textContent = 'Flight(s)';
-    if (sp) sp.innerHTML = 'We monitor weather to fly on the next best weather day possible.<br><br>&lsquo;Experience&rsquo; Land Package includes a separate thermal flight, which will take place either same day or another day, about 2-3 hours after darkness.<br><br>You will be notified when the flights are complete.';
+    if (sp) sp.innerHTML = 'We monitor weather to fly on the next best weather day possible.<br><br>&lsquo;Experience&rsquo; the Land Package includes a separate thermal flight, which will take place either same day or another day, about 2-3 hours after darkness.<br><br>You will be notified when the flights are complete.';
   })(lis[2]);
 
   (function (li) {
@@ -394,8 +394,8 @@
     var d = document.createElement('div');
     d.className = 'oh-fl';
     d.innerHTML =
-      '<div class="oh-flr"><p class="oh-flh">&lsquo;See,&rsquo; &lsquo;Read,&rsquo; and &lsquo;Know&rsquo; Land Packages</p><div class="oh-flc">' + mapF + '<b class="oh-fln">One day, one flight</b></div></div>' +
-      '<div class="oh-flr"><p class="oh-flh">&lsquo;Experience&rsquo; Land Package</p><div class="oh-flc">' + mapF +
+      '<div class="oh-flr"><p class="oh-flh">&lsquo;See,&rsquo; &lsquo;Read,&rsquo; and &lsquo;Know&rsquo; the Land Packages</p><div class="oh-flc">' + mapF + '<b class="oh-fln">One day, one flight</b></div></div>' +
+      '<div class="oh-flr"><p class="oh-flh">&lsquo;Experience&rsquo; the Land Package</p><div class="oh-flc">' + mapF +
       '<span class="oh-plus" aria-label="plus">+</span>' + fig('img/pkg/map-t3.webp', 'Sample Listing night thermal map', 'Thermal Flight') + '<b class="oh-fln">2 flights, usually different days</b></div></div>';
     card.appendChild(d);
   })();
@@ -819,9 +819,9 @@
       '<form class="oh-form" novalidate>' +
       '<fieldset class="oh-fs"><legend>Land Package</legend>' + pdfHTML() + '<p class="oh-help">Hover over or tap a Land Package name to see what it includes.</p><div class="oh-pks">' + pk + '</div></fieldset>' +
       '<fieldset class="oh-fs"><legend>Add or Leave Out</legend>' +
-        '<label class="oh-opt" id="oh-o3d"><input type="checkbox" name="addOn3d" value="1" disabled><span><b>3D Interactive Parcel Map</b><small class="oh-o3dn">Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; Land Packages to add it. &lsquo;Experience&rsquo; Land Package already includes it.</small></span><em class="oh-op" id="oh-p3d"></em></label>' +
-        '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out &lsquo;See&rsquo; Land Package (Listing Media)</b><small>Already have someone doing your standard aerial photos and videos? Works with &lsquo;Read,&rsquo; &lsquo;Know,&rsquo; or &lsquo;Experience&rsquo; Land Packages.</small></span><em class="oh-op" id="oh-psee">&minus; 75% of &lsquo;See&rsquo; Land Package</em></label>' +
-        '<label class="oh-opt" id="oh-ognd"><input type="checkbox" name="noGroundPhotos" value="1"><span><b>No ground-level photos</b><small>Can&rsquo;t be combined with leaving out &lsquo;See&rsquo; Land Package.</small></span><em class="oh-op">&minus;$50</em></label>' +
+        '<label class="oh-opt" id="oh-o3d"><input type="checkbox" name="addOn3d" value="1" disabled><span><b>3D Interactive Parcel Map</b><small class="oh-o3dn">Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; the Land Packages to add it. &lsquo;Experience&rsquo; the Land Package already includes it.</small></span><em class="oh-op" id="oh-p3d"></em></label>' +
+        '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out &lsquo;See&rsquo; the Land Package (Listing Media)</b><small>Already have someone doing your standard aerial photos and videos? Works with &lsquo;Read,&rsquo; &lsquo;Know,&rsquo; or &lsquo;Experience&rsquo; the Land Packages.</small></span><em class="oh-op" id="oh-psee">&minus; 75% of &lsquo;See&rsquo; the Land Package</em></label>' +
+        '<label class="oh-opt" id="oh-ognd"><input type="checkbox" name="noGroundPhotos" value="1"><span><b>No ground-level photos</b><small>Can&rsquo;t be combined with leaving out &lsquo;See&rsquo; the Land Package.</small></span><em class="oh-op">&minus;$50</em></label>' +
       '</fieldset>' +
       '<fieldset class="oh-fs"><legend>Your Information</legend><div class="oh-g2">' +
         '<label class="oh-f"><span>Name <i>*</i></span><input name="name" autocomplete="name" required></label>' +
@@ -873,8 +873,8 @@
     if (p && !is3dIncl && f.addOn3d.dataset.wasIncl) { f.addOn3d.checked = false; }
     f.addOn3d.dataset.wasIncl = is3dIncl ? '1' : '';
     pord.querySelector('#oh-o3d').classList.toggle('dis', f.addOn3d.disabled);
-    pord.querySelector('.oh-o3dn').innerHTML = is3dIncl ? 'Included with &lsquo;Experience&rsquo; Land Package.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' : 'Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; Land Packages to add it. &lsquo;Experience&rsquo; Land Package already includes it.';
-    pord.querySelector('#oh-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus; 75% of &lsquo;See&rsquo; Land Package';
+    pord.querySelector('.oh-o3dn').innerHTML = is3dIncl ? 'Included with &lsquo;Experience&rsquo; the Land Package.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' : 'Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; the Land Packages to add it. &lsquo;Experience&rsquo; the Land Package already includes it.';
+    pord.querySelector('#oh-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus; 75% of &lsquo;See&rsquo; the Land Package';
     pord.querySelector('#oh-p3d').textContent = is3dIncl ? 'Included' : ac ? '+' + usd(priceOf(P3D, ac)) : '+' + rateTxt(P3D);
     f.skipSee.disabled = !p || p.key === 'see'; if (f.skipSee.disabled) f.skipSee.checked = false;
     pord.querySelector('#oh-osee').classList.toggle('dis', f.skipSee.disabled);
@@ -883,10 +883,10 @@
     f.propertyTypeOther.hidden = !(form.querySelector('input[name=propertyType]:checked') || {}).value || form.querySelector('input[name=propertyType]:checked').value !== 'Other';
     if (p && ac) {
       var pp = priceOf(p, ac); tot += pp;
-      lines.push(['&lsquo;' + p.name + '&rsquo; Land Package: ' + p.full + ' <small>' + acTxt(ac) + ' at ' + rateTxt(p) + '</small>', usd(pp)]);
+      lines.push(['&lsquo;' + p.name + '&rsquo; the Land Package: ' + p.full + ' <small>' + acTxt(ac) + ' at ' + rateTxt(p) + '</small>', usd(pp)]);
       if (is3dIncl) lines.push(['3D Interactive Parcel Map', 'Included']);
       else if (f.addOn3d.checked) { var a3 = priceOf(P3D, ac); tot += a3; lines.push(['3D Interactive Parcel Map', '+' + usd(a3)]); }
-      if (f.skipSee.checked) { var ss = skipSee(ac); tot -= ss; lines.push(['Leave out &lsquo;See&rsquo; Land Package', '&minus;' + usd(ss)]); }
+      if (f.skipSee.checked) { var ss = skipSee(ac); tot -= ss; lines.push(['Leave out &lsquo;See&rsquo; the Land Package', '&minus;' + usd(ss)]); }
       if (f.noGroundPhotos.checked) { tot -= NO_GROUND; lines.push(['No ground-level photos', '&minus;' + usd(NO_GROUND)]); }
       pord.querySelector('#oh-tot').textContent = usd(tot);
       f.estimate.value = usd(tot);
@@ -989,7 +989,7 @@
   if (document.querySelector('script[src*="pricing-fp.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/exit/';
   var s = document.createElement('script');
-  s.src = base + 'pricing-fp.js?v=20261216a';
+  s.src = base + 'pricing-fp.js?v=20261221a';
   document.body.appendChild(s);
 })();
 
@@ -1022,7 +1022,7 @@
   if (!document.getElementById('pp-pilot') || document.querySelector('script[src*="portal-tour.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/exit/';
   var s = document.createElement('script');
-  s.src = base + 'portal-tour.js?v=5';
+  s.src = base + 'portal-tour.js?v=6';
   document.body.appendChild(s);
 })();
 

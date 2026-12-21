@@ -161,7 +161,7 @@
 // Gregg, Dec 16: "on the listing page, change this chip to "'Experience' Complete Land Intelligence Package"".
 // Only the chip in the Property Facts chip row (beside "Mapped Dec 3, 2026") changes.
 (function () {
-  var OLD = 'Complete Land Intelligence Package', NEW = "'Experience' Complete Land Intelligence Package";
+  var OLD = 'Complete Land Intelligence Package', NEW = "'Experience' the Land: Complete Land Intelligence Package";
   function run() {
     var all = document.querySelectorAll('span,div,li,p,em,b');
     for (var i = 0; i < all.length; i++) {

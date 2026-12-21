@@ -124,7 +124,7 @@
   function tabNames() { return tabs().map(function (t) { return '<b>' + esc(txt(t)) + '</b>'; }); }
   function tabName(k, dflt) { return esc(txt(tabFor(k)) || dflt); }
   function pkgNames() { return $$('.pord .oh-pk .oh-nm').map(function (b) { return esc(txt(b)); }); }
-  // Gregg's style (Dec 16): each name in single quotes, commas inside: 'See,' 'Read,' 'Know,' or 'Experience' Land Package
+  // Gregg's style (Dec 16): each name in single quotes, commas inside: 'See,' 'Read,' 'Know,' or 'Experience' the Land Package
   function quoted(names, conj) {
     return names.map(function (n, k) { return '&lsquo;' + n + (k < names.length - 1 && names.length > 2 ? ',' : '') + '&rsquo;'; })
       .reduce(function (s, q, k) { return k === 0 ? q : s + (k === names.length - 1 ? ' ' + conj + ' ' : ' ') + q; }, '');
@@ -152,10 +152,10 @@
     { h: 'Pick a Land Package', pane: 'pilot', prep: form1, t: [pkgCards, '.pord .oh-pk'],
       x: function () {
         var n = pkgNames();
-        return (n.length ? 'Choose ' + quoted(n, 'or') + ' Land Package. ' : '') + 'Hover over or tap the <b>&#9432;</b> beside a name to see what each Land Package includes. Each shows its base price plus a rate for each acre.';
+        return (n.length ? 'Choose ' + quoted(n, 'or') + ' the Land Package. ' : '') + 'Hover over or tap the <b>&#9432;</b> beside a name to see what each Land Package includes. Each shows its base price plus a rate for each acre.';
       } },
     { h: 'Add or Leave Out', pane: 'pilot', prep: form1, t: [function () { return fset('Add or Leave Out'); }, function () { var o = $('.pord #oh-o3d'); return o && o.closest('fieldset'); }],
-      x: 'Add the 3D Interactive Parcel Map, or take money off by leaving out the &lsquo;See&rsquo; Land Package or the ground-level photos.' },
+      x: 'Add the 3D Interactive Parcel Map, or take money off by leaving out &lsquo;See&rsquo; the Land Package or the ground-level photos.' },
     { h: 'Your Information and Property', pane: 'pilot', prep: form1,
       t: [function () { var a = fset('Your Information'), m = $('.pord #oh-v1 .oh-mapw'); return a && m ? [a, m] : null; }, function () { return fset('Property'); }, function () { return fset('Your Information'); }],
       x: 'Tell us who you are, then where the property is: the address, the parcel number, or a pin you drop on the map. Any one of them is enough.' },

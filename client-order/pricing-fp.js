@@ -57,23 +57,27 @@
 })();
 
 /* Gregg's style (Dec 14): package names in single quotes. Dec 16: followed by Land Package or Land Packages, site-wide:
-   'Read,' 'Know,' or 'Experience' Land Packages; 'See' Land Package. */
+   'Read,' 'Know,' or 'Experience' Land Packages; 'See' Land Package.
+   Dec 21: "the Land" after the name, outside the quotes: 'See' the Land Package; 'Read,' 'Know,' or 'Experience' the Land Packages. */
 (function () {
   var N = '(See|Read|Know|Experience)';
   var LQ = '\u2018', RQ = '\u2019';
-  function pkg(pre, word) { return 'Land ' + word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(); }
+  function pkg(pre, word) { return 'the Land ' + word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(); }
   var LIST = new RegExp('([Tt]he )?' + N + ', ' + N + ',? (or|and) (?:the )?' + N + ' ([Pp]ackages?)\\b', 'g');
   var ONE = new RegExp('([Tt]he )?' + N + ' (Packages?)\\b', 'g');
   var PRICE = new RegExp('\\bthe ' + N + ' price\\b', 'g');
   // already in quotes, but without "Land": 'See' package, 'Know' Packages, 'Read,' package
   var QUOTED = new RegExp('[\u2018\'](See|Read|Know|Experience)(,?)[\u2019\']\\s+(?!Land\\b)[Pp]ackage(s?)\\b', 'g');
+  // written the earlier way in the stored page: 'See' Land Package
+  var OLD = new RegExp('(?:\\bthe )?[\u2018\'](See|Read|Know|Experience)(,?)[\u2019\']\\s+Land (Packages?)\\b', 'g');
   function fix(t) {
     var o = t;
-    t = t.replace(LIST, function (m, the, a, b, c, d, w, i, all) { return (the || '') + LQ + a + ',' + RQ + ' ' + LQ + b + ',' + RQ + ' ' + c + ' ' + LQ + d + RQ + ' ' + pkg(all.slice(0, i), 'Packages'); });
-    t = t.replace(ONE, function (m, the, a, w, i, all) { return (the || '') + LQ + a + RQ + ' ' + pkg(all.slice(0, i), w); });
-    t = t.replace(PRICE, 'the ' + LQ + '$1' + RQ + ' Land Package price');
-    t = t.replace(/\btake 2\/3 of (?=the \u2018See\u2019 Land Package price)/, 'take 75% of ');
-    t = t.replace(QUOTED, function (m, a, c, s) { return LQ + a + c + RQ + ' Land Package' + s; });
+    t = t.replace(LIST, function (m, the, a, b, c, d, w, i, all) { return LQ + a + ',' + RQ + ' ' + LQ + b + ',' + RQ + ' ' + c + ' ' + LQ + d + RQ + ' ' + pkg(all.slice(0, i), 'Packages'); });
+    t = t.replace(ONE, function (m, the, a, w, i, all) { return LQ + a + RQ + ' ' + pkg(all.slice(0, i), w); });
+    t = t.replace(PRICE, LQ + '$1' + RQ + ' the Land Package price');
+    t = t.replace(/\btake 2\/3 of (?=\u2018See\u2019 the Land Package price)/, 'take 75% of ');
+    t = t.replace(QUOTED, function (m, a, c, s) { return LQ + a + c + RQ + ' the Land Package' + s; });
+    t = t.replace(OLD, LQ + '$1$2' + RQ + ' the Land $3');
     t = t.replace(/\bRequested Package\/Service\b/g, 'Requested Land Package/Service');
     return t === o ? null : t;
   }

@@ -141,7 +141,7 @@ function reviewPage(job, ref, rec, review, card) {
       <div class="w ticks">${tick('map3d', '3D Interactive Parcel Map')}${tick('skip_see', 'Leave out Listing Media')}${tick('no_ground', 'No ground-level photos')}</div>
       ${inp('acres', 'Acres for the price', 'inputmode="decimal"')}${inp('package_price', 'Package price (blank = portal price)', 'inputmode="decimal" placeholder="Portal price"')}
       ${inp('discount_pct', 'Discount %', 'inputmode="decimal"')}${inp('discount_label', 'Discount name')}
-      <div class="w" id="dealrow">${tick('exp_at_read', 'First listing deal: ‘Experience’ for the ‘Read’ price')}</div>
+      <div class="w" id="dealrow">${tick('exp_at_read', 'First listing deal: ‘Experience’ the Land for ‘Read’ the Land price')}</div>
       ${inp('list_price', 'Listing price', 'inputmode="decimal"')}${inp('miles', 'Round-trip miles (blank = included up to 50)', 'inputmode="decimal"')}
       ${inp('delivery', 'Target delivery (optional)', 'placeholder="January 4, 2027"')}${inp('job', 'Job number (optional)', 'placeholder="26-247"')}</div>
       <table style="margin-top:14px"><tbody id="lines"></tbody></table></div>
@@ -153,7 +153,7 @@ function reviewPage(job, ref, rec, review, card) {
   ${o.notes ? `<div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Client’s Notes</h2><p style="white-space:pre-wrap;margin:0">${esc(o.notes)}</p></div>` : ''}
   <div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Delete This Request</h2>
     <p class="muted" style="margin:0 0 12px">Takes it off your Quote Requests list, with its saved review${sowCardName(job, review, card) ? ' and its card under In Progress on the company portal' : ''}.</p>${delBtn(job, ref, rec, card, 'review', sowCardName(job, review, card))}</div>${DELETE_UI}
-  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261221a"></script>`;
+  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261221b"></script>`;
 }
 
 // The portal card sent with Make SOW (client-order/sow/sow-form.js portalCard), kept to plain text, short lists and numbers.
