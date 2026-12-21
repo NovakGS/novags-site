@@ -790,8 +790,8 @@
         return '<a class="uc-c" href="' + l.href + '" target="_blank" rel="noopener"><span class="uc-i"><img src="' + l.img + '" alt="The ' + l.name + ' listing page" loading="lazy" decoding="async"></span>' +
           '<span class="uc-t"><span class="uc-top"><b>' + l.name + '</b><em class="uc-s">' + l.status + '</em>' +
           (l.agent ? '<span class="uc-a"><i>Listing Agent:</i> ' + l.agent + '</span>' : '') + '</span>' +
-          '<span class="uc-m">' + l.where + ' &middot; ' + l.ac + ' &middot; <span class="uc-p">' + l.pkg + '</span></span>' +
-          '<span class="uc-d">' + l.flown + '. ' + l.note + '.</span><span class="dv-b">Open the Listing Page &rarr;</span></span></a>';
+          '<span class="uc-m">' + [l.where, l.ac].filter(Boolean).join(' &middot; ') + (l.pkg ? ' &middot; <span class="uc-p">' + l.pkg + '</span>' : '') + '</span>' +
+          (l.flown || l.note ? '<span class="uc-d">' + [l.flown, l.note].filter(Boolean).join('. ') + '.</span>' : '') + '<span class="dv-b">Open the Listing Page &rarr;</span></span></a>';
       }).join('') +
       '<p class="uc-e">' + (L.length ? 'Your next listing will appear here once its Land Package is delivered.' : window.NV_LISTINGS_TOTAL === 0 ? 'Your first listing will appear here once its Land Package is delivered.' : 'No listings are shared with you yet. Ask your agency admin or Novak Geospatial Solutions&trade;.') + '</p></div></div>';
     (sample || main).insertAdjacentElement('afterend', uc);

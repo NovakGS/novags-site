@@ -35,7 +35,8 @@ export const COMPANY_PORTALS = {
     title: 'EXIT Professional Real Estate Portal',
     admin: 'Lexie',
     contact: 'Lexie Benson',
-    foundingPartner: false,
+    // Gregg, Dec 21: "give them the founding partner badge", 15% off through 2027, not the 40% off the first listing
+    foundingPartner: true,
     color: '#00636c',
   },
 };
