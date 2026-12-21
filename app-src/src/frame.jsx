@@ -31,7 +31,7 @@ function listingGo(doc, k) {
   t.click(); return true;
 }
 
-export function LiveFrame({ src, title, kind, part, onShare, home, onSignOut }) {
+export function LiveFrame({ src, title, kind, part, onShare, home, onSignOut, switcher }) {
   const ref = useRef(null);
   const [loading, setLoading] = useState(true);
   const docRef = useRef(null), timer = useRef(0);
@@ -75,7 +75,7 @@ export function LiveFrame({ src, title, kind, part, onShare, home, onSignOut }) 
       <div className="live-bar">
         {home ? <span className="live-back live-logo"><img src="/app/icons/icon-64.png" alt="" width="28" height="28" /></span>
           : <button className="live-back" type="button" onClick={back} aria-label="Back"><Icon n="back" size={22} /></button>}
-        <b className="live-t">{title}</b>
+        {switcher || <b className="live-t">{title}</b>}
         {onShare ? <button className="live-act" type="button" onClick={onShare}><Icon n="share" size={18} /><span>Share</span></button>
           : home ? <a className="live-act" href="#/menu"><Icon n="menu" size={18} /><span>Menu</span></a>
           : <a className="live-act" href="#/"><Icon n="home" size={18} /><span>Portal</span></a>}

@@ -81,3 +81,13 @@ ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;
 
 /* sign-in and sign-up screens: the Novak logo centered at the top of the card (Gregg, Dec 20) */
 .solo .logo{display:flex;justify-content:center}
+
+/* Add Company and the company switcher (Dec 21) */
+.live-sw{flex:1;min-width:0;display:flex;justify-content:center}
+.live-sw select{max-width:100%;min-height:36px;padding:0 28px 0 10px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#fff;font:600 15px/1 inherit;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.live-sw select option{color:#12161c}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cos{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}
+.co-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.co-row>div{min-width:0}.co-row .btn{width:auto;min-height:40px;padding:0 16px;text-transform:none;letter-spacing:0}
