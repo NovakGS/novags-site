@@ -4,12 +4,18 @@
 //   /clients/admin/requests/<job>/<order>/   one order as an editable form, with Make SOW: the Land Access Consent and the
 //                                            Scope of Work and Quote as one PDF, made in the browser (client-order/sow/)
 //   POST .../<order>/save                    keeps the edited form in R2 as _sow/<job>/<order>.json
+//   POST .../<order>/delete                  takes the request off these pages (Gregg, Dec 21: "add a delete function so i can
+//                                            delete certain quotes"): its order copy and saved review move to _deleted/<job>/<order>.json,
+//                                            which no page reads, so one deleted by mistake can still be brought back by hand.
+//                                            The SharePoint Quote Requests row is left as it is.
 //
-// Orders are the copies the order form keeps in R2 (_orders/<job>/<order>.json). They are only read here, never changed.
+// Orders are the copies the order form keeps in R2 (_orders/<job>/<order>.json). They are only read here, never changed,
+// except by Delete.
 // Nothing on these pages goes to a client: Gregg downloads the PDF and sends it with Dropbox Sign himself.
 // Prices are the portal's (portal_pricing.json, a copy of 99_Tools\RE_Forms\portal_pricing.json). The portal's own prices are in
 // client-order/order-hub.js: change all three together.
 import PRICES from './portal_pricing.json';
+import { PORTAL_PROJECTS } from './agents.js';
 
 const REF_RE = /^[\w-]{10,80}$/, JOB_RE = /^[a-z0-9][a-z0-9-]{2,80}$/;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -22,29 +28,77 @@ async function keysUnder(bucket, prefix) {
   do { const l = await bucket.list({ prefix, limit: 1000, cursor }); (l.objects || []).forEach((o) => out.push(o.key)); cursor = l.truncated ? l.cursor : undefined; } while (cursor);
   return out;
 }
+const parts = (k) => { const [, job, f] = k.split('/'); return { job, ref: String(f || '').replace(/\.json$/, '') }; };
+// Which requests fill a quote card on a company portal right now (functions/_lib/agents.js projectCards: the newest request of
+// that portal whose details mention the card's words). Deleting one of these changes or empties that card, so Delete says so.
+async function cardFeeds(bucket, list) {
+  const out = new Map();
+  await Promise.all(Object.entries(PORTAL_PROJECTS).map(async ([job, cards]) => {
+    const want = cards.filter((p) => p.order && !p.quote);
+    if (!want.length) return;
+    const recs = (await Promise.all(list.filter((x) => x.job === job).map(async (x) => ({ ...x, rec: await readJson(bucket, `_orders/${job}/${x.ref}.json`) }))))
+      .filter((x) => x.rec && x.rec.order).sort((a, b) => String(b.rec.at).localeCompare(String(a.rec.at)));
+    want.forEach((p) => {
+      const words = String(p.order).toLowerCase(), o = (r) => r.rec.order;
+      const hit = recs.find((r) => [o(r).address, o(r).parcel, o(r).notes, o(r).company, o(r).landowner, o(r).accessNotes, o(r).name]
+        .map((v) => String(v || '').toLowerCase()).join(' ').includes(words));
+      if (hit) out.set(`${job}/${hit.ref}`, p.name);
+    });
+  }));
+  return out;
+}
 async function newest(bucket, n) {
-  const parts = (k) => { const [, job, f] = k.split('/'); return { job, ref: String(f || '').replace(/\.json$/, '') }; };
   const [orders, reviews] = await Promise.all([keysUnder(bucket, '_orders/'), keysUnder(bucket, '_sow/')]), saved = new Set(reviews.map((k) => k.slice(5)));
   const list = orders.map(parts).filter((x) => JOB_RE.test(x.job || '') && REF_RE.test(x.ref)).sort((a, b) => b.ref.localeCompare(a.ref));
-  const rows = await Promise.all(list.slice(0, n).map(async (x) => ({ ...x, rec: await readJson(bucket, `_orders/${x.job}/${x.ref}.json`),
-    review: saved.has(`${x.job}/${x.ref}.json`) ? await readJson(bucket, `_sow/${x.job}/${x.ref}.json`) : null })));
-  return { rows: rows.filter((x) => x.rec && x.rec.order), total: list.length };
+  const [rows, feeds] = await Promise.all([Promise.all(list.slice(0, n).map(async (x) => ({ ...x, rec: await readJson(bucket, `_orders/${x.job}/${x.ref}.json`),
+    review: saved.has(`${x.job}/${x.ref}.json`) ? await readJson(bucket, `_sow/${x.job}/${x.ref}.json`) : null }))), cardFeeds(bucket, list).catch(() => new Map())]);
+  return { rows: rows.filter((x) => x.rec && x.rec.order).map((x) => ({ ...x, card: feeds.get(`${x.job}/${x.ref}`) || '' })), total: list.length };
 }
 const number = (rec) => (rec.sharepoint && rec.sharepoint.ok && rec.sharepoint.id ? `QR-${rec.sharepoint.id}` : `QR-${String(rec.at).slice(5, 16).replace(/\D/g, '')}`);
-function table(rows) {
-  return `<div class="card"><table><thead><tr><th>Request</th><th>Package</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(({ job, ref, rec, review }) => {
+const title = (o) => o.landowner || o.address || o.name;
+// the Delete button: the confirm box reads what to say from these
+const delBtn = (job, ref, rec, card, back) => `<button type="button" class="pill del" data-del="${reviewPath(job, ref)}delete" data-back="${back}"
+  data-name="${esc(title(rec.order))}" data-no="${esc(number(rec))}" data-when="${esc(when(rec.at))}" data-card="${esc(card || '')}">Delete</button>`;
+// one confirm box per page, opened by any Delete button on it
+const DELETE_UI = `<style>
+  .pill.del:hover { border-color:#c0392b; color:#c0392b; } .pill.red { background:#c0392b; border-color:#c0392b; color:#fff; font-weight:600; } .pill.red:hover { filter:brightness(1.08); color:#fff; }
+  dialog.nv-del { border:0; border-radius:14px; padding:22px; max-width:460px; width:calc(100% - 32px); box-shadow:0 18px 50px rgba(0,0,0,.25); color:var(--ink); }
+  dialog.nv-del::backdrop { background:rgba(12,16,20,.55); } dialog.nv-del h2 { margin:0 0 10px; font-size:20px; } dialog.nv-del p { margin:0 0 10px; font-size:15px; line-height:1.45; }
+  dialog.nv-del .card-warn { background:#fff6ee; border:1px solid #f6c9a4; border-radius:10px; padding:10px 12px; font-size:14px; }
+  dialog.nv-del .go { display:flex; gap:10px; justify-content:flex-end; margin-top:16px; } dialog.nv-del .go .pill { padding:9px 16px; font-size:14px; }
+  @media (max-width:760px) { dialog.nv-del .go .pill { flex:1; text-align:center; min-height:44px; } }
+</style>
+<dialog class="nv-del" id="nv-del"><form method="post"><input type="hidden" name="back"><h2>Delete This Quote Request?</h2>
+  <p><b data-f="name"></b><br><span class="muted" data-f="line"></span></p>
+  <p>It comes off your Quote Requests list and its saved review goes with it. This can’t be undone from here.</p>
+  <p class="card-warn" data-f="card" hidden></p>
+  <p class="muted">The row in your SharePoint Quote Requests list stays as it is.</p>
+  <div class="go"><button type="button" class="pill" value="keep" data-f="keep">Keep It</button><button type="submit" class="pill red">Delete Request</button></div></form></dialog>
+<script>(()=>{const d=document.getElementById('nv-del');if(!d)return;const f=d.querySelector('form'),q=(n)=>d.querySelector('[data-f="'+n+'"]');
+document.addEventListener('click',(e)=>{const b=e.target.closest('button[data-del]');if(!b)return;f.action=b.dataset.del;f.back.value=b.dataset.back;
+q('name').textContent=b.dataset.name;q('line').textContent=b.dataset.no+' · sent '+b.dataset.when;const c=q('card');
+c.hidden=!b.dataset.card;c.textContent=b.dataset.card?'This request fills the '+b.dataset.card+' quote card on the company portal. Once it’s gone, the card shows the next newest request that matches, or no quote if there isn’t one.':'';
+d.showModal();});q('keep').addEventListener('click',()=>d.close());
+f.addEventListener('submit',()=>{f.querySelectorAll('button').forEach((x)=>{x.disabled=true;});});})();</script>`;
+function table(rows, back = 'list') {
+  return `<div class="card"><table><thead><tr><th>Request</th><th>Package</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(({ job, ref, rec, review, card }) => {
     const o = rec.order;
-    return `<tr><td><b>${esc(o.landowner || o.address || o.name)}</b><div class="muted">${esc([o.name, o.company].filter(Boolean).join(', '))}</div><div class="muted">${esc(number(rec))} · ${when(rec.at)}${rec.admin ? ' · sent from your admin view' : ''}</div></td>
+    return `<tr><td><b>${esc(title(o))}</b><div class="muted">${esc([o.name, o.company].filter(Boolean).join(', '))}</div><div class="muted">${esc(number(rec))} · ${when(rec.at)}${rec.admin ? ' · sent from your admin view' : ''}</div></td>
       <td>${esc(String(o.pkg || '').split(' (')[0])}${o.addOn3d ? ' + 3D' : ''}<div class="muted">${[o.acres && `${esc(o.acres)} acres`, o.estimate && `estimate ${esc(o.estimate)}`].filter(Boolean).join(' · ')}</div></td>
       <td>${review ? (review.made ? `PDF made ${when(review.made)}` : `Review saved ${when(review.saved)}`) : 'New'}${rec.sharepoint && rec.sharepoint.ok ? '' : '<div class="muted">Not in SharePoint</div>'}</td>
-      <td><div class="acts"><a class="pill o" href="${reviewPath(job, ref)}">Review</a></div></td></tr>`;
-  }).join('') || '<tr><td colspan="4" class="muted">No requests yet.</td></tr>'}</tbody></table></div>`;
+      <td><div class="acts"><a class="pill o" href="${reviewPath(job, ref)}">Review</a>${delBtn(job, ref, rec, card, back)}</div></td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="muted">No requests yet.</td></tr>'}</tbody></table></div>${rows.length ? DELETE_UI : ''}`;
 }
 
 // the block at the top of the admin home page
-export async function requestsBlock(bucket) {
+export async function requestsBlock(bucket, flash = '') {
   const { rows, total } = await newest(bucket, 5);
-  return `<h2 style="margin-top:0">Quote Requests</h2><p class="sub">Orders sent from client pages and portals. Review one to fix the details and make its Consent and SOW PDF.${total > rows.length ? ` <a href="/clients/admin/requests/">See all ${total}</a>` : ''}</p><div style="margin-bottom:34px">${table(rows)}</div>`;
+  return `<h2 style="margin-top:0">Quote Requests</h2>${flash}<p class="sub">Orders sent from client pages and portals. Review one to fix the details and make its Consent and SOW PDF.${total > rows.length ? ` <a href="/clients/admin/requests/">See all ${total}</a>` : ''}</p><div style="margin-bottom:34px">${table(rows, 'home')}</div>`;
+}
+// the line shown after a delete (?deleted=QR-5)
+export function deletedNote(url) {
+  const no = String(url.searchParams.get('deleted') || '');
+  return /^QR-\d{1,12}$/.test(no) ? `<p class="note">${esc(no)} was deleted.</p>` : '';
 }
 
 const CSS = `<style>
@@ -60,12 +114,12 @@ const CSS = `<style>
 </style>`;
 const inp = (id, label, extra = '', cls = '') => `<label class="${cls}">${label}<input id="${id}" autocomplete="off" ${extra}></label>`;
 const tick = (id, label) => `<label class="t"><input type="checkbox" id="${id}">${label}</label>`;
-function reviewPage(job, ref, rec, review) {
+function reviewPage(job, ref, rec, review, card) {
   const o = rec.order, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
   const discount = PRICES.agreed_discounts.find((x) => x.source === `client:${job}` && today <= x.through) || null;
   const { agreed_discounts, _source, ...prices } = PRICES;
   const data = { order: o, review: review ? review.review : null, prices, discount, quoteNo: number(rec), saveUrl: reviewPath(job, ref) + 'save' };
-  return `${CSS}<p class="muted"><a href="/clients/admin/requests/">← All Quote Requests</a></p><h1>${esc(o.landowner || o.address || o.name)}</h1>
+  return `${CSS}<p class="muted"><a href="/clients/admin/requests/">← All Quote Requests</a></p><h1>${esc(title(o))}</h1>
   <p class="sub">${esc(number(rec))} · sent ${when(rec.at)}${rec.admin ? ' from your admin view' : ''} · client saw ${esc(o.estimate || 'no estimate')}${review ? ` · review saved ${when(review.saved)}` : ''}</p>
   <form id="review" class="sow" novalidate>
     <div class="card"><h2>1. Contact (Signs the PDF)</h2><div class="g">${inp('name', 'Contact name')}${inp('company', 'Company')}${inp('email', 'Email', 'type="email"')}${inp('phone', 'Phone', 'type="tel"')}</div></div>
@@ -90,6 +144,8 @@ function reviewPage(job, ref, rec, review) {
       <p class="muted">One PDF: Land Access Consent, then Scope of Work and Quote. Nothing is sent to the client. Upload it to Dropbox Sign yourself.</p></div>
   </form>
   ${o.notes ? `<div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Client’s Notes</h2><p style="white-space:pre-wrap;margin:0">${esc(o.notes)}</p></div>` : ''}
+  <div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Delete This Request</h2>
+    <p class="muted" style="margin:0 0 12px">Takes it off your Quote Requests list, with its saved review.</p>${delBtn(job, ref, rec, card, 'review')}</div>${DELETE_UI}
   <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261220a"></script>`;
 }
 
@@ -100,12 +156,23 @@ export async function requestsRoute(request, bucket, rest, { shell, cookie, redi
     if (request.method !== 'GET') return plain(405, 'Not allowed.');
     if (!url.pathname.endsWith('/')) return redirect('/clients/admin/requests/', [cookie]);
     const { rows, total } = await newest(bucket, 100);
-    return shell('Quote Requests', `<p class="muted"><a href="/clients/admin/">← All Projects</a></p><h1>Quote Requests</h1><p class="sub">${total > rows.length ? `The newest ${rows.length} of ${total} orders` : 'Every order'} sent from client pages and portals.</p>${table(rows)}`, cookie);
+    return shell('Quote Requests', `<p class="muted"><a href="/clients/admin/">← All Projects</a></p><h1>Quote Requests</h1>${deletedNote(url)}<p class="sub">${total > rows.length ? `The newest ${rows.length} of ${total} orders` : 'Every order'} sent from client pages and portals.</p>${table(rows)}`, cookie);
   }
   if (!JOB_RE.test(job) || !REF_RE.test(ref || '') || rest.length > 3) return plain(404, 'Not found.');
   const rec = await readJson(bucket, `_orders/${job}/${ref}.json`);
   if (!rec || !rec.order) return plain(404, 'That request was not found.');
   const key = `_sow/${job}/${ref}.json`;
+  if (act === 'delete') {
+    if (request.method !== 'POST') return plain(405, 'Not allowed.');
+    if (request.headers.get('Origin') !== url.origin) return plain(403, 'Not allowed.');
+    let back = 'list'; try { back = String((await request.formData()).get('back') || 'list'); } catch {}
+    const review = await readJson(bucket, key), now = new Date().toISOString();
+    // keep a copy where no page looks, then take it off the list
+    await bucket.put(`_deleted/${job}/${ref}.json`, JSON.stringify({ deleted: now, order: rec, review }, null, 2), { httpMetadata: { contentType: 'application/json' } });
+    await bucket.delete([`_orders/${job}/${ref}.json`, key]);
+    const q = `?deleted=${encodeURIComponent(number(rec))}`;
+    return redirect(back === 'home' ? `/clients/admin/${q}` : `/clients/admin/requests/${q}`, [cookie]);
+  }
   if (act === 'save' && request.method === 'POST') {
     const out = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
     const origin = request.headers.get('Origin'); if (origin !== url.origin) return out({ ok: false }, 403);
@@ -119,7 +186,8 @@ export async function requestsRoute(request, bucket, rest, { shell, cookie, redi
   }
   if (act || request.method !== 'GET') return plain(404, 'Not found.');
   if (!url.pathname.endsWith('/')) return redirect(reviewPath(job, ref), [cookie]);
-  return shell('Quote Request', reviewPage(job, ref, rec, await readJson(bucket, key)), cookie);
+  const feeds = await cardFeeds(bucket, (await keysUnder(bucket, `_orders/${job}/`)).map(parts)).catch(() => new Map());
+  return shell('Quote Request', reviewPage(job, ref, rec, await readJson(bucket, key), feeds.get(`${job}/${ref}`)), cookie);
 }
 
 // The alert email's link when you aren't signed in: the page is remembered for 15 minutes and opens right after sign-in.
