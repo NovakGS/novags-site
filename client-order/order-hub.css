@@ -389,8 +389,9 @@ a.oh-big:hover .ohm-stage{border-color:var(--or)}
 .uch-menu a.pm-out{margin-top:8px;border:1px solid var(--edge2,var(--edge));border-radius:999px;font-weight:600}
 .uch-menu a.pm-out:hover{border-color:var(--or)}
 .uch-menu[data-pm]{width:290px;max-width:calc(100vw - 24px);box-sizing:border-box}
+html.nvp-portal .uch-menu{z-index:70!important}   /* above the phone layout's pinned tab bar */
 .oh-ip.pm-hl{outline:2px solid transparent;outline-offset:8px;border-radius:6px;animation:pm-hl 1.8s ease-out 1}
 @keyframes pm-hl{0%,40%{outline-color:var(--or)}100%{outline-color:transparent}}
 .oh-ip .ip-e{margin:0;padding:14px 16px;border:1px dashed var(--edge2,var(--edge));border-radius:10px;font-size:14px;color:var(--muted,inherit)}
-.pm-note{position:fixed;z-index:60;left:50%;bottom:22px;transform:translate(-50%,16px);max-width:min(460px,calc(100vw - 32px));padding:12px 16px;border-radius:10px;background:#12161c;color:#eef1f3;font:14px/1.4 Roboto,Arial,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.pm-note{position:fixed;z-index:80;left:50%;bottom:22px;transform:translate(-50%,16px);max-width:min(460px,calc(100vw - 32px));padding:12px 16px;border-radius:10px;background:#12161c;color:#eef1f3;font:14px/1.4 Roboto,Arial,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 .pm-note.on{opacity:1;transform:translate(-50%,0)}
