@@ -177,7 +177,7 @@ async function make() {
     const kept = D.portal && card ? await keepPdf(pdf) : false;
     const saved = await save(true, card, kept ? name : '');
     say(!saved ? 'The PDF is in your downloads. Nothing was sent. This review could not be saved, so sign in again before you leave the page.'
-      : `The PDF is in your downloads, and this review is saved.${D.portal && card ? ` It’s under In Progress on ${D.portal} portal${kept ? ', with a View the Quote PDF link' : ', but its PDF couldn’t be added there, so make the SOW again to add the link'}.` : ''} Nothing was sent.`);
+      : `The PDF is in your downloads, and this review is saved.${D.portal && card ? ` It’s on ${D.portal} portal now, in Quotes & Projects in Progress, Awaiting Your Review${kept ? ', with a View the Quote PDF link' : ', but its PDF couldn’t be added there, so make the SOW again to add the link'}.` : ''} Nothing was sent.`);
   } catch (e) { console.error(e); say('The PDF was not made: ' + e.message); }
   busy = false; show();
 }

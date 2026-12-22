@@ -87,7 +87,7 @@ const DELETE_UI = `<style>
 <script>(()=>{const d=document.getElementById('nv-del');if(!d)return;const f=d.querySelector('form'),q=(n)=>d.querySelector('[data-f="'+n+'"]');
 document.addEventListener('click',(e)=>{const b=e.target.closest('button[data-del]');if(!b)return;f.action=b.dataset.del;f.back.value=b.dataset.back;
 q('name').textContent=b.dataset.name;q('line').textContent=b.dataset.no+' · sent '+b.dataset.when;const c=q('card');
-c.hidden=!b.dataset.card&&!b.dataset.made;c.textContent=b.dataset.card?'This request fills the '+b.dataset.card+' quote card on the company portal. Once it’s gone, the card shows the next newest request that matches, or no quote if there isn’t one.':b.dataset.made?'Its SOW put the '+b.dataset.made+' card under In Progress on the company portal. Deleting the request takes that card off.':'';
+c.hidden=!b.dataset.card&&!b.dataset.made;c.textContent=b.dataset.card?'This request fills the '+b.dataset.card+' quote card on the company portal. Once it’s gone, the card shows the next newest request that matches, or no quote if there isn’t one.':b.dataset.made?'Its SOW put the '+b.dataset.made+' quote card in Quotes & Projects in Progress on the company portal. Deleting the request takes that card off.':'';
 d.showModal();});q('keep').addEventListener('click',()=>d.close());
 f.addEventListener('submit',()=>{f.querySelectorAll('button').forEach((x)=>{x.disabled=true;});});})();</script>`;
 function table(rows, back = 'list') {
@@ -95,7 +95,7 @@ function table(rows, back = 'list') {
     const o = rec.order;
     return `<tr><td><b>${esc(title(o))}</b><div class="muted">${esc([o.name, o.company].filter(Boolean).join(', '))}</div><div class="muted">${esc(number(rec))} · ${when(rec.at)}${rec.admin ? ' · sent from your admin view' : ''}</div></td>
       <td>${esc(String(o.pkg || '').split(' (')[0])}${o.addOn3d ? ' + 3D' : ''}<div class="muted">${[o.acres && `${esc(o.acres)} acres`, o.estimate && `estimate ${esc(o.estimate)}`].filter(Boolean).join(' · ')}</div></td>
-      <td>${review ? (review.made ? `PDF made ${when(review.made)}` : `Review saved ${when(review.saved)}`) : 'New'}${sowCardName(job, review, card) ? '<div class="muted">In Progress on the portal</div>' : ''}${rec.sharepoint && rec.sharepoint.ok ? '' : '<div class="muted">Not in SharePoint</div>'}</td>
+      <td>${review ? (review.made ? `PDF made ${when(review.made)}` : `Review saved ${when(review.saved)}`) : 'New'}${sowCardName(job, review, card) ? '<div class="muted">On the portal’s Quotes</div>' : ''}${rec.sharepoint && rec.sharepoint.ok ? '' : '<div class="muted">Not in SharePoint</div>'}</td>
       <td><div class="acts"><a class="pill o" href="${reviewPath(job, ref)}">Review</a>${delBtn(job, ref, rec, card, back, sowCardName(job, review, card))}</div></td></tr>`;
   }).join('') || '<tr><td colspan="4" class="muted">No requests yet.</td></tr>'}</tbody></table></div>${rows.length ? DELETE_UI : ''}`;
 }
@@ -152,12 +152,12 @@ function reviewPage(job, ref, rec, review, card) {
     <div class="card"><h2>4. Make the PDF</h2><ul class="checks" id="checks"></ul>
       <div class="go"><button type="button" class="pill o" id="make" disabled>Make SOW</button><button type="button" class="pill" id="save">Save Without Making</button></div>
       <p class="muted" id="msg" role="status"></p><p id="done" hidden><a id="open" target="_blank" rel="noopener">Open the PDF</a> · <a id="file"></a></p>
-      <p class="muted">One PDF: Land Access Consent, then Scope of Work and Quote. Nothing is sent to the client. Upload it to Dropbox Sign yourself.</p>${PORTAL_BY_JOB[job] ? `<p class="muted">Make SOW also puts this quote, with a View the Quote PDF link, under In Progress on ${esc(PORTAL_BY_JOB[job].admin)}’s company portal, where only you, the portal password and its agency admins see it.${sowCardName(job, review, card) ? ' It’s there now.' : ''}</p>` : ''}</div>
+      <p class="muted">One PDF: Land Access Consent, then Scope of Work and Quote. Nothing is sent to the client. Upload it to Dropbox Sign yourself.</p>${PORTAL_BY_JOB[job] ? `<p class="muted">Make SOW also puts this quote, Awaiting Your Review and with a View the Quote PDF link, in Quotes &amp; Projects in Progress on ${esc(PORTAL_BY_JOB[job].admin)}’s company portal (its listings tab, left side). Only you, the portal password and its agency admins see it. No other step is needed.${sowCardName(job, review, card) ? ' It’s there now.' : ''}</p>` : ''}</div>
   </form>
   ${o.notes ? `<div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Client’s Notes</h2><p style="white-space:pre-wrap;margin:0">${esc(o.notes)}</p></div>` : ''}
   <div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Delete This Request</h2>
-    <p class="muted" style="margin:0 0 12px">Takes it off your Quote Requests list, with its saved review${sowCardName(job, review, card) ? ' and its card under In Progress on the company portal' : ''}.</p>${delBtn(job, ref, rec, card, 'review', sowCardName(job, review, card))}</div>${DELETE_UI}
-  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261222a"></script>`;
+    <p class="muted" style="margin:0 0 12px">Takes it off your Quote Requests list, with its saved review${sowCardName(job, review, card) ? ' and its quote card on the company portal' : ''}.</p>${delBtn(job, ref, rec, card, 'review', sowCardName(job, review, card))}</div>${DELETE_UI}
+  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261222b"></script>`;
 }
 
 // The portal card sent with Make SOW (client-order/sow/sow-form.js portalCard), kept to plain text, short lists and numbers.
