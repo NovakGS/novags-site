@@ -220,7 +220,7 @@
     { key: 'see', name: 'See', full: 'Listing Media', base: 199, rate: 3.40 },
     { key: 'read', name: 'Read', full: 'Mapped & Measured', base: 499, rate: 5.00 },
     { key: 'know', name: 'Know', full: 'Acreage & Buildability', base: 649, rate: 5.50 },
-    { key: 'exp', name: 'Experience', full: 'Recreation & Complete Land', base: 1049, rate: 10.00 }
+    { key: 'exp', name: 'Experience', full: 'Recreation & Complete Land', base: 799, rate: 8.50 }
   ];
   var P3D = { base: 149, rate: 4.50 };
   var NO_GROUND = 50;
@@ -989,7 +989,7 @@
   if (document.querySelector('script[src*="pricing-fp.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/exit/';
   var s = document.createElement('script');
-  s.src = base + 'pricing-fp.js?v=20261221b';
+  s.src = base + 'pricing-fp.js?v=20261222a';
   document.body.appendChild(s);
 })();
 
