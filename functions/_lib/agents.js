@@ -444,7 +444,7 @@ function phonePage(ctx, { error = '', phone = '', status = 200, pinError = '' } 
   const pin = !ctx.noPin && !!ctx.request && !!readPinCookie(ctx.request, PIN_COOKIE);
   const known = !!ctx.request && !!knownPk(ctx.request);
   return page('Agent Sign-In', `<p class="kicker">Agent Sign-In</p><h1>${esc(co)}</h1>
-  <p>Enter your cell number, and we&rsquo;ll text you a 6-digit code to sign in. You&rsquo;ll stay signed in on this device for ${SESSION_DAYS} days.</p>
+  <p>${pin ? 'Sign in with your PIN, or enter your cell number and we&rsquo;ll text you a 6-digit code.' : 'Enter your cell number, and we&rsquo;ll text you a 6-digit code to sign in.'} You&rsquo;ll stay signed in on this device for ${SESSION_DAYS} days.</p>
   ${pin ? pinLoginBox(`${base}_pin`, pinError) + (known ? '' : '<div class="or">or get a texted code</div>') : pinError ? `<p class="err" role="alert">${pinError}</p>` : ''}
   ${known ? `<div class="alt" data-pk hidden><button type="button" data-pk-in${pin ? ' class="line"' : ''}>Sign In with Face ID or Fingerprint</button>
     <p class="err" data-pk-err role="alert" hidden></p><div class="or">or get a texted code</div></div>` : ''}
