@@ -361,7 +361,7 @@ a.oh-big:hover .ohm-stage{border-color:var(--or)}
 @media (min-width:761px){
   #uch.uch .uch-row{padding-top:10px;padding-bottom:10px}
   #uch.uch .uch-pair{--lh:52px}
-  #uch.uch .uch-t{display:grid!important;grid-template-columns:max-content max-content;justify-content:start;align-content:center;align-self:stretch;column-gap:16px;row-gap:2px}
+  #uch.uch .uch-t{display:grid!important;grid-template-columns:max-content minmax(0,1fr);justify-content:stretch;align-content:center;align-self:stretch;column-gap:16px;row-gap:2px}
   #uch.uch .uch-t .oh-ttl{grid-column:1;grid-row:1;font-size:27px}
   #uch.uch .uch-t .oh-sttl{grid-column:1 / -1;grid-row:2;margin:0}
   #uch.uch .uch-t .for{grid-column:2!important;grid-row:1!important;align-self:center!important;justify-self:start!important;margin:0!important}
