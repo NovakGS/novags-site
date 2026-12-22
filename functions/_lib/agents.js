@@ -108,7 +108,7 @@ function handCards(list, records, isAdmin, used) {
       const off = Math.round(est * p.discountPct) / 100;
       q.discount = { label: p.discountLabel || `Discount (${p.discountPct}%)`, amount: '−' + money(off) };
       q.total = money(Math.round((est - off) * 100) / 100);
-      q.totalLabel = 'Your Price';
+      q.totalLabel = 'Quoted Price';   // Gregg, Dec 20: "update to say 'quoted price'"; Dec 22: "Live, with Quoted Price"
     }
     card.quote = q;
     if (isAdmin) card.adminNote = `From your quote request sent ${atTime(hit.at)}${hit.admin ? ' as admin' : ''}.`;
@@ -135,6 +135,7 @@ async function sowCards(bucket, job, records, isAdmin, used, base) {
     const c = s.card;
     const card = { id: 'sow-' + ref.slice(-12).replace(/[^\w-]/g, ''), name: c.name, kind: 'Quote', status: 'Awaiting Your Review',
       where: c.where || '', ac: c.ac || '', shape: Array.isArray(c.shape) && c.shape.length ? c.shape : null, quote: { ...(c.quote || {}), from: 'sow' } };
+    if (card.quote.totalLabel === 'Your Price') card.quote.totalLabel = 'Quoted Price';   // cards saved before Dec 22
     if (s.pdf) card.pdf = `${base || ''}_quote/${ref}`;
     if (isAdmin) card.adminNote = `From the SOW you made ${atTime(s.made)}.${s.pdf ? '' : ' Its PDF wasn’t saved, so make the SOW again to add the link.'} Deleting its quote request takes this card off.`;
     return card;

@@ -726,7 +726,7 @@
           var tot = '';
           if (q.estimate) tot += '<div class="ip-tr' + (q.total ? '' : ' ip-big') + '"><span>' + ipx(q.estimateLabel || 'Estimated Total, Before Discounts') + '</span><b>' + ipx(q.estimate) + '</b></div>';
           if (q.discount) tot += '<div class="ip-tr"><span>' + ipx(q.discount.label) + '</span><b>' + ipx(q.discount.amount) + '</b></div>';
-          if (q.total) tot += '<div class="ip-tr ip-big"><span>' + ipx(q.totalLabel || 'Your Price') + '</span><b>' + ipx(q.total) + '</b></div>';
+          if (q.total) tot += '<div class="ip-tr ip-big"><span>' + ipx(q.totalLabel === 'Your Price' || !q.totalLabel ? 'Quoted Price' : q.totalLabel) + '</span><b>' + ipx(q.total) + '</b></div>';
           body = (rows ? '<dl class="ip-q">' + rows + '</dl>' : '') + (tot ? '<div class="ip-tot">' + tot + '</div>' : '') +
             '<p class="ip-n">' + (q.note ? ipx(q.note) + ' ' : '') + 'Questions or changes? Call or text Gregg at <a href="tel:+16088200224">608-820-0224</a>.</p>';
         } else {

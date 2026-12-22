@@ -144,7 +144,7 @@ function portalCard(v, o, ac, quoteNo) {
   const vla = q.lines.find((l) => l[0] === 'Value Listing Adjustment'); if (vla) lines.push([vla[0], `${$$(vla[2])}, ${vla[1]}`]);
   lines.push(['Mileage', q.mileage ? $$(q.mileage) : 'Included']);
   if (v.delivery) lines.push(['Target delivery', v.delivery]);
-  const quote = { lines, note: `Quote ${quoteNo}.`, totalLabel: 'Your Price', total: $$(q.total) };
+  const quote = { lines, note: `Quote ${quoteNo}.`, totalLabel: 'Quoted Price', total: $$(q.total) };
   if (q.discount > 0) {
     const pct = num(v.discount_pct);
     Object.assign(quote, { estimate: $$(q.total + q.discount), estimateLabel: 'Total Before Discounts', discount: { label: q.label + (pct && !q.label.includes('%') ? ` (${pct}%)` : ''), amount: '−' + money(q.discount) } });
