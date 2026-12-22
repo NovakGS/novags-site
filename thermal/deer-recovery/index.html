@@ -70,17 +70,6 @@ a.slot.open:hover,a.slot.open:focus-visible{filter:brightness(1.25);box-shadow:0
 .tl.top{margin-top:4px}
 .avail-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
 @media (max-width:600px){.avail{padding:14px 12px}.avail-grid{grid-template-columns:40px repeat(7,minmax(0,1fr));gap:2px}.dh{font-size:11px}.dh{font-size:10.5px}.dh b{font-size:10.5px;letter-spacing:.04em}.tl{font-size:10px;padding-right:4px}}
-.qrd{width:min(92vw,380px);padding:0;border:1px solid var(--edge);border-top:3px solid var(--orange);border-radius:14px;background:var(--panel-solid);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.55)}
-.qrd::backdrop{background:rgba(5,7,10,.72)}
-.qrd-in{position:relative;padding:22px 22px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
-.qrd-k{margin:0;font-family:"Roboto Mono",Consolas,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--label)}
-.qrd-h{margin:0;font-size:21px;line-height:1.3;font-weight:700;color:var(--ink)}
-.qrd-tile{background:#fff;border-radius:12px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-.qrd-tile svg{display:block;width:220px;height:220px}
-.qrd-p{margin:0;font-size:15px;line-height:1.5;color:var(--muted);max-width:300px}
-.qrd-alt{margin:0;font-size:14px;color:var(--faint)}.qrd-alt b{color:var(--ink);font-weight:600;white-space:nowrap}
-.qrd-x{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:24px;line-height:1;cursor:pointer}
-.qrd-x:hover,.qrd-x:focus-visible{background:rgba(255,255,255,.08);color:var(--ink);outline:none}
 .deer-shot{margin:0;border:1px solid var(--edge);border-top:3px solid var(--orange);border-radius:12px;overflow:hidden;background:#000}.deer-shot img{display:block;width:100%;height:auto}
 </style>
 <script src="/topo.js?v=3" defer></script>
@@ -91,7 +80,7 @@ a.slot.open:hover,a.slot.open:focus-visible{filter:brightness(1.25);box-shadow:0
   window.origami = window.origami || function () { (origami.q = origami.q || []).push(arguments) };
 </script>
 <script async src="/_ov/o.js" data-key="og_pk_Su-2C-gMMfibonqqBRnoTw" data-endpoint="/_ov"></script>
-<script src="/contact-qr.js?v=1" defer></script>
+<script src="/contact-qr.js?v=3" defer></script>
 <style>.rec-sw{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px;padding:4px;border:1px solid var(--edge);border-radius:999px;width:fit-content;max-width:100%;background:var(--panel)}.rec-sw a{padding:8px 16px;border-radius:999px;color:var(--ink);font-weight:600;font-size:14.5px;text-decoration:none;white-space:nowrap}.rec-sw a:hover{color:#e8711a}.rec-sw a[aria-current="page"]{background:#e8711a;color:#12161c}@media (max-width:520px){.rec-sw{border-radius:14px;width:100%}.rec-sw a{flex:1 1 auto;text-align:center;padding:8px 10px;font-size:13.5px}}</style>
 </head>
 <body data-topo="page" data-topo-style="fine">
@@ -257,16 +246,6 @@ a.slot.open:hover,a.slot.open:focus-visible{filter:brightness(1.25);box-shadow:0
   <p style="margin:0"><span class="tm">Elevated Data | Grounded Truth</span><br>&copy; 2026 Novak Geospatial Solutions&trade;, a BUCK2NINETY LLC company &middot; Cross Plains, Wisconsin &middot; FAA Part 107 Certified</p>
 </footer>
 </div>
-<dialog class="qrd" id="qrd" aria-labelledby="qrd-h">
-  <div class="qrd-in">
-    <button type="button" class="qrd-x" id="qrd-x" aria-label="Close">&times;</button>
-    <p class="qrd-k" id="qrd-k">Text From Your Phone</p>
-    <h2 class="qrd-h" id="qrd-h"></h2>
-    <div class="qrd-tile" id="qrd-code" role="img" aria-label="QR code that opens a text to the operator with this request filled in"></div>
-    <p class="qrd-p" id="qrd-p">Scan with your phone camera. Your messages app opens with the request already filled in. Just hit send.</p>
-    <p class="qrd-alt" id="qrd-alt">Can&rsquo;t scan? Text <b>(608) 820-0224</b></p>
-  </div>
-</dialog>
 <script>
 (function () {
   var grid = document.getElementById('avail-grid');
@@ -296,45 +275,23 @@ a.slot.open:hover,a.slot.open:focus-visible{filter:brightness(1.25);box-shadow:0
     if (af) af.textContent = 'Times are Central. Each block is 30 minutes. Click an open block for a QR code to text a request from your phone.';
     if (so) so.innerHTML = '<b>Or</b> click an open time in the <a href="#cal-h">live calendar</a> above and scan the QR code with your phone. A text requesting that exact time opens, ready to send.';
   }
-  var dlg = document.getElementById('qrd');
-  if (!MOBILE && dlg) {
-    var qs = document.createElement('script'); qs.src = '/qr.js'; document.head.appendChild(qs);
-    var QRT = {
-      sms: ['Text From Your Phone', 'Scan with your phone camera. Your messages app opens with the request already filled in. Just hit send.', 'Can&rsquo;t scan? Text <b>(608) 820-0224</b>', 'QR code that opens a text to the operator with this request filled in'],
-      tel: ['Call From Your Phone', 'Scan with your phone camera. Your phone app opens with the number ready to dial. Just tap call.', 'Can&rsquo;t scan? Call <b>(608) 820-0224</b>', 'QR code that opens your phone app to call the operator']
+  // On a computer, the calendar slots and the Text button open the site-wide QR window (/contact-qr.js) with the
+  // request filled in; Call links and phone numbers get its call and Save Contact codes like every other page.
+  if (!MOBILE) {
+    var qr = function (body, title) {
+      if (!window.NovakContactQR) return false;
+      window.NovakContactQR.show('sms', '+16088200224', { body: body, title: title });
+      return true;
     };
-    var showQR = function (call, heading, payload) {
-      var t = QRT[call ? 'tel' : 'sms'];
-      document.getElementById('qrd-k').textContent = t[0];
-      document.getElementById('qrd-p').textContent = t[1];
-      document.getElementById('qrd-alt').innerHTML = t[2];
-      document.getElementById('qrd-h').textContent = heading;
-      var code = document.getElementById('qrd-code');
-      code.setAttribute('aria-label', t[3]);
-      code.innerHTML = window.NovakQR(payload);
-      dlg.showModal();
-    };
-    document.getElementById('qrd-x').addEventListener('click', function () { dlg.close(); });
-    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
     grid.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a.slot');
-      if (!a || !a.dataset.msg || !window.NovakQR || !dlg.showModal) return;
-      e.preventDefault();
-      showQR(false, a.dataset.when, 'SMSTO:+16088200224:' + a.dataset.msg);
+      if (!a || !a.dataset.msg) return;
+      if (qr(a.dataset.msg, 'Scan to Request ' + a.dataset.when)) e.preventDefault();
     });
     document.querySelectorAll('a.btn[href^="sms:"]').forEach(function (b) {
       b.addEventListener('click', function (e) {
-        if (!window.NovakQR || !dlg.showModal) return;
-        e.preventDefault();
-        showQR(false, 'Text the Operator', 'SMSTO:+16088200224:Hi, I would like to request a deer recovery search.');
+        if (qr('Hi, I would like to request a deer recovery search.')) e.preventDefault();
       });
-    });
-    // Call buttons and phone links: QR code that opens the phone app ready to dial.
-    document.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('a[href^="tel:"]');
-      if (!a || !window.NovakQR || !dlg.showModal) return;
-      e.preventDefault();
-      showQR(true, 'Call the Operator', 'tel:+16088200224');
     });
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }

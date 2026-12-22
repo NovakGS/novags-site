@@ -17,8 +17,8 @@ const TYPES = {
 };
 const NOINDEX = 'noindex, nofollow, noarchive, nosnippet, noimageindex';
 // Every listing (Gregg, Dec 16, a rule for all listing sites): on a computer, Call and Text links for the realtor open a
-// QR code to scan with a phone (listing-fixes/contact-qr.js). Phones keep tap to call and tap to text.
-const QR_TAGS = '<script src="/listing-fixes/vendor/qrcode-generator-1.4.4.js"></script><script src="/listing-fixes/contact-qr.js?v=2"></script>';
+// QR code to scan with a phone (/contact-qr.js, shared with the whole site). Phones keep tap to call and tap to text.
+const QR_TAGS = '<script src="/listing-fixes/vendor/qrcode-generator-1.4.4.js"></script><script src="/contact-qr.js?v=3"></script>';
 const addQr = (t) => t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${QR_TAGS}</body>`);
 
 function plain(status, text) {

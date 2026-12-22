@@ -59,17 +59,24 @@ export function skipStickyBar(pathname) {
     || pathname.startsWith('/samples/inspections');
 }
 
+// Every HTML page also gets the shared call and text QR script (/contact-qr.js), so on a computer any tel: or sms:
+// link on novakgs.com opens a QR code to scan with a phone, including pages served from R2 (listings, portals) and
+// pages that skip the bar. Pages that already load it are left alone.
+const CONTACT_QR_TAG = '<script src="/contact-qr.js?v=3" defer></script>';
+
 function injectStickyBar(pathname, response) {
-  if (skipStickyBar(pathname)) return response;
   const type = response.headers.get('content-type') || '';
   if (!type.includes('text/html') || !response.body) return response;
+  const skipBar = skipStickyBar(pathname);
   let hasTheme = false;
   let hasHeaderQuote = false;
+  let hasContactQr = false;
   return new HTMLRewriter()
     .on('script', {
       element(el) {
         const src = el.getAttribute('src') || '';
         if (src.includes('/theme.js')) hasTheme = true;
+        if (src.includes('contact-qr.js')) hasContactQr = true;
       },
     })
     .on('a.nav-quote', {
@@ -77,8 +84,10 @@ function injectStickyBar(pathname, response) {
     })
     .on('body', {
       end(el) {
-        if (hasTheme || hasHeaderQuote) return;
-        el.append(`<style>${STICKY_CSS}</style>${STICKY_HTML}`, { html: true });
+        let add = '';
+        if (!skipBar && !hasTheme && !hasHeaderQuote) add += `<style>${STICKY_CSS}</style>${STICKY_HTML}`;
+        if (!hasContactQr) add += CONTACT_QR_TAG;
+        if (add) el.append(add, { html: true });
       },
     })
     .transform(response);

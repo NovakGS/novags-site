@@ -95,7 +95,7 @@
   function ensureContactQR() {
     if (document.querySelector('script[src*="/contact-qr.js"]')) return;
     var s = document.createElement('script');
-    s.src = '/contact-qr.js?v=1';
+    s.src = '/contact-qr.js?v=3';
     s.defer = true;
     document.head.appendChild(s);
   }
@@ -181,6 +181,6 @@
     setTimeout(function () { obs.disconnect(); }, 8000);
   }
 
-  function start() { init(); bandHeight(); stickyBar(); }
+  function start() { init(); bandHeight(); stickyBar(); ensureContactQR(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
