@@ -417,7 +417,8 @@
     </div>
     <details class="cpo" id="company-portal">
       <style>
-        .cpo { max-width: 1080px; margin: 22px auto 0; border: 1px solid var(--edge); border-left: 4px solid var(--orange); border-radius: 14px; background: var(--panel); text-align: left; }
+        .cpo { width: fit-content; max-width: 100%; margin: 22px auto 0; border: 1px solid var(--edge); border-left: 4px solid var(--orange); border-radius: 14px; background: var(--panel); text-align: left; }
+        .cpo[open] { width: auto; max-width: 1080px; }
         .cpo > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 14px 18px; font-size: 16.5px; line-height: 1.4; color: var(--ink); }
         .cpo > summary::-webkit-details-marker { display: none; }
         .cpo > summary b { color: var(--orange); font-weight: 700; margin-right: 4px; }
