@@ -6,7 +6,7 @@
 (function () {
   const TZ = 'America/Chicago';
   const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
-  const dirName = d => DIRS[Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
+  const dirName = d => d == null ? 'Variable' : DIRS[Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtT = d => d ? d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }) : 'none';
   const fmtDay = d => d.toLocaleDateString('en-US', { timeZone: TZ, weekday: 'short' }) + ' ' + d.toLocaleDateString('en-US', { timeZone: TZ, day: 'numeric' });
@@ -168,11 +168,11 @@
       const sb = 200 / d.cell_ft * k, x1 = cv.width - 14 * dpr, y = cv.height - 14 * dpr;
       ctx.fillRect(x1 - sb, y, sb, 3 * dpr); ctx.font = `${11 * dpr}px Inter,sans-serif`; ctx.fillText('200 ft', x1 - sb / 2, y - 5 * dpr);
     }
-    function loop(ms) { draw(ms); requestAnimationFrame(loop); }
+    function loop(ms) { if (cv.clientWidth) draw(ms); requestAnimationFrame(loop); }
 
     function wind() {
       const c = st.cond, box = el.querySelector('.th-wind'), chip = el.querySelector('.th-wchip');
-      if (!c || !c.now) { box.querySelector('.th-src').textContent = 'The current wind is not available right now.'; chip.hidden = true; return; }
+      if (!c || !c.now || c.now.speed_mph == null) { box.querySelector('.th-src').textContent = 'The current wind is not available right now.'; chip.hidden = true; return; }
       const n = c.now, ws = windState(n.speed_mph);
       box.innerHTML = `<h3>Wind at the Property Now</h3>
         <p class="th-note">${esc(c.source || 'National Weather Service')}, for this property's location${c.updated ? ', updated ' + esc(fmtT(new Date(c.updated))) : ''}</p>
@@ -182,7 +182,7 @@
         <ul class="th-tiers"><li>Under 5 mph: thermals likely rule.</li><li>5 to 15 mph: mixed.</li><li>Over 15 mph: wind likely overrides thermals.</li></ul>
         `;
       chip.hidden = false;
-      chip.innerHTML = `${arrowSvg((n.dir_deg + 180) % 360)}<span><span class="th-sub" style="font-size:12px">Wind now</span><b>${esc(dirName(n.dir_deg))} ${Math.round(n.speed_mph)} mph</b></span>`;
+      chip.innerHTML = `${n.dir_deg == null ? '' : arrowSvg((n.dir_deg + 180) % 360)}<span><span class="th-sub" style="font-size:12px">Wind now</span><b>${esc(dirName(n.dir_deg))} ${Math.round(n.speed_mph)} mph</b></span>`;
     }
     function table() {
       const d = st.data, c = st.cond || {}, rows = [], today = localMidnight(new Date());

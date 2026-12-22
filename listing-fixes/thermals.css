@@ -1,7 +1,8 @@
 /* Novak Geospatial Solutions™ listing section: Thermals & Hunting Conditions (v1.0, Dec 22 2026) */
 .nv-th{background:#0b0f14;border-radius:16px;padding:clamp(16px,3vw,28px);--th-bg:#0b0f14;--th-card:#141b23;--th-line:#26313d;--th-ink:#e9eef3;--th-sub:#9aa6b2;--th-or:#f2994a;--th-bl:#7fc8ff;
-  color:var(--th-ink);font:16px/1.5 Inter,system-ui,sans-serif}
+  color:var(--th-ink);font:16px/1.5 Inter,system-ui,sans-serif;container-type:inline-size}
 .nv-th *{box-sizing:border-box;min-width:0}
+.nv-th h2,.nv-th h3{color:var(--th-ink)}
 .nv-th h2{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 6px}
 .nv-th h3{font-size:18px;margin:0 0 4px}
 .nv-th p{margin:0}
@@ -13,7 +14,8 @@
 .nv-th .th-tabs button:focus-visible{outline:2px solid var(--th-bl);outline-offset:2px}
 .nv-th .th-when{color:var(--th-sub);font-size:14px;margin-left:4px}
 .nv-th .th-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
-@media(max-width:820px){.nv-th .th-grid{grid-template-columns:minmax(0,1fr)}}
+/* sized by the section's own width, not the screen's: York shows it in a narrow side panel */
+@container (max-width:820px){.nv-th .th-grid{grid-template-columns:minmax(0,1fr)}}
 .nv-th .th-map{position:relative;border-radius:12px;overflow:hidden;background:var(--th-bg)}
 .nv-th canvas{display:block;width:100%;height:auto}
 .nv-th .th-line{color:var(--th-sub);font-size:14px;margin:10px 0 0}
@@ -40,5 +42,5 @@
 .nv-th td:first-child{font-weight:700}
 .nv-th .up{color:#7fd39a}.nv-th .down{color:#ff8f6b}
 .nv-th .th-front{margin-top:12px;padding:10px 12px;border-radius:8px;border:1px solid #ff8f6b;background:rgba(255,143,107,.1);color:#ffd2c2;font-size:14px}
-@media(max-width:640px){.nv-th table{font-size:13px}.nv-th thead{display:none}.nv-th tr{display:grid;padding:8px 0;border-top:1px solid var(--th-line)}
+@container (max-width:640px){.nv-th table{font-size:13px}.nv-th thead{display:none}.nv-th tr{display:grid;padding:8px 0;border-top:1px solid var(--th-line)}
   .nv-th td{border:0;padding:2px 0 2px 8.5em}.nv-th td::before{content:attr(data-l);float:left;width:8em;margin-left:-8.5em;color:var(--th-sub);font-weight:400}}
