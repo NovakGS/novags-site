@@ -356,6 +356,11 @@ a.oh-big:hover .ohm-stage{border-color:var(--or)}
 .ip-w{padding:10px 12px;border:1.5px dashed var(--edge,#c9ced5);border-radius:10px}
 .ip-ad{margin:10px 0 0;font-size:12.5px;color:#8a5a00;background:#fff6e0;border-radius:8px;padding:6px 10px}
 @media (max-width:560px){.ip-q{grid-template-columns:1fr}}
+/* the quote's PDF on its card (Gregg, Dec 22) */
+.ip-pdf{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:10px 14px;border:1px solid var(--edge,#e3e6ea);border-radius:10px;background:rgba(var(--or-rgb,232,113,26),.05);color:inherit;text-decoration:none}
+.ip-pdf:hover,.ip-pdf:focus-visible{border-color:var(--or,#e8711a);background:rgba(var(--or-rgb,232,113,26),.1)}.ip-pdf:focus-visible{outline:2px solid var(--or,#e8711a);outline-offset:2px}
+.ip-pdf-i{flex:none;display:grid;place-items:center;width:38px;height:46px;border-radius:5px;background:var(--or,#e8711a);color:#fff;font:700 11px/1 Roboto,Arial,sans-serif;letter-spacing:.06em}
+.ip-pdf b{display:block;font-size:15px}.ip-pdf small{display:block;font-size:12.5px;color:var(--muted,#5d6873);margin-top:2px}
 /* Gregg, Dec 22: company portal header shorter, with the title text centered on the logo beside it.
    The Founding Partner pill sits beside "Company Portal" instead of above it. */
 @media (min-width:761px){
