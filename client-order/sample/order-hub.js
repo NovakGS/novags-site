@@ -2,7 +2,7 @@
   'use strict';
   var pilot = document.getElementById('pp-pilot');
   var stepsEl = pilot && pilot.querySelector('.hsteps');
-  var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=3', CUR_THUMB = '/land-intelligence/comparison-thumb.webp?v=3';
+  var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=4', CUR_THUMB = '/land-intelligence/comparison-thumb.webp?v=4';
   var HUB_BASE = (document.currentScript && document.currentScript.src) ? new URL('.', document.currentScript.src).href : '/client-order/sample/';
 
   function ohmInit(ms) {
@@ -232,7 +232,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   var PW_PORTAL = /\/samples\/company-portal\//i.test(location.pathname);
-  function pkName(t) { return String(t || '').replace(/[‘’'"]/g, '').replace(/\s*(Land\s+)?Package\b[\s\S]*$/i, '').trim(); }
+  function pkName(t) { return String(t || '').replace(/[‘’'"]/g, '').replace(/\s*((the\s+)?Land\s+)?Package\b[\s\S]*$/i, '').trim(); }
   function pwCards() {
     if (!PW_PORTAL) return;
     var wrap = document.querySelector('.li-pk2'); if (!wrap || wrap.classList.contains('pw-pk')) return;
@@ -266,7 +266,7 @@
       var b = c.querySelector('.pkhead b'), s = c.querySelector('.pk-t strong'); if (!b || !s) return;
       var name = pkName(b.textContent), full = s.textContent.trim(); if (!name) return;
       c.dataset.pkg = name;
-      s.textContent = '‘' + name + '’ Land Package';
+      s.textContent = '‘' + name + '’ the Land Package';
       b.textContent = full;
       var m = MAP[name], im = null; c.querySelectorAll('img').forEach(function (x) { if (!im && !x.closest('.lmg') && !x.closest('.pk-t')) im = x; });
       if (m && im) { im.src = HUB_BASE + m[0]; im.removeAttribute('srcset'); im.alt = m[1]; }
@@ -343,20 +343,20 @@
     if (!li) return;
     var b = li.querySelector('b'), sp = li.querySelector('span');
     if (b) b.textContent = 'Flight(s)';
-    if (sp) sp.innerHTML = 'We monitor weather to fly on the next best weather day possible.<br><br>&lsquo;Experience&rsquo; Land Package includes a separate thermal flight, which will take place either same day or another day, about 2-3 hours after darkness.<br><br>You will be notified when the flights are complete.';
+    if (sp) sp.innerHTML = 'We monitor weather to fly on the next best weather day possible.<br><br>&lsquo;Experience&rsquo; the Land Package includes a separate thermal flight, which will take place either same day or another day, about 2-3 hours after darkness.<br><br>You will be notified when the flights are complete.';
   })(lis[2]);
 
   (function (li) {
     if (!li) return;
     var b = li.querySelector('b'), sp = li.querySelector('span');
-    if (b) b.textContent = 'Flights & Land Packages are Processed';
-    if (sp) sp.innerHTML = 'Processing time increases with both size of property being flown and the level of resolution for the product. Higher-resolution products including 3D inspection-quality products may double processing time.<br><br>Generally, turnaround time for small to medium projects will be a week or less from flight to delivery. Larger parcels (75+ acres) will be about 2 weeks or less.';
+    if (b) b.textContent = 'Flights & Land Intelligence Packages are Processed';
+    if (sp) sp.innerHTML = 'Processing time increases with both size of property being flown and the level of resolution for the product. Higher-resolution products including 3D inspection-quality products may double processing time.<br><br>Generally, turnaround time for parcels of 75 acres or less will be about 2 weeks or less from flight to delivery. Larger parcels will be about 3&ndash;4 weeks.';
   })(lis[3]);
 
   (function (li) {
     if (!li) return;
     var sp = li.querySelector('span');
-    if (sp) sp.innerHTML = 'The Land Package goes up on your company portal&rsquo;s Listings tab with a &lsquo;Review&rsquo; tag in place of &lsquo;Live&rsquo; until you&rsquo;ve reviewed it. It has two components:<br><br>1) Your personal page with all data, quality checks, and files for your records. Both MLS-ready and full-resolution site media (aerial photographs, videos, etc.).<br><br>2) The link to the buyer/client-facing portion of the Land Package. This is what your customers will use to explore the media and maps themselves, and will be hosted on Novak|GS servers-- saving you storage space and headache-- but accessible on your company\'s URL and under your website logos and branding.';
+    if (sp) sp.innerHTML = 'The Land Intelligence Package goes up on your company portal&rsquo;s Listings tab with a &lsquo;Review&rsquo; tag in place of &lsquo;Live&rsquo; until you&rsquo;ve reviewed it. It has two components:<br><br>1) Your personal page with all data, quality checks, and files for your records. Both MLS-ready and full-resolution site media (aerial photographs, videos, etc.).<br><br>2) The link to the buyer/client-facing portion of the Land Intelligence Package. This is what your customers will use to explore the media and maps themselves, and will be hosted on Novak|GS servers-- saving you storage space and headache-- but accessible on your company\'s URL and under your website logos and branding.';
   })(lis[4]);
   var views = [];
   lis.forEach(function (li, i) {
@@ -394,8 +394,8 @@
     var d = document.createElement('div');
     d.className = 'oh-fl';
     d.innerHTML =
-      '<div class="oh-flr"><p class="oh-flh">&lsquo;See,&rsquo; &lsquo;Read,&rsquo; and &lsquo;Know&rsquo; Land Packages</p><div class="oh-flc">' + mapF + '<b class="oh-fln">One day, one flight</b></div></div>' +
-      '<div class="oh-flr"><p class="oh-flh">&lsquo;Experience&rsquo; Land Package</p><div class="oh-flc">' + mapF +
+      '<div class="oh-flr"><p class="oh-flh">&lsquo;See,&rsquo; &lsquo;Read,&rsquo; and &lsquo;Know&rsquo; the Land Packages</p><div class="oh-flc">' + mapF + '<b class="oh-fln">One day, one flight</b></div></div>' +
+      '<div class="oh-flr"><p class="oh-flh">&lsquo;Experience&rsquo; the Land Package</p><div class="oh-flc">' + mapF +
       '<span class="oh-plus" aria-label="plus">+</span>' + fig('img/pkg/map-t3.webp', 'Sample Listing night thermal map', 'Thermal Flight') + '<b class="oh-fln">2 flights, usually different days</b></div></div>';
     card.appendChild(d);
   })();
@@ -431,7 +431,7 @@
     var p = sec.querySelector('p.body');
     if (p) {
 
-      p.textContent = 'Your customer-facing Land Package arrives with calls-to-action (CTA) buttons leading buyers directly to calling/texting or emailing you. Everything on the page is branded for Your Brokerage. Novak|GS information is only shown on the Contact tab, and in a one-line \u201cMaps, imagery and video \u00a9 2026 Novak Geospatial Solutions\u2122, a BUCK2NINETY LLC company\u201d credit in the footer.';
+      p.textContent = 'Your customer-facing Land Intelligence Package arrives with calls-to-action (CTA) buttons leading buyers directly to calling/texting or emailing you. Everything on the page is branded for Your Brokerage. Novak|GS information is only shown on the Contact tab, and in a one-line \u201cMaps, imagery and video \u00a9 2026 Novak Geospatial Solutions\u2122, a BUCK2NINETY LLC company\u201d credit in the footer.';
     }
     sec.querySelectorAll('.card').forEach(function (c) {
       var t = c.querySelector('strong'), sp = c.querySelector('span');
@@ -477,7 +477,7 @@
     if (nx && /15%/.test(nx.textContent)) {
       nx.innerHTML = '<b>15% off through 2027</b>';
       var nx2 = document.createElement('p'); nx2.className = 'fp-deal fp-next oh-fp2';
-      nx2.innerHTML = '<b>Every Your Brokerage Listing</b>';
+      nx2.innerHTML = '<b>Every Listing</b>';
       nx.parentNode.insertBefore(nx2, nx.nextSibling);
     }
   })();
@@ -573,9 +573,9 @@
         var kick = h2.previousElementSibling, desc = h2.nextElementSibling;
         if (kick && kick.textContent.trim().length < 40 && kick.tagName === 'P') kick.remove();
         h2.textContent = 'What Every Listing Gets';
-        if (desc && desc.tagName === 'P') desc.innerHTML = 'Each Land Package is delivered in two parts: the customer-facing listing page your buyers explore, and MLS-ready media for your listing. The pictures on this tab come from a delivered listing; yours is flown and built for your property.';
+        if (desc && desc.tagName === 'P') desc.innerHTML = 'Each Land Intelligence Package is delivered in two parts: the customer-facing listing page your buyers explore, and MLS-ready media for your listing. The pictures on this tab come from a delivered listing; yours is flown and built for your property.';
       }
-      pane.querySelectorAll('p').forEach(function (p) { if (/not a sample|Sample Property itself/i.test(p.textContent) && !p.closest('.smpi')) p.remove(); });
+      pane.querySelectorAll('p').forEach(function (p) { if (/not a sample|26-246 Town of York itself/i.test(p.textContent) && !p.closest('.smpi')) p.remove(); });
       var c2 = acc[1] && acc[1].querySelector(':scope > span');
       if (c2) {
         var keep = [].slice.call(c2.querySelectorAll('.smp-pdf, a[href$=".pdf"]')).filter(function (a) { return !a.parentElement.closest('.smp-pdf') || a.matches('.smp-pdf'); });
@@ -608,7 +608,7 @@
       var show = document.createElement('section');
       show.className = 'oh-show'; show.setAttribute('aria-label', 'The interactive map, feature by feature');
       show.innerHTML = '<div class="oh-show-h"><div><h2>The Interactive Map</h2><p>What buyers explore on the customer-facing listing page.</p></div>' +
-        (href ? '<a class="dv-b" href="' + esc(href) + '" target="_blank" rel="noopener">Open the Sample Property Listing Page &rarr;</a>' : '') + '</div><div class="oh-shots"></div>';
+        (href ? '<a class="dv-b" href="' + esc(href) + '" target="_blank" rel="noopener">Open the Sample Listing Page &rarr;</a>' : '') + '</div><div class="oh-shots"></div>';
       var grid = show.querySelector('.oh-shots');
       SHOTS.forEach(function (s) {
         var f = document.createElement('figure');
@@ -668,7 +668,7 @@
       for (var i = 0; i < hs.length; i++) {
         if (hs[i].textContent.trim() !== 'Your First Listing') continue;
         var h = hs[i], pv = h.previousElementSibling, box = h.parentElement;
-        if (pv && /Sample Property/i.test(pv.textContent) && pv.textContent.length < 120) pv.remove();
+        if (pv && /26-246 Town of York/i.test(pv.textContent) && pv.textContent.length < 120) pv.remove();
         h.remove();
         if (box && box !== root && !box.textContent.trim() && !box.querySelector('img,a,button')) box.remove();
         var first = root.querySelector('.dv-g'); if (first) first.style.marginTop = '0';
@@ -700,7 +700,7 @@
     while (how.firstChild) pilot.appendChild(how.firstChild);
     tab.textContent = 'Your Listing Pages';
     how.innerHTML = '<section class="sec"><p class="kick">Your Listing Pages</p><h2>Your Listing Pages</h2>' +
-      '<p class="body">Every Land Package delivered for Your Brokerage is in the pane to the right, each with a link to its customer-facing listing page. New listings are added as they&rsquo;re finished.</p><p class="body oh-ulb"><b>These are the links that will be posted under your listings&rsquo; web addresses.</b></p></section>';
+      '<p class="body">Every Land Intelligence Package delivered for Your Brokerage is in the pane to the right, each with a link to its customer-facing listing page. New listings are added as they&rsquo;re finished.</p><p class="body oh-ulb"><b>These are the links that will be posted under your listings&rsquo; web addresses.</b></p></section>';
 
     var PJ = Array.isArray(window.NV_PROJECTS) ? window.NV_PROJECTS : [];
     if (PJ.length) {
@@ -741,7 +741,7 @@
       var ip = document.createElement('section');
       ip.className = 'sec oh-ip';
       ip.innerHTML = '<p class="kick">In Progress</p><h2>Quotes &amp; Projects in Progress</h2>' +
-        '<p class="body">Quotes waiting on your review and Land Packages being made. Once a Land Package is delivered, its listing moves to the pane on the right.</p>' +
+        '<p class="body">Quotes waiting on your review and Land Intelligence Packages being made. Once a Land Intelligence Package is delivered, its listing moves to the pane on the right.</p>' +
         '<div class="ip-l">' + PJ.map(ipCard).join('') + '</div>';
       ip.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('.ip-hd'); if (!b || !ip.contains(b)) return;
@@ -763,7 +763,7 @@
           '<span class="uc-m">' + [l.where, l.ac].filter(Boolean).join(' &middot; ') + (l.pkg ? ' &middot; <span class="uc-p">' + l.pkg + '</span>' : '') + '</span>' +
           (l.flown || l.note ? '<span class="uc-d">' + [l.flown, l.note].filter(Boolean).join('. ') + '.</span>' : '') + '<span class="dv-b">Open the Listing Page &rarr;</span></span></a>';
       }).join('') +
-      '<p class="uc-e">' + (L.length ? 'Your next listing will appear here once its Land Package is delivered.' : window.NV_LISTINGS_TOTAL === 0 ? 'Your first listing will appear here once its Land Package is delivered.' : 'No listings are shared with you yet. Ask your agency admin or Novak Geospatial Solutions&trade;.') + '</p></div></div>';
+      '<p class="uc-e">' + (L.length ? 'Your next listing will appear here once its Land Intelligence Package is delivered.' : window.NV_LISTINGS_TOTAL === 0 ? 'Your first listing will appear here once its Land Intelligence Package is delivered.' : 'No listings are shared with you yet. Ask your agency admin or Novak Geospatial Solutions&trade;.') + '</p></div></div>';
     (sample || main).insertAdjacentElement('afterend', uc);
     function syncUC() {
       var on = how.classList.contains('on');
@@ -801,27 +801,27 @@
   function pdfHTML() {
     var pic = '<img src="' + CUR_THUMB + '" alt="" loading="lazy">';
     return '<a class="oh-pdf" href="' + CUR_PDF + '" target="_blank" rel="noopener">' + pic +
-      '<span><b>Land Package Comparison Chart</b><small>PDF &middot; Every feature in each Land Package, side by side</small></span><em>Open the PDF</em></a>';
+      '<span><b>Land Intelligence Package Comparison Chart</b><small>PDF &middot; Every feature in each Land Intelligence Package, side by side</small></span><em>Open the PDF</em></a>';
   }
 
   function formHTML() {
     var pk = PK.map(function (o) {
       return '<label class="oh-pk" data-k="' + o.key + '"><input type="radio" name="package" value="' + esc(o.name + ' (' + o.full + ')') + '" data-k="' + o.key + '" required>' +
         '<span class="oh-pkb"><span class="oh-pkn"><b class="oh-nm" tabindex="0" aria-describedby="oh-pop-' + o.key + '">' + o.name + '</b><i class="oh-i" aria-hidden="true">i</i></span>' +
-        '<span class="oh-pkf">' + esc(o.full) + (o.key === 'exp' ? ' <em>3D included</em>' : '') + '</span>' +
+        '<span class="oh-pkf">' + esc(o.full) + (o.key === 'exp' ? ' <em style="text-transform:none;letter-spacing:.02em">w/ 3D Map</em>' : '')   /* Gregg, Dec 21: 'w/ 3D Map' */ + '</span>' +
         '<span class="oh-pkp" data-k="' + o.key + '">' + rateTxt(o) + '</span></span>' +
         '<span class="oh-pop" id="oh-pop-' + o.key + '" role="tooltip"><strong>' + o.name + ': ' + esc(o.full) + '</strong>' + features(o.name) +
         (o.key === 'exp' ? '<p class="oh-pb">The 3D Interactive Parcel Map is included.</p>' : '') + '</span></label>';
     }).join('');
     var chip = function (name, vals) { return vals.map(function (v) { return '<label class="oh-chip"><input type="radio" name="' + name + '" value="' + esc(v) + '"><span>' + esc(v) + '</span></label>'; }).join(''); };
-    return '<div class="phead"><div><p class="kick">Step 1 of ' + lis.length + '</p><h1>Requested Land Package/Service</h1>' +
-      '<p class="sub">Pick the Land Package for this listing and fill in what you know about the property. Prices update as you go.</p></div></div>' +
+    return '<div class="phead"><div><p class="kick">Step 1 of ' + lis.length + '</p><h1>Requested Land Intelligence Package/Service</h1>' +
+      '<p class="sub">Pick the Land Intelligence Package for this listing and fill in what you know about the property. Prices update as you go.</p></div></div>' +
       '<form class="oh-form" novalidate>' +
-      '<fieldset class="oh-fs"><legend>Land Package</legend>' + pdfHTML() + '<p class="oh-help">Hover over or tap a Land Package name to see what it includes.</p><div class="oh-pks">' + pk + '</div></fieldset>' +
+      '<fieldset class="oh-fs"><legend>Land Intelligence Package</legend>' + pdfHTML() + '<p class="oh-help">Hover over or tap a Land Intelligence Package name to see what it includes.</p><div class="oh-pks">' + pk + '</div></fieldset>' +
       '<fieldset class="oh-fs"><legend>Add or Leave Out</legend>' +
-        '<label class="oh-opt" id="oh-o3d"><input type="checkbox" name="addOn3d" value="1" disabled><span><b>3D Interactive Parcel Map</b><small class="oh-o3dn">Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; Land Packages to add it. &lsquo;Experience&rsquo; Land Package already includes it.</small></span><em class="oh-op" id="oh-p3d"></em></label>' +
-        '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out &lsquo;See&rsquo; Land Package (Listing Media)</b><small>Already have someone doing your standard aerial photos and videos? Works with &lsquo;Read,&rsquo; &lsquo;Know,&rsquo; or &lsquo;Experience&rsquo; Land Packages.</small></span><em class="oh-op" id="oh-psee">&minus; 75% of &lsquo;See&rsquo; Land Package</em></label>' +
-        '<label class="oh-opt" id="oh-ognd"><input type="checkbox" name="noGroundPhotos" value="1"><span><b>No ground-level photos</b><small>Can&rsquo;t be combined with leaving out &lsquo;See&rsquo; Land Package.</small></span><em class="oh-op">&minus;$50</em></label>' +
+        '<label class="oh-opt" id="oh-o3d"><input type="checkbox" name="addOn3d" value="1" disabled><span><b>3D Interactive Parcel Map</b><small class="oh-o3dn">Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; the Land Packages to add it. &lsquo;Experience&rsquo; the Land Package already includes it.</small></span><em class="oh-op" id="oh-p3d"></em></label>' +
+        '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out &lsquo;See&rsquo; the Land Package (Listing Media)</b><small>Already have someone doing your standard aerial photos and videos? Works with &lsquo;Read,&rsquo; &lsquo;Know,&rsquo; or &lsquo;Experience&rsquo; the Land Packages.</small></span><em class="oh-op" id="oh-psee">&minus; 75% of &lsquo;See&rsquo; the Land Package</em></label>' +
+        '<label class="oh-opt" id="oh-ognd"><input type="checkbox" name="noGroundPhotos" value="1"><span><b>No ground-level photos</b><small>Can&rsquo;t be combined with leaving out &lsquo;See&rsquo; the Land Package.</small></span><em class="oh-op">&minus;$50</em></label>' +
       '</fieldset>' +
       '<fieldset class="oh-fs"><legend>Your Information</legend><div class="oh-g2">' +
         '<label class="oh-f"><span>Name <i>*</i></span><input name="name" autocomplete="name" required></label>' +
@@ -853,7 +853,7 @@
       '</fieldset>' +
       '<input type="hidden" name="estimate"><div class="oh-hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>' +
       '<div class="oh-est" aria-live="polite"><div class="oh-estl" id="oh-estl"></div><div class="oh-estt"><span>Estimated Total, Before Discounts</span><b id="oh-tot">&mdash;</b></div>' +
-        '<p class="oh-estn">This estimate is before any discount we&rsquo;ve already agreed on. Each Land Package is a base price plus a rate for each acre. Your final price, with any agreed discount applied, comes on the Scope of Work and Quote in Step 2.</p></div>' +
+        '<p class="oh-estn">This estimate is before any discount we&rsquo;ve already agreed on. Each Land Intelligence Package is a base price plus a rate for each acre. Your final price, with any agreed discount applied, comes on the Scope of Work and Quote in Step 2.</p></div>' +
       '<p class="oh-err" id="oh-err" role="alert" hidden></p>' +
       '<div class="oh-sub"><button type="submit" class="btn-or">Send My Request</button></div>' +
       '</form><div class="oh-done" hidden></div>';
@@ -873,8 +873,8 @@
     if (p && !is3dIncl && f.addOn3d.dataset.wasIncl) { f.addOn3d.checked = false; }
     f.addOn3d.dataset.wasIncl = is3dIncl ? '1' : '';
     pord.querySelector('#oh-o3d').classList.toggle('dis', f.addOn3d.disabled);
-    pord.querySelector('.oh-o3dn').innerHTML = is3dIncl ? 'Included with &lsquo;Experience&rsquo; Land Package.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' : 'Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; Land Packages to add it. &lsquo;Experience&rsquo; Land Package already includes it.';
-    pord.querySelector('#oh-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus; 75% of &lsquo;See&rsquo; Land Package';
+    pord.querySelector('.oh-o3dn').innerHTML = is3dIncl ? 'Included with &lsquo;Experience&rsquo; the Land Package.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' : 'Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; the Land Packages to add it. &lsquo;Experience&rsquo; the Land Package already includes it.';
+    pord.querySelector('#oh-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus; 75% of &lsquo;See&rsquo; the Land Package';
     pord.querySelector('#oh-p3d').textContent = is3dIncl ? 'Included' : ac ? '+' + usd(priceOf(P3D, ac)) : '+' + rateTxt(P3D);
     f.skipSee.disabled = !p || p.key === 'see'; if (f.skipSee.disabled) f.skipSee.checked = false;
     pord.querySelector('#oh-osee').classList.toggle('dis', f.skipSee.disabled);
@@ -883,17 +883,17 @@
     f.propertyTypeOther.hidden = !(form.querySelector('input[name=propertyType]:checked') || {}).value || form.querySelector('input[name=propertyType]:checked').value !== 'Other';
     if (p && ac) {
       var pp = priceOf(p, ac); tot += pp;
-      lines.push(['&lsquo;' + p.name + '&rsquo; Land Package: ' + p.full + ' <small>' + acTxt(ac) + ' at ' + rateTxt(p) + '</small>', usd(pp)]);
+      lines.push(['&lsquo;' + p.name + '&rsquo; the Land Package: ' + p.full + ' <small>' + acTxt(ac) + ' at ' + rateTxt(p) + '</small>', usd(pp)]);
       if (is3dIncl) lines.push(['3D Interactive Parcel Map', 'Included']);
       else if (f.addOn3d.checked) { var a3 = priceOf(P3D, ac); tot += a3; lines.push(['3D Interactive Parcel Map', '+' + usd(a3)]); }
-      if (f.skipSee.checked) { var ss = skipSee(ac); tot -= ss; lines.push(['Leave out &lsquo;See&rsquo; Land Package', '&minus;' + usd(ss)]); }
+      if (f.skipSee.checked) { var ss = skipSee(ac); tot -= ss; lines.push(['Leave out &lsquo;See&rsquo; the Land Package', '&minus;' + usd(ss)]); }
       if (f.noGroundPhotos.checked) { tot -= NO_GROUND; lines.push(['No ground-level photos', '&minus;' + usd(NO_GROUND)]); }
       pord.querySelector('#oh-tot').textContent = usd(tot);
       f.estimate.value = usd(tot);
     } else {
       pord.querySelector('#oh-tot').innerHTML = '&mdash;';
       f.estimate.value = '';
-      lines.push([!p && !ac ? 'Pick a Land Package and enter total acres to see the estimate.' : !p ? 'Pick a Land Package to see the estimate.' : 'Enter total acres to see the estimate.', '']);
+      lines.push([!p && !ac ? 'Pick a Land Intelligence Package and enter total acres to see the estimate.' : !p ? 'Pick a Land Intelligence Package to see the estimate.' : 'Enter total acres to see the estimate.', '']);
     }
     pord.querySelector('#oh-estl').innerHTML = lines.map(function (l) { return '<div><span>' + l[0] + '</span><em>' + l[1] + '</em></div>'; }).join('');
   }
@@ -945,7 +945,7 @@
   function fail(msg, el) { err.textContent = msg; err.hidden = false; if (el && el.focus) el.focus(); }
   form.addEventListener('submit', function (e) {
     e.preventDefault(); err.hidden = true;
-    if (!pick()) return fail('Please pick a Land Package.', form.querySelector('input[name=package]'));
+    if (!pick()) return fail('Please pick a Land Intelligence Package.', form.querySelector('input[name=package]'));
     if (!f.name.value.trim()) return fail('Please add your name.', f.name);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value.trim())) return fail('Please add a valid email.', f.email);
     if (!f.address.value.trim() && !f.parcel.value.trim() && !f.lat.value) return fail('Please add the property address, a parcel number, or drop a pin on the map.', f.address);
@@ -990,7 +990,7 @@
   if (document.querySelector('script[src*="pricing-fp.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/sample/';
   var s = document.createElement('script');
-  s.src = base + 'pricing-fp.js?v=20261216a';
+  s.src = base + 'pricing-fp.js?v=20261221b';
   document.body.appendChild(s);
 })();
 
@@ -1003,7 +1003,7 @@
 })();
 
 (function () {
-  if (!/^\/client-portals\/|^\/clientportals\/|^\/clients\/sample-company-portal\/|^\/samples\/company-portal\//i.test(location.pathname)) return;
+  if (!/^\/client-portals\/|^\/clientportals\/|^\/clients\/exit-portal\/|^\/samples\/company-portal\//i.test(location.pathname)) return;
   var root = document.documentElement;
   function light() { if (root.getAttribute('data-theme') !== 'light') root.setAttribute('data-theme', 'light'); }
   light();
@@ -1023,7 +1023,7 @@
   if (!document.getElementById('pp-pilot') || document.querySelector('script[src*="portal-tour.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/sample/';
   var s = document.createElement('script');
-  s.src = base + 'portal-tour.js?v=5';
+  s.src = base + 'portal-tour.js?v=7';
   document.body.appendChild(s);
 })();
 
