@@ -23,6 +23,9 @@
 /client/*
   X-Robots-Tag: noindex, nofollow
 
+/client-order/sample-quote/*
+  X-Robots-Tag: noindex, nofollow
+
 /app/*
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: same-origin

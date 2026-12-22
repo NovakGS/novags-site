@@ -344,6 +344,9 @@ a.oh-big:hover .ohm-stage{border-color:var(--or)}
 .ip-k,.ip-s{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:999px}
 .ip-k{background:rgba(var(--or-rgb,232,113,26),.12);color:var(--or,#e8711a)}
 .ip-s{background:rgba(214,140,20,.16);color:#9a5d00}
+/* Sample quote card (Gregg, Dec 22): a solid badge so it never reads as a real quote */
+.ip-smp{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:#c0392b;color:#fff}
+.ip-sn{margin:12px 0 0;padding:8px 12px;border-radius:8px;background:#fdecea;color:#8e2b20;font-size:13.5px;line-height:1.45;font-weight:500}
 .ip-m{font-size:14px;line-height:1.35}
 .ip-q{margin:12px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;font-size:14px}
 .ip-q div{min-width:0}.ip-q dt{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#5d6873)}
@@ -352,7 +355,7 @@ a.oh-big:hover .ohm-stage{border-color:var(--or)}
 .ip-tr{display:flex;justify-content:space-between;gap:12px;font-size:14px}
 .ip-tr.ip-big{font-size:16px}.ip-tr.ip-big b{font-size:20px;color:var(--or,#e8711a)}
 .ip-n,.ip-w{margin:10px 0 0;font-size:13.5px;line-height:1.45;color:var(--muted,#5d6873)}
-.ip-n a{color:inherit;font-weight:600}
+.ip-n a{color:inherit;font-weight:600;white-space:nowrap}
 .ip-w{padding:10px 12px;border:1.5px dashed var(--edge,#c9ced5);border-radius:10px}
 .ip-ad{margin:10px 0 0;font-size:12.5px;color:#8a5a00;background:#fff6e0;border-radius:8px;padding:6px 10px}
 @media (max-width:560px){.ip-q{grid-template-columns:1fr}}
