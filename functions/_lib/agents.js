@@ -28,6 +28,7 @@
 // off also deletes their passkeys. The checks are in functions/_lib/passkeys.js.
 import { b64u, unb64u, readClientData, checkNewKey, checkSignature, deviceName } from './passkeys.js';
 import { COMPANY_PORTALS } from './company-portals.js';
+import { PIN_TRIES, PIN_MAX, newPin, devOf, hashPin, pinProblem, pinCookie, clearPinCookie, readPinCookie, pinLoginBox, pinSection, sameText } from './pins.js';
 
 // Listing cards each portal shows under UC Listing Pages, by job. Moved here from client-order/order-hub.js so that
 // a listing an agent can't see is never sent to their browser.
@@ -220,6 +221,7 @@ const PENDING_COOKIE = 'nv_agent_p';
 const SESSION_DAYS = 30;
 const CODE_MIN = 10, CODE_TRIES = 5;
 const PK_COOKIE = 'nv_pk';         // this browser: the passkey's id once used here, 1 = has one, 0 = chose Not Now
+const PIN_COOKIE = 'nv_pin';       // this browser's PIN secret for this portal (functions/_lib/pins.js, Dec 22 2026)
 const PORTAL_GREEN = '#556d3d';   // the UCHP portal's green
 // each portal's own main color (company-portals.js), for the Manage Team button and the Face ID pop-up
 const portalColor = (job) => (AGENT_PORTALS[job] && AGENT_PORTALS[job].color) || PORTAL_GREEN;
@@ -282,6 +284,10 @@ async function db(env, P) {
       d.prepare(`CREATE INDEX IF NOT EXISTS ${P}passkeys_agent ON ${P}passkeys (portal, agent)`),
       d.prepare(`CREATE TABLE IF NOT EXISTS ${P}pkused (sig TEXT PRIMARY KEY, exp INTEGER)`),
       d.prepare(`CREATE TABLE IF NOT EXISTS ${P}log (id INTEGER PRIMARY KEY, ts INTEGER, portal TEXT, who TEXT, what TEXT)`),
+      // 6-digit PINs (Dec 22 2026): one row per agent per browser; dev is the hash of the browser's cookie secret
+      d.prepare(`CREATE TABLE IF NOT EXISTS ${P}pins (id INTEGER PRIMARY KEY, portal TEXT, agent INTEGER, dev TEXT UNIQUE, salt TEXT, hash TEXT,
+        iter INTEGER, fails INTEGER DEFAULT 0, device TEXT, created INTEGER, last_used INTEGER)`),
+      d.prepare(`CREATE INDEX IF NOT EXISTS ${P}pins_agent ON ${P}pins (portal, agent)`),
     ]);
     // first name, used to greet the agent (Gregg, Dec 16); tables made before it get the column added
     try { await d.prepare(`ALTER TABLE ${P}agents ADD COLUMN first TEXT`).run(); } catch {}
@@ -373,7 +379,8 @@ export function listingsFor(job, agent) {
   if (!agent || agent.quick || agent.all_listings) return all;
   return all.filter((l) => agent.listings.includes(l.id));
 }
-export const offerPasskey = (request) => !cookieOf(request, PK_COOKIE);
+// the pop-up offering Face ID / fingerprint or a PIN: not once this browser has either, or chose Not Now
+export const offerPasskey = (request) => !cookieOf(request, PK_COOKIE) && !readPinCookie(request, PIN_COOKIE);
 const knownPk = (request) => { const v = cookieOf(request, PK_COOKIE); return /^[A-Za-z0-9_-]+$/.test(v) && v !== '0' ? v : ''; };
 // total: how many listings the portal has in all, so a new company's empty tab says its first listing is coming
 export const listingsScript = (list, total) => `<script>window.NV_LISTINGS=${JSON.stringify(list).replace(/</g, '\\u003c')};window.NV_LISTINGS_TOTAL=${Number(total) || 0};</script>`;
@@ -389,7 +396,7 @@ export const AGENT_BAR = (agent, base, offer) => `<style>body:has(#app){display:
 .nv-agent small{font-size:inherit}@media (max-width:640px){.nv-agent{gap:8px}.nv-agent span{flex:1 0 100%}.nv-agent small{display:none}}@media (max-width:370px){.nv-agent a{font-size:12px;padding:4px 10px}}</style>
 <script>window.NV_AGENT=${JSON.stringify({ first: firstName(agent) }).replace(/</g, '\\u003c')};</script>
 <div class="nv-agent"><span>Welcome, <b>${esc(firstName(agent))}</b>${agent.role === 'admin' ? '<i>Agency Admin</i>' : ''}${agent.mode.test ? ' <em>Test copy</em>' : ''}</span>
-${agent.role === 'admin' ? `<a class="nv-team" href="${base}_team">Manage Team<small> &amp; Listings</small></a>` : ''}<a href="${base}_passkey">Face ID / Fingerprint</a><a href="${base}_signout">Sign Out</a></div>${offer ? PK_OFFER(base, portalWords(agent.portal)) : ''}`;
+${agent.role === 'admin' ? `<a class="nv-team" href="${base}_team">Manage Team<small> &amp; Listings</small></a>` : ''}<a href="${base}_passkey">Face ID<small> &amp; PIN</small></a><a href="${base}_signout">Sign Out</a></div>${offer ? PK_OFFER(base, portalWords(agent.portal), true) : ''}`;
 
 // ---------------------------------------------------------------------------------------------- texting
 // Quo's API wants the line's id (PN...), not its number. The Production secret QUO_FROM holds the number
@@ -457,21 +464,24 @@ export const loginLink = (base, env, request) => (agentMode(env, request).on
   ? `<p class="help agents"><b>Agents:</b> <a href="${base}_join">Sign in with your cell phone &rarr;</a></p>` : '');
 
 // Step 1 asks only for the cell number. A number already signed up gets its code; a new number gets regPage.
-function phonePage(ctx, { error = '', phone = '', status = 200 } = {}) {
+function phonePage(ctx, { error = '', phone = '', status = 200, pinError = '' } = {}) {
   const { base, mode, job } = ctx;
   const co = AGENT_PORTALS[job].company;
-  // a browser that has used Face ID / fingerprint here gets that button first; others see only the code form
+  // a browser that has used Face ID / fingerprint here gets that button first; others see only the code form.
+  // A browser with a PIN (Dec 22) gets the PIN box above both.
+  const pin = !ctx.noPin && !!ctx.request && !!readPinCookie(ctx.request, PIN_COOKIE);
   const known = !!ctx.request && !!knownPk(ctx.request);
   return page('Agent Sign-In', `<p class="kicker">Agent Sign-In</p><h1>${esc(co)}</h1>
-  <p>Enter your cell number, and we&rsquo;ll text you a 6-digit code to sign in. You&rsquo;ll stay signed in on this device for ${SESSION_DAYS} days.</p>
-  ${known ? `<div class="alt" data-pk hidden><button type="button" data-pk-in>Sign In with Face ID or Fingerprint</button>
+  <p>${pin ? 'Sign in with your PIN, or enter your cell number and we&rsquo;ll text you a 6-digit code.' : 'Enter your cell number, and we&rsquo;ll text you a 6-digit code to sign in.'} You&rsquo;ll stay signed in on this device for ${SESSION_DAYS} days.</p>
+  ${pin ? pinLoginBox(`${base}_pin`, pinError) + (known ? '' : '<div class="or">or get a texted code</div>') : pinError ? `<p class="err" role="alert">${pinError}</p>` : ''}
+  ${known ? `<div class="alt" data-pk hidden><button type="button" data-pk-in${pin ? ' class="line"' : ''}>Sign In with Face ID or Fingerprint</button>
     <p class="err" data-pk-err role="alert" hidden></p><div class="or">or get a texted code</div></div>` : ''}
   <form method="post" action="${base}_join">
-    <div><label for="ph">Cell Phone</label><input id="ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(phone)}" ${known ? '' : 'autofocus'} placeholder="(608) 555-0123"></div>
+    <div><label for="ph">Cell Phone</label><input id="ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(phone)}" ${known || pin ? '' : 'autofocus'} placeholder="(608) 555-0123"></div>
     ${mode.test ? `<div class="test">Test copy only: no text is sent, and the code shows on the next screen. Because of that, the test copy also asks for the portal&rsquo;s shared password. The live page won&rsquo;t.
       <div style="margin-top:8px"><label for="pw">Portal Password</label><input id="pw" name="password" type="password" required></div></div>` : ''}
     ${error ? `<p class="err" role="alert">${error}</p>` : ''}
-    <button type="submit"${known ? ' class="line"' : ''}>Continue</button>
+    <button type="submit"${known || pin ? ' class="line"' : ''}>Continue</button>
   </form>
   <p class="help">By entering your cell, you agree to get a one-time sign-in text from Novak Geospatial Solutions&trade;. Message and data rates may apply.</p>
   <p class="help"><a href="/privacy/">Privacy</a></p>${PK_JS(base)}`, status);
@@ -616,9 +626,11 @@ export async function agentRoute(ctx, name) {
       return go(`${base}_passkey`, [clearCookie(PK_COOKIE, base)]);   // may have been this device's: offer setup here again
     }
     const mine = await passkeysOf(d, mode, job, me.id);
-    return passkeyPage(base, mine, url.searchParams.get('ok') === '1', !!knownPk(request), portalWords(job));
+    return passkeyPage(base, mine, url.searchParams.get('ok') === '1', !!knownPk(request), portalWords(job),
+      pinSection(`${base}_pin`, await pinsOf(d, mode, job, me.id, request), !!readPinCookie(request, PIN_COOKIE), PK_WORDS.other, url.searchParams.get('pin') || ''));
   }
   if (name === '_pk') return passkeyApi(ctx, d);
+  if (name === '_pin') return pinRoute(ctx, d);
 
   if (name === '_team') {
     const me = await agentSession(request, env, bucket, job, false);
@@ -647,6 +659,78 @@ async function signIn(ctx, d, agent, how) {
   // every sign-in asks again until Face ID / fingerprint is set up: Not Now only lasts until then (Gregg, Dec 17)
   if (!knownPk(ctx.request) || !(await passkeysOf(d, mode, job, agent.id)).length) cookies.push(clearCookie(PK_COOKIE, base));
   return cookies;
+}
+// ---------------------------------------------------------------------------------------------- 6-digit PIN (Dec 22 2026)
+// The rules are in functions/_lib/pins.js. A PIN row belongs to one agent and one browser of this portal.
+async function pinsOf(d, mode, job, agent, request) {
+  const secret = readPinCookie(request, PIN_COOKIE), mine = secret ? await devOf(secret) : '';
+  const rows = (await d.prepare(`SELECT id, dev, device, created, last_used FROM ${mode.P}pins WHERE portal = ? AND agent = ? ORDER BY created`).bind(job, agent).all()).results || [];
+  return rows.map((r) => ({ ...r, here: !!mine && r.dev === mine }));
+}
+// POST <portal>/_pin: act=signin (from the sign-in page), act=set and act=remove (from the Face ID & PIN page)
+async function pinRoute(ctx, d) {
+  const { request, env, bucket, job, base, mode } = ctx;
+  if (request.method !== 'POST') return go(`${base}_passkey#pin`);
+  let f;
+  try { f = await request.formData(); } catch { return go(`${base}_join`); }
+  const act = String(f.get('act') || ''), pin = String(f.get('pin') || '').replace(/\s/g, '');
+  const secret = readPinCookie(request, PIN_COOKIE), dev = secret ? await devOf(secret) : '';
+  const clear = clearPinCookie(PIN_COOKIE, base);
+  const back = (pinError, status, cookies = []) => {
+    const r = phonePage({ ...ctx, noPin: cookies.length > 0 }, { pinError, status });
+    cookies.forEach((c) => r.headers.append('Set-Cookie', c));
+    return r;
+  };
+
+  if (act === 'signin') {
+    const gone = 'The PIN on this browser isn&rsquo;t set up anymore. Get a texted code instead.';
+    if (!dev) return back(gone, 401, [clear]);
+    if (!/^\d{6}$/.test(pin)) return back('Enter your 6-digit PIN.', 400);
+    const row = await d.prepare(`SELECT * FROM ${mode.P}pins WHERE portal = ? AND dev = ?`).bind(job, dev).first();
+    if (!row) return back(gone, 401, [clear]);
+    if (!sameText(await hashPin(pin, row.salt, row.iter), row.hash)) {
+      // the count goes up in the database first, so tries sent at the same moment can't get extra guesses
+      const r = await d.prepare(`UPDATE ${mode.P}pins SET fails = fails + 1 WHERE id = ? RETURNING fails`).bind(row.id).first();
+      const fails = r ? r.fails : PIN_TRIES;
+      if (fails >= PIN_TRIES) {
+        await d.prepare(`DELETE FROM ${mode.P}pins WHERE id = ?`).bind(row.id).run();
+        const a = await getAgent(env, mode, job, row.agent);
+        if (a) await logChange(d, mode, job, a.name, `PIN turned off after ${PIN_TRIES} wrong tries (${row.device})`);
+        return back(`That was ${PIN_TRIES} wrong tries, so the PIN on this browser was turned off. Get a texted code, then set a new PIN.`, 429, [clear]);
+      }
+      const left = PIN_TRIES - fails;
+      return back(`That PIN didn&rsquo;t match. ${left} ${left === 1 ? 'try' : 'tries'} left before it turns off.`, 401);
+    }
+    const agent = await getAgent(env, mode, job, row.agent);
+    if (!agent || agent.status !== 'on' || row.fails >= PIN_TRIES) {
+      await d.prepare(`DELETE FROM ${mode.P}pins WHERE id = ?`).bind(row.id).run();
+      return back('This PIN can&rsquo;t sign you in anymore. Get a texted code instead.', 403, [clear]);
+    }
+    await d.prepare(`UPDATE ${mode.P}pins SET fails = 0, last_used = ? WHERE id = ?`).bind(Date.now(), row.id).run();
+    return go(base, await signIn(ctx, d, agent, 'Agent sign-in (PIN)'));
+  }
+
+  const me = await agentSession(request, env, bucket, job, false);
+  if (!me) return go(`${base}_join`);
+  if (act === 'remove') {
+    const x = await d.prepare(`DELETE FROM ${mode.P}pins WHERE portal = ? AND agent = ? AND id = ? RETURNING dev, device`).bind(job, me.id, Number(f.get('id')) || 0).first();
+    if (x) await logChange(d, mode, job, me.name, `Removed a PIN (${x.device})`);
+    return go(`${base}_passkey?pin=removed#pin`, x && x.dev === dev ? [clear] : []);
+  }
+  if (act === 'set') {
+    const bad = pinProblem(pin, String(f.get('again') || '').replace(/\s/g, ''));
+    if (bad) return go(`${base}_passkey?pin=${/match/.test(bad) ? 'match' : /easy/.test(bad) ? 'easy' : 'digits'}#pin`);
+    try {
+      if (dev) await d.prepare(`DELETE FROM ${mode.P}pins WHERE portal = ? AND dev = ?`).bind(job, dev).run();   // changing this browser's PIN
+      if ((await pinsOf(d, mode, job, me.id, request)).length >= PIN_MAX) return go(`${base}_passkey?pin=max#pin`);
+      const p = await newPin(pin), device = deviceName(request.headers.get('User-Agent'));
+      await d.prepare(`INSERT INTO ${mode.P}pins (portal, agent, dev, salt, hash, iter, fails, device, created) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`)
+        .bind(job, me.id, p.dev, p.salt, p.hash, p.iter, device, Date.now()).run();
+      await logChange(d, mode, job, me.name, `Set a PIN for sign-in (${device})`);
+      return go(`${base}_passkey?pin=set#pin`, [pinCookie(PIN_COOKIE, base, p.secret)]);
+    } catch (e) { console.warn('agent PIN not saved:', String(e && e.message || e)); return go(`${base}_passkey?pin=err#pin`); }
+  }
+  return go(`${base}_passkey`);
 }
 const pkCookie = (base, v) => `${PK_COOKIE}=${v}; Path=${base}; Max-Age=${(v ? 395 : 90) * 86400}; HttpOnly; Secure; SameSite=Lax`;
 const passkeysOf = async (d, mode, job, agent) => (await d.prepare(`SELECT id, cred, device, created, last_used FROM ${mode.P}passkeys WHERE portal = ? AND agent = ? ORDER BY created`).bind(job, agent).all()).results || [];
@@ -679,6 +763,10 @@ async function passkeyApi(ctx, d) {
   try { q = await request.json(); } catch {}
   if (!q || typeof q !== 'object') return out({ error: 'Something went wrong. Please try again.' }, 400);
 
+  if (q.step === 'fail') {   // what the browser said when Face ID / fingerprint didn't work (Dec 22), for the log only
+    console.warn('agent passkey browser error:', job, String(q.what).slice(0, 20), String(q.name).slice(0, 40), String(q.msg).slice(0, 200), deviceName(request.headers.get('User-Agent')));
+    return out({ ok: true });
+  }
   if (q.step === 'login-start') {
     // ask for this browser's own passkey, so a phone that also holds another one (the admin's) doesn't show a list
     const v = knownPk(request);
@@ -737,50 +825,66 @@ async function passkeyApi(ctx, d) {
 export const PK_WORDS = { kicker: 'Agent Sign-In', title: 'Skip the Code Next Time?', other: 'a texted code', home: 'the Portal', color: PORTAL_GREEN, ink: '#fff', tour: true };
 // the same words in a portal's own color (tour: on a wide screen the pop-up waits until the portal's tour is done)
 export const portalWords = (job) => ({ ...PK_WORDS, color: portalColor(job) });
-export const PK_OFFER = (base, w = PK_WORDS) => `<style>.nv-pk{box-sizing:border-box;width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:26px 22px 22px;border:0;border-radius:16px;background:#fff;color:#12161c;font:15px/1.5 Roboto,"Open Sans",Arial,sans-serif;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:auto}
+// pin: also offer a 6-digit PIN (Dec 22): on a computer as a second button, and alone where Face ID / fingerprint can't work
+export const PK_OFFER = (base, w = PK_WORDS, pin = false) => `<style>.nv-pk{box-sizing:border-box;width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:26px 22px 22px;border:0;border-radius:16px;background:#fff;color:#12161c;font:15px/1.5 Roboto,"Open Sans",Arial,sans-serif;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:auto}
 .nv-pk::backdrop{background:rgba(10,13,18,.62)}.nv-pk [hidden]{display:none!important}.nv-pk svg{display:block;width:52px;height:52px;margin:0 auto 12px;color:${w.color}}
 .nv-pk h2{margin:0 0 8px;padding:0;border:0;color:#12161c;font:700 21px/1.25 Roboto,"Open Sans",Arial,sans-serif;letter-spacing:0;text-transform:none}.nv-pk p{margin:0;color:#3d4650;font:inherit}.nv-pk p.e{margin-top:12px;color:#b3261e}
 .nv-pk button{display:block;width:100%;min-height:48px;margin:10px 0 0;padding:0 18px;border-radius:999px;border:1px solid #c3cad1;background:#fff;color:#12161c;font:600 16px Roboto,"Open Sans",Arial,sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}
-.nv-pk button.o{margin-top:20px;background:${w.color};border-color:${w.color};color:${w.ink}}.nv-pk button:focus-visible{outline:2px solid ${w.color};outline-offset:2px}.nv-pk button[disabled]{opacity:.6}</style>
+.nv-pk button.o{margin-top:20px;background:${w.color};border-color:${w.color};color:${w.ink}}.nv-pk button:focus-visible{outline:2px solid ${w.color};outline-offset:2px}.nv-pk button[disabled]{opacity:.6}
+.nv-pk a.p{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:48px;margin:10px 0 0;padding:0 18px;border-radius:999px;border:1px solid #c3cad1;background:#fff;color:#12161c;font:600 16px Roboto,"Open Sans",Arial,sans-serif;text-decoration:none}
+.nv-pk a.p.o{margin-top:20px;background:${w.color};border-color:${w.color};color:${w.ink}}.nv-pk a.p:focus-visible{outline:2px solid ${w.color};outline-offset:2px}</style>
 <dialog class="nv-pk" data-pk aria-labelledby="nv-pk-h" aria-describedby="nv-pk-p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8.5 9v1.2M15.5 9v1.2M12 9v3.6h-.9M8.8 15.4c1.8 1.6 4.6 1.6 6.4 0"/></svg>
 <h2 id="nv-pk-h" data-pk-h>${w.title}</h2><p id="nv-pk-p" data-pk-msg role="status">Sign in on this device with your face, fingerprint, or device PIN.</p><p class="e" data-pk-err role="alert" hidden></p>
-<button type="button" class="o" data-pk-add>Set Up Face ID or Fingerprint</button><button type="button" data-pk-later>Not Now</button></dialog>${PK_JS(base, w)}`;
+<button type="button" class="o" data-pk-add>Set Up Face ID or Fingerprint</button>${pin ? `<a class="p" data-pk-pin href="${base}_passkey#pin" hidden>Set Up a 6-Digit PIN</a>` : ''}<button type="button" data-pk-later>Not Now</button></dialog>${PK_JS(base, w)}`;
 // the page behind the Face ID / Fingerprint button in the agent bar. here: this browser already has one, so there is nothing to add
-export function passkeyPage(base, mine, added, here, w = PK_WORDS) {
-  return page('Face ID / Fingerprint', `<p class="kicker">${w.kicker}</p><h1>${added ? 'You&rsquo;re All Set' : 'Face ID / Fingerprint'}</h1>
+// pin: the 6-digit PIN part (functions/_lib/pins.js), shown under the passkeys (Dec 22)
+export function passkeyPage(base, mine, added, here, w = PK_WORDS, pin = '') {
+  if (pin) w = { ...w, alt: 'set a 6-digit PIN below instead' };
+  return page('Face ID & PIN', `<p class="kicker">${w.kicker}</p><h1>${added ? 'You&rsquo;re All Set' : 'Face ID, Fingerprint, and PIN'}</h1>
   <p>${added ? `Next time, sign in on this device with your face, fingerprint, or device PIN. You can still use ${w.other} too.`
     : `Sign in with your face, fingerprint, or device PIN instead of ${w.other}. It stays on your device and is never sent to this website.`}</p>
   ${mine.length ? `<ul class="keys">${mine.map((k) => `<li><span>${esc(k.device)}<small>${k.last_used ? `Last used ${when(k.last_used)}` : `Added ${when(k.created)}`}</small></span>
     <form method="post" action="${base}_passkey"><input type="hidden" name="act" value="remove"><input type="hidden" name="id" value="${k.id}"><button type="submit" class="line" aria-label="Remove ${esc(k.device)}">Remove</button></form></li>`).join('')}</ul>` : ''}
   ${added ? `<form method="get" action="${base}"><button type="submit">Go to ${w.home}</button></form>`
     : `${here && mine.length ? '' : `<div class="alt" data-pk hidden><button type="button" data-pk-add>${mine.length ? 'Add This Device' : 'Set Up Face ID or Fingerprint'}</button><p class="err" data-pk-err role="alert" hidden></p></div>`}
-  <p class="help" data-pk-none hidden>This browser can&rsquo;t use Face ID or fingerprint. Keep signing in with ${w.other}.</p>
+  <p class="help" data-pk-none hidden>This browser can&rsquo;t use Face ID or fingerprint. ${pin ? `Set a 6-digit PIN below instead, or keep signing in with ${w.other}.` : `Keep signing in with ${w.other}.`}</p>
+  ${pin}
   <p class="help"><a href="${base}">&larr; Back to ${w.home}</a></p>`}${PK_JS(base, w)}`);
 }
 export const PK_JS = (base, w = PK_WORDS) => `<script>(function(){
 var box=document.querySelector('[data-pk]'),none=document.querySelector('[data-pk-none]');if(!box)return;
-var err=box.querySelector('[data-pk-err]'),add=box.querySelector('[data-pk-add]'),go=box.querySelector('[data-pk-in]'),later=box.querySelector('[data-pk-later]'),msg=box.querySelector('[data-pk-msg]');
-function no(){if(none)none.hidden=false}
-function done(j){if(!msg)return void(location.href=j.to);box.querySelector('[data-pk-h]').innerHTML='You&rsquo;re All Set';msg.textContent='Next time, sign in on this device with your face, fingerprint, or device PIN.';add.hidden=true;later.textContent='Go to ${w.home}';later.className='o';later.focus()}
+var err=box.querySelector('[data-pk-err]'),add=box.querySelector('[data-pk-add]'),go=box.querySelector('[data-pk-in]'),later=box.querySelector('[data-pk-later]'),msg=box.querySelector('[data-pk-msg]'),pin=box.querySelector('[data-pk-pin]'),fin=false;
+// no Face ID / fingerprint here: the page says so, and the pop-up offers only the PIN (Dec 22)
+function no(){if(none)none.hidden=false;if(pin&&later){add.hidden=true;pin.hidden=false;pin.className='p o';msg.textContent='Set a 6-digit PIN for this browser, and sign in with it instead of ${w.other}.';show()}}
+function done(j){fin=true;if(!msg)return void(location.href=j.to);if(pin)pin.hidden=true;box.querySelector('[data-pk-h]').innerHTML='You&rsquo;re All Set';msg.textContent='Next time, sign in on this device with your face, fingerprint, or device PIN.';add.hidden=true;later.textContent='Go to ${w.home}';later.className='o';later.focus()}
 // the portal's tour starts by itself on a computer's first visit: wait until it is done
 function show(){if(!later)return void(box.hidden=false);if(!box.showModal)return;var t;function seen(){try{return localStorage.getItem('novakgs-portal-tour-v1')==='1'}catch(e){return true}}
  if(${!w.tour}||matchMedia('(max-width:860px)').matches||seen())box.showModal();else t=setInterval(function(){if(seen()){clearInterval(t);box.showModal()}},500)}
 var P=window.PublicKeyCredential;
 if(!P||!P.isUserVerifyingPlatformAuthenticatorAvailable)return no();
-P.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){if(ok)show();else no()},no);
+P.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){if(!ok)return no();if(pin&&matchMedia('(pointer:fine)').matches)pin.hidden=false;show()},no);
 function un(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)})}
 function b(x){var s='';new Uint8Array(x).forEach(function(c){s+=String.fromCharCode(c)});return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}
-function call(d){return fetch(${JSON.stringify(base)}+'_pk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){if(j.error)throw {say:j.error};return j})}
+function call(d){return fetch(${JSON.stringify(base)}+'_pk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json().catch(function(){throw {say:'The site didn&rsquo;t answer as expected ('+r.status+'). Reload the page and try again.'}})}).then(function(j){if(j.error)throw {say:j.error};return j})}
+// Dec 22: say what went wrong instead of one message for everything, and note it in the site's log so it can be fixed
+var alt=${JSON.stringify(w.alt || '')}||'use ${w.other}',S={NotAllowedError:'Canceled or timed out. Try again, or '+alt+'.',
+ NotSupportedError:'This device or browser can&rsquo;t make a Face ID or fingerprint key for this site. Please '+alt+'.',
+ SecurityError:'This browser blocked it for this address. Open the site at novakgs.com in Chrome, Edge, or Safari and try again, or '+alt+'.',
+ AbortError:'That was stopped before it finished. Try again, or '+alt+'.',
+ NotReadableError:'Your device&rsquo;s sign-in (Windows Hello, Face ID, or fingerprint) didn&rsquo;t answer. Make sure it&rsquo;s set up, then try again, or '+alt+'.',
+ UnknownError:'Your device&rsquo;s sign-in (Windows Hello, Face ID, or fingerprint) didn&rsquo;t answer. Make sure it&rsquo;s set up, then try again, or '+alt+'.',
+ ConstraintError:'This device can&rsquo;t check your face, fingerprint, or device PIN. Set that up in its settings first, or '+alt+'.'};
 function run(btn,f){btn.addEventListener('click',function(){btn.disabled=true;err.hidden=true;f().then(done).catch(function(e){btn.disabled=false;
- err.innerHTML=e&&e.say?e.say:e&&e.name==='NotAllowedError'?'Canceled or timed out. Try again, or use ${w.other}.':'That didn&rsquo;t work. Please try again, or use ${w.other}.';err.hidden=false})})}
+ var n=e&&e.name||(e===0?'NoPublicKey':typeof e);if(!(e&&e.say))fetch(${JSON.stringify(base)}+'_pk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({step:'fail',what:btn===add?'add':'sign-in',name:String(n).slice(0,40),msg:String(e&&e.message||'').slice(0,200)})}).catch(function(){});
+ err.innerHTML=e&&e.say?e.say:S[n]||'That didn&rsquo;t work on this device ('+String(n).replace(/[^A-Za-z]/g,'')+'). Please try again, or '+alt+'.';err.hidden=false})})}
 if(later)later.addEventListener('click',function(){box.close()});
-if(later)box.addEventListener('close',function(){if(!add.hidden)call({step:'later'}).catch(function(){})});
+if(later)box.addEventListener('close',function(){if(!fin)call({step:'later'}).catch(function(){})});
 if(go)run(go,function(){return call({step:'login-start'}).then(function(o){return navigator.credentials.get({publicKey:{challenge:un(o.challenge),rpId:o.rpId,allowCredentials:(o.allow||[]).map(function(x){return{type:'public-key',id:un(x),transports:['internal']}}),userVerification:'required',timeout:120000}})})
  .then(function(c){var r=c.response;return call({step:'login',id:b(c.rawId),clientData:b(r.clientDataJSON),authData:b(r.authenticatorData),sig:b(r.signature)})})});
 if(add)run(add,function(){var dup=function(e){if(e&&e.name==='InvalidStateError')return call({step:'here'});throw e};return call({step:'add-start'}).then(function(o){return navigator.credentials.create({publicKey:{challenge:un(o.challenge),rp:{id:o.rpId,name:'Novak Geospatial Solutions'},
  user:{id:new TextEncoder().encode(o.user),name:o.name,displayName:o.display},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],attestation:'none',timeout:120000,
- excludeCredentials:o.have.map(function(x){return{type:'public-key',id:un(x)}}),authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'}}})})
- .then(function(c){var r=c.response,k=r.getPublicKey&&r.getPublicKey();if(!k)throw 0;return call({step:'add',id:b(c.rawId),clientData:b(r.clientDataJSON),authData:b(r.getAuthenticatorData()),spki:b(k),alg:r.getPublicKeyAlgorithm()})}).catch(dup)});
+ excludeCredentials:o.have.map(function(x){return{type:'public-key',id:un(x)}}),authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'preferred',requireResidentKey:false,userVerification:'required'}}})})
+ .then(function(c){var r=c.response,k=r.getPublicKey&&r.getPublicKey();return call({step:'add',id:b(c.rawId),clientData:b(r.clientDataJSON),att:b(r.attestationObject),authData:r.getAuthenticatorData?b(r.getAuthenticatorData()):'',spki:k?b(k):'',alg:r.getPublicKeyAlgorithm?r.getPublicKeyAlgorithm():0})}).catch(dup)});
 })();</script>`;
 
 // ---------------------------------------------------------------------------------------------- changes
@@ -808,7 +912,10 @@ export async function applyChange(env, mode, job, f, { who, role, selfId }) {
   } else if (act === 'off' || act === 'on') {
     // turning off also bumps the sign-in number, so the agent's current sign-in ends at once
     await d.prepare(`UPDATE ${mode.P}agents SET status = ?, epoch = epoch + ? WHERE id = ?`).bind(act, act === 'off' ? 1 : 0, a.id).run();
-    if (act === 'off') await d.prepare(`DELETE FROM ${mode.P}passkeys WHERE portal = ? AND agent = ?`).bind(job, a.id).run();
+    if (act === 'off') {
+      await d.prepare(`DELETE FROM ${mode.P}passkeys WHERE portal = ? AND agent = ?`).bind(job, a.id).run();
+      await d.prepare(`DELETE FROM ${mode.P}pins WHERE portal = ? AND agent = ?`).bind(job, a.id).run();
+    }
     what = `${a.name}: turned ${act}`;
   } else if (act === 'role' && role === 'novak') {
     const to = a.role === 'admin' ? 'agent' : 'admin';

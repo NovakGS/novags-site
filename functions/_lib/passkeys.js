@@ -46,15 +46,61 @@ const importKey = (spki, alg) => {
   return crypto.subtle.importKey('spki', spki, ALGS[alg], false, ['verify']);
 };
 
-// a new passkey: returns what to store
-export async function checkNewKey({ id, authData, spki, alg }, host) {
-  const a = unb64u(authData), cred = unb64u(id);
+// Just enough CBOR to read a passkey's attestation and its COSE public key (maps, arrays, numbers, byte and text strings).
+// Dec 22 2026: some browsers (older Firefox and Safari, some Windows set-ups) don't hand over the key in SPKI form
+// (getPublicKey) or the authenticator data on their own, so the site reads them from the attestation instead.
+function cbor(buf) {
+  let p = 0;
+  const take = (n) => { if (p + n > buf.length) throw new Error('short CBOR'); const v = buf.subarray(p, p + n); p += n; return v; };
+  const len = (ai) => {
+    if (ai < 24) return ai;
+    const b = take(ai === 24 ? 1 : ai === 25 ? 2 : ai === 26 ? 4 : 0);
+    if (!b.length) throw new Error('bad CBOR length');
+    return b.reduce((n, x) => n * 256 + x, 0);
+  };
+  const item = (depth) => {
+    if (depth > 8) throw new Error('CBOR too deep');
+    const h = take(1)[0], mt = h >> 5, n = len(h & 31);
+    if (mt === 0) return n;
+    if (mt === 1) return -1 - n;
+    if (mt === 2) return take(n);
+    if (mt === 3) return new TextDecoder().decode(take(n));
+    if (mt === 4) { const a = []; for (let i = 0; i < n; i++) a.push(item(depth + 1)); return a; }
+    if (mt === 5) { const m = new Map(); for (let i = 0; i < n; i++) { const k = item(depth + 1); m.set(k, item(depth + 1)); } return m; }
+    if (mt === 7 && (h & 31) < 24) return n === 21 ? true : n === 20 ? false : null;
+    throw new Error('unsupported CBOR');
+  };
+  const v = item(0);
+  return { v, end: p };
+}
+// a COSE key (from the authenticator data) as SPKI bytes and its algorithm
+async function coseToSpki(m) {
+  const alg = m.get(3);
+  let jwk;
+  if (alg === -7 && m.get(1) === 2 && m.get(-1) === 1) jwk = { kty: 'EC', crv: 'P-256', x: b64u(m.get(-2)), y: b64u(m.get(-3)) };
+  else if (alg === -257 && m.get(1) === 3) jwk = { kty: 'RSA', n: b64u(m.get(-1)), e: b64u(m.get(-2)) };
+  else throw new Error('unsupported key');
+  const k = await crypto.subtle.importKey('jwk', { ...jwk, ext: true }, ALGS[String(alg)], true, ['verify']);
+  return { spki: new Uint8Array(await crypto.subtle.exportKey('spki', k)), alg };
+}
+
+// a new passkey: returns what to store. att: the attestation object, used when authData or spki didn't come on their own
+export async function checkNewKey({ id, authData, spki, alg, att }, host) {
+  let a = authData ? unb64u(authData) : null;
+  if (!a) {
+    const o = cbor(unb64u(att)).v;
+    a = o instanceof Map && o.get('authData');
+    if (!(a instanceof Uint8Array)) throw new Error('no authenticator data');
+  }
+  const cred = unb64u(id);
   const { flags, count } = await readAuthData(a, host);
   if (!(flags & 64) || a.length < 55) throw new Error('no key in authenticator data');
   const n = (a[53] << 8) | a[54];
   if (!n || n > 1023 || !same(a.subarray(55, 55 + n), cred)) throw new Error('key id mismatch');
-  await importKey(unb64u(spki), String(alg));
-  return { cred: b64u(cred), spki: b64u(unb64u(spki)), alg: Number(alg), count };
+  let key = spki ? unb64u(spki) : null, kalg = Number(alg);
+  if (!key) ({ spki: key, alg: kalg } = await coseToSpki(cbor(a.subarray(55 + n)).v));
+  await importKey(key, String(kalg));
+  return { cred: b64u(cred), spki: b64u(key), alg: kalg, count };
 }
 
 // ECDSA signatures arrive as DER; WebCrypto wants r and s, 32 bytes each

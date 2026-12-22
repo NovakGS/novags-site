@@ -96,7 +96,7 @@ function table(rows, back = 'list') {
   return `<div class="card"><table><thead><tr><th>Request</th><th>Package</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(({ job, ref, rec, review, card }) => {
     const o = rec.order;
     return `<tr><td><b>${esc(title(o))}</b><div class="muted">${esc([o.name, o.company].filter(Boolean).join(', '))}</div><div class="muted">${esc(number(rec))} · ${when(rec.at)}${rec.admin ? ' · sent from your admin view' : ''}</div></td>
-      <td>${esc(String(o.pkg || '').split(' (')[0])}${o.addOn3d ? ' + 3D' : ''}<div class="muted">${[o.acres && `${esc(o.acres)} acres`, o.estimate && `estimate ${esc(o.estimate)}`].filter(Boolean).join(' · ')}</div></td>
+      <td>${esc(String(o.pkg || '').split(' (')[0])}${o.addOn3d ? ' + 3D' : ''}<div class="muted">${[o.acres && `${esc(o.acres)} acres`, o.estimate && `estimate ${esc(o.estimate)}`].filter(Boolean).join(' · ')}</div>${signedText(o) ? `<div class="muted">Listing signed: ${esc(signedText(o))}</div>` : ''}</td>
       <td>${review ? (review.made ? `PDF made ${when(review.made)}` : `Review saved ${when(review.saved)}`) : 'New'}${sowCardName(job, review, card) ? '<div class="muted">In Progress on the portal</div>' : ''}${rec.sharepoint && rec.sharepoint.ok ? '' : '<div class="muted">Not in SharePoint</div>'}</td>
       <td><div class="acts"><a class="pill o" href="${reviewPath(job, ref)}">Review</a>${delBtn(job, ref, rec, card, back, sowCardName(job, review, card))}</div></td></tr>`;
   }).join('') || '<tr><td colspan="4" class="muted">No requests yet.</td></tr>'}</tbody></table></div>${rows.length ? DELETE_UI : ''}`;
@@ -126,6 +126,13 @@ const CSS = `<style>
 </style>`;
 const inp = (id, label, extra = '', cls = '') => `<label class="${cls}">${label}<input id="${id}" autocomplete="off" ${extra}></label>`;
 const tick = (id, label) => `<label class="t"><input type="checkbox" id="${id}">${label}</label>`;
+// Listing status and timing from the Step 1 form, for flight planning (Gregg, Dec 22: "asks if the listing agent already has
+// the listing signed to them, or if not, what the estimated timeline would be")
+const signedText = (o) => (o.listingSigned === 'Yes, Signed' ? 'Yes' : o.listingSigned === 'Not Yet' ? `Not yet${o.signTimeline ? `, expected ${o.signTimeline.toLowerCase()}` : ''}` : '');
+function timingCard(o) {
+  const rows = [['Listing signed to the agent', signedText(o) || 'Not asked (sent before Dec 22)'], ['Listing status', o.listStatus], ['Target listing date', o.listDate]].filter(([, v]) => v);
+  return `<div class="card" style="max-width:900px;margin-bottom:16px;padding:16px"><h2 style="margin-top:0">Listing and Timing</h2><table><tbody>${rows.map(([k, v]) => `<tr><td class="muted" style="width:40%">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</tbody></table></div>`;
+}
 function reviewPage(job, ref, rec, review, card, env = {}) {
   const o = rec.order, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
   const discount = PRICES.agreed_discounts.find((x) => x.source === `client:${job}` && today <= x.through) || null;
@@ -134,6 +141,7 @@ function reviewPage(job, ref, rec, review, card, env = {}) {
     portal: PORTAL_BY_JOB[job] ? `${PORTAL_BY_JOB[job].admin}’s company` : '' };
   return `${CSS}<p class="muted"><a href="/clients/admin/requests/">← All Quote Requests</a></p><h1>${esc(title(o))}</h1>
   <p class="sub">${esc(number(rec))} · sent ${when(rec.at)}${rec.admin ? ' from your admin view' : ''} · client saw ${esc(o.estimate || 'no estimate')}${review ? ` · review saved ${when(review.saved)}` : ''}</p>
+  ${timingCard(o)}
   <form id="review" class="sow" novalidate>
     <div class="card"><h2>1. Contact (Signs the PDF)</h2><div class="g">${inp('name', 'Contact name')}${inp('company', 'Company')}${inp('email', 'Email', 'type="email"')}${inp('phone', 'Phone', 'type="tel"')}</div></div>
     <div class="card"><h2>2. Property and Land Access</h2><div class="g">
