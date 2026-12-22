@@ -45,10 +45,14 @@ function at(o, acres, pct = 0) {       // discounted rates are rounded down to t
   const c = (v) => Math.floor(v * (100 - pct) + 1e-6) / 100;
   return whole(c(o.base) + c(o.rate) * acres);
 }
+// a package plus the 3D map never costs more than 'Experience' at the same acreage (Gregg, Dec 22); pct as in at()
+function add3d(B, pkg, acres, pct = 0) {
+  return Math.max(0, Math.min(at(B.map3d, acres, pct), at(B.packages.p3, acres, pct) - at(B.packages[pkg], acres, pct)));
+}
 // the portal's "Estimated Total, Before Discounts" for the same choices
 export function estimate(B, o, acres) {
   let t = at(B.packages[o.package], acres);
-  if (o.map3d && o.package !== 'p3') t += at(B.map3d, acres);
+  if (o.map3d && o.package !== 'p3') t += add3d(B, o.package, acres);
   if (o.skip_see && o.package !== 'base') t -= whole(at(B.packages.base, acres) * B.skip_see_share);
   else if (o.no_ground) t -= B.no_ground_credit;
   return t;
@@ -67,8 +71,9 @@ export function price(B, o, acres) {
   const deal = !!o.exp_at_read && pkg === 'p3';
   if (deal) net = Math.min(net, at(B.packages.p1, acres, pct));
   if (o.map3d && pkg !== 'p3') {
-    const a = at(B.map3d, acres);
-    lines.push(['3D Interactive Parcel Map', `${money(B.map3d.base)} + $${fix(B.map3d.rate)}/acre`, a]); before += a; net += at(B.map3d, acres, pct);
+    const a = own ? at(B.map3d, acres) : add3d(B, pkg, acres), held = a < at(B.map3d, acres);
+    lines.push(['3D Interactive Parcel Map', `${money(B.map3d.base)} + $${fix(B.map3d.rate)}/acre${held ? `, held to the ${quoted('Experience')} price` : ''}`, a]); before += a;
+    net += own ? at(B.map3d, acres, pct) : add3d(B, pkg, acres, pct);
   }
   const skip = !!o.skip_see && pkg !== 'base';
   if (skip) {

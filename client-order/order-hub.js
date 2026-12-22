@@ -228,13 +228,15 @@
   // ---- prices: a base for each listing plus a rate for each acre ----
   var PK = [
     { key: 'see', name: 'See', full: 'Listing Media', base: 199, rate: 3.40 },
-    { key: 'read', name: 'Read', full: 'Mapped & Measured', base: 499, rate: 5.00 },
-    { key: 'know', name: 'Know', full: 'Acreage & Buildability', base: 649, rate: 5.50 },
+    { key: 'read', name: 'Read', full: 'Mapped & Measured', base: 449, rate: 4.75 },
+    { key: 'know', name: 'Know', full: 'Acreage & Buildability', base: 649, rate: 6.75 },
     { key: 'exp', name: 'Experience', full: 'Recreation & Complete Land', base: 799, rate: 8.50 }
   ];
   var P3D = { base: 149, rate: 4.50 };
   var NO_GROUND = 50;
   function priceOf(o, ac) { return Math.round(o.base + o.rate * ac); }
+  // a package plus the 3D map never costs more than 'Experience' at the same acreage (Gregg, Dec 22)
+  function add3d(o, ac) { return Math.max(0, Math.min(priceOf(P3D, ac), priceOf(PK[3], ac) - priceOf(o, ac))); }
   function skipSee(ac) { return Math.round(priceOf(PK[0], ac) * 0.75); }
   function rateTxt(o) { return usd(o.base) + ' + $' + o.rate.toFixed(2) + '/acre'; }
   function acTxt(ac) { return (Math.round(ac * 100) / 100).toLocaleString('en-US') + ' acres'; }
@@ -909,7 +911,7 @@
     pord.querySelector('#oh-o3d').classList.toggle('dis', f.addOn3d.disabled);
     pord.querySelector('.oh-o3dn').innerHTML = is3dIncl ? 'Included with &lsquo;Experience&rsquo; the Land Package.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' : 'Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; the Land Packages to add it. &lsquo;Experience&rsquo; the Land Package already includes it.';
     pord.querySelector('#oh-psee').innerHTML = ac ? '&minus;' + usd(skipSee(ac)) : '&minus; 75% of &lsquo;See&rsquo; the Land Package';
-    pord.querySelector('#oh-p3d').textContent = is3dIncl ? 'Included' : ac ? '+' + usd(priceOf(P3D, ac)) : '+' + rateTxt(P3D);
+    pord.querySelector('#oh-p3d').textContent = is3dIncl ? 'Included' : ac ? '+' + usd(p ? add3d(p, ac) : priceOf(P3D, ac)) : '+' + rateTxt(P3D);
     f.skipSee.disabled = !p || p.key === 'see'; if (f.skipSee.disabled) f.skipSee.checked = false;
     pord.querySelector('#oh-osee').classList.toggle('dis', f.skipSee.disabled);
     f.noGroundPhotos.disabled = f.skipSee.checked; if (f.skipSee.checked) f.noGroundPhotos.checked = false;
@@ -919,7 +921,7 @@
       var pp = priceOf(p, ac); tot += pp;
       lines.push(['&lsquo;' + p.name + '&rsquo; the Land Package: ' + p.full + ' <small>' + acTxt(ac) + ' at ' + rateTxt(p) + '</small>', usd(pp)]);
       if (is3dIncl) lines.push(['3D Interactive Parcel Map', 'Included']);
-      else if (f.addOn3d.checked) { var a3 = priceOf(P3D, ac); tot += a3; lines.push(['3D Interactive Parcel Map', '+' + usd(a3)]); }
+      else if (f.addOn3d.checked) { var a3 = add3d(p, ac); tot += a3; lines.push(['3D Interactive Parcel Map' + (a3 < priceOf(P3D, ac) ? ' <small>held to the &lsquo;Experience&rsquo; the Land Package price</small>' : ''), '+' + usd(a3)]); }
       if (f.skipSee.checked) { var ss = skipSee(ac); tot -= ss; lines.push(['Leave out &lsquo;See&rsquo; the Land Package', '&minus;' + usd(ss)]); }
       if (f.noGroundPhotos.checked) { tot -= NO_GROUND; lines.push(['No ground-level photos', '&minus;' + usd(NO_GROUND)]); }
       pord.querySelector('#oh-tot').textContent = usd(tot);
@@ -1027,7 +1029,7 @@
   if (document.querySelector('script[src*="pricing-fp.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/';
   var s = document.createElement('script');
-  s.src = base + 'pricing-fp.js?v=20261222a';
+  s.src = base + 'pricing-fp.js?v=20261222b';
   document.body.appendChild(s);
 })();
 

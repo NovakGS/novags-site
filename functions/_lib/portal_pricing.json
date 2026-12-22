@@ -1,9 +1,9 @@
 {
-  "_source": "Land Package prices on the client portals (novakgs.com, client-order/order-hub.js), Dec 20 2026; Experience $799 + $8.50/acre from Dec 22 2026. Used for quotes made from a portal request. Real Estate Docs keeps re_pricing.json. If the website's prices change, change them here too.",
+  "_source": "Land Package prices on the client portals (novakgs.com, client-order/order-hub.js), Dec 20 2026; From Dec 22 2026: Read $449 + $4.75/acre, Know $649 + $6.75/acre, Experience $799 + $8.50/acre; a package plus the 3D map never costs more than Experience (Gregg). Used for quotes made from a portal request. Real Estate Docs keeps re_pricing.json. If the website's prices change, change them here too.",
   "packages": {
     "base": {"name": "See", "full": "Listing Media", "base": 199, "rate": 3.40},
-    "p1": {"name": "Read", "full": "Mapped & Measured", "base": 499, "rate": 5.00},
-    "p2": {"name": "Know", "full": "Acreage & Buildability", "base": 649, "rate": 5.50},
+    "p1": {"name": "Read", "full": "Mapped & Measured", "base": 449, "rate": 4.75},
+    "p2": {"name": "Know", "full": "Acreage & Buildability", "base": 649, "rate": 6.75},
     "p3": {"name": "Experience", "full": "Recreation & Complete Land", "base": 799, "rate": 8.50}
   },
   "map3d": {"base": 149, "rate": 4.50},

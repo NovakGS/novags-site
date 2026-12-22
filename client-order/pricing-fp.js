@@ -1,7 +1,7 @@
 /* show Travis's Pricing tab with the 15% Founding Partner discount applied. */
 (function () {
   var D = 0.85;
-  var R = [[199, 3.40], [499, 5.00], [649, 5.50], [799, 8.50], [149, 4.50]];
+  var R = [[199, 3.40], [449, 4.75], [649, 6.75], [799, 8.50], [149, 4.50]];
   function money(n, cents) {
     return '$' + (cents ? n.toFixed(n % 1 ? (Math.round(n * 100) % 1 ? 3 : 2) : 0) : Math.round(n).toLocaleString('en-US'));
   }
