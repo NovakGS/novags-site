@@ -415,6 +415,49 @@
       <a class="btn-primary" href="/samples/land-intel-listing/">Explore the Full Sample <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a class="btn-ghost" href="/land-intelligence/quote/">Request a Quote</a>
     </div>
+    <details class="cpo" id="company-portal">
+      <style>
+        .cpo { max-width: 1080px; margin: 22px auto 0; border: 1px solid var(--edge); border-left: 4px solid var(--orange); border-radius: 14px; background: var(--panel); text-align: left; }
+        .cpo > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 14px 18px; font-size: 16.5px; line-height: 1.4; color: var(--ink); }
+        .cpo > summary::-webkit-details-marker { display: none; }
+        .cpo > summary b { color: var(--orange); font-weight: 700; margin-right: 4px; }
+        .cpo > summary .cpo-t { flex: 1; }
+        .cpo > summary .cpo-chev { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--edge); color: var(--orange); transition: transform .2s; }
+        .cpo[open] > summary .cpo-chev { transform: rotate(180deg); }
+        .cpo > summary:hover .cpo-chev { border-color: var(--orange); }
+        .cpo > summary:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 12px; }
+        .cpo .cpo-body { padding: 4px 18px 22px; border-top: 1px solid var(--edge); }
+        .cpo .cpo-lead { max-width: 760px; margin: 18px auto 22px; text-align: center; color: var(--muted); font-size: 16.5px; line-height: 1.6; }
+        .cpo .cpo-wrap { display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; align-items: center; }
+        .cpo .cpo-shot { margin: 0; border: 1px solid var(--edge); border-radius: 12px; overflow: hidden; background: var(--solid); box-shadow: 0 14px 36px rgba(0,0,0,.28); }
+        .cpo .cpo-shot img { display: block; width: 100%; height: auto; }
+        .cpo .cpo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+        .cpo .cpo-list li { padding: 12px 14px; border: 1px solid var(--edge); border-left: 3px solid var(--orange); border-radius: 10px; background: var(--solid); }
+        .cpo .cpo-list b { display: block; margin-bottom: 3px; font-size: 15.5px; color: var(--ink); }
+        .cpo .cpo-list span { color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+        .cpo .cpo-list .cpo-off { background: rgba(232,113,26,.12); }
+        .cpo .cpo-list .cpo-off b { color: var(--orange); }
+        .cpo .cta-row { margin-top: 22px; }
+        @media (max-width: 860px) { .cpo .cpo-wrap { grid-template-columns: 1fr; } .cpo > summary { font-size: 15.5px; padding: 13px 14px; } .cpo .cpo-body { padding: 2px 14px 18px; } }
+      </style>
+      <summary><span class="cpo-t"><b>Brokerage or Firm?</b> Custom company portals + 10% discount on all listings</span><span class="cpo-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
+      <div class="cpo-body">
+      <p class="cpo-lead">Brokerages and repeat clients get a company portal: one page under your logo where your agents see how it works, check pricing, request a Land Intelligence Package, and open every finished listing.</p>
+          <div class="cpo-wrap">
+            <figure class="cpo-shot"><a href="/samples/company-portal/"><img src="/land-intelligence/img/company-portal-sample.webp" width="1200" height="675" alt="The sample company portal: How It Works, Pricing, What You Get, and Your Listing Pages tabs beside the request form" loading="lazy" decoding="async"></a></figure>
+            <ul class="cpo-list">
+              <li><b>Request in One Place</b><span>Agents request a Land Intelligence Package for any listing right from the portal, with the price estimate shown as they go.</span></li>
+              <li><b>Every Listing Together</b><span>Each finished listing page and MLS-ready media package is added to your Listings tab as it&rsquo;s delivered.</span></li>
+              <li><b>Under Your Brand</b><span>The portal and every listing page carry your logo and colors, styled to match your website.</span></li>
+              <li class="cpo-off"><b>10% Off Every Listing</b><span>Company portal clients get 10% off every Land Intelligence Package.</span></li>
+            </ul>
+          </div>
+          <div class="cta-row">
+            <a class="btn-primary" href="/samples/company-portal/">Explore the Sample Company Portal <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+      </div>
+      <script>(function(){var d=document.getElementById('company-portal');function o(){if(location.hash==='#company-portal'&&d){d.open=true;}}o();window.addEventListener('hashchange',o);})();</script>
+    </details>
     <div class="hv-split">
       <div class="hv-text">
         <p class="hv-lede">Every Novak|GS Land Intelligence Package is delivered on a hosted interactive website for desktop and mobile browsing of all maps, media, and reports.</p>
@@ -467,38 +510,6 @@
         <div class="ph-body"><div class="ph-scr"><div class="ph-top" aria-hidden="true"><span>9:41</span><svg viewBox="0 0 46 14" fill="currentColor"><rect x="0" y="9" width="2.6" height="5" rx=".8"/><rect x="4" y="6.5" width="2.6" height="7.5" rx=".8"/><rect x="8" y="3.5" width="2.6" height="10.5" rx=".8"/><rect x="12" y=".5" width="2.6" height="13.5" rx=".8"/><rect x="22" y="1.5" width="20" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="24" y="3.5" width="14" height="7" rx="1.4"/><rect x="43.2" y="5" width="1.8" height="4" rx=".9"/></svg></div><img src="/land-intelligence/img/sighting-phone-540.webp" srcset="/land-intelligence/img/sighting-phone-540.webp 540w, /land-intelligence/img/sighting-phone-1080.webp 1080w" sizes="(max-width: 760px) 44vw, 300px" width="1080" height="1816" alt="The Novak|GS map on a phone: a confirmed deer sighting from the night thermal flight, with its thermal photo" loading="lazy" decoding="async"><div class="ph-bar" aria-hidden="true"><div class="ph-url"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>novakgs.com</div><div class="ph-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 9v6M9 12h6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></div><div class="ph-home"></div></div></div></div>
         <figcaption>Thermal Deer Sightings</figcaption>
       </figure>
-    </div>
-  </section>
-
-  <section class="section show cpo" id="company-portal" aria-labelledby="company-portal-h">
-    <style>
-      .cpo .cpo-lead { max-width: 760px; margin: 0 auto 26px; text-align: center; color: var(--muted); font-size: 17px; line-height: 1.6; }
-      .cpo .cpo-wrap { display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; align-items: center; }
-      .cpo .cpo-shot { margin: 0; border: 1px solid var(--edge); border-radius: 14px; overflow: hidden; background: var(--solid); box-shadow: 0 18px 46px rgba(0,0,0,.35); }
-      .cpo .cpo-shot img { display: block; width: 100%; height: auto; }
-      .cpo .cpo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-      .cpo .cpo-list li { padding: 14px 16px; border: 1px solid var(--edge); border-left: 3px solid var(--orange); border-radius: 10px; background: var(--panel); }
-      .cpo .cpo-list b { display: block; margin-bottom: 3px; font-size: 16px; color: var(--ink); }
-      .cpo .cpo-list span { color: var(--muted); font-size: 15px; line-height: 1.5; }
-      .cpo .cpo-list .cpo-off { border-left-color: var(--orange); background: rgba(232,113,26,.12); }
-      .cpo .cpo-list .cpo-off b { color: var(--orange); }
-      .cpo .cta-row { margin-top: 26px; }
-      @media (max-width: 860px) { .cpo .cpo-wrap { grid-template-columns: 1fr; } }
-    </style>
-    <p class="kicker">For Brokerages and Repeat Clients</p>
-    <h2 id="company-portal-h">Your Own Company Portal</h2>
-    <p class="cpo-lead">Brokerages and repeat clients get a company portal: one page under your logo where your agents see how it works, check pricing, request a Land Intelligence Package, and open every finished listing.</p>
-    <div class="cpo-wrap">
-      <figure class="cpo-shot"><a href="/samples/company-portal/"><img src="/land-intelligence/img/company-portal-sample.webp" width="1200" height="675" alt="The sample company portal: How It Works, Pricing, What You Get, and Your Listing Pages tabs beside the request form" loading="lazy" decoding="async"></a></figure>
-      <ul class="cpo-list">
-        <li><b>Request in One Place</b><span>Agents request a Land Intelligence Package for any listing right from the portal, with the price estimate shown as they go.</span></li>
-        <li><b>Every Listing Together</b><span>Each finished listing page and MLS-ready media package is added to your Listings tab as it&rsquo;s delivered.</span></li>
-        <li><b>Under Your Brand</b><span>The portal and every listing page carry your logo and colors, styled to match your website.</span></li>
-        <li class="cpo-off"><b>10% Off Every Listing</b><span>Company portal clients get 10% off every Land Intelligence Package.</span></li>
-      </ul>
-    </div>
-    <div class="cta-row">
-      <a class="btn-primary" href="/samples/company-portal/">Explore the Sample Company Portal <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     </div>
   </section>
 
