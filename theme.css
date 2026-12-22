@@ -125,6 +125,7 @@ html[data-theme="dark"] .ns-results .ns-all { border-top-color: rgba(255,255,255
 .ns-results .ns-all:hover { text-decoration: underline; }
 .ns-results .ns-none { margin: 0; padding: 12px; font-size: 14px; line-height: 1.5; color: #46515d; }
 html[data-theme="dark"] .ns-results .ns-none { color: #bec6ce; }
+@media (min-width: 961px) and (max-width: 1100px) { .nav-search input { width: 106px; padding-right: 10px; } .band-nav nav { column-gap: 13px; } }
 @media (max-width: 960px) {
   .nav-search input { display: none; }
   .nav-search .ns-btn { position: static; transform: none; width: auto; height: auto; padding: 10px 0; border-radius: 0; color: #c9d0d7; font-size: 14px; font-weight: 500; }
