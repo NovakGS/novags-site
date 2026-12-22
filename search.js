@@ -4,7 +4,7 @@
    Phones (header at 960px and under): a Search button in the menu row that opens a full-width search sheet.
    Enter opens the top result when the search is that page's name; otherwise the /search/ page. */
 (function () {
-  var IDX = '/search-index.json?v=20261222a', data = null, loading = null;
+  var IDX = '/search-index.json?v=20261222b', data = null, loading = null;
   function load() {
     if (data) return Promise.resolve(data);
     if (!loading) loading = fetch(IDX).then(function (r) { return r.json(); }).then(function (j) {
