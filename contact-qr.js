@@ -111,7 +111,7 @@
     var q = window.qrcode(0, 'M');
     q.addData(text, 'Byte');
     q.make();
-    return q.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
+    return q.createSvgTag({ cellSize: 6, margin: 24, scalable: true }); // 4-module quiet zone, as on the sample listing
   }
 
   var css = '.nvqr-bg{position:fixed;inset:0;z-index:2147483000;background:rgba(10,13,18,.55);display:flex;align-items:center;justify-content:center;padding:20px}'
