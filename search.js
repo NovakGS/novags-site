@@ -90,6 +90,15 @@
 
     function open() { f.classList.add('open'); document.documentElement.classList.add('ns-lock'); setTimeout(function () { inp.focus(); }, 30); load().catch(function () {}); }
     function close() { f.classList.remove('open'); document.documentElement.classList.remove('ns-lock'); box.hidden = true; inp.setAttribute('aria-expanded', 'false'); if (phone.matches) btn.focus(); }
+    /* results sit under the field; fixed, because the header band clips anything that hangs below it */
+    function place() {
+      if (phone.matches) { box.style.top = box.style.right = ''; return; }
+      var r = inp.getBoundingClientRect();
+      box.style.top = Math.round(r.bottom + 12) + 'px';
+      box.style.right = Math.max(16, Math.round(window.innerWidth - r.right)) + 'px';
+    }
+    window.addEventListener('resize', function () { if (!box.hidden) place(); });
+    window.addEventListener('scroll', function () { if (!box.hidden && !phone.matches) place(); }, { passive: true });
     function items() { return box.querySelectorAll('a.ns-item'); }
     function mark(i) { var a = items(); cur = i; for (var k = 0; k < a.length; k++) a[k].setAttribute('aria-selected', k === i ? 'true' : 'false'); if (a[i]) a[i].scrollIntoView({ block: 'nearest' }); }
     function render() {
@@ -104,8 +113,8 @@
           h += '<a class="ns-item" role="option" aria-selected="false" href="' + esc(r.p.u) + '"><b>' + esc(r.p.t) + '</b><span>' + snippet(r.p, q) + '</span></a>';
         });
         if (last.length) h += '<a class="ns-all" href="/search/?q=' + encodeURIComponent(q) + '">See All Results (' + last.length + ') ' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>';
-        box.innerHTML = h; box.hidden = false; inp.setAttribute('aria-expanded', 'true');
-      }).catch(function () { box.innerHTML = '<p class="ns-none">Search isn&rsquo;t available right now. Press Enter to try the search page.</p>'; box.hidden = false; });
+        box.innerHTML = h; box.hidden = false; place(); inp.setAttribute('aria-expanded', 'true');
+      }).catch(function () { box.innerHTML = '<p class="ns-none">Search isn&rsquo;t available right now. Press Enter to try the search page.</p>'; box.hidden = false; place(); });
     }
     var tm; inp.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(render, 90); });
     inp.addEventListener('focus', function () { load().catch(function () {}); if (inp.value.trim()) render(); });

@@ -74,7 +74,7 @@ OUTSIDE = {
         'and one zip of them all.'),
 }
 
-SKIP_TAGS = {'script', 'style', 'noscript', 'svg', 'header', 'footer', 'nav', 'template', 'iframe', 'button', 'form', 'select', 'video', 'audio'}
+SKIP_TAGS = {'title', 'script', 'style', 'noscript', 'svg', 'header', 'footer', 'nav', 'template', 'iframe', 'button', 'form', 'select', 'video', 'audio'}
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
 
 
