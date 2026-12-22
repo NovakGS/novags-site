@@ -356,3 +356,19 @@ a.oh-big:hover .ohm-stage{border-color:var(--or)}
 .ip-w{padding:10px 12px;border:1.5px dashed var(--edge,#c9ced5);border-radius:10px}
 .ip-ad{margin:10px 0 0;font-size:12.5px;color:#8a5a00;background:#fff6e0;border-radius:8px;padding:6px 10px}
 @media (max-width:560px){.ip-q{grid-template-columns:1fr}}
+/* Gregg, Dec 22: company portal header shorter, with the title text centered on the logo beside it.
+   The Founding Partner pill sits beside "Company Portal" instead of above it. */
+@media (min-width:761px){
+  #uch.uch .uch-row{padding-top:10px;padding-bottom:10px}
+  #uch.uch .uch-pair{--lh:52px}
+  #uch.uch .uch-t{display:grid!important;grid-template-columns:max-content max-content;justify-content:start;align-content:center;align-self:stretch;column-gap:16px;row-gap:2px}
+  #uch.uch .uch-t .oh-ttl{grid-column:1;grid-row:1;font-size:27px}
+  #uch.uch .uch-t .oh-sttl{grid-column:1 / -1;grid-row:2;margin:0}
+  #uch.uch .uch-t .for{grid-column:2!important;grid-row:1!important;align-self:center!important;justify-self:start!important;margin:0!important}
+  #uch.uch .uch-act{align-self:center}
+  #uch.uch .uch-act .uch-nlogo.oh-nr img{height:50px}
+}
+@media (max-width:760px){
+  #uch.uch .uch-row{padding-top:10px;padding-bottom:10px;row-gap:8px}
+  #uch.uch .uch-t{gap:4px}
+}
