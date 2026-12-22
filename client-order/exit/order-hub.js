@@ -705,7 +705,8 @@
       '<p class="body">Every Land Intelligence Package delivered for EXIT Professional Real Estate is in the pane to the right, each with a link to its customer-facing listing page. New listings are added as they&rsquo;re finished.</p><p class="body oh-ulb"><b>These are the links that will be posted under your listings&rsquo; web addresses.</b></p></section>';
 
     var PJ = Array.isArray(window.NV_PROJECTS) ? window.NV_PROJECTS : [];
-    if (PJ.length) {
+    // an empty In Progress section too, for visitors who may see quotes, so the Menu's link lands somewhere (Gregg, Dec 22)
+    if (PJ.length || Array.isArray(window.NV_PROJECTS) || /^\/samples\//.test(location.pathname)) {
       var ipx = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
       var ipMap = function (rings) {
         if (!Array.isArray(rings) || !rings.length) return '';
@@ -747,7 +748,7 @@
       ip.className = 'sec oh-ip';
       ip.innerHTML = '<p class="kick">In Progress</p><h2>Quotes &amp; Projects in Progress</h2>' +
         '<p class="body">Quotes waiting on your review and Land Intelligence Packages being made. Once a Land Intelligence Package is delivered, its listing moves to the pane on the right.</p>' +
-        '<div class="ip-l">' + PJ.map(ipCard).join('') + '</div>';
+        (PJ.length ? '<div class="ip-l">' + PJ.map(ipCard).join('') + '</div>' : '<p class="ip-e">Nothing is in progress right now. When you request a Land Intelligence Package, its quote shows up here.</p>');
       ip.addEventListener('click', function (e) {
         var b = e.target.closest && e.target.closest('.ip-hd'); if (!b || !ip.contains(b)) return;
         var open = b.getAttribute('aria-expanded') !== 'true', bd = document.getElementById(b.getAttribute('aria-controls'));
@@ -1132,5 +1133,83 @@
     Object.keys(steps).forEach(function (k) { if (!done[k]) { try { done[k] = steps[k](); } catch (e) { done[k] = true; } } });
     if (Object.keys(steps).some(function (k) { return !done[k]; }) && ++tries < 40) setTimeout(run, 250);
   }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
+
+// The portal's Menu (Gregg, Dec 22): "this menu shouldn't link back to the main site. Just one button should. It should
+// however link directly to the live and in progress listings, and provide a sign-out button." The page's own Menu (built
+// with the portal page) is rewritten here, so every company portal gets it without a new page upload:
+//   Live Listings                   the listings tab, its right pane (on a phone, the listings under the tab's text)
+//   Quotes & Projects in Progress   the same tab, its In Progress section (only for visitors who may see quotes)
+//   Visit novakgs.com               the one way back to the main site
+//   Sign Out                        <portal>/_signout, which ends the agent and portal-password sessions on this device;
+//                                   in Gregg's admin view it signs him out of the admin pages; the sample portal has no session
+(function () {
+  var I = {
+    live: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg>',
+    ip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    site: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5S9.6 5.8 12 3.5z"/></svg>',
+    out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg>'
+  };
+  function build() {
+    var menu = document.getElementById('uch-menu'), tab = document.querySelector('.ptab[data-pane="how"]');
+    if (!menu || !tab) return false;
+    if (menu.getAttribute('data-pm')) return true;
+    menu.setAttribute('data-pm', '1');
+    var sample = /^\/samples\//.test(location.pathname);
+    var admin = !!document.querySelector('.nv-admin');
+    var at = location.pathname.match(/^\/(?:client-portals|clients)\/[^\/]+\//);
+    var out = sample ? '' : admin ? '/clients/admin/logout' : at ? at[0] + '_signout' : '';
+    // the server sends NV_PROJECTS as a list to Gregg, the portal password and agency admins, and null to other agents
+    var seesIP = sample || Array.isArray(window.NV_PROJECTS);
+    var logo = menu.querySelector('.uch-menu-logo');
+    menu.innerHTML = (logo ? '<span class="uch-menu-logo">' + logo.innerHTML + '</span>' : '') +
+      '<a class="pm-go" href="#live-listings" data-pm="live">' + I.live + '<span>Live Listings</span></a>' +
+      (seesIP ? '<a class="pm-go" href="#in-progress" data-pm="ip">' + I.ip + '<span>Quotes &amp; Projects in Progress</span></a>' : '') +
+      '<span class="pm-rule" aria-hidden="true"></span>' +
+      '<a class="nav-quote pm-site" href="/" target="_blank" rel="noopener">' + I.site + '<span>Visit novakgs.com</span></a>' +
+      (out || sample ? '<a class="pm-out" href="' + (out || '#') + '" data-pm="out">' + I.out + '<span>Sign Out</span></a>' : '');
+    function close() {
+      menu.hidden = true;
+      document.querySelectorAll('.uch-mbtn').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+    }
+    function phone() { return document.documentElement.classList.contains('nvp-portal'); }
+    function land(k) {
+      var t = k === 'ip' ? document.querySelector('.oh-ip') : document.querySelector('.puc');
+      if (!t) return;
+      if (phone() || window.matchMedia('(max-width: 1000px)').matches) {
+        // the page scrolls: put the section just under whatever is pinned to the top
+        var bar = document.querySelector('.nvp-pbar'), pin = 0;
+        [bar, document.querySelector('#uch-mini.on')].forEach(function (p) { if (p) pin = Math.max(pin, p.getBoundingClientRect().bottom); });
+        window.scrollTo({ top: Math.max(0, t.getBoundingClientRect().top + window.pageYOffset - pin - 10), behavior: 'smooth' });
+      } else if (k === 'ip') {
+        t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        var w = t.querySelector('.uc-w'); if (w) w.scrollTop = 0;
+      }
+      if (k === 'ip') { t.classList.remove('pm-hl'); void t.offsetWidth; t.classList.add('pm-hl'); }
+    }
+    function note(text) {
+      var n = document.querySelector('.pm-note');
+      if (!n) { n = document.createElement('div'); n.className = 'pm-note'; n.setAttribute('role', 'status'); document.body.appendChild(n); }
+      n.textContent = text; n.classList.add('on');
+      clearTimeout(n._t); n._t = setTimeout(function () { n.classList.remove('on'); }, 6000);
+    }
+    menu.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[data-pm]'); if (!a) return;
+      var k = a.getAttribute('data-pm');
+      if (k === 'out') {
+        if (sample) { e.preventDefault(); close(); note('This is a sample portal, so there\u2019s nothing to sign out of. In your company\u2019s portal, Sign Out ends your session on this device.'); }
+        return;
+      }
+      e.preventDefault(); close();
+      var on = tab.classList.contains('on') || tab.getAttribute('aria-selected') === 'true';
+      if (!on) tab.click();
+      setTimeout(function () { land(k); }, on ? 0 : 120);
+    });
+    return true;
+  }
+  var n = 0;
+  function run() { if (!build() && ++n < 40) setTimeout(run, 250); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();

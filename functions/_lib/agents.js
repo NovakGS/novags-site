@@ -474,7 +474,8 @@ export async function agentRoute(ctx, name) {
     const origin = request.headers.get('Origin');
     if (origin && origin !== url.origin) return new Response('Not allowed.', { status: 403 });
   }
-  if (name === '_signout') return go(base, [clearCookie(AGENT_COOKIE, base), clearCookie('nv_sid', base)]);
+  // Sign Out (the bar's and the portal Menu's) also ends the portal-password session on this device (Gregg, Dec 22)
+  if (name === '_signout') return go(base, [clearCookie(AGENT_COOKIE, base), clearCookie('nv_client', base), clearCookie('nv_sid', base)]);
   if (!mode.on) return page('Agent Sign-In', `<p class="kicker">Agent Sign-In</p><h1>Not turned on yet</h1>
     <p>Signing in with a cell phone isn&rsquo;t available for this portal yet. Use the portal password, or call or text <a href="tel:${NOVAK_TEL}">(608) 820-0224</a>.</p>
     <p class="help"><a href="${base}">&larr; Back to sign-in</a></p>`, 404);

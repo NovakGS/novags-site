@@ -1311,7 +1311,8 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       // in-progress quotes and projects, left pane of the listings tab (client-order/order-hub.js), on every company portal:
       // the hand-written cards and one for each made SOW; agency admins, the shared password and Gregg only
       const cards = await portalProjects(bucket, job, agent, admin, base);
-      rw = rw.on('head', { element(el) { el.prepend(projectsScript(cards), { html: true }); } });
+      // null for an agent who can't see them, so the portal Menu leaves out its In Progress link (Gregg, Dec 22)
+      rw = rw.on('head', { element(el) { el.prepend(projectsScript(seesProjects(agent) ? cards : null), { html: true }); } });
     }
     if (base !== oldBase) {   // portal: the page's own links to /clients/<job>/ point at the portal address
       const text = (await obj.text()).split(oldBase).join(base);
