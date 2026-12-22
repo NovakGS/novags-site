@@ -800,22 +800,58 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   const site = sample ? sample.site : (NAMES[job] && NAMES[job].title) || (man && man.site) || (acc && acc.title) || (L && L.title) || job;
   const d = await db(env);
   let sessions = [], events = [], features = [], downloads = [];
+  // Per agent (company portals; Gregg, Dec 22: "Just do it per agent view, but build it in live"). A visit belongs to the
+  // agent named in its 'agent' event, logged at cell sign-in and on the first page of a visit. ?agent=<name> narrows the
+  // whole page (overview, visits, What They Use, downloads) to that agent; ?agent=- to visits with no agent named.
+  const perAgent = !sample && !!AGENT_PORTALS[job];
+  const pick = perAgent && request ? (new URL(request.url).searchParams.get('agent') || '').trim().slice(0, 120) : '';
+  let agentRows = [], noAgent = null, agentTop = [], sidAgent = {};
   if (d) {
     const since = Date.now() - 180 * 86400e3;
-    [sessions, events, features, downloads] = (await d.batch([
+    const ACTS = `'click','tab','view','base','tool','layer','opacity','results','map'`;
+    const FEATS = `'click','tab','view','base','tool','layer','results','map'`;
+    // the agent's name from an 'agent' event: "Name" (page load) or "Name · (608) 555-0123" (sign-in)
+    const NM = `CASE WHEN instr(detail, ' · ') > 0 THEN substr(detail, 1, instr(detail, ' · ') - 1) ELSE detail END`;
+    const flt = (col) => !pick ? ['', []]
+      : pick === '-' ? [` AND ${col} NOT IN (SELECT sid FROM events WHERE job = ? AND kind = 'agent')`, [job]]
+      : [` AND ${col} IN (SELECT sid FROM events WHERE job = ? AND kind = 'agent' AND ${NM} = ?)`, [job, pick]];
+    const [f1, b1] = flt('sid'), [f2, b2] = flt('e.sid');
+    const named = `WITH a AS (SELECT sid, MAX(${NM}) AS agent FROM events WHERE job = ? AND ts > ? AND kind = 'agent' AND sid != '' GROUP BY sid)`;
+    const q = [
       d.prepare(`SELECT sid, MIN(ts) AS s, MAX(ts) AS e, MAX(device) AS device, MAX(os) AS os, MAX(browser) AS browser, MAX(city) AS city,
         MAX(region) AS region, MAX(country) AS country, MAX(iph) AS iph, SUM(kind = 'download') AS dls,
-        SUM(kind IN ('click','tab','view','base','tool','layer','opacity','results','map')) AS acts,
+        SUM(kind IN (${ACTS})) AS acts,
         SUM(CASE WHEN kind = 'time' THEN CAST(detail AS INTEGER) ELSE 0 END) AS secs,
         MAX(CASE WHEN kind = 'screen' THEN detail END) AS scr, MAX(CASE WHEN kind = 'source' THEN detail END) AS src
-        FROM events WHERE job = ? AND ts > ? AND sid != '' GROUP BY sid ORDER BY s DESC LIMIT 60`).bind(job, since),
-      d.prepare(`SELECT sid, ts, kind, detail FROM events WHERE job = ? AND ts > ? AND kind NOT IN ('time','screen') ORDER BY ts LIMIT 4000`).bind(job, since),
+        FROM events WHERE job = ? AND ts > ? AND sid != ''${f1} GROUP BY sid ORDER BY s DESC LIMIT 60`).bind(job, since, ...b1),
+      d.prepare(`SELECT sid, ts, kind, detail FROM events WHERE job = ? AND ts > ? AND kind NOT IN ('time','screen')${f1} ORDER BY ts LIMIT 4000`).bind(job, since, ...b1),
       d.prepare(`SELECT kind, detail, COUNT(*) AS n, COUNT(DISTINCT sid) AS ss FROM events WHERE job = ?
-        AND kind IN ('click','tab','view','base','tool','layer','results','map') GROUP BY kind, detail ORDER BY n DESC LIMIT 40`).bind(job),
+        AND kind IN (${FEATS})${f1} GROUP BY kind, detail ORDER BY n DESC LIMIT 40`).bind(job, ...b1),
       d.prepare(`SELECT e.detail, e.ts, e.device, e.os, e.browser, e.city, e.region, e.country,
         (SELECT MAX(x.detail) FROM events x WHERE x.job = e.job AND x.sid = e.sid AND x.kind = 'source') AS src
-        FROM events e WHERE e.job = ? AND e.ts > ? AND e.kind = 'download' ORDER BY e.ts DESC LIMIT 200`).bind(job, since),
-    ])).map((r) => r.results || []);
+        FROM events e WHERE e.job = ? AND e.ts > ? AND e.kind = 'download'${f2} ORDER BY e.ts DESC LIMIT 200`).bind(job, since, ...b2),
+    ];
+    if (perAgent) q.push(
+      // one row per agent: visits, last visit, time, actions, files
+      d.prepare(`${named} SELECT a.agent, COUNT(DISTINCT e.sid) AS visits, MIN(e.ts) AS first, MAX(e.ts) AS last, SUM(e.kind = 'download') AS dls,
+        SUM(e.kind IN (${ACTS})) AS acts, SUM(CASE WHEN e.kind = 'time' THEN CAST(e.detail AS INTEGER) ELSE 0 END) AS secs
+        FROM events e JOIN a ON a.sid = e.sid WHERE e.job = ? AND e.ts > ? GROUP BY a.agent ORDER BY last DESC LIMIT 200`).bind(job, since, job, since),
+      // visits with no agent named (the shared password, or opened before signing in)
+      d.prepare(`SELECT COUNT(DISTINCT sid) AS visits, MAX(ts) AS last, SUM(kind = 'download') AS dls, SUM(kind IN (${ACTS})) AS acts,
+        SUM(CASE WHEN kind = 'time' THEN CAST(detail AS INTEGER) ELSE 0 END) AS secs FROM events
+        WHERE job = ? AND ts > ? AND sid != '' AND sid NOT IN (SELECT sid FROM events WHERE job = ? AND kind = 'agent')`).bind(job, since, job),
+      // each agent's most used features
+      d.prepare(`${named} SELECT a.agent, e.kind, e.detail, COUNT(*) AS n FROM events e JOIN a ON a.sid = e.sid
+        WHERE e.job = ? AND e.ts > ? AND e.kind IN (${FEATS}) GROUP BY a.agent, e.kind, e.detail ORDER BY n DESC LIMIT 600`).bind(job, since, job, since),
+      // which agent each visit belongs to
+      d.prepare(`SELECT sid, MAX(${NM}) AS agent FROM events WHERE job = ? AND ts > ? AND kind = 'agent' AND sid != '' GROUP BY sid`).bind(job, since),
+    );
+    const r = (await d.batch(q)).map((x) => x.results || []);
+    [sessions, events, features, downloads] = r;
+    if (perAgent) {
+      agentRows = r[4]; noAgent = r[5][0] && r[5][0].visits ? r[5][0] : null; agentTop = r[6];
+      r[7].forEach((x) => { sidAgent[x.sid] = x.agent; });
+    }
   }
   // package orders sent from the page (newest first), kept in R2 under _orders/<job>/
   let orders = [];
@@ -844,13 +880,32 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
     const secs = Math.max(s.secs || 0, (s.e - s.s) / 1000);
     return `<tr><td><details><summary><span class="chev">›</span><b>${fmtTime(s.s)}</b>
       <span class="muted"> · ${esc(s.device)}, ${esc(s.os)}, ${esc(s.browser)}${s.scr ? ' · ' + esc(s.scr) : ''}</span>
-      <span class="muted show-s"> · ${esc(place(s))}</span>${sample ? `<div class="muted" style="margin-left:18px">Came from: <b>${esc(srcName(s.src))}</b></div>` : ''}</summary>
+      <span class="muted show-s"> · ${esc(place(s))}</span>${sample ? `<div class="muted" style="margin-left:18px">Came from: <b>${esc(srcName(s.src))}</b></div>` : ''}${perAgent ? `<div class="muted" style="margin-left:18px">${sidAgent[s.sid] ? `Agent: <b>${esc(sidAgent[s.sid])}</b>` : 'No agent named (shared password, or opened before signing in)'}</div>` : ''}</summary>
       <ul class="tl">${tl || '<li class="muted">Opened the page only.</li>'}</ul></details></td>
       <td class="hide-s">${esc(place(s))}</td><td class="n">${dur(secs)}</td><td class="n">${s.acts || 0}</td><td class="n">${s.dls || 0}</td></tr>`;
   }).join('');
   const maxF = Math.max(1, ...features.map((f) => f.n));
   const featRows = features.map((f) => `<tr><td><span class="muted">${esc(KIND_LABEL[f.kind] || f.kind)}</span><br>${esc(f.detail)}</td>
     <td class="n">${f.n}</td><td style="width:30%"><div class="bar"><i style="width:${Math.round((f.n / maxF) * 100)}%"></i></div></td></tr>`).join('');
+  // By Agent: one row per agent who signed in with their cell, plus the visits with no agent named
+  let byAgent = '', pickNote = '';
+  if (perAgent) {
+    const tops = {};
+    agentTop.forEach((t) => { const a = tops[t.agent] = tops[t.agent] || []; if (a.length < 3) a.push(`${KIND_LABEL[t.kind] || t.kind}: ${t.detail}`); });
+    const link = (v) => `?agent=${encodeURIComponent(v)}#visits`;
+    const aRow = (name, label, a, top) => `<tr${pick === name ? ' style="background:#fff6ee"' : ''}><td><a href="${link(name)}"><b>${label}</b></a>
+      ${top && top.length ? `<div class="muted">${top.map(esc).join(' · ')}</div>` : ''}</td>
+      <td>${ago(a.last)}</td><td class="n">${a.visits || 0}</td><td class="n hide-s">${dur(a.secs || 0)}</td><td class="n">${a.acts || 0}</td><td class="n">${a.dls || 0}</td></tr>`;
+    const rows = agentRows.map((a) => aRow(a.agent, esc(a.agent), a, tops[a.agent])).join('')
+      + (noAgent ? aRow('-', '<span class="muted">No agent named</span>', noAgent, null) : '');
+    byAgent = `<h2 id="by-agent">By Agent</h2><p class="sub">Each agent who signed in with their cell, what they did and what they used most. Click a name to see only that agent's visits, features and downloads below.
+     &ldquo;No agent named&rdquo; is visits from the shared password, or from before someone signed in. Last 180 days.</p>
+    <div class="card"><table><thead><tr><th>Agent · Most Used</th><th>Last Visit</th><th style="text-align:right">Visits</th>
+    <th class="hide-s" style="text-align:right">Time</th><th style="text-align:right">Actions</th><th style="text-align:right">Files</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="6" class="muted">No agent has signed in yet.</td></tr>'}</tbody></table></div>`;
+    if (pick) pickNote = `<p class="note">Showing <b>${pick === '-' ? 'visits with no agent named' : esc(pick)}</b> only, in everything below.
+      <a href="?#by-agent">Show everyone</a></p>`;
+  }
   const dlRows = downloads.map((x) => `<tr><td>${esc(x.detail)}<div class="muted">${sample ? esc(srcName(x.src)) + ' · ' : ''}${esc(x.device)}, ${esc(x.os)}</div></td>
     <td class="n">${fmtTime(x.ts)}</td><td>${esc(place(x))}</td></tr>`).join('');
 
@@ -915,8 +970,8 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
     <ul class="tl">${[['Email', o.order && o.order.email], ['Phone', o.order && o.order.phone], ...(o.lines || []), ['Notes', o.order && o.order.notes]]
       .filter(([, v]) => v).map(([k, v]) => `<li><span class="k">${esc(k)}</span> · ${esc(v)}</li>`).join('')}</ul></details></td>
     <td style="vertical-align:top"><div class="acts"><a class="pill o" href="${reviewPath(job, o.ref)}">Review</a></div></td></tr>`).join('')}</tbody></table></div>` : ''}
-  ${agentsBlock}<h2>Overview</h2>${tiles}${byLink}
-  <h2>Visits</h2><p class="sub">Click a visit to see everything they did, in order. Last 180 days. Your own visits are not counted.
+  ${agentsBlock}${byAgent}${pickNote}<h2>Overview</h2>${tiles}${byLink}
+  <h2 id="visits">Visits</h2><p class="sub">Click a visit to see everything they did, in order. Last 180 days. Your own visits are not counted.
    Locations are approximate, from the visitor's internet connection.</p>
   <div class="card"><table><thead><tr><th>When · Device</th><th class="hide-s">Location</th><th style="text-align:right">Time</th>
    <th style="text-align:right">Actions</th><th style="text-align:right">Files</th></tr></thead>
