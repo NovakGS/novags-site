@@ -23,7 +23,7 @@
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
 import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError, ADMIN_BY_LINE } from '../api/quote.js';
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
-import { PORTAL_PROJECTS, portalProjects, projectsScript } from '../_lib/agents.js';
+import { PORTAL_PROJECTS, portalProjects, projectsScript, seesProjects, isSowCard, sowPdfKey } from '../_lib/agents.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
 import { pilotAdminRoute, pilotSummary, pilotHomeBlock } from '../_lib/pilots.js';
@@ -1201,6 +1201,26 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       checkPassword: async (pw) => !!pw && safeEqual(await pbkdf2(pw, access.salt, access.iter || 100000), access.hash),
       logEvents: (s, list) => logEvents(env, request, job, s, list), newSid }, rest[0]);
   }
+  // the PDF of a quote whose SOW Gregg made (Gregg, Dec 22), from its card's View the Quote PDF link: only a visitor who
+  // may see the card can open it (Gregg, the portal's shared password, agency admins), and only while its request is kept
+  if (rest.length === 2 && rest[0] === '_quote' && PORTAL_BY_JOB[job] && (request.method === 'GET' || request.method === 'HEAD')) {
+    if (!signedIn) return plain(401, 'Not authorized.');
+    let who = agent;
+    if (agent) {   // read the agent's row, so one who was turned off is out; the shared password still counts
+      who = await agentSession(request, env, bucket, job, false);
+      if (!who && !safeEqual(readCookie(request, COOKIE), expected)) return plain(401, 'Not authorized.');
+    }
+    if (!seesProjects(who)) return plain(404, 'Not found.');
+    const ref = rest[1];
+    if (!/^[\w-]{10,80}$/.test(ref) || !(await bucket.head(`_orders/${job}/${ref}.json`))) return plain(404, 'Not found.');
+    let s = null; try { const o = await bucket.get(`_sow/${job}/${ref}.json`); s = o ? await o.json() : null; } catch {}
+    const obj = isSowCard(s) && s.pdf ? await bucket.get(sowPdfKey(job, ref)) : null;
+    if (!obj) return plain(404, 'Not found.');
+    const h = new Headers({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${String(s.pdf).replace(/[^\w .,()-]/g, '') || 'Quote.pdf'}"`,
+      'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'Content-Length': String(obj.size) });
+    if (!admin && !(who && who.mode && who.mode.test)) waitUntil(logEvents(env, request, job, sid, [['download', s.pdf]]));
+    return new Response(request.method === 'HEAD' ? null : obj.body, { status: 200, headers: h });
+  }
   if (rest.some((p) => p.startsWith('_') || p.startsWith('.') || p === '..')) return plain(404, 'Not found.');
   const agentLine = AGENT_PORTALS[job] ? loginLink(base, env, request) : '';
 
@@ -1290,7 +1310,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     if (PORTAL_PROJECTS[job] || PORTAL_BY_JOB[job]) {
       // in-progress quotes and projects, left pane of the listings tab (client-order/order-hub.js), on every company portal:
       // the hand-written cards and one for each made SOW; agency admins, the shared password and Gregg only
-      const cards = await portalProjects(bucket, job, agent, admin);
+      const cards = await portalProjects(bucket, job, agent, admin, base);
       rw = rw.on('head', { element(el) { el.prepend(projectsScript(cards), { html: true }); } });
     }
     if (base !== oldBase) {   // portal: the page's own links to /clients/<job>/ point at the portal address

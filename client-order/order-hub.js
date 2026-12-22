@@ -761,6 +761,9 @@
         } else {
           body = '<p class="ip-w">The quote details will appear here once they&rsquo;re ready for your review.</p>';
         }
+        // the quote's PDF, saved when Gregg made its SOW and opened only through the portal's sign-in (Gregg, Dec 22)
+        if (p.pdf) body += '<a class="ip-pdf" href="' + ipx(p.pdf) + '" target="_blank" rel="noopener"><span class="ip-pdf-i" aria-hidden="true">PDF</span>' +
+          '<span><b>View the Quote PDF</b><small>Land Access Consent and Scope of Work and Quote</small></span></a>';
         // collapsed to the outline, name and tags, and the line under them; a tap on that top part opens the rest (Gregg, Dec 20)
         var bid = 'ip-b-' + ipx(p.id);
         return '<article class="ip-c" id="ip-' + ipx(p.id) + '"><button type="button" class="ip-hd" aria-expanded="false" aria-controls="' + bid + '">' + ipMap(p.shape) +

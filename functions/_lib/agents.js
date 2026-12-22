@@ -58,19 +58,9 @@ export const PORTAL_LISTINGS = {
 //   shape: the property's outline as [lon, lat] rings, drawn as a small map on the card
 // Only Gregg, the portal's shared password and agency admins see these; other agents don't.
 export const PORTAL_PROJECTS = {
-  'hamele-26-244': [
-    { id: 'tamarack-305', name: 'Tamarack 305', kind: 'Quote', status: 'Awaiting Your Review', order: 'tamarack',
-      discountPct: 40, discountLabel: 'Founding Partner, First Paid Listing Discount (40%)',   // Gregg, Dec 20: "40% off", named by him
-      where: 'Columbia County', ac: 'About 305 acres, 10 tax parcels in a North and a South block',
-      // Tamarack 305 North.kml and Tamarack 305 South.kml (Wisconsin Statewide Parcels V12, read Dec 20, 2026)
-      shape: [
-        [[-89.63946, 43.62683], [-89.62951, 43.62693], [-89.62952, 43.62335], [-89.62952, 43.61978], [-89.62453, 43.61980],
-          [-89.62453, 43.61775], [-89.62727, 43.61732], [-89.62854, 43.61621], [-89.62897, 43.61584], [-89.62953, 43.61544],
-          [-89.62953, 43.61621], [-89.63453, 43.61620], [-89.63452, 43.61803], [-89.63451, 43.61976], [-89.63951, 43.61974],
-          [-89.63948, 43.62329], [-89.63946, 43.62683]],
-        [[-89.64690, 43.60502], [-89.64691, 43.60533], [-89.64441, 43.60534], [-89.64453, 43.61265], [-89.63955, 43.61266], [-89.63953, 43.61175], [-89.63949, 43.60901], [-89.63946, 43.60724], [-89.63945, 43.60712], [-89.64126, 43.60598], [-89.64357, 43.60502], [-89.64441, 43.60502], [-89.64678, 43.60501], [-89.64690, 43.60502]],
-      ] },
-  ],
+  // Tamarack 305's hand-written card came out Dec 22 (Gregg: "update this to the new quote"): its made SOW now shows
+  // instead, with the SOW's price and its PDF.
+  'hamele-26-244': [],
 };
 // the quote and project cards this visitor may see: Gregg (no agent), the shared password (no agent), agency admins
 export const seesProjects = (agent) => !(agent && !agent.quick && agent.role !== 'admin');
@@ -132,7 +122,12 @@ function handCards(list, records, isAdmin, used) {
 // Save Without Making doesn't add a card or change one. Making the SOW again replaces the card. Deleting the request
 // (which removes its review too) takes the card off. A request that already fills a hand-written card is left to that card.
 export const isSowCard = (s) => !!(s && s.made && s.card && typeof s.card === 'object' && s.card.name);
-async function sowCards(bucket, job, records, isAdmin, used) {
+// The SOW's PDF (Gregg, Dec 22: "when it creates the SOW, just have a link to it populate on the quotes panel"). Make SOW
+// keeps it here, next to its review; making the SOW again replaces it. Paths starting with _ are never served as portal
+// files: the card's View the Quote PDF link opens it through <portal>/_quote/<request> (functions/clients/[[path]].js),
+// only for a visitor who may see the card.
+export const sowPdfKey = (job, ref) => `_sowpdf/${job}/${ref}.pdf`;
+async function sowCards(bucket, job, records, isAdmin, used, base) {
   const have = new Set(records.map((x) => x.ref));
   const reviews = (await Promise.all((await keysUnder(bucket, `_sow/${job}/`)).map(async (k) => ({ ref: refOf(k), s: await readJson(bucket, k) }))))
     .filter((x) => have.has(x.ref) && !used.has(x.ref) && isSowCard(x.s)).sort((a, b) => String(b.s.made).localeCompare(String(a.s.made)));
@@ -140,12 +135,13 @@ async function sowCards(bucket, job, records, isAdmin, used) {
     const c = s.card;
     const card = { id: 'sow-' + ref.slice(-12).replace(/[^\w-]/g, ''), name: c.name, kind: 'Quote', status: 'Awaiting Your Review',
       where: c.where || '', ac: c.ac || '', shape: Array.isArray(c.shape) && c.shape.length ? c.shape : null, quote: { ...(c.quote || {}), from: 'sow' } };
-    if (isAdmin) card.adminNote = `From the SOW you made ${atTime(s.made)}. Deleting its quote request takes this card off.`;
+    if (s.pdf) card.pdf = `${base || ''}_quote/${ref}`;
+    if (isAdmin) card.adminNote = `From the SOW you made ${atTime(s.made)}.${s.pdf ? '' : ' Its PDF wasn’t saved, so make the SOW again to add the link.'} Deleting its quote request takes this card off.`;
     return card;
   });
 }
 // every In Progress card on a company portal's listings tab, for this visitor
-export async function portalProjects(bucket, job, agent, isAdmin) {
+export async function portalProjects(bucket, job, agent, isAdmin, base) {
   if (!seesProjects(agent)) return [];
   let records = [];
   try {
@@ -154,7 +150,7 @@ export async function portalProjects(bucket, job, agent, isAdmin) {
   } catch {}
   const used = new Set(), hand = handCards(PORTAL_PROJECTS[job] || [], records, isAdmin, used);
   let made = [];
-  try { made = await sowCards(bucket, job, records, isAdmin, used); } catch {}
+  try { made = await sowCards(bucket, job, records, isAdmin, used, base); } catch {}
   return [...hand, ...made];
 }
 export const projectsScript = (list) => `<script>window.NV_PROJECTS=${JSON.stringify(list).replace(/</g, '\\u003c')};</script>`;

@@ -8,6 +8,9 @@
 //                                            build it in that it then goes directly into the 'in progress' listings (left pane)
 //                                            on it's company portal?"); functions/_lib/agents.js shows it. Save Without Making
 //                                            keeps the card from the last Make SOW, if there was one.
+//   POST .../<order>/pdf                     keeps the PDF Make SOW just made in R2 as _sowpdf/<job>/<order>.pdf, so its portal card
+//                                            gets a View the Quote PDF link (Gregg, Dec 22: "when it creates the SOW, just have a
+//                                            link to it populate on the quotes panel"). Making the SOW again replaces it.
 //   POST .../<order>/delete                  takes the request off these pages (Gregg, Dec 21: "add a delete function so i can
 //                                            delete certain quotes"): its order copy and saved review move to _deleted/<job>/<order>.json,
 //                                            which no page reads, so one deleted by mistake can still be brought back by hand.
@@ -15,11 +18,12 @@
 //
 // Orders are the copies the order form keeps in R2 (_orders/<job>/<order>.json). They are only read here, never changed,
 // except by Delete.
-// Nothing on these pages goes to a client: Gregg downloads the PDF and sends it with Dropbox Sign himself.
+// Nothing on these pages is sent to a client: Gregg downloads the PDF and sends it with Dropbox Sign himself. The PDF on the
+// company portal's quote card can only be opened by the people who see that card.
 // Prices are the portal's (portal_pricing.json, a copy of 99_Tools\RE_Forms\portal_pricing.json). The portal's own prices are in
 // client-order/order-hub.js: change all three together.
 import PRICES from './portal_pricing.json';
-import { PORTAL_PROJECTS, cardRequest, isSowCard } from './agents.js';
+import { PORTAL_PROJECTS, cardRequest, isSowCard, sowPdfKey } from './agents.js';
 import { PORTAL_BY_JOB } from './company-portals.js';
 
 const REF_RE = /^[\w-]{10,80}$/, JOB_RE = /^[a-z0-9][a-z0-9-]{2,80}$/;
@@ -124,7 +128,7 @@ function reviewPage(job, ref, rec, review, card) {
   const o = rec.order, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
   const discount = PRICES.agreed_discounts.find((x) => x.source === `client:${job}` && today <= x.through) || null;
   const { agreed_discounts, _source, ...prices } = PRICES;
-  const data = { order: o, review: review ? review.review : null, prices, discount, quoteNo: number(rec), saveUrl: reviewPath(job, ref) + 'save',
+  const data = { order: o, review: review ? review.review : null, prices, discount, quoteNo: number(rec), saveUrl: reviewPath(job, ref) + 'save', pdfUrl: reviewPath(job, ref) + 'pdf',
     portal: PORTAL_BY_JOB[job] ? `${PORTAL_BY_JOB[job].admin}’s company` : '' };
   return `${CSS}<p class="muted"><a href="/clients/admin/requests/">← All Quote Requests</a></p><h1>${esc(title(o))}</h1>
   <p class="sub">${esc(number(rec))} · sent ${when(rec.at)}${rec.admin ? ' from your admin view' : ''} · client saw ${esc(o.estimate || 'no estimate')}${review ? ` · review saved ${when(review.saved)}` : ''}</p>
@@ -148,12 +152,12 @@ function reviewPage(job, ref, rec, review, card) {
     <div class="card"><h2>4. Make the PDF</h2><ul class="checks" id="checks"></ul>
       <div class="go"><button type="button" class="pill o" id="make" disabled>Make SOW</button><button type="button" class="pill" id="save">Save Without Making</button></div>
       <p class="muted" id="msg" role="status"></p><p id="done" hidden><a id="open" target="_blank" rel="noopener">Open the PDF</a> · <a id="file"></a></p>
-      <p class="muted">One PDF: Land Access Consent, then Scope of Work and Quote. Nothing is sent to the client. Upload it to Dropbox Sign yourself.</p>${PORTAL_BY_JOB[job] ? `<p class="muted">Make SOW also puts this quote under In Progress on ${esc(PORTAL_BY_JOB[job].admin)}’s company portal, where only you, the portal password and its agency admins see it.${sowCardName(job, review, card) ? ' It’s there now.' : ''}</p>` : ''}</div>
+      <p class="muted">One PDF: Land Access Consent, then Scope of Work and Quote. Nothing is sent to the client. Upload it to Dropbox Sign yourself.</p>${PORTAL_BY_JOB[job] ? `<p class="muted">Make SOW also puts this quote, with a View the Quote PDF link, under In Progress on ${esc(PORTAL_BY_JOB[job].admin)}’s company portal, where only you, the portal password and its agency admins see it.${sowCardName(job, review, card) ? ' It’s there now.' : ''}</p>` : ''}</div>
   </form>
   ${o.notes ? `<div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Client’s Notes</h2><p style="white-space:pre-wrap;margin:0">${esc(o.notes)}</p></div>` : ''}
   <div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Delete This Request</h2>
     <p class="muted" style="margin:0 0 12px">Takes it off your Quote Requests list, with its saved review${sowCardName(job, review, card) ? ' and its card under In Progress on the company portal' : ''}.</p>${delBtn(job, ref, rec, card, 'review', sowCardName(job, review, card))}</div>${DELETE_UI}
-  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261221b"></script>`;
+  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261222a"></script>`;
 }
 
 // The portal card sent with Make SOW (client-order/sow/sow-form.js portalCard), kept to plain text, short lists and numbers.
@@ -193,9 +197,21 @@ export async function requestsRoute(request, bucket, rest, { shell, cookie, redi
     const review = await readJson(bucket, key), now = new Date().toISOString();
     // keep a copy where no page looks, then take it off the list
     await bucket.put(`_deleted/${job}/${ref}.json`, JSON.stringify({ deleted: now, order: rec, review }, null, 2), { httpMetadata: { contentType: 'application/json' } });
-    await bucket.delete([`_orders/${job}/${ref}.json`, key]);
+    const pdf = await bucket.get(sowPdfKey(job, ref));   // its SOW's PDF goes with it
+    if (pdf) await bucket.put(`_deleted/${job}/${ref}.pdf`, await pdf.arrayBuffer(), { httpMetadata: { contentType: 'application/pdf' } });
+    await bucket.delete([`_orders/${job}/${ref}.json`, key, sowPdfKey(job, ref)]);
     const q = `?deleted=${encodeURIComponent(number(rec))}`;
     return redirect(back === 'home' ? `/clients/admin/${q}` : `/clients/admin/requests/${q}`, [cookie]);
+  }
+  if (act === 'pdf' && request.method === 'POST') {
+    const out = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
+    if (request.headers.get('Origin') !== url.origin) return out({ ok: false }, 403);
+    if (!/^application\/pdf\b/i.test(request.headers.get('Content-Type') || '')) return out({ ok: false }, 415);
+    const buf = await request.arrayBuffer();
+    if (buf.byteLength > 15 * 1024 * 1024) return out({ ok: false }, 413);
+    if (buf.byteLength < 100 || new TextDecoder().decode(new Uint8Array(buf, 0, 5)) !== '%PDF-') return out({ ok: false }, 400);
+    await bucket.put(sowPdfKey(job, ref), buf, { httpMetadata: { contentType: 'application/pdf' } });
+    return out({ ok: true });
   }
   if (act === 'save' && request.method === 'POST') {
     const out = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
@@ -206,7 +222,11 @@ export async function requestsRoute(request, bucket, rest, { shell, cookie, redi
     const review = Object.fromEntries(Object.entries(j.review).slice(0, 40).map(([k, v]) => [String(k).slice(0, 40), typeof v === 'boolean' ? v : String(v ?? '').slice(0, 6000)]));
     const now = new Date().toISOString(), old = await readJson(bucket, key);
     const card = j.made ? cleanCard(j.card) : (old && old.card) || null;
-    await bucket.put(key, JSON.stringify({ review, saved: now, made: j.made ? now : (old && old.made) || '', ...(card ? { card } : {}) }, null, 2), { httpMetadata: { contentType: 'application/json' } });
+    // the PDF this Make SOW kept (POST .../pdf just before); one from an earlier SOW no longer matches, so it goes
+    let pdf = j.made ? String(j.pdf || '').replace(/[^\w .,()-]/g, '').slice(0, 120) : (old && old.pdf) || '';
+    if (j.made && pdf && !(await bucket.head(sowPdfKey(job, ref)))) pdf = '';
+    if (j.made && !pdf) await bucket.delete(sowPdfKey(job, ref));
+    await bucket.put(key, JSON.stringify({ review, saved: now, made: j.made ? now : (old && old.made) || '', ...(card ? { card } : {}), ...(pdf ? { pdf } : {}) }, null, 2), { httpMetadata: { contentType: 'application/json' } });
     return out({ ok: true });
   }
   if (act || request.method !== 'GET') return plain(404, 'Not found.');
