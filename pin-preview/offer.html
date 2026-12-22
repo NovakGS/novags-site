@@ -1,0 +1,54 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#ddd"><div id="app" style="height:100vh"></div><style>body:has(#app){display:flex;flex-direction:column}body:has(#app) #app{flex:1;min-height:0;height:auto!important}
+.nv-agent{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 14px;background:#0a0d12;color:#e6eaee;font:13px Roboto,Arial,sans-serif;border-bottom:2px solid #e8711a}
+.nv-agent span{flex:1;min-width:0}.nv-agent b{font-weight:600}
+.nv-agent a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px;white-space:nowrap}.nv-agent a:hover{color:#e8711a;border-color:#e8711a}
+.nv-agent em{font-style:normal;color:#e8711a;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+.nv-agent i{font-style:normal;display:inline-block;margin-left:8px;padding:3px 9px;border-radius:999px;background:rgba(232,113,26,.16);border:1px solid #e8711a;color:#ffb27a;font:600 10px/1.2 Roboto,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;vertical-align:1px}
+.nv-agent a.nv-team{background:#00636c;border-color:#00636c;color:#fff;font-weight:600}.nv-agent a.nv-team:hover{filter:brightness(1.12);color:#fff}
+.nv-agent small{font-size:inherit}@media (max-width:640px){.nv-agent{gap:8px}.nv-agent span{flex:1 0 100%}.nv-agent small{display:none}}@media (max-width:370px){.nv-agent a{font-size:12px;padding:4px 10px}}</style>
+<script>window.NV_AGENT={"first":"Pat"};</script>
+<div class="nv-agent"><span>Welcome, <b>Pat</b> <em>Test copy</em></span>
+<a href="/client-portals/exit/_passkey">Face ID<small> &amp; PIN</small></a><a href="/client-portals/exit/_signout">Sign Out</a></div><style>.nv-pk{box-sizing:border-box;width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:26px 22px 22px;border:0;border-radius:16px;background:#fff;color:#12161c;font:15px/1.5 Roboto,"Open Sans",Arial,sans-serif;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:auto}
+.nv-pk::backdrop{background:rgba(10,13,18,.62)}.nv-pk [hidden]{display:none!important}.nv-pk svg{display:block;width:52px;height:52px;margin:0 auto 12px;color:#00636c}
+.nv-pk h2{margin:0 0 8px;padding:0;border:0;color:#12161c;font:700 21px/1.25 Roboto,"Open Sans",Arial,sans-serif;letter-spacing:0;text-transform:none}.nv-pk p{margin:0;color:#3d4650;font:inherit}.nv-pk p.e{margin-top:12px;color:#b3261e}
+.nv-pk button{display:block;width:100%;min-height:48px;margin:10px 0 0;padding:0 18px;border-radius:999px;border:1px solid #c3cad1;background:#fff;color:#12161c;font:600 16px Roboto,"Open Sans",Arial,sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}
+.nv-pk button.o{margin-top:20px;background:#00636c;border-color:#00636c;color:#fff}.nv-pk button:focus-visible{outline:2px solid #00636c;outline-offset:2px}.nv-pk button[disabled]{opacity:.6}
+.nv-pk a.p{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:48px;margin:10px 0 0;padding:0 18px;border-radius:999px;border:1px solid #c3cad1;background:#fff;color:#12161c;font:600 16px Roboto,"Open Sans",Arial,sans-serif;text-decoration:none}
+.nv-pk a.p.o{margin-top:20px;background:#00636c;border-color:#00636c;color:#fff}.nv-pk a.p:focus-visible{outline:2px solid #00636c;outline-offset:2px}</style>
+<dialog class="nv-pk" data-pk aria-labelledby="nv-pk-h" aria-describedby="nv-pk-p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8.5 9v1.2M15.5 9v1.2M12 9v3.6h-.9M8.8 15.4c1.8 1.6 4.6 1.6 6.4 0"/></svg>
+<h2 id="nv-pk-h" data-pk-h>Skip the Code Next Time?</h2><p id="nv-pk-p" data-pk-msg role="status">Sign in on this device with your face, fingerprint, or device PIN.</p><p class="e" data-pk-err role="alert" hidden></p>
+<button type="button" class="o" data-pk-add>Set Up Face ID or Fingerprint</button><a class="p" data-pk-pin href="/client-portals/exit/_passkey#pin" hidden>Set Up a 6-Digit PIN</a><button type="button" data-pk-later>Not Now</button></dialog><script>(function(){
+var box=document.querySelector('[data-pk]'),none=document.querySelector('[data-pk-none]');if(!box)return;
+var err=box.querySelector('[data-pk-err]'),add=box.querySelector('[data-pk-add]'),go=box.querySelector('[data-pk-in]'),later=box.querySelector('[data-pk-later]'),msg=box.querySelector('[data-pk-msg]'),pin=box.querySelector('[data-pk-pin]'),fin=false;
+// no Face ID / fingerprint here: the page says so, and the pop-up offers only the PIN (Dec 22)
+function no(){if(none)none.hidden=false;if(pin&&later){add.hidden=true;pin.hidden=false;pin.className='p o';msg.textContent='Set a 6-digit PIN for this browser, and sign in with it instead of a texted code.';show()}}
+function done(j){fin=true;if(!msg)return void(location.href=j.to);if(pin)pin.hidden=true;box.querySelector('[data-pk-h]').innerHTML='You&rsquo;re All Set';msg.textContent='Next time, sign in on this device with your face, fingerprint, or device PIN.';add.hidden=true;later.textContent='Go to the Portal';later.className='o';later.focus()}
+// the portal's tour starts by itself on a computer's first visit: wait until it is done
+function show(){if(!later)return void(box.hidden=false);if(!box.showModal)return;var t;function seen(){try{return true}catch(e){return true}}
+ if(false||matchMedia('(max-width:860px)').matches||seen())box.showModal();else t=setInterval(function(){if(seen()){clearInterval(t);box.showModal()}},500)}
+var P=window.PublicKeyCredential;
+if(!P||!P.isUserVerifyingPlatformAuthenticatorAvailable)return no();
+P.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){if(!ok)return no();if(pin&&matchMedia('(pointer:fine)').matches)pin.hidden=false;show()},no);
+function un(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)})}
+function b(x){var s='';new Uint8Array(x).forEach(function(c){s+=String.fromCharCode(c)});return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function call(d){return fetch("/client-portals/exit/"+'_pk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){return r.json().catch(function(){throw {say:'The site didn&rsquo;t answer as expected ('+r.status+'). Reload the page and try again.'}})}).then(function(j){if(j.error)throw {say:j.error};return j})}
+// Dec 22: say what went wrong instead of one message for everything, and note it in the site's log so it can be fixed
+var alt=""||'use a texted code',S={NotAllowedError:'Canceled or timed out. Try again, or '+alt+'.',
+ NotSupportedError:'This device or browser can&rsquo;t make a Face ID or fingerprint key for this site. Please '+alt+'.',
+ SecurityError:'This browser blocked it for this address. Open the site at novakgs.com in Chrome, Edge, or Safari and try again, or '+alt+'.',
+ AbortError:'That was stopped before it finished. Try again, or '+alt+'.',
+ NotReadableError:'Your device&rsquo;s sign-in (Windows Hello, Face ID, or fingerprint) didn&rsquo;t answer. Make sure it&rsquo;s set up, then try again, or '+alt+'.',
+ UnknownError:'Your device&rsquo;s sign-in (Windows Hello, Face ID, or fingerprint) didn&rsquo;t answer. Make sure it&rsquo;s set up, then try again, or '+alt+'.',
+ ConstraintError:'This device can&rsquo;t check your face, fingerprint, or device PIN. Set that up in its settings first, or '+alt+'.'};
+function run(btn,f){btn.addEventListener('click',function(){btn.disabled=true;err.hidden=true;f().then(done).catch(function(e){btn.disabled=false;
+ var n=e&&e.name||(e===0?'NoPublicKey':typeof e);if(!(e&&e.say))fetch("/client-portals/exit/"+'_pk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({step:'fail',what:btn===add?'add':'sign-in',name:String(n).slice(0,40),msg:String(e&&e.message||'').slice(0,200)})}).catch(function(){});
+ err.innerHTML=e&&e.say?e.say:S[n]||'That didn&rsquo;t work on this device ('+String(n).replace(/[^A-Za-z]/g,'')+'). Please try again, or '+alt+'.';err.hidden=false})})}
+if(later)later.addEventListener('click',function(){box.close()});
+if(later)box.addEventListener('close',function(){if(!fin)call({step:'later'}).catch(function(){})});
+if(go)run(go,function(){return call({step:'login-start'}).then(function(o){return navigator.credentials.get({publicKey:{challenge:un(o.challenge),rpId:o.rpId,allowCredentials:(o.allow||[]).map(function(x){return{type:'public-key',id:un(x),transports:['internal']}}),userVerification:'required',timeout:120000}})})
+ .then(function(c){var r=c.response;return call({step:'login',id:b(c.rawId),clientData:b(r.clientDataJSON),authData:b(r.authenticatorData),sig:b(r.signature)})})});
+if(add)run(add,function(){var dup=function(e){if(e&&e.name==='InvalidStateError')return call({step:'here'});throw e};return call({step:'add-start'}).then(function(o){return navigator.credentials.create({publicKey:{challenge:un(o.challenge),rp:{id:o.rpId,name:'Novak Geospatial Solutions'},
+ user:{id:new TextEncoder().encode(o.user),name:o.name,displayName:o.display},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],attestation:'none',timeout:120000,
+ excludeCredentials:o.have.map(function(x){return{type:'public-key',id:un(x)}}),authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'preferred',requireResidentKey:false,userVerification:'required'}}})})
+ .then(function(c){var r=c.response,k=r.getPublicKey&&r.getPublicKey();return call({step:'add',id:b(c.rawId),clientData:b(r.clientDataJSON),att:b(r.attestationObject),authData:r.getAuthenticatorData?b(r.getAuthenticatorData()):'',spki:k?b(k):'',alg:r.getPublicKeyAlgorithm?r.getPublicKeyAlgorithm():0})}).catch(dup)});
+})();</script></body></html>
