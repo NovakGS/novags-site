@@ -759,6 +759,23 @@
         if (bd) bd.hidden = !open;
       });
       how.appendChild(ip);
+      // a link to one quote, like the "quote is ready" email's (Gregg, Dec 22): #ip-<card id> opens this tab, scrolls to the
+      // card and opens it; #in-progress goes to the section
+      var ipGo = function () {
+        var h = (location.hash || '').slice(1);
+        if (!h) { try { h = (sessionStorage.getItem('nvIp') || '').slice(1); sessionStorage.removeItem('nvIp'); } catch (e) {} }   // kept through sign-in
+        if (!/^(in-progress|ip-[\w-]+)$/.test(h)) return;
+        var c = h === 'in-progress' ? null : document.getElementById(h), t = c || ip;
+        if (h !== 'in-progress' && !c) return;
+        var tb = document.querySelector('.ptab[data-pane="how"]');
+        if (tb && !(tb.classList.contains('on') || tb.getAttribute('aria-selected') === 'true')) tb.click();
+        setTimeout(function () {
+          if (c) { var hd = c.querySelector('.ip-hd'); if (hd && hd.getAttribute('aria-expanded') !== 'true') hd.click(); }
+          t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          t.classList.remove('pm-hl'); void t.offsetWidth; t.classList.add('pm-hl');
+        }, 300);
+      };
+      setTimeout(ipGo, 400); window.addEventListener('hashchange', ipGo);
     }
     var L = window.NV_LISTINGS;
     var uc = document.createElement('section');

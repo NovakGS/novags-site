@@ -25,6 +25,7 @@
 import PRICES from './portal_pricing.json';
 import { PORTAL_PROJECTS, cardRequest, isSowCard, sowPdfKey } from './agents.js';
 import { PORTAL_BY_JOB } from './company-portals.js';
+import { sendReviewEmail, reviewEmailNote } from './sow-email.js';
 
 const REF_RE = /^[\w-]{10,80}$/, JOB_RE = /^[a-z0-9][a-z0-9-]{2,80}$/;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -124,7 +125,7 @@ const CSS = `<style>
 </style>`;
 const inp = (id, label, extra = '', cls = '') => `<label class="${cls}">${label}<input id="${id}" autocomplete="off" ${extra}></label>`;
 const tick = (id, label) => `<label class="t"><input type="checkbox" id="${id}">${label}</label>`;
-function reviewPage(job, ref, rec, review, card) {
+function reviewPage(job, ref, rec, review, card, env = {}) {
   const o = rec.order, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
   const discount = PRICES.agreed_discounts.find((x) => x.source === `client:${job}` && today <= x.through) || null;
   const { agreed_discounts, _source, ...prices } = PRICES;
@@ -152,12 +153,12 @@ function reviewPage(job, ref, rec, review, card) {
     <div class="card"><h2>4. Make the PDF</h2><ul class="checks" id="checks"></ul>
       <div class="go"><button type="button" class="pill o" id="make" disabled>Make SOW</button><button type="button" class="pill" id="save">Save Without Making</button></div>
       <p class="muted" id="msg" role="status"></p><p id="done" hidden><a id="open" target="_blank" rel="noopener">Open the PDF</a> · <a id="file"></a></p>
-      <p class="muted">One PDF: Land Access Consent, then Scope of Work and Quote. Nothing is sent to the client. Upload it to Dropbox Sign yourself.</p>${PORTAL_BY_JOB[job] ? `<p class="muted">Make SOW also puts this quote, with a View the Quote PDF link, under In Progress on ${esc(PORTAL_BY_JOB[job].admin)}’s company portal, where only you, the portal password and its agency admins see it.${sowCardName(job, review, card) ? ' It’s there now.' : ''}</p>` : ''}</div>
+      <p class="muted">One PDF: Land Access Consent, then Scope of Work and Quote. Nothing is sent to the client. Upload it to Dropbox Sign yourself.</p>${PORTAL_BY_JOB[job] ? `<p class="muted">Make SOW also puts this quote, with a View the Quote PDF link, under In Progress on ${esc(PORTAL_BY_JOB[job].admin)}’s company portal, where only you, the portal password, its agency admins and the agent who sent the request see it.${sowCardName(job, review, card) ? ' It’s there now.' : ''}</p><p class="muted">${esc(reviewEmailNote(review && review.emailed, env))}</p>` : ''}</div>
   </form>
   ${o.notes ? `<div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Client’s Notes</h2><p style="white-space:pre-wrap;margin:0">${esc(o.notes)}</p></div>` : ''}
   <div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Delete This Request</h2>
     <p class="muted" style="margin:0 0 12px">Takes it off your Quote Requests list, with its saved review${sowCardName(job, review, card) ? ' and its card under In Progress on the company portal' : ''}.</p>${delBtn(job, ref, rec, card, 'review', sowCardName(job, review, card))}</div>${DELETE_UI}
-  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261222a"></script>`;
+  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261222b"></script>`;
 }
 
 // The portal card sent with Make SOW (client-order/sow/sow-form.js portalCard), kept to plain text, short lists and numbers.
@@ -178,7 +179,7 @@ function cleanCard(c) {
 }
 
 // rest: the path after /clients/admin/requests. Only called once the admin sign-in has been checked.
-export async function requestsRoute(request, bucket, rest, { shell, cookie, redirect, plain }) {
+export async function requestsRoute(request, bucket, rest, { shell, cookie, redirect, plain, env = {} }) {
   const url = new URL(request.url), [job, ref, act] = rest;
   if (rest.length === 0) {
     if (request.method !== 'GET') return plain(405, 'Not allowed.');
@@ -226,13 +227,26 @@ export async function requestsRoute(request, bucket, rest, { shell, cookie, redi
     let pdf = j.made ? String(j.pdf || '').replace(/[^\w .,()-]/g, '').slice(0, 120) : (old && old.pdf) || '';
     if (j.made && pdf && !(await bucket.head(sowPdfKey(job, ref)))) pdf = '';
     if (j.made && !pdf) await bucket.delete(sowPdfKey(job, ref));
-    await bucket.put(key, JSON.stringify({ review, saved: now, made: j.made ? now : (old && old.made) || '', ...(card ? { card } : {}), ...(pdf ? { pdf } : {}) }, null, 2), { httpMetadata: { contentType: 'application/json' } });
-    return out({ ok: true });
+    const saved = { review, saved: now, made: j.made ? now : (old && old.made) || '', ...(card ? { card } : {}), ...(pdf ? { pdf } : {}), ...(old && old.emailed ? { emailed: old.emailed } : {}) };
+    await bucket.put(key, JSON.stringify(saved, null, 2), { httpMetadata: { contentType: 'application/json' } });
+    // the "quote is ready" email to the agent, once its card is on the company portal (functions/_lib/sow-email.js; off
+    // until SOW_REVIEW_EMAIL is set)
+    let email = '';
+    if (j.made && card && PORTAL_BY_JOB[job]) {
+      const e = await sendReviewEmail(env, { origin: url.origin, job, ref, rec, review: saved });
+      // a real send stays on record (a later test or failed send doesn't replace it), so it never goes twice
+      if (!e.again && !(saved.emailed && saved.emailed.sent && saved.emailed.mode === 'on')) {
+        saved.emailed = e;
+        try { await bucket.put(key, JSON.stringify(saved, null, 2), { httpMetadata: { contentType: 'application/json' } }); } catch {}
+      }
+      email = e.again ? `The “quote is ready” email already went to ${e.to}, so it wasn’t sent again.` : reviewEmailNote(e, env);
+    }
+    return out({ ok: true, ...(email ? { email } : {}) });
   }
   if (act || request.method !== 'GET') return plain(404, 'Not found.');
   if (!url.pathname.endsWith('/')) return redirect(reviewPath(job, ref), [cookie]);
   const feeds = await cardFeeds(bucket, (await keysUnder(bucket, `_orders/${job}/`)).map(parts)).catch(() => new Map());
-  return shell('Quote Request', reviewPage(job, ref, rec, await readJson(bucket, key), feeds.get(`${job}/${ref}`)), cookie);
+  return shell('Quote Request', reviewPage(job, ref, rec, await readJson(bucket, key), feeds.get(`${job}/${ref}`), env), cookie);
 }
 
 // The alert email's link when you aren't signed in: the page is remembered for 15 minutes and opens right after sign-in.

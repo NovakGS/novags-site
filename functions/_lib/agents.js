@@ -56,7 +56,8 @@ export const PORTAL_LISTINGS = {
 //   quote: optional, set by Gregg: { lines: [[label, value]], total, totalLabel, note } replaces what the request shows
 //   discountPct + discountLabel: optional, applied to the request's estimate to show the client's price
 //   shape: the property's outline as [lon, lat] rings, drawn as a small map on the card
-// Only Gregg, the portal's shared password and agency admins see these; other agents don't.
+// Only Gregg, the portal's shared password and agency admins see these; other agents see only the made-SOW cards of
+// quotes they sent themselves (portalProjects below, Gregg, Dec 22).
 export const PORTAL_PROJECTS = {
   // Tamarack 305's hand-written card came out Dec 22 (Gregg: "update this to the new quote"): its made SOW now shows
   // instead, with the SOW's price and its PDF.
@@ -159,9 +160,23 @@ async function sowCards(bucket, job, records, isAdmin, used, base) {
     return card;
   });
 }
+// The agent who sent a quote request also sees that request's made-SOW card and its PDF, and no other quotes (Gregg, Dec 22:
+// the "quote is ready" email, functions/_lib/sow-email.js, tells them where to find it). Matched by the cell they signed in
+// with when they sent the request.
+const sentBy = (rec, agent) => !!(agent && agent.phone && rec && rec.agent && rec.agent.phone && String(rec.agent.phone) === String(agent.phone));
+export const seesOwnQuote = (rec, agent) => seesProjects(agent) || sentBy(rec, agent);
 // every In Progress card on a company portal's listings tab, for this visitor
 export async function portalProjects(bucket, job, agent, isAdmin, base) {
-  if (!seesProjects(agent)) return [];
+  if (!seesProjects(agent)) {   // an agent who isn't an agency admin: only the quotes they asked for, once their SOW is made
+    if (!agent || !agent.phone) return [];
+    let mine = [];
+    try {
+      mine = (await Promise.all((await keysUnder(bucket, `_orders/${job}/`)).map(async (k) => ({ ref: refOf(k), rec: await readJson(bucket, k) }))))
+        .filter((x) => x.rec && x.rec.order && sentBy(x.rec, agent));
+    } catch {}
+    if (!mine.length) return [];
+    try { return await sowCards(bucket, job, mine, false, new Set(), base); } catch { return []; }
+  }
   let records = [];
   try {
     records = (await Promise.all((await keysUnder(bucket, `_orders/${job}/`)).map(async (k) => ({ ref: refOf(k), rec: await readJson(bucket, k) }))))
@@ -412,7 +427,7 @@ function page(title, inner, status = 200, cookies = []) {
 <meta name="robots" content="noindex, nofollow"><title>${esc(title)} | Novak Geospatial Solutions</title><link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600&display=swap">
 <script src="/topo-fine.js?v=20261217" defer></script>
-<style>${PAGE_CSS}</style></head><body><div data-topo-fine="light" aria-hidden="true"></div><main class="card"><picture><source srcset="/logo-light-v2.webp?v=20261203" type="image/webp"><img src="/logo-light-v2.png?v=20261203" alt="Novak Geospatial Solutions" width="571" height="262"></picture>${inner}</main></body></html>`, { status, headers: h });
+<style>${PAGE_CSS}</style><script>try{if(/^#(in-progress|ip-[\\w-]+)$/.test(location.hash))sessionStorage.setItem('nvIp',location.hash)}catch(e){}</script></head><body><div data-topo-fine="light" aria-hidden="true"></div><main class="card"><picture><source srcset="/logo-light-v2.webp?v=20261203" type="image/webp"><img src="/logo-light-v2.png?v=20261203" alt="Novak Geospatial Solutions" width="571" height="262"></picture>${inner}</main></body></html>`, { status, headers: h });
 }
 function go(location, cookies = []) {
   const h = new Headers({ Location: location, 'Cache-Control': 'no-store' });

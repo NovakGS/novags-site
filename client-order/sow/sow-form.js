@@ -159,7 +159,8 @@ function portalCard(v, o, ac, quoteNo) {
 }
 async function save(made, card, pdf) {
   const r = await fetch(D.saveUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ review: read(), made, ...(card ? { card } : {}), ...(pdf ? { pdf } : {}) }) }).catch(() => null);
-  return !!(r && r.ok && (await r.json().catch(() => ({}))).ok);
+  const j = r && r.ok ? await r.json().catch(() => ({})) : {};
+  return j.ok ? j : null;   // j.email: what happened with the "quote is ready" email to the agent
 }
 // keeps the PDF just made on the server, for the View the Quote PDF link on the portal's card (Gregg, Dec 22)
 async function keepPdf(blob) {
@@ -177,7 +178,7 @@ async function make() {
     const kept = D.portal && card ? await keepPdf(pdf) : false;
     const saved = await save(true, card, kept ? name : '');
     say(!saved ? 'The PDF is in your downloads. Nothing was sent. This review could not be saved, so sign in again before you leave the page.'
-      : `The PDF is in your downloads, and this review is saved.${D.portal && card ? ` It’s under In Progress on ${D.portal} portal${kept ? ', with a View the Quote PDF link' : ', but its PDF couldn’t be added there, so make the SOW again to add the link'}.` : ''} Nothing was sent.`);
+      : `The PDF is in your downloads, and this review is saved.${D.portal && card ? ` It’s under In Progress on ${D.portal} portal${kept ? ', with a View the Quote PDF link' : ', but its PDF couldn’t be added there, so make the SOW again to add the link'}.` : ''} ${saved.email || 'Nothing was sent.'}`);
   } catch (e) { console.error(e); say('The PDF was not made: ' + e.message); }
   busy = false; show();
 }
