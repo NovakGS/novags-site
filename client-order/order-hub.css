@@ -355,7 +355,7 @@ a.oh-big:hover .ohm-stage{border-color:var(--or)}
 .ip-tr{display:flex;justify-content:space-between;gap:12px;font-size:14px}
 .ip-tr.ip-big{font-size:16px}.ip-tr.ip-big b{font-size:20px;color:var(--or,#e8711a)}
 .ip-n,.ip-w{margin:10px 0 0;font-size:13.5px;line-height:1.45;color:var(--muted,#5d6873)}
-.ip-n a{color:inherit;font-weight:600}
+.ip-n a{color:inherit;font-weight:600;white-space:nowrap}
 .ip-w{padding:10px 12px;border:1.5px dashed var(--edge,#c9ced5);border-radius:10px}
 .ip-ad{margin:10px 0 0;font-size:12.5px;color:#8a5a00;background:#fff6e0;border-radius:8px;padding:6px 10px}
 @media (max-width:560px){.ip-q{grid-template-columns:1fr}}
