@@ -71,9 +71,14 @@ export function price(B, o, acres) {
   const deal = !!o.exp_at_read && pkg === 'p3';
   if (deal) net = Math.min(net, at(B.packages.p1, acres, pct));
   if (o.map3d && pkg !== 'p3') {
-    const a = own ? at(B.map3d, acres) : add3d(B, pkg, acres), held = a < at(B.map3d, acres);
+    // a package plus the 3D map never costs more than 'Experience' would for the same listing: with a listing price,
+    // 'Experience' gets the same 0.6% Value Listing Cap first (Gregg, Dec 22 "Yes, cap"; same as the PC quote maker)
+    const std = at(B.map3d, acres);
+    let e = at(B.packages.p3, acres), en = at(B.packages.p3, acres, pct);
+    if (lp && e > cap) { e = cap; en = Math.min(en, round2(cap * (1 - pct / 100))); }
+    const a = round2(Math.max(0, Math.min(std, e - before))), held = a < std;
     lines.push(['3D Interactive Parcel Map', `${money(B.map3d.base)} + $${fix(B.map3d.rate)}/acre${held ? `, held to the ${quoted('Experience')} price` : ''}`, a]); before += a;
-    net += own ? at(B.map3d, acres, pct) : add3d(B, pkg, acres, pct);
+    net += Math.max(0, Math.min(at(B.map3d, acres, pct), en - net));
   }
   const skip = !!o.skip_see && pkg !== 'base';
   if (skip) {
