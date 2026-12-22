@@ -155,6 +155,16 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 .wc-chip:hover{border-color:var(--orange);color:var(--orange)}
 .wc-more{display:inline-block;margin-top:16px;color:var(--orange);font-weight:600;text-decoration:none}
 .wc-more:hover{text-decoration:underline}
+/* Land Intelligence card: mini layers graphic (Gregg, Dec 22) */
+.wc-li{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:8px 30px;align-items:center}
+.wc-li-fig{display:block;border-radius:8px}.wc-li-fig img{display:block;width:100%;height:auto}
+.wc-li-fig:focus-visible{outline:2px solid var(--orange);outline-offset:4px}
+.wc-li-l{display:none!important}html[data-theme="light"] .wc-li-d{display:none!important}html[data-theme="light"] .wc-li-l{display:block!important}
+.wc-li-h{margin:0 0 10px;font-size:26px;font-weight:700;line-height:1.25;color:var(--ink);text-wrap:balance}.wc-li-h span{color:var(--orange)}
+.wc-li-s{margin:0;font-size:16.5px;line-height:1.5;color:var(--muted)}
+.wc-li-tx .wc-for{margin-top:20px}
+@media (max-width:700px){.wc-li{grid-template-columns:1fr}.wc-li-fig{width:min(340px,100%);margin:0 auto 6px}.wc-li-h{font-size:22px}}
+
 .wm-else{margin:12px 0 0;color:var(--muted);font-size:15px}
 .wm-else a{color:var(--orange);font-weight:600}
 @media (max-width:600px){.wc summary{padding:7px 8px 7px 12px}.wc-t b{font-size:15px}.wc:not([open]) .wc-t span{display:none}.wc-b{padding:16px 14px 18px}}
@@ -382,16 +392,12 @@ window.addEventListener('scroll',function(){if(!t){t=true;requestAnimationFrame(
 </div>
 <div class="wc-stack">
 <details class="wc"><summary style="--wc-img:url(/img/home/map-li-intel-720.webp);--wc-pos:50% 50%"><span class="wc-t"><b>Land Intelligence for Real Estate</b><span>Comprehensive Insights into What That Land Is Hiding</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
-<dl class="wc-items">
-<div><dt><a href="/land-intelligence/">Terrain Read</a></dt><dd>The ground under the trees, read from LiDAR and drone mapping: ridges, drainages, slopes, and travel routes.</dd></div>
-<div><dt><a href="/land-intelligence/">Public Records on One Map</a></dt><dd>Parcels, soils, wetlands, and floodplain layered on the same map as the flight.</dd></div>
-<div><dt><a href="/thermal/deer-counts/">Night Deer Count</a></dt><dd>A thermal flight after dark with each deer marked, so you see how the land is being used.</dd></div>
-</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
+<div class="wc-li"><a class="wc-li-fig" href="/land-intelligence/" aria-label="See Land Intelligence"><img class="wc-li-d" src="/img/home/li-layers-dark-480.webp" srcset="/img/home/li-layers-dark-480.webp 480w, /img/home/li-layers-dark-800.webp 800w" sizes="(max-width:700px) min(340px, 80vw), 400px" width="800" height="637" alt="Land Intelligence layers: a 2D aerial map with property boundaries, a 3D terrain model, and stacked layers for floodplains, soils, LiDAR canopy, build sites, and wildlife" loading="lazy" decoding="async"><img class="wc-li-l" src="/img/home/li-layers-light-480.webp" srcset="/img/home/li-layers-light-480.webp 480w, /img/home/li-layers-light-800.webp 800w" sizes="(max-width:700px) min(340px, 80vw), 400px" width="800" height="637" alt="Land Intelligence layers: a 2D aerial map with property boundaries, a 3D terrain model, and stacked layers for floodplains, soils, LiDAR canopy, build sites, and wildlife" loading="lazy" decoding="async"></a><div class="wc-li-tx"><p class="wc-li-h">Don&rsquo;t just see the land. Read it. Know it. And <span>Experience it.</span></p><p class="wc-li-s">Interactive media, maps, reports, and downloads.</p><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
 <a class="wc-chip" href="/quote/#path=photos&amp;src=home-realestate">Real Estate Agents</a>
 <a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
 <a class="wc-chip" href="/quote/#path=map&amp;src=home-land">Land Managers</a>
 <a class="wc-chip" href="/quote/#path=thermal&amp;src=home-hunters">Hunters</a>
-</div><a class="wc-more" href="/land-intelligence/">See Land Intelligence &rarr;</a></div></details>
+</div><a class="wc-more" href="/land-intelligence/">See Land Intelligence &rarr;</a></div></div></div></details>
 <details class="wc"><summary style="--wc-img:url(/img/home/map-elev-720.webp);--wc-pos:50% 60%"><span class="wc-t"><b>Photogrammetry</b><span>Measurable Maps, Contours, and Elevations</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
 <dl class="wc-items">
 <div><dt><a href="/maps-elevation-contours/">Orthomosaic</a></dt><dd>One sharp overhead photo of the whole site, stitched from hundreds of images and true to scale, so you can measure on it.</dd></div>
