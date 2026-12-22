@@ -4,6 +4,7 @@
   var stepsEl = pilot && pilot.querySelector('.hsteps');
   var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=4', CUR_THUMB = '/land-intelligence/comparison-thumb.webp?v=4';
   var HUB_BASE = (document.currentScript && document.currentScript.src) ? new URL('.', document.currentScript.src).href : '/client-order/sample/';
+  var IMG_BASE = '/client-order/';
 
   function ohmInit(ms) {
     if (!ms) return;
@@ -269,7 +270,7 @@
       s.textContent = '‘' + name + '’ the Land Package';
       b.textContent = full;
       var m = MAP[name], im = null; c.querySelectorAll('img').forEach(function (x) { if (!im && !x.closest('.lmg') && !x.closest('.pk-t')) im = x; });
-      if (m && im) { im.src = HUB_BASE + m[0]; im.removeAttribute('srcset'); im.alt = m[1]; }
+      if (m && im) { im.src = IMG_BASE + m[0]; im.removeAttribute('srcset'); im.alt = m[1]; }
       if (name === 'See' && !c.querySelector('.pw-lm')) {
         var lm = document.createElement('div'); lm.className = 'pw-lm';
         lm.innerHTML = '<div><b>MLS-Ready</b>Photos and videos sized and numbered to the MLS rules, ready to upload.</div>' +
@@ -484,7 +485,7 @@
 
   (function () {
     var g = sample && sample.querySelector('.dv-g'); if (!g || g.classList.contains('oh-flip')) return;
-    var big = g.querySelector('a.dv-c[href*="/listings/"]'), mls = g.querySelector('.dv-off'), d3 = g.querySelector('.dv-ft'), sep = g.querySelector('.dv-sep');
+    var big = g.querySelector('a.dv-c[href*="/listings/"]') || g.querySelector('a.dv-c:not(.dv-ft):not([href*="mls-media"])'), mls = g.querySelector('.dv-off') || g.querySelector('a.dv-c[href*="mls-media"]'), d3 = g.querySelector('.dv-ft'), sep = g.querySelector('.dv-sep');
     if (!big || !mls || !d3) return;
     g.classList.add('oh-flip'); big.classList.add('oh-big');
     [big, sep, mls, d3].forEach(function (n) { if (n) g.appendChild(n); });
@@ -500,7 +501,7 @@
                ['parcels', 'Tax Parcels', 'Parcels', 'County tax parcel lines over the drone aerial'],
                ['soils', 'Soils', 'Soils', 'NRCS soil map units over the drone aerial']];
       var n = P.length, h = '<div class="ohm" data-ohm data-static role="img" aria-label="Sample Listing map layers: Orthomosaic, Night Thermal, Landforms, Tax Parcels, and Soils"><div class="ohm-stage">';
-      P.forEach(function (p, i) { h += '<div class="ohm-layer"' + (i ? ' style="clip-path:inset(0 0 0 ' + (i / n * 100).toFixed(3) + '%)"' : '') + '><img src="' + HUB_BASE + 'fan-' + p[0] + '.webp" alt="' + p[3] + '" width="1000" height="700" decoding="async"' + (i ? ' loading="lazy"' : '') + '></div>'; });
+      P.forEach(function (p, i) { h += '<div class="ohm-layer"' + (i ? ' style="clip-path:inset(0 0 0 ' + (i / n * 100).toFixed(3) + '%)"' : '') + '><img src="' + IMG_BASE + 'fan-' + p[0] + '.webp" alt="' + p[3] + '" width="1000" height="700" decoding="async"' + (i ? ' loading="lazy"' : '') + '></div>'; });
       P.forEach(function (p, i) { h += '<span class="ohm-label" data-full="' + p[1] + '" data-short="' + p[2] + '" aria-hidden="true"><span><b>' + (i + 1) + '</b><span class="nm">' + p[1] + '</span></span></span>'; });
       for (var i = 1; i < n; i++) h += '<div class="ohm-handle" style="left:' + (i / n * 100).toFixed(3) + '%"><span class="ohm-curve"></span><span class="ohm-corner"></span></div>';
       h += '</div></div>';
@@ -617,7 +618,7 @@
         else {
 
           var im = document.createElement('img');
-          im.src = s.src || HUB_BASE + 'showcase/' + s.k + '.webp?v=3';
+          im.src = s.src || IMG_BASE + 'showcase/' + s.k + '.webp?v=3';
           if (s.fit) { im.style.objectFit = 'contain'; im.style.background = '#3a2e24'; }
           im.alt = s.alt || s.h.replace(/&amp;/g, '&') + ' on the interactive map'; im.loading = 'lazy'; im.decoding = 'async';
           im.addEventListener('error', function () { f.remove(); });
