@@ -129,6 +129,10 @@
   .fr-shot:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; }
   .keys { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
   .keys li { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+  .keys li.key-wide { grid-column: 1 / -1; border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange) inset; line-height: 1.45; }
+  .keys li.key-wide > span { font-weight: 400; }
+  .keys li.key-wide strong { font-weight: 700; margin-right: 6px; }
+  .pin-hl { position: absolute; border: 2.5px solid var(--orange); border-radius: 6px; box-shadow: 0 0 0 3px rgba(232,113,26,.28); pointer-events: none; }
   .keys b { flex: none; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--orange); color: #160b02; font-size: 12.5px; font-weight: 800; }
 
   /* phones */
@@ -411,22 +415,6 @@
       <a class="btn-primary" href="/samples/land-intel-listing/">Explore the Full Sample <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a class="btn-ghost" href="/land-intelligence/quote/">Request a Quote</a>
     </div>
-    <div class="contact-row">
-      <div class="contact">
-        <div class="split">
-          <a class="main" href="tel:+16088200224">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
-            (608) 820-0224
-          </a>
-          <a class="sms-link" href="sms:+16088200224" aria-label="Send a text message" title="Send a text"><span class="sms">SMS</span></a>
-          <a class="wa-link" href="https://wa.me/16088200224" rel="noopener" aria-label="Message on WhatsApp" title="Message on WhatsApp"><svg class="wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 0 0-8.4 14.9L2.2 21.8l4.8-1.3A9.8 9.8 0 1 0 12 2.2z" fill="#25D366"/><path d="M16.9 14.2c-.3-.1-1.6-.8-1.8-.9-.3-.1-.4-.1-.6.1-.2.3-.7.9-.8 1-.2.2-.3.2-.5.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.3-1.5-1.5-1.8-.2-.3 0-.4.1-.5l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9.6.3 1.1.4 1.5.5.6.2 1.2.2 1.6.1.5-.1 1.6-.6 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3z" fill="#fff"/></svg></a>
-        </div>
-        <a class="email" href="mailto:info@novakgs.com" title="info@novakgs.com">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>
-          <span class="em-short">Email</span><span class="em-full">info@novakgs.com</span>
-        </a>
-      </div>
-    </div>
     <div class="hv-split">
       <div class="hv-text">
         <p class="hv-lede">Every Novak|GS Land Intelligence Package is delivered on a hosted interactive website for desktop and mobile browsing of all maps, media, and reports.</p>
@@ -446,11 +434,11 @@
       <div class="fr-bar" aria-hidden="true"><i></i><i></i><i></i><span>2D Map: Orthomosaic</span></div>
       <button class="fr-shot" type="button" data-full="/land-intelligence/img/map-2d-2552.webp" data-alt="Novak|GS 2D interactive map of a 22.7-acre sample property: layer list, quick views, measure tools, contours, drainage paths, photo locations, video flight paths, and an open aerial photo" aria-label="View the 2D Map: Orthomosaic screenshot full size">
         <img src="/land-intelligence/img/map-2d-1400.webp" srcset="/land-intelligence/img/map-2d-800.webp 800w, /land-intelligence/img/map-2d-1400.webp 1400w, /land-intelligence/img/map-2d-2552.webp 2552w" sizes="(max-width: 1112px) calc(100vw - 32px), 1080px" width="2552" height="1242" alt="Novak|GS 2D interactive map of a 22.7-acre sample property: layer list, quick views, measure tools, contours, drainage paths, photo locations, video flight paths, and an open aerial photo" loading="lazy" decoding="async">
-        <span class="pin" style="left:16.4%;top:10.8%" aria-hidden="true">1</span><span class="pin" style="left:16.4%;top:22.1%" aria-hidden="true">2</span><span class="pin" style="left:34.5%;top:12.1%" aria-hidden="true">3</span><span class="pin" style="left:75.0%;top:12.1%" aria-hidden="true">4</span><span class="pin" style="left:37.0%;top:26.9%" aria-hidden="true">5</span><span class="pin" style="left:64.5%;top:25.7%" aria-hidden="true">6</span><span class="pin" style="left:57.5%;top:55.5%" aria-hidden="true">7</span><span class="pin" style="left:34.6%;top:75.2%" aria-hidden="true">8</span>
+        <span class="pin" style="left:16.4%;top:10.8%" aria-hidden="true">1</span><span class="pin" style="left:16.4%;top:22.1%" aria-hidden="true">2</span><span class="pin" style="left:34.5%;top:12.1%" aria-hidden="true">3</span><span class="pin" style="left:75.0%;top:12.1%" aria-hidden="true">4</span><span class="pin" style="left:37.0%;top:26.9%" aria-hidden="true">5</span><span class="pin" style="left:64.5%;top:25.7%" aria-hidden="true">6</span><span class="pin" style="left:57.5%;top:55.5%" aria-hidden="true">7</span><span class="pin" style="left:34.6%;top:75.2%" aria-hidden="true">8</span><span class="pin-hl" style="left:88.0%;top:5.7%;width:8.1%;height:3.7%" aria-hidden="true"></span><span class="pin" style="left:92.1%;top:12.1%" aria-hidden="true">9</span>
         <span class="fr-zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span class="z-d">View Full Size</span><span class="z-m">Tap to Enlarge</span></span>
       </button>
     </figure>
-    <ol class="keys" aria-label="What the numbers show"><li><b>1</b>35 Layers in One Map</li><li><b>2</b>Night Thermal Deer Count</li><li><b>3</b>One-Tap Quick Views</li><li><b>4</b>Measure Distance, Area, and GPS Points</li><li><b>5</b>Video Flight Paths</li><li><b>6</b>Numbered Photo Locations</li><li><b>7</b>Contours and Drainage Paths</li><li><b>8</b>Aerial Photos Open on the Map</li></ol>
+    <ol class="keys" aria-label="What the numbers show"><li><b>1</b>35 Layers in One Map</li><li><b>2</b>Night Thermal Deer Count</li><li><b>3</b>One-Tap Quick Views</li><li><b>4</b>Measure Distance, Area, and GPS Points</li><li><b>5</b>Video Flight Paths</li><li><b>6</b>Numbered Photo Locations</li><li><b>7</b>Contours and Drainage Paths</li><li><b>8</b>Aerial Photos Open on the Map</li><li class="key-wide"><b>9</b><span><strong>Photos of This Spot</strong> Tap any spot on the map to see the drone photos that show it, with the spot circled, from straight down and from the side.</span></li></ol>
   </section>
 
   <section class="section show" id="map3d" aria-labelledby="map3d-h">
@@ -487,6 +475,22 @@
     <div class="cta-row">
       <a class="btn-primary" href="/land-intelligence/quote/">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a class="btn-ghost" href="/samples/land-intel-listing/">Explore the Sample</a>
+    </div>
+    <div class="contact-row">
+      <div class="contact">
+        <div class="split">
+          <a class="main" href="tel:+16088200224">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+            (608) 820-0224
+          </a>
+          <a class="sms-link" href="sms:+16088200224" aria-label="Send a text message" title="Send a text"><span class="sms">SMS</span></a>
+          <a class="wa-link" href="https://wa.me/16088200224" rel="noopener" aria-label="Message on WhatsApp" title="Message on WhatsApp"><svg class="wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 0 0-8.4 14.9L2.2 21.8l4.8-1.3A9.8 9.8 0 1 0 12 2.2z" fill="#25D366"/><path d="M16.9 14.2c-.3-.1-1.6-.8-1.8-.9-.3-.1-.4-.1-.6.1-.2.3-.7.9-.8 1-.2.2-.3.2-.5.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.3-1.5-1.5-1.8-.2-.3 0-.4.1-.5l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9.6.3 1.1.4 1.5.5.6.2 1.2.2 1.6.1.5-.1 1.6-.6 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3z" fill="#fff"/></svg></a>
+        </div>
+        <a class="email" href="mailto:info@novakgs.com" title="info@novakgs.com">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>
+          <span class="em-short">Email</span><span class="em-full">info@novakgs.com</span>
+        </a>
+      </div>
     </div>
     <ul class="proof">
       <li>FAA Part 107 certified</li>
