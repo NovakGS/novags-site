@@ -26,6 +26,7 @@ import PRICES from './portal_pricing.json';
 import { PORTAL_PROJECTS, cardRequest, isSowCard, sowPdfKey } from './agents.js';
 import { PORTAL_BY_JOB } from './company-portals.js';
 import { sendReviewEmail, reviewEmailNote } from './sow-email.js';
+import { signwellOn } from './signwell.js';
 
 const REF_RE = /^[\w-]{10,80}$/, JOB_RE = /^[a-z0-9][a-z0-9-]{2,80}$/;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -233,7 +234,7 @@ export async function requestsRoute(request, bucket, rest, { shell, cookie, redi
     // until SOW_REVIEW_EMAIL is set)
     let email = '';
     if (j.made && card && PORTAL_BY_JOB[job]) {
-      const e = await sendReviewEmail(env, { origin: url.origin, job, ref, rec, review: saved });
+      const e = await sendReviewEmail(env, { origin: url.origin, job, ref, rec, review: saved, signing: signwellOn(env) });
       // a real send stays on record (a later test or failed send doesn't replace it), so it never goes twice
       if (!e.again && !(saved.emailed && saved.emailed.sent && saved.emailed.mode === 'on')) {
         saved.emailed = e;
