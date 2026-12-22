@@ -1,7 +1,7 @@
 /land-intelligence/NovakGS_Land-Intel_vs_Regular-Drone.pdf /land-intelligence/NovakGS_Land-Intelligence-Packages.pdf 301
-/samples/land-intelligence /listings/SAMPLE/sample-property/ 302
-/samples/land-intelligence/ /listings/SAMPLE/sample-property/ 302
-/samples/land-intelligence/* /listings/SAMPLE/sample-property/ 302
+/samples/land-intelligence /samples/land-intel-listing/ 302
+/samples/land-intelligence/ /samples/land-intel-listing/ 302
+/samples/land-intelligence/* /samples/land-intel-listing/ 302
 /case-studies/photogrammetry/hunting-land /land-intelligence/ 301
 /case-studies/photogrammetry/hunting-land/ /land-intelligence/ 301
 /case-studies/photogrammetry/hunting-land/* /land-intelligence/ 301

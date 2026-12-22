@@ -35,6 +35,14 @@ function parseRange(header, size) {
 }
 
 export async function onRequest({ request, env, params, waitUntil }) {
+  // The Land Intelligence sample now lives at /samples/land-intel-listing/ (Gregg, Dec 21 2026); its old address
+  // redirects there. functions/samples/land-intel-listing serves it through this code and marks its own requests.
+  {
+    const u = new URL(request.url);
+    if (/^\/listings\/SAMPLE\/sample-property(\/|$)/.test(u.pathname) && !request.headers.get('x-novak-sample-route')) {
+      return Response.redirect(`${u.origin}/samples/land-intel-listing/${u.pathname.replace(/^\/listings\/SAMPLE\/sample-property\/?/, '')}${u.search}`, 301);
+    }
+  }
   const bucket = env.CLIENT_DATA;
   if (!bucket) return plain(503, 'This listing is not available right now.');
   await loadListings(bucket);
