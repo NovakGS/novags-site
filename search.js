@@ -66,10 +66,14 @@
     var ts = terms(q), src = p.d || '', low, at = -1;
     function find(t) { low = t.toLowerCase(); for (var i = 0; i < ts.length; i++) { var j = low.search(new RegExp('\\b' + ts[i].replace(/[^a-z0-9]/g, ''))); if (j !== -1) return j; } return -1; }
     at = find(src);
-    if (at === -1 && p.x) { var j = find(p.x); if (j !== -1) { src = p.x; at = j; } }
+    /* the page's own description when it or the title matches; otherwise the sentence in the page that matches */
+    if (at === -1 && p.x && !(src && ts.some(function (w) { return p._t.indexOf(' ' + w) !== -1; }))) {
+      var j = find(p.x);
+      if (j !== -1) { src = p.x; at = j; var dot = Math.max(p.x.lastIndexOf('. ', j), p.x.lastIndexOf('? ', j)); if (dot !== -1 && j - dot < 140) at = dot + 2 + 60; }
+    }
     var out;
     if (src === p.d) out = src.length > 170 ? src.slice(0, 167).replace(/\s+\S*$/, '') + '…' : src;
-    else { var st = Math.max(0, at - 60); st = st ? p.x.indexOf(' ', st) + 1 : 0; out = (st ? '…' : '') + p.x.slice(st, st + 170).replace(/\s+\S*$/, '') + '…'; }
+    else { var st = Math.max(0, at - 60); st = st ? (p.x.charAt(st - 1) === ' ' ? st : p.x.indexOf(' ', st) + 1) : 0; out = (st ? '…' : '') + p.x.slice(st, st + 170).replace(/\s+\S*$/, '') + '…'; }
     out = esc(out);
     ts.forEach(function (w) { if (w.length > 1) out = out.replace(new RegExp('\\b(' + w.replace(/[^a-z0-9]/g, '') + '[a-z]*)', 'gi'), '<mark>$1</mark>'); });
     return out;
