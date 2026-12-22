@@ -181,14 +181,14 @@
     if (nl && act) { nl.classList.add('oh-nr'); act.insertBefore(nl, act.firstChild); }
     var pill = h.querySelector('.uch-t .for');
 
-    if (pill && /hdrtest/.test(location.search)) pill.innerHTML = '<i></i>Founding Partner'; else if (pill) pill.remove(); /*HDRTEST*/
+    if (pill) pill.remove();
 
     var tp = h.querySelector('.uch-t p');
     if (tp) {
       tp.className = 'oh-ttl'; tp.textContent = 'Company Portal';
       if (id === 'uch' && !h.querySelector('.oh-sttl')) {
         var st = document.createElement('p'); st.className = 'oh-sttl';
-        st.textContent = /hdrtest2/.test(location.search) ? 'UC Hunting Properties & United Country Midwest Lifestyle Properties' /*HDRTEST*/ : 'Your Brokerage';
+        st.textContent = 'Your Brokerage';
         tp.parentNode.insertBefore(st, tp.nextSibling);
       }
     }
