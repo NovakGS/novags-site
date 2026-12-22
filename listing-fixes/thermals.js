@@ -206,7 +206,7 @@
     const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
     Promise.resolve(typeof opt.data === 'string' ? getJSON(opt.data) : opt.data).then(d => {
       st.data = d; img.onload = () => { size(); ui(); if (!still) requestAnimationFrame(loop); }; img.src = d.bg;
-      new ResizeObserver(size).observe(cv.parentElement);
+      new ResizeObserver(() => requestAnimationFrame(size)).observe(cv.parentElement);
       ui(); table();
       const c = opt.conditions ? Promise.resolve(opt.conditions)
         : getJSON(`${opt.conditionsUrl || '/api/conditions'}?lat=${d.lat}&lon=${d.lon}`);
