@@ -123,7 +123,7 @@
     { h: function () { var f = window.NV_AGENT && window.NV_AGENT.first; return 'Welcome to Your ' + esc(portalName()) + (f ? ', ' + esc(f) : ''); },
       x: function () {
         var c = company();
-        return (c ? 'This is the private portal for <b>' + esc(c) + '</b>. ' : '') +
+        return (c ? 'This is ' + (/^\/samples\/company-portal\//i.test(location.pathname) ? 'a sample of the portal' : 'the private portal') + ' for <b>' + esc(c) + '</b>. ' : '') +
           'Order Land Packages for a listing here, and your finished listing media and pages are delivered back here. ' +
           'This tour takes about a minute. Use Next and Back, or Skip tour to look around on your own.';
       } },

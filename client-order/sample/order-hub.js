@@ -259,7 +259,7 @@
       '@media(max-width:900px){.li-pk2.pw-pk ul.pkl{column-count:1}}' +
       '@media(max-width:640px){.li-pk2.pw-pk .pk>img,.li-pk2.pw-pk .pk>.lmg{height:140px!important;max-height:140px;width:100%;object-fit:cover;overflow:hidden}.li-pk2.pw-pk .pk>.lmg img{height:100%!important;object-fit:cover}.li-pk2.pw-pk .pw-lm{grid-template-columns:1fr}}';
     document.head.appendChild(css);
-    var MAP = { Read: ['fan-parcels.webp', 'Sample Listing leaf-off aerial map with parcel lines'],
+    var MAP = { Read: ['fan-parcels.webp', 'Sample Listing high resolution aerial map with parcel lines'],
                 Know: ['fan-soils.webp', 'Sample Listing soils map'],
                 Experience: ['fan-thermal.webp', 'Sample Listing night thermal map'] };
     cards.forEach(function (c) {
@@ -494,7 +494,7 @@
 
       var card = big; card.target = '_blank'; card.rel = 'noopener';
       var di = card.querySelector('.dv-i'); if (!di) return;
-      var P = [['ortho', 'Orthomosaic', 'Ortho', 'Leaf-off drone orthomosaic of Sample Listing, sample flight'],
+      var P = [['ortho', 'Orthomosaic', 'Ortho', 'High resolution aerial map of Sample Listing, sample flight'],
                ['thermal', 'Night Thermal', 'Thermal', 'Night thermal map of Sample Listing, sample flight'],
                ['landforms', 'Landforms', 'Landforms', 'Landforms layer over the drone aerial: ridges, shoulders, bottoms and drainages'],
                ['parcels', 'Tax Parcels', 'Parcels', 'County tax parcel lines over the drone aerial'],
