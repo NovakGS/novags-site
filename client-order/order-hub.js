@@ -898,6 +898,9 @@
         '<label class="oh-f"><span>Approximate listing price</span><input name="listPrice" inputmode="numeric" placeholder="$"></label>' +
         '<label class="oh-f"><span>Target listing date</span><input name="listDate" type="date"></label></div>' +
         '<div class="oh-f"><span>Current listing status</span><div class="oh-chips">' + chip('listStatus', ['Coming Soon', 'Active', 'Prospective']) + '</div></div>' +
+        // Gregg, Dec 22: whether the listing is already signed to the agent, and if not, about when it will be (for flight planning)
+        '<div class="oh-f"><span>Is the listing signed to you yet? <i>*</i></span><div class="oh-chips">' + chip('listingSigned', ['Yes, Signed', 'Not Yet']) + '</div></div>' +
+        '<div class="oh-f oh-sgt" hidden><span>If not, about when do you expect it to be signed? <i>*</i></span><div class="oh-chips">' + chip('signTimeline', ['Within 2 Weeks', '2\u20134 Weeks', '1\u20133 Months', '3+ Months', 'Not Sure']) + '</div></div>' +
         '<div class="oh-f"><span>Property type</span><div class="oh-chips">' + chip('propertyType', ['Farm', 'Recreation/Hunting', 'Commercial', 'Lots/Development', 'Home/Structure on Acreage', 'Other']) + '</div>' +
         '<input name="propertyTypeOther" class="oh-other" placeholder="Describe the property type" hidden></div>' +
         '<label class="oh-f"><span>Anything else I should know?</span><textarea name="notes" rows="3"></textarea></label>' +
@@ -939,6 +942,9 @@
     pord.querySelector('#oh-osee').classList.toggle('dis', f.skipSee.disabled);
     f.noGroundPhotos.disabled = f.skipSee.checked; if (f.skipSee.checked) f.noGroundPhotos.checked = false;
     pord.querySelector('#oh-ognd').classList.toggle('dis', f.noGroundPhotos.disabled);
+    var sg = form.querySelector('input[name=listingSigned]:checked'), sgt = pord.querySelector('.oh-sgt');
+    sgt.hidden = !(sg && sg.value === 'Not Yet');
+    if (sgt.hidden) sgt.querySelectorAll('input').forEach(function (x) { x.checked = false; });
     f.propertyTypeOther.hidden = !(form.querySelector('input[name=propertyType]:checked') || {}).value || form.querySelector('input[name=propertyType]:checked').value !== 'Other';
     if (p && ac) {
       var pp = priceOf(p, ac); tot += pp;
@@ -1012,6 +1018,9 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value.trim())) return fail('Please add a valid email.', f.email);
     if (!f.address.value.trim() && !f.parcel.value.trim() && !f.lat.value) return fail('Please add the property address, a parcel number, or drop a pin on the map.', f.address);
     if (f.acres.value.trim() && !acres()) return fail('Please enter total acres as a number.', f.acres);
+    var sgd = form.querySelector('input[name=listingSigned]:checked');
+    if (!sgd) return fail('Please say whether the listing is signed to you yet.', form.querySelector('input[name=listingSigned]'));
+    if (sgd.value === 'Not Yet' && !form.querySelector('input[name=signTimeline]:checked')) return fail('Please pick about when you expect the listing to be signed.', form.querySelector('input[name=signTimeline]'));
     var btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending...';
     var fd = new FormData(form);
     fetch('_order', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })

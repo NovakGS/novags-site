@@ -641,6 +641,9 @@ const pageLabel = (job, title, by = {}) => by.public ? `the Land Intelligence qu
 export const ORDER_CHOICES = {
   listingStatus: ['Coming Soon', 'Active', 'Prospective', 'Not for Sale'],   // 'Not for Sale': public Land Intelligence quote (Dec 21)
   propertyType: ['Farm', 'Recreation/Hunting', 'Commercial', 'Lots/Development', 'Home/Structure on Acreage', 'Other'],
+  // Gregg, Dec 22: is the listing already signed to the agent, and if not, about when (for flight planning)
+  listingSigned: ['Yes, Signed', 'Not Yet'],
+  signTimeline: ['Within 2 Weeks', '2–4 Weeks', '1–3 Months', '3+ Months', 'Not Sure'],
 };
 const siteSizeOf = (acres) => {
   const a = Number(acres);
@@ -669,6 +672,9 @@ export function readPackageOrder(fd) {
     listStatus: oneOf(str(fd, 'listStatus', 40), ORDER_CHOICES.listingStatus),
     propertyType: oneOf(str(fd, 'propertyType', 60), ORDER_CHOICES.propertyType),
     propertyTypeOther: str(fd, 'propertyTypeOther', 120),
+    // asked on the company portals' Step 1 form; pages cached from before Dec 22 and the public quote page don't send them
+    listingSigned: oneOf(str(fd, 'listingSigned', 20), ORDER_CHOICES.listingSigned),
+    signTimeline: oneOf(str(fd, 'signTimeline', 20), ORDER_CHOICES.signTimeline),
     estimate: str(fd, 'estimate', 40),
     notes: str(fd, 'notes', 4000),
     // Land Access Consent fields (Step 1, Dec 14)
@@ -685,6 +691,7 @@ export function readPackageOrder(fd) {
   if (!o.address && !o.parcel && !hasPin) throw new UserError('Please add the property address, a parcel number, or drop a pin on the map.');
   if (o.acres && !(Number(o.acres.replace(/,/g, '')) > 0)) throw new UserError('Please enter total acres as a number.');
   if (o.listDate && !/^\d{4}-\d{2}-\d{2}$/.test(o.listDate)) o.listDate = '';
+  if (o.listingSigned !== 'Not Yet') o.signTimeline = '';
   return o;
 }
 
@@ -703,6 +710,8 @@ export function packageOrderLines(o) {
     ['Approx. listing price', o.listPrice],
     ['Target listing date', o.listDate],
     ['Listing status', o.listStatus],
+    ['Listing signed to agent', o.listingSigned === 'Yes, Signed' ? 'Yes' : o.listingSigned === 'Not Yet' ? 'Not yet' : ''],
+    ['Expected signing', o.signTimeline],
     ['Property type', o.propertyType === 'Other' && o.propertyTypeOther ? `Other: ${o.propertyTypeOther}` : o.propertyType],
   ].filter(([, v]) => v);
 }

@@ -6,6 +6,7 @@
 //   - A sign-in gives the same 24-hour admin cookie as the password does.
 import { b64u, unb64u, readClientData, checkNewKey, checkSignature, deviceName } from './passkeys.js';
 import { PK_JS, PK_OFFER, PK_WORDS, passkeyPage } from './agents.js';
+import { PIN_TRIES, PIN_MAX, newPin, devOf, hashPin, pinProblem, pinCookie, clearPinCookie, readPinCookie, pinLoginBox, pinSection, sameText } from './pins.js';
 
 const COOKIE = 'nv_apk';           // this browser: the passkey's id once used here, 1 = has one, 0 = chose Not Now
 const BASE = '/clients/admin/', PATH = '/clients/';
@@ -13,6 +14,7 @@ const MIN = 5, MAX = 10;
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const WORDS = { ...PK_WORDS, kicker: 'Admin Sign-In', title: 'Skip the Password Next Time?', other: 'the password', home: 'Admin', color: '#e8711a', ink: '#12161c', tour: false };
+const PIN_COOKIE = 'nv_apin';      // this browser's admin PIN secret (functions/_lib/pins.js)
 
 const read = (request) => {
   const m = /(?:^|;\s*)nv_apk=([A-Za-z0-9_-]+)/.exec(request.headers.get('Cookie') || '');
@@ -41,6 +43,9 @@ async function db(env) {
       d.prepare(`CREATE TABLE IF NOT EXISTS admin_passkeys (id INTEGER PRIMARY KEY, cred TEXT UNIQUE, spki TEXT, alg INTEGER, mac TEXT,
         count INTEGER DEFAULT 0, device TEXT, created INTEGER, last_used INTEGER)`),
       d.prepare('CREATE TABLE IF NOT EXISTS admin_pkused (sig TEXT PRIMARY KEY, exp INTEGER)'),
+      // 6-digit PINs (Dec 22 2026): dev is the hash of the browser's cookie secret, mac ties the row to ADMIN_PASSWORD
+      d.prepare(`CREATE TABLE IF NOT EXISTS admin_pins (id INTEGER PRIMARY KEY, dev TEXT UNIQUE, salt TEXT, hash TEXT, iter INTEGER,
+        fails INTEGER DEFAULT 0, mac TEXT, device TEXT, created INTEGER, last_used INTEGER)`),
     ]);
     ready = true;
   }
@@ -64,17 +69,33 @@ async function useChallenge(env, d, text, kind) {
   await d.prepare('INSERT INTO admin_pkused (sig, exp) VALUES (?, ?)').bind(sig, Number(exp)).run();   // fails if used before
 }
 
-// The Face ID button above the password box on /clients/, only in a browser where it is already set up
-export const adminPkButton = (env, request) => (on(env) && known(request) ? `<div data-pk hidden>
-  <button type="button" data-pk-in style="width:100%">Sign In with Face ID or Fingerprint</button>
+// The Face ID button above the password box on /clients/, only in a browser where it is already set up. Since Dec 22 a
+// browser with a PIN gets the PIN box first (functions/_lib/pins.js); ?pin= carries a message back from a wrong PIN.
+const PIN_SAY = {
+  gone: 'The PIN on this browser isn&rsquo;t set up anymore. Sign in with the password.',
+  off: `That was ${PIN_TRIES} wrong tries, so the PIN on this browser was turned off. Sign in with the password, then set a new PIN.`,
+  digits: 'Enter your 6-digit PIN.',
+};
+export function adminPkButton(env, request) {
+  if (!on(env)) return '';
+  const pk = !!known(request), pin = !!readPinCookie(request, PIN_COOKIE);
+  const q = new URL(request.url).searchParams, m = q.get('pin') || '';
+  const left = Math.max(0, Math.min(PIN_TRIES, Number(q.get('left')) || 0));
+  const say = m === 'wrong' ? `That PIN didn&rsquo;t match. ${left} ${left === 1 ? 'try' : 'tries'} left before it turns off.` : PIN_SAY[m] || '';
+  return (pin ? pinLoginBox(`${BASE}_pin`, say, pk ? '' : 'or enter a password') : say ? `<p class="err" role="alert">${say}</p>` : '')
+    + (pk ? `<div data-pk hidden>
+  <button type="button" data-pk-in style="width:100%"${pin ? ' class="line"' : ''}>Sign In with Face ID or Fingerprint</button>
   <p class="err" data-pk-err role="alert" style="margin-top:10px" hidden></p>
   <p class="help" style="text-align:center;margin-top:14px">or enter a password</p></div>${PK_JS(BASE, WORDS)}` : '');
+}
+// does /clients/ show the Face ID button in this browser? (a password sign-in otherwise asks about Face ID again)
+export const adminPkKnown = (env, request) => on(env) && !!known(request);
 
-// The pop-up on the admin pages, until this browser has a passkey or Not Now was chosen since the last sign-in
+// The pop-up on the admin pages, until this browser has a passkey or a PIN, or Not Now was chosen since the last sign-in
 export function withAdminOffer(env, request, response) {
-  if (!on(env) || request.method !== 'GET' || read(request) || response.status !== 200
+  if (!on(env) || request.method !== 'GET' || read(request) || readPinCookie(request, PIN_COOKIE) || response.status !== 200
     || !(response.headers.get('Content-Type') || '').includes('text/html')) return response;
-  return new HTMLRewriter().on('body', { element(el) { el.append(PK_OFFER(BASE, WORDS), { html: true }); } }).transform(response);
+  return new HTMLRewriter().on('body', { element(el) { el.append(PK_OFFER(BASE, WORDS, true), { html: true }); } }).transform(response);
 }
 
 // /clients/admin/_passkey (the list of devices) and /clients/admin/_pk (setup and sign-in). admin: already signed in.
@@ -102,13 +123,18 @@ export async function adminPasskeyRoute(request, env, name, admin, freshCookie) 
       if (f.get('act') === 'remove') await d.prepare('DELETE FROM admin_passkeys WHERE id = ?').bind(Number(f.get('id')) || 0).run();
       return go(`${BASE}_passkey`, [clearAdminPk]);
     }
-    return passkeyPage(BASE, await listKeys(env, d), url.searchParams.get('ok') === '1', !!known(request), WORDS);
+    return passkeyPage(BASE, await listKeys(env, d), url.searchParams.get('ok') === '1', !!known(request), WORDS,
+      pinSection(`${BASE}_pin`, await listPins(env, d, request), !!readPinCookie(request, PIN_COOKIE), WORDS.other, url.searchParams.get('pin') || ''));
   }
 
   if (request.method !== 'POST') return out({ error: 'Not allowed.' }, 405);
   let q;
   try { q = await request.json(); } catch {}
   if (!q || typeof q !== 'object') return out({ error: 'Something went wrong. Please try again.' }, 400);
+  if (q.step === 'fail') {   // what the browser said when Face ID / fingerprint didn't work (Dec 22), for the log only
+    console.warn('admin passkey browser error:', String(q.what).slice(0, 20), String(q.name).slice(0, 40), String(q.msg).slice(0, 200), deviceName(request.headers.get('User-Agent')));
+    return out({ ok: true });
+  }
   if (q.step === 'login-start') {
     const v = known(request);
     return out({ rpId: hostname, challenge: await newChallenge(env, 'in'), allow: v.length > 1 ? [v] : [] });
@@ -148,4 +174,69 @@ export async function adminPasskeyRoute(request, env, name, admin, freshCookie) 
     } catch (e) { console.warn('admin passkey setup refused:', String(e && e.message || e)); return out({ error: 'That didn&rsquo;t save. Please try again.' }, 400); }
   }
   return out({ error: 'Not found.' }, 404);
+}
+
+// ---------------------------------------------------------------------------------------------- 6-digit PIN (Dec 22 2026)
+const pinMac = (env, r) => mac(env, `pin|${r.dev}|${r.salt}|${r.hash}|${r.iter}`);
+async function listPins(env, d, request) {
+  const rows = (await d.prepare('SELECT * FROM admin_pins ORDER BY created').all()).results || [];
+  const ok = await Promise.all(rows.map(async (r) => same(r.mac, await pinMac(env, r))));
+  const secret = readPinCookie(request, PIN_COOKIE), mine = secret ? await devOf(secret) : '';
+  return rows.filter((r, i) => ok[i]).map((r) => ({ ...r, here: !!mine && r.dev === mine }));
+}
+// POST /clients/admin/_pin: act=signin (from /clients/), act=set and act=remove (from the Face ID / Fingerprint page)
+export async function adminPinRoute(request, env, admin, freshCookie) {
+  const url = new URL(request.url);
+  const go = (to, cookies = []) => {
+    const h = new Headers({ Location: to, 'Cache-Control': 'no-store' });
+    cookies.forEach((c) => h.append('Set-Cookie', c));
+    return new Response(null, { status: 303, headers: h });
+  };
+  if (!on(env) || request.method !== 'POST') return go('/clients/');
+  if (request.headers.get('Origin') && request.headers.get('Origin') !== url.origin) return new Response('Not allowed.', { status: 403 });
+  let f;
+  try { f = await request.formData(); } catch { return go('/clients/'); }
+  const d = await db(env), act = String(f.get('act') || ''), pin = String(f.get('pin') || '').replace(/\s/g, '');
+  const secret = readPinCookie(request, PIN_COOKIE), dev = secret ? await devOf(secret) : '';
+  const clear = clearPinCookie(PIN_COOKIE, PATH);
+
+  if (act === 'signin') {
+    if (!dev) return go('/clients/?pin=gone', [clear]);
+    if (!/^\d{6}$/.test(pin)) return go('/clients/?pin=digits');
+    const row = await d.prepare('SELECT * FROM admin_pins WHERE dev = ?').bind(dev).first();
+    if (!row || !same(row.mac, await pinMac(env, row))) return go('/clients/?pin=gone', [clear]);
+    if (!sameText(await hashPin(pin, row.salt, row.iter), row.hash)) {
+      // the count goes up in the database first, so tries sent at the same moment can't get extra guesses
+      const r = await d.prepare('UPDATE admin_pins SET fails = fails + 1 WHERE id = ? RETURNING fails').bind(row.id).first();
+      const fails = r ? r.fails : PIN_TRIES;
+      if (fails >= PIN_TRIES) {
+        await d.prepare('DELETE FROM admin_pins WHERE id = ?').bind(row.id).run();
+        console.warn('admin PIN turned off after wrong tries:', row.device);
+        return go('/clients/?pin=off', [clear]);
+      }
+      return go(`/clients/?pin=wrong&left=${PIN_TRIES - fails}`);
+    }
+    if (row.fails >= PIN_TRIES) return go('/clients/?pin=off', [clear]);
+    await d.prepare('UPDATE admin_pins SET fails = 0, last_used = ? WHERE id = ?').bind(Date.now(), row.id).run();
+    return go(BASE, [await freshCookie()]);
+  }
+
+  if (!admin) return go('/clients/');
+  if (act === 'remove') {
+    const row = await d.prepare('DELETE FROM admin_pins WHERE id = ? RETURNING dev').bind(Number(f.get('id')) || 0).first();
+    return go(`${BASE}_passkey?pin=removed#pin`, row && row.dev === dev ? [clear] : []);
+  }
+  if (act === 'set') {
+    const bad = pinProblem(pin, String(f.get('again') || '').replace(/\s/g, ''));
+    if (bad) return go(`${BASE}_passkey?pin=${/match/.test(bad) ? 'match' : /easy/.test(bad) ? 'easy' : 'digits'}#pin`);
+    try {
+      if (dev) await d.prepare('DELETE FROM admin_pins WHERE dev = ?').bind(dev).run();   // changing this browser's PIN
+      if ((await listPins(env, d, request)).length >= PIN_MAX) return go(`${BASE}_passkey?pin=max#pin`);
+      const p = await newPin(pin);
+      await d.prepare('INSERT INTO admin_pins (dev, salt, hash, iter, fails, mac, device, created) VALUES (?, ?, ?, ?, 0, ?, ?, ?)')
+        .bind(p.dev, p.salt, p.hash, p.iter, await pinMac(env, p), deviceName(request.headers.get('User-Agent')), Date.now()).run();
+      return go(`${BASE}_passkey?pin=set#pin`, [pinCookie(PIN_COOKIE, PATH, p.secret)]);
+    } catch (e) { console.warn('admin PIN not saved:', String(e && e.message || e)); return go(`${BASE}_passkey?pin=err#pin`); }
+  }
+  return go(`${BASE}_passkey`);
 }

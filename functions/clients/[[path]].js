@@ -28,7 +28,7 @@ import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agen
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
 import { pilotAdminRoute, pilotSummary, pilotHomeBlock } from '../_lib/pilots.js';
 import { requestsRoute, requestsBlock, deletedNote, reviewPath, rememberRequest, rememberedRequest } from '../_lib/sow.js';
-import { adminPasskeyRoute, adminPkButton, withAdminOffer, clearAdminPk } from '../_lib/admin-passkeys.js';
+import { adminPasskeyRoute, adminPkButton, adminPkKnown, adminPinRoute, withAdminOffer, clearAdminPk } from '../_lib/admin-passkeys.js';
 import { COMPANY_PORTALS, PORTALS, PORTAL_ROOT, PORTAL_BY_JOB } from '../_lib/company-portals.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
@@ -398,7 +398,7 @@ async function generalLogin(request, env, bucket, waitUntil) {
   if (env.ADMIN_PASSWORD && safeEqual(given, env.ADMIN_PASSWORD)) {
     // every password sign-in asks about Face ID / fingerprint again until it is set up in this browser
     // the Novak app reads its own copy, so signing in here also opens Admin in the app (Gregg, Dec 21)
-    return redirect('/clients/admin/', [await adminCookie(env), await adminCookie(env, null, '/app/'), 'nv_admd=1; Path=/app/; Max-Age=34128000; HttpOnly; Secure; SameSite=Lax', ...(page.pre ? [] : [clearAdminPk])]);
+    return redirect('/clients/admin/', [await adminCookie(env), await adminCookie(env, null, '/app/'), 'nv_admd=1; Path=/app/; Max-Age=34128000; HttpOnly; Secure; SameSite=Lax', ...(adminPkKnown(env, request) ? [] : [clearAdminPk])]);
   }
   const jobs = await listJobs(bucket);
   const recent = await Promise.all(jobs.map(async (job) => {
@@ -576,7 +576,7 @@ function adminShell(title, body, cookie) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
 <style>${ADMIN_CSS}</style></head><body>
 <div class="band"><div class="in"><a href="/clients/admin/"><img src="/logo-dark.png" alt="Novak Geospatial Solutions"></a><span class="k">Admin</span><span class="sp"></span>
-<a class="btn" href="/clients/admin/">All Projects</a><a class="btn" href="/">Website</a><a class="btn" href="/clients/admin/_passkey">Face ID<span class="hide-s"> / Fingerprint</span></a><a class="btn" href="/clients/admin/logout">Sign Out</a></div></div>
+<a class="btn" href="/clients/admin/">All Projects</a><a class="btn" href="/">Website</a><a class="btn" href="/clients/admin/_passkey">Face ID<span class="hide-s"> &amp; PIN</span></a><a class="btn" href="/clients/admin/logout">Sign Out</a></div></div>
 <main>${body}</main>${STACK_JS}</body></html>`;
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
     'X-Robots-Tag': 'noindex, nofollow', 'Set-Cookie': cookie } });
@@ -1059,6 +1059,8 @@ async function adminRoute(request, env, bucket, rest) {
   if (rest.length === 1 && (rest[0] === '_passkey' || rest[0] === '_pk')) {
     return adminPasskeyRoute(request, env, rest[0], await isAdmin(request, env), () => adminCookie(env));
   }
+  // the 6-digit PIN for a computer (Gregg, Dec 22 2026; functions/_lib/pins.js): sign in, set, remove
+  if (rest.length === 1 && rest[0] === '_pin') return adminPinRoute(request, env, await isAdmin(request, env), () => adminCookie(env));
   if (!(await isAdmin(request, env))) return redirect('/clients/', [].concat(clearAdmin, rememberRequest(rest)));
   const cookie = await adminCookie(env, request);
   const url = new URL(request.url);
