@@ -61,6 +61,21 @@ export const PORTAL_PROJECTS = {
   // Tamarack 305's hand-written card came out Dec 22 (Gregg: "update this to the new quote"): its made SOW now shows
   // instead, with the SOW's price and its PDF.
   'hamele-26-244': [],
+  // Gregg, Dec 22: "put a sample 'in progress & quotes' entry up... clearly mark it 'sample' and re-label it. include the
+  // SOW/Quote download". Made-up property and contact only (no client's data); shaped like a card Make SOW saves, priced
+  // from portal_pricing.json for 120 acres with EXIT's 15% Founding Partner discount. Its PDF was made with
+  // client-order/sow/sow-pdf.js from the same made-up data and is stamped SAMPLE on every page. Take it out when he says.
+  'exit-portal': [
+    { id: 'sample-quote', name: 'Sample Property', kind: 'Quote', status: 'Awaiting Your Review', sample: true,
+      where: 'Town of Sample, Sample County', ac: 'About 120 acres, 2 tax parcels',
+      pdf: '/client-order/sample-quote/Sample-Land-Access-Consent-and-SOW-Quote.pdf',
+      shape: [[[-90.2, 43.6], [-90.1875, 43.6], [-90.1875, 43.6091], [-90.19438, 43.6091], [-90.2, 43.60637], [-90.2, 43.6]],
+        [[-90.1875, 43.6], [-90.17625, 43.6], [-90.17625, 43.6091], [-90.1875, 43.6091], [-90.1875, 43.6]]],
+      quote: { lines: [['Package', '‘Experience’ the Land Package: Recreation & Complete Land'], ['Total acres', '120'],
+        ['Address / location', '1234 Sample Road'], ['Parcel numbers', 'SAMPLE-0001, SAMPLE-0002'], ['Mileage', 'Included']],
+        estimate: '$1,819', estimateLabel: 'Total Before Discounts', discount: { label: 'Founding Partner (15%)', amount: '−$273' },
+        total: '$1,546', totalLabel: 'Quoted Price', note: 'Quote Q-SAMPLE.' } },
+  ],
 };
 // the quote and project cards this visitor may see: Gregg (no agent), the shared password (no agent), agency admins
 export const seesProjects = (agent) => !(agent && !agent.quick && agent.role !== 'admin');
@@ -91,6 +106,9 @@ export function cardRequest(p, records) {
 function handCards(list, records, isAdmin, used) {
   return list.map((p) => {
     const card = { id: p.id, name: p.name, kind: p.kind, status: p.status, where: p.where, ac: p.ac, shape: p.shape || null };
+    if (p.sample) card.sample = true;   // marked Sample on the card
+    if (p.pdf) card.pdf = p.pdf;        // a public PDF (only for a sample; a real quote's PDF goes through _quote/)
+    if (p.sample && isAdmin) card.adminNote = 'Sample card with a made-up property, set in functions/_lib/agents.js. It isn’t from a quote request.';
     if (p.quote) { card.quote = { ...p.quote, from: 'gregg' }; return card; }
     if (!p.order) return card;
     const found = cardRequest(p, records);

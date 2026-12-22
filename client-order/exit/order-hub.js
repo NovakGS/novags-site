@@ -734,10 +734,12 @@
 
         // the quote's PDF, saved when Gregg made its SOW and opened only through the portal's sign-in (Gregg, Dec 22)
         if (p.pdf) body += '<a class="ip-pdf" href="' + ipx(p.pdf) + '" target="_blank" rel="noopener"><span class="ip-pdf-i" aria-hidden="true">PDF</span>' +
-          '<span><b>View the Quote PDF</b><small>Land Access Consent and Scope of Work and Quote</small></span></a>';
+          '<span><b>View the ' + (p.sample ? 'Sample ' : '') + 'Quote PDF</b><small>Land Access Consent and Scope of Work and Quote</small></span></a>';
+        // a sample card shows what a quote looks like, marked Sample on the card and in its PDF (Gregg, Dec 22)
+        if (p.sample) body = '<p class="ip-sn">This is a sample, with a made-up property, to show what a quote looks like. Your real quotes show up here the same way.</p>' + body;
         var bid = 'ip-b-' + ipx(p.id);
         return '<article class="ip-c" id="ip-' + ipx(p.id) + '"><button type="button" class="ip-hd" aria-expanded="false" aria-controls="' + bid + '">' + ipMap(p.shape) +
-          '<span class="ip-ti"><span class="ip-top"><b>' + ipx(p.name) + '</b><em class="ip-k">' + ipx(p.kind || 'Project') + '</em>' +
+          '<span class="ip-ti"><span class="ip-top"><b>' + ipx(p.name) + '</b>' + (p.sample ? '<em class="ip-smp">Sample</em>' : '') + '<em class="ip-k">' + ipx(p.kind || 'Project') + '</em>' +
           (p.status ? '<em class="ip-s">' + ipx(p.status) + '</em>' : '') + '</span>' +
           '<span class="ip-m">' + [p.where, p.ac].filter(Boolean).map(ipx).join(' &middot; ') + '</span></span>' +
           '<span class="ip-cv" aria-hidden="true"></span></button><div class="ip-b" id="' + bid + '" hidden>' + body +
