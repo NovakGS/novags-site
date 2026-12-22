@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Stand-in: quote card with its PDF (preview only)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/client-order/order-hub.css?v=preview">
+<style>:root{--or:#556d3d;--or-rgb:85,109,61;--panel:#fff;--ink:#1d242b;--muted:#5d6873;--edge:#e3e6ea}
+body{margin:0;font-family:Roboto,Arial,sans-serif;color:var(--ink);background:#fff}
+.sb{background:#0a0d12;color:#e6eaee;font-size:12px;padding:8px 14px;letter-spacing:.06em}.sb b{color:#e8711a}
+#pp-how{max-width:520px;padding:6px 16px 40px}.sec{padding:10px 0}.kick{margin:8px 0 4px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:600}.sec h2{margin:0 0 8px;font-size:20px}.body{font-size:14.5px;line-height:1.5;color:#3d4650;margin:0 0 10px}</style></head><body>
+<div class="sb">STAND-IN FOR THE PORTAL'S LEFT PANE &middot; <b>PREVIEW ONLY</b> &middot; SAMPLE DATA</div>
+<div id="pp-how"></div>
+<script>window.NV_PROJECTS=[{"id": "sow-sample", "name": "Sample Property", "kind": "Quote", "status": "Awaiting Your Review", "where": "Town of Sample, Sample County", "ac": "About 120 acres, 1 tax parcel", "shape": [[[-90.0, 44.0], [-89.99, 44.0], [-89.99, 43.993], [-89.995, 43.99], [-90.0, 43.99], [-90.0, 44.0]]], "quote": {"from": "sow", "lines": [["Package", "‘Experience’ the Land Package: Recreation & Complete Land"], ["Total acres", "120"], ["Mileage", "Included"]], "note": "Quote QR-0.", "estimate": "$1,819", "estimateLabel": "Total Before Discounts", "discount": {"label": "Sample Discount (40%)", "amount": "−$728"}, "total": "$1,091", "totalLabel": "Your Price"}, "pdf": "/sow-pdf-preview/sample-quote.pdf", "adminNote": "From the SOW you made Dec 22, 5:00 AM. Deleting its quote request takes this card off."}];(function(){var how=document.getElementById('pp-how');
+    var PJ = Array.isArray(window.NV_PROJECTS) ? window.NV_PROJECTS : [];
+    if (PJ.length) {
+      var ipx = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+      var ipMap = function (rings) {
+        if (!Array.isArray(rings) || !rings.length) return '';
+        var pts = [].concat.apply([], rings), lat0 = pts.reduce(function (a, p) { return a + p[1]; }, 0) / pts.length, k = Math.cos(lat0 * Math.PI / 180);
+        var xs = pts.map(function (p) { return p[0] * k; }), ys = pts.map(function (p) { return p[1]; });
+        var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
+        var W = 120, H = 120, pad = 8, sc = Math.min((W - 2 * pad) / (x1 - x0 || 1), (H - 2 * pad) / (y1 - y0 || 1));
+        var ox = (W - (x1 - x0) * sc) / 2, oy = (H - (y1 - y0) * sc) / 2;
+        return '<svg class="ip-map" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Property outline">' + rings.map(function (r) {
+          return '<polygon points="' + r.map(function (p) { return ((p[0] * k - x0) * sc + ox).toFixed(1) + ',' + ((y1 - p[1]) * sc + oy).toFixed(1); }).join(' ') + '"/>';
+        }).join('') + '</svg>';
+      };
+      var ipCard = function (p) {
+        var q = p.quote, body;
+        if (q && (q.lines && q.lines.length || q.estimate || q.total)) {
+          var rows = (q.lines || []).map(function (l) { return '<div><dt>' + ipx(l[0]) + '</dt><dd>' + ipx(l[1]) + '</dd></div>'; }).join('');
+          var tot = '';
+          if (q.estimate) tot += '<div class="ip-tr' + (q.total ? '' : ' ip-big') + '"><span>' + ipx(q.estimateLabel || 'Estimated Total, Before Discounts') + '</span><b>' + ipx(q.estimate) + '</b></div>';
+          if (q.discount) tot += '<div class="ip-tr"><span>' + ipx(q.discount.label) + '</span><b>' + ipx(q.discount.amount) + '</b></div>';
+          if (q.total) tot += '<div class="ip-tr ip-big"><span>' + ipx(q.totalLabel || 'Your Price') + '</span><b>' + ipx(q.total) + '</b></div>';
+          body = (rows ? '<dl class="ip-q">' + rows + '</dl>' : '') + (tot ? '<div class="ip-tot">' + tot + '</div>' : '') +
+            '<p class="ip-n">' + (q.note ? ipx(q.note) + ' ' : '') + 'Questions or changes? Call or text Gregg at <a href="tel:+16088200224">608-820-0224</a>.</p>';
+        } else {
+          body = '<p class="ip-w">The quote details will appear here once they&rsquo;re ready for your review.</p>';
+        }
+        // the quote's PDF, saved when Gregg made its SOW and opened only through the portal's sign-in (Gregg, Dec 22)
+        if (p.pdf) body += '<a class="ip-pdf" href="' + ipx(p.pdf) + '" target="_blank" rel="noopener"><span class="ip-pdf-i" aria-hidden="true">PDF</span>' +
+          '<span><b>View the Quote PDF</b><small>Land Access Consent and Scope of Work and Quote</small></span></a>';
+        // collapsed to the outline, name and tags, and the line under them; a tap on that top part opens the rest (Gregg, Dec 20)
+        var bid = 'ip-b-' + ipx(p.id);
+        return '<article class="ip-c" id="ip-' + ipx(p.id) + '"><button type="button" class="ip-hd" aria-expanded="false" aria-controls="' + bid + '">' + ipMap(p.shape) +
+          '<span class="ip-ti"><span class="ip-top"><b>' + ipx(p.name) + '</b><em class="ip-k">' + ipx(p.kind || 'Project') + '</em>' +
+          (p.status ? '<em class="ip-s">' + ipx(p.status) + '</em>' : '') + '</span>' +
+          '<span class="ip-m">' + [p.where, p.ac].filter(Boolean).map(ipx).join(' &middot; ') + '</span></span>' +
+          '<span class="ip-cv" aria-hidden="true"></span></button><div class="ip-b" id="' + bid + '" hidden>' + body +
+          (p.adminNote ? '<p class="ip-ad">Admin only: ' + ipx(p.adminNote) + '</p>' : '') + '</div></article>';
+      };
+      var ip = document.createElement('section');
+      ip.className = 'sec oh-ip';
+      ip.innerHTML = '<p class="kick">In Progress</p><h2>Quotes &amp; Projects in Progress</h2>' +
+        '<p class="body">Quotes waiting on your review and Land Intelligence Packages being made. Once a Land Intelligence Package is delivered, its listing moves to the pane on the right.</p>' +
+        '<div class="ip-l">' + PJ.map(ipCard).join('') + '</div>';
+      ip.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('.ip-hd'); if (!b || !ip.contains(b)) return;
+        var open = b.getAttribute('aria-expanded') !== 'true', bd = document.getElementById(b.getAttribute('aria-controls'));
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (bd) bd.hidden = !open;
+      });
+      how.appendChild(ip);
+    }
+if(/open/.test(location.search)){var b=document.querySelector('.ip-hd');if(b)b.click();}
+})();</script></body></html>
