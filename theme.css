@@ -113,6 +113,10 @@ html[data-theme="dark"] .ns-results .ns-item { color: #eef1f3; }
 .ns-results .ns-item span { font-size: 13.5px; line-height: 1.45; color: #46515d; }
 html[data-theme="dark"] .ns-results .ns-item span { color: #bec6ce; }
 .ns-results .ns-item:hover, .ns-results .ns-item[aria-selected="true"] { background: rgba(232,113,26,.1); }
+.nav-search .ns-results a.ns-item:hover, .nav-search .ns-results a.ns-item:focus { color: #151b22; }
+html[data-theme="dark"] .nav-search .ns-results a.ns-item:hover, html[data-theme="dark"] .nav-search .ns-results a.ns-item:focus { color: #eef1f3; }
+.nav-search .ns-results a.ns-all:hover { color: #c75f12; }
+html[data-theme="dark"] .nav-search .ns-results a.ns-all:hover { color: #f08a3c; }
 .ns-results .ns-item[aria-selected="true"] { box-shadow: inset 3px 0 0 #e8711a; }
 .ns-results mark { background: rgba(232,113,26,.24); color: inherit; border-radius: 3px; padding: 0 1px; }
 .ns-results .ns-all { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; padding: 10px 12px; border-top: 1px solid rgba(21,27,34,.1); color: #c75f12; font-size: 14px; font-weight: 600; text-decoration: none; }
@@ -126,7 +130,7 @@ html[data-theme="dark"] .ns-results .ns-none { color: #bec6ce; }
   .nav-search .ns-btn { position: static; transform: none; width: auto; height: auto; padding: 10px 0; border-radius: 0; color: #c9d0d7; font-size: 14px; font-weight: 500; }
   .nav-search .ns-btn svg { width: 16px; height: 16px; }
   .nav-search .ns-btn .ns-lbl { display: inline; }
-  .nav-search.open { position: fixed; top: 0; left: 0; right: 0; z-index: 90; flex-wrap: wrap; gap: 10px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: #0a0d12; border-bottom: 4px solid #e8711a; max-height: 100vh; max-height: 100dvh; }
+  .nav-search.open { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 90; flex-wrap: wrap; align-content: flex-start; gap: 10px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: rgba(10,13,18,.97); }
   .nav-search.open input { display: block; flex: 1; min-width: 0; width: auto; height: 46px; font-size: 16px; padding-left: 42px; }
   .nav-search.open .ns-btn { position: absolute; left: 22px; top: 19px; width: 32px; height: 32px; padding: 0; justify-content: center; }
   .nav-search.open .ns-btn .ns-lbl { display: none; }
