@@ -618,7 +618,7 @@ async function adminHome(env, bucket, cookie, linkNote, request) {
       <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
       <td><div class="acts"><a class="pill o" href="/clients/${job}/">Open</a><a class="pill" href="/clients/admin/${job}/">Activity &amp; Password</a></div></td></tr>`;
   }).join('');
-  const requests = await requestsBlock(bucket, request ? deletedNote(new URL(request.url)) : '').catch(() => '');
+  const requests = await requestsBlock(bucket, request ? deletedNote(new URL(request.url)) : '', env).catch(() => '');
   const body = `${requests}<h1>Client Projects</h1><p class="sub">${projects.length} project${projects.length === 1 ? '' : 's'} on novakgs.com. Times are Central.</p>
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing), so visits and downloads show as 0.</p>'}
   <div class="card"><table><thead><tr><th>Project</th><th class="hide-s">Published</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
@@ -1112,7 +1112,7 @@ async function adminRoute(request, env, bucket, rest) {
 // ---------------------------------------------------------------------------------------------- main
 // version of the files in client-order/ that portal and client pages load (see the page rewriter below); bump it with
 // any change to them
-const CLIENT_ORDER_V = '20261223b';
+const CLIENT_ORDER_V = '20261223c';
 const ADMIN_BAR = (job) => `<style>body:has(#app){display:flex;flex-direction:column}body:has(#app) #app{flex:1;min-height:0;height:auto!important}
 .nv-admin{flex:none;display:flex;align-items:center;gap:12px;padding:6px 14px;background:#0a0d12;color:#e6eaee;font:13px Roboto,Arial,sans-serif;border-bottom:2px solid #e8711a}
 .nv-admin a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px}.nv-admin a:hover{color:#e8711a;border-color:#e8711a}

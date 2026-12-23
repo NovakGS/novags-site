@@ -28,6 +28,7 @@
 // off also deletes their passkeys. The checks are in functions/_lib/passkeys.js.
 import { b64u, unb64u, readClientData, checkNewKey, checkSignature, deviceName } from './passkeys.js';
 import { COMPANY_PORTALS } from './company-portals.js';
+import { STAGES, stageOf, kindOf, readStage } from './stages.js';
 import { PIN_TRIES, PIN_MAX, newPin, devOf, hashPin, pinProblem, pinCookie, clearPinCookie, readPinCookie, pinLoginBox, pinSection, sameText } from './pins.js';
 
 // Listing cards each portal shows under UC Listing Pages, by job. Moved here from client-order/order-hub.js so that
@@ -68,7 +69,7 @@ export const PORTAL_PROJECTS = {
   // from portal_pricing.json for 120 acres with EXIT's 15% Founding Partner discount. Its PDF was made with
   // client-order/sow/sow-pdf.js from the same made-up data and is stamped SAMPLE on every page. Take it out when he says.
   'exit-portal': [
-    { id: 'sample-quote', name: 'Sample Property', kind: 'Quote', status: 'Awaiting Your Review', sample: true,
+    { id: 'sample-quote', name: 'Sample Property', kind: 'Quote', status: 'Awaiting Your Review', stage: 'Quote Received - Pending Signature', stageAt: '2026-12-22T18:00:00Z', sample: true,
       where: 'Town of Sample, Sample County', ac: 'About 120 acres, 2 tax parcels',
       pdf: '/client-order/sample-quote/Sample-Land-Access-Consent-and-SOW-Quote.pdf',
       shape: [[[-90.2, 43.6], [-90.1875, 43.6], [-90.1875, 43.6091], [-90.19438, 43.6091], [-90.2, 43.60637], [-90.2, 43.6]],
@@ -103,11 +104,22 @@ export function cardRequest(p, records) {
   return records.find(({ rec: r }) => [r.order.address, r.order.parcel, r.order.notes, r.order.company, r.order.landowner, r.order.accessNotes, r.order.name]
     .map((x) => String(x || '').toLowerCase()).join(' ').includes(words)) || null;
 }
+// what a quote request says, as a card's quote: its package, acres and so on, and the estimate the client saw
+function requestQuote(hit) {
+  const lines = (Array.isArray(hit.lines) ? hit.lines : []).filter((x) => Array.isArray(x) && ORDER_SHOW.includes(x[0]))
+    .map(([k, v]) => {   // "Experience (Recreation & Complete Land)" reads as ‘Experience’ the Land Package: Recreation & Complete Land
+      const m = k === 'Package' && /^([^()]+?)\s*\(([^)]+)\)(.*)$/.exec(String(v));
+      return [k, m ? `‘${m[1]}’ the Land Package: ${m[2]}${m[3]}` : v];
+    });
+  const est = Number(String((hit.order || {}).estimate || '').replace(/[^0-9.]/g, ''));
+  return { from: 'request', at: hit.at, lines, estimate: est > 0 ? money(est) : '' };
+}
 // Fills each hand-written card's quote from its request (R2 _orders/<job>/). isAdmin: Gregg's view also gets a line saying
 // which request was used, or that none was found. used: the refs of the requests used, so a made SOW isn't shown twice.
 function handCards(list, records, isAdmin, used) {
   return list.map((p) => {
     const card = { id: p.id, name: p.name, kind: p.kind, status: p.status, where: p.where, ac: p.ac, shape: p.shape || null };
+    if (STAGES.includes(p.stage)) { card.stage = p.stage; card.stageAt = p.stageAt || ''; }   // the stage badge (functions/_lib/stages.js)
     if (p.sample) card.sample = true;   // marked Sample on the card
     if (p.pdf) card.pdf = p.pdf;        // a public PDF (only for a sample; a real quote's PDF goes through _quote/)
     if (p.sample && isAdmin) card.adminNote = 'Sample card with a made-up property, set in functions/_lib/agents.js. It isn’t from a quote request.';
@@ -117,13 +129,7 @@ function handCards(list, records, isAdmin, used) {
     if (!found) { if (isAdmin) card.adminNote = `No quote request from this portal mentions “${p.order}” yet.`; return card; }
     used.add(found.ref);
     const hit = found.rec, o = hit.order;
-    const lines = (Array.isArray(hit.lines) ? hit.lines : []).filter((x) => Array.isArray(x) && ORDER_SHOW.includes(x[0]))
-      .map(([k, v]) => {   // "Experience (Recreation & Complete Land)" reads as ‘Experience’ the Land Package: Recreation & Complete Land
-        const m = k === 'Package' && /^([^()]+?)\s*\(([^)]+)\)(.*)$/.exec(String(v));
-        return [k, m ? `‘${m[1]}’ the Land Package: ${m[2]}${m[3]}` : v];
-      });
-    const est = Number(String(o.estimate || '').replace(/[^0-9.]/g, ''));
-    const q = { from: 'request', at: hit.at, lines, estimate: est > 0 ? money(est) : '' };
+    const q = requestQuote(hit), est = Number(String(o.estimate || '').replace(/[^0-9.]/g, ''));
     if (est > 0 && p.discountPct > 0) {
       const off = Math.round(est * p.discountPct) / 100;
       q.discount = { label: p.discountLabel || `Discount (${p.discountPct}%)`, amount: '−' + money(off) };
@@ -164,13 +170,36 @@ async function sowCards(bucket, job, records, isAdmin, used, base, sign = null) 
       const rec = recOf.get(ref);
       if (isAdmin || sentBy(rec, sign.agent) || !(rec && rec.agent)) card.sign = { url: `${base || ''}_sign/${ref}`, made: s.made };
     }
-    if (sign && sign.on) {   // signed: the card says so, and its PDF link opens the signed copy
-      const st = await readJson(bucket, `_sign/${job}/${ref}.json`).catch(() => null);
-      if (st && st.status === 'completed') { card.status = 'Signed'; card.signed = true; delete card.sign; }
+    const [st, set] = await Promise.all([readJson(bucket, `_sign/${job}/${ref}.json`).catch(() => null), readStage(bucket, job, ref)]);
+    if (sign && sign.on && st && st.status === 'completed') {   // signed: the card says so, and its PDF link opens the signed copy
+      card.status = 'Signed'; card.signed = true; delete card.sign;
     }
+    // the stage badge (functions/_lib/stages.js): Quote Received - Pending Signature once the SOW is made, Quote Accepted -
+    // Awaiting Flight(s) once signed, or the stage Gregg set on his admin page
+    const g = stageOf(s, st, set, (recOf.get(ref) || {}).at);
+    card.stage = g.stage; card.stageAt = g.at; card.kind = kindOf(g.i);
     if (isAdmin) card.adminNote = `From the SOW you made ${atTime(s.made)}.${s.pdf ? '' : ' Its PDF wasn’t saved, so make the SOW again to add the link.'} Deleting its quote request takes this card off.`;
     return card;
   }));
+}
+// Requests from this portal whose SOW isn't made yet (Gregg, Dec 22: the first stage is Quote Requested), each as a card with
+// what the request says and the stage badge. Requests sent before this went in (QUOTE_REQUESTED_FROM) only get a card once
+// Gregg sets a stage for them, so old ones don't turn up all at once; ones sent from his admin view are his tests and show
+// only in his own admin view. records: { ref, rec }, newest first. skip: refs already on a card.
+const QUOTE_REQUESTED_FROM = '2026-12-23';
+async function requestCards(bucket, job, records, isAdmin, skip) {
+  const made = new Set((await keysUnder(bucket, `_sow/${job}/`)).map(refOf));
+  const out = await Promise.all(records.filter((x) => !skip.has(x.ref) && (!x.rec.admin || isAdmin)).map(async ({ ref, rec }) => {
+    const [s, set] = await Promise.all([made.has(ref) ? readJson(bucket, `_sow/${job}/${ref}.json`).catch(() => null) : null, readStage(bucket, job, ref)]);
+    if (isSowCard(s)) return null;   // sowCards shows it
+    if (!set && String(rec.at || '') < QUOTE_REQUESTED_FROM) return null;
+    const o = rec.order || {}, g = stageOf(s, null, set, rec.at);
+    const card = { id: 'req-' + ref.slice(-12).replace(/[^\w-]/g, ''), name: o.landowner || o.address || 'Quote Request', kind: kindOf(g.i), stage: g.stage, stageAt: g.at,
+      where: [o.address, o.county].filter(Boolean).join(', ').slice(0, 200), ac: o.acres ? `About ${o.acres} acres` : '', shape: null, quote: requestQuote(rec) };
+    if (isAdmin) card.adminNote = `From your quote request sent ${atTime(rec.at)}${rec.admin ? ' from your admin view; only you see this card until its SOW is made' : ''}. Its price shows once you make the SOW.`;
+    return card;
+  }));
+  return out.filter(Boolean);
 }
 // The agent who sent a quote request also sees that request's made-SOW card and its PDF, and no other quotes (Gregg, Dec 22:
 // the "quote is ready" email, functions/_lib/sow-email.js, tells them where to find it). Matched by the cell they signed in
@@ -189,7 +218,11 @@ export async function portalProjects(bucket, job, agent, isAdmin, base, sign = n
         .filter((x) => x.rec && x.rec.order && sentBy(x.rec, agent));
     } catch {}
     if (!mine.length) return [];
-    try { return await sowCards(bucket, job, mine, false, new Set(), base, sg); } catch { return []; }
+    mine.sort((x, y) => String(y.rec.at).localeCompare(String(x.rec.at)));
+    let a = [], b = [];
+    try { a = await sowCards(bucket, job, mine, false, new Set(), base, sg); } catch {}
+    try { b = await requestCards(bucket, job, mine, false, new Set()); } catch {}
+    return [...b, ...a];
   }
   let records = [];
   try {
@@ -197,9 +230,10 @@ export async function portalProjects(bucket, job, agent, isAdmin, base, sign = n
       .filter((x) => x.rec && x.rec.order).sort((x, y) => String(y.rec.at).localeCompare(String(x.rec.at)));
   } catch {}
   const used = new Set(), hand = handCards(PORTAL_PROJECTS[job] || [], records, isAdmin, used);
-  let made = [];
+  let made = [], asked = [];
   try { made = await sowCards(bucket, job, records, isAdmin, used, base, sg); } catch {}
-  return [...hand, ...made];
+  try { asked = await requestCards(bucket, job, records, isAdmin, used); } catch {}
+  return [...hand, ...asked, ...made];
 }
 export const projectsScript = (list) => `<script>window.NV_PROJECTS=${JSON.stringify(list).replace(/</g, '\\u003c')};</script>`;
 

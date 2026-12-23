@@ -11,6 +11,9 @@
 //   POST .../<order>/pdf                     keeps the PDF Make SOW just made in R2 as _sowpdf/<job>/<order>.pdf, so its portal card
 //                                            gets a View the Quote PDF link (Gregg, Dec 22: "when it creates the SOW, just have a
 //                                            link to it populate on the quotes panel"). Making the SOW again replaces it.
+//   POST .../<order>/stage                   sets the stage on its In Progress card (Gregg, Dec 22), or Automatic: functions/_lib/stages.js.
+//                                            Kept in R2 as _stage/<job>/<order>.json. The list and the review page also show each
+//                                            quote's status: Not Reviewed, Reviewed/Sent, Signed.
 //   POST .../<order>/delete                  takes the request off these pages (Gregg, Dec 21: "add a delete function so i can
 //                                            delete certain quotes"): its order copy and saved review move to _deleted/<job>/<order>.json,
 //                                            which no page reads, so one deleted by mistake can still be brought back by hand.
@@ -26,7 +29,8 @@ import PRICES from './portal_pricing.json';
 import { PORTAL_PROJECTS, cardRequest, isSowCard, sowPdfKey } from './agents.js';
 import { PORTAL_BY_JOB } from './company-portals.js';
 import { sendReviewEmail, reviewEmailNote } from './sow-email.js';
-import { signwellOn } from './signwell.js';
+import { signwellOn, signState, syncSigned } from './signwell.js';
+import { STAGES, stageKey, readStage, quoteStatus, stageOf, stageDate } from './stages.js';
 
 const REF_RE = /^[\w-]{10,80}$/, JOB_RE = /^[a-z0-9][a-z0-9-]{2,80}$/;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -56,11 +60,18 @@ async function cardFeeds(bucket, list) {
   }));
   return out;
 }
-async function newest(bucket, n) {
+// the quote's signing state (functions/_lib/signwell.js); one still marked sent is checked with SignWell, in case its
+// webhook didn't come
+async function signOf(env, bucket, job, ref) {
+  const s = await signState(bucket, job, ref).catch(() => null);
+  return s && s.status === 'sent' ? syncSigned(env, bucket, job, ref, s) : s;
+}
+async function newest(bucket, n, env = {}) {
   const [orders, reviews] = await Promise.all([keysUnder(bucket, '_orders/'), keysUnder(bucket, '_sow/')]), saved = new Set(reviews.map((k) => k.slice(5)));
   const list = orders.map(parts).filter((x) => JOB_RE.test(x.job || '') && REF_RE.test(x.ref)).sort((a, b) => b.ref.localeCompare(a.ref));
   const [rows, feeds] = await Promise.all([Promise.all(list.slice(0, n).map(async (x) => ({ ...x, rec: await readJson(bucket, `_orders/${x.job}/${x.ref}.json`),
-    review: saved.has(`${x.job}/${x.ref}.json`) ? await readJson(bucket, `_sow/${x.job}/${x.ref}.json`) : null }))), cardFeeds(bucket, list).catch(() => new Map())]);
+    review: saved.has(`${x.job}/${x.ref}.json`) ? await readJson(bucket, `_sow/${x.job}/${x.ref}.json`) : null,
+    sign: await signOf(env, bucket, x.job, x.ref), set: await readStage(bucket, x.job, x.ref) }))), cardFeeds(bucket, list).catch(() => new Map())]);
   return { rows: rows.filter((x) => x.rec && x.rec.order).map((x) => ({ ...x, card: feeds.get(`${x.job}/${x.ref}`) || '' })), total: list.length };
 }
 const number = (rec) => (rec.sharepoint && rec.sharepoint.ok && rec.sharepoint.id ? `QR-${rec.sharepoint.id}` : `QR-${String(rec.at).slice(5, 16).replace(/\D/g, '')}`);
@@ -92,25 +103,51 @@ q('name').textContent=b.dataset.name;q('line').textContent=b.dataset.no+' · sen
 c.hidden=!b.dataset.card&&!b.dataset.made;c.textContent=b.dataset.card?'This request fills the '+b.dataset.card+' quote card on the company portal. Once it’s gone, the card shows the next newest request that matches, or no quote if there isn’t one.':b.dataset.made?'Its SOW put the '+b.dataset.made+' card under In Progress on the company portal. Deleting the request takes that card off.':'';
 d.showModal();});q('keep').addEventListener('click',()=>d.close());
 f.addEventListener('submit',()=>{f.querySelectorAll('button').forEach((x)=>{x.disabled=true;});});})();</script>`;
+// The quote's status and the stage on its portal card (functions/_lib/stages.js)
+const STATUS_UI = `<style>
+  .qs { display:inline-block; font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; white-space:nowrap; }
+  .qs-new { background:#eef1f4; color:#3d4650; } .qs-sent { background:#fdf1e9; color:#a34404; } .qs-signed { background:#e6f4ec; color:#1e6b43; }
+  form.stg { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:0; } form.stg select { min-height:34px; max-width:100%; padding:4px 8px; border:1px solid #cfd6dd; border-radius:8px; background:#fff; color:var(--ink); font:13px Roboto, system-ui, sans-serif; }
+  form.stg .pill { padding:5px 12px; } form.stg [hidden] { display:none !important; } .stg-m { font-size:12px; margin-top:4px; }
+  @media (max-width:760px) { form.stg select { flex:1; min-height:44px; font-size:16px; } form.stg .pill { min-height:44px; } }
+</style>
+<script>(()=>{document.addEventListener('change',(e)=>{const s=e.target.closest&&e.target.closest('form.stg select');if(!s)return;const f=s.form;f.requestSubmit?f.requestSubmit():f.submit();});
+document.querySelectorAll('form.stg button[data-js-hide]').forEach((b)=>{b.hidden=true;});})();</script>`;
+function statusCell(review, sign) {
+  const st = quoteStatus(review, sign);
+  const line = st.key === 'signed' ? (st.at ? `Signed ${when(st.at)}` : 'Signed in SignWell') : st.key === 'sent' ? `SOW made ${when(st.at)}`
+    : review && review.saved ? `Review saved ${when(review.saved)}` : '';
+  return `<span class="qs qs-${st.key}">${st.label}</span>${line ? `<div class="muted">${line}</div>` : ''}`;
+}
+// the stage picker; Automatic follows the request, its SOW and its signing
+function stageForm(job, ref, review, sign, set, back, requestAt = '') {
+  if (!PORTAL_BY_JOB[job]) return '<span class="muted">Not from a company portal</span>';
+  const g = stageOf(review, sign, set, requestAt), d = stageDate(g.at);
+  return `<form class="stg" method="post" action="${reviewPath(job, ref)}stage"><input type="hidden" name="back" value="${esc(back)}">
+    <select name="stage" aria-label="Stage on the portal card"><option value=""${g.manual ? '' : ' selected'}>Automatic: ${esc(g.auto)}</option>${STAGES.map((x) => `<option${g.manual && x === g.stage ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>
+    <button type="submit" class="pill" data-js-hide>Set</button></form><div class="muted stg-m">${g.manual ? 'Set by you' : 'Moves by itself'}${d ? `, updated ${d}` : ''}</div>`;
+}
 function table(rows, back = 'list') {
-  return `<div class="card"><table><thead><tr><th>Request</th><th>Package</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(({ job, ref, rec, review, card }) => {
+  return `<div class="card"><table><thead><tr><th>Request</th><th>Package</th><th>Status</th><th>Stage</th><th></th></tr></thead><tbody>${rows.map(({ job, ref, rec, review, card, sign, set }) => {
     const o = rec.order;
     return `<tr><td><b>${esc(title(o))}</b><div class="muted">${esc([o.name, o.company].filter(Boolean).join(', '))}</div><div class="muted">${esc(number(rec))} · ${when(rec.at)}${rec.admin ? ' · sent from your admin view' : ''}</div></td>
       <td>${esc(String(o.pkg || '').split(' (')[0])}${o.addOn3d ? ' + 3D' : ''}<div class="muted">${[o.acres && `${esc(o.acres)} acres`, o.estimate && `estimate ${esc(o.estimate)}`].filter(Boolean).join(' · ')}</div>${signedText(o) ? `<div class="muted">Listing signed: ${esc(signedText(o))}</div>` : ''}</td>
-      <td>${review ? (review.made ? `PDF made ${when(review.made)}` : `Review saved ${when(review.saved)}`) : 'New'}${sowCardName(job, review, card) ? '<div class="muted">In Progress on the portal</div>' : ''}${rec.sharepoint && rec.sharepoint.ok ? '' : '<div class="muted">Not in SharePoint</div>'}</td>
+      <td>${statusCell(review, sign)}${sowCardName(job, review, card) ? '<div class="muted">In Progress on the portal</div>' : ''}${rec.sharepoint && rec.sharepoint.ok ? '' : '<div class="muted">Not in SharePoint</div>'}</td>
+      <td>${stageForm(job, ref, review, sign, set, back, rec.at)}</td>
       <td><div class="acts"><a class="pill o" href="${reviewPath(job, ref)}">Review</a>${delBtn(job, ref, rec, card, back, sowCardName(job, review, card))}</div></td></tr>`;
-  }).join('') || '<tr><td colspan="4" class="muted">No requests yet.</td></tr>'}</tbody></table></div>${rows.length ? DELETE_UI : ''}`;
+  }).join('') || '<tr><td colspan="5" class="muted">No requests yet.</td></tr>'}</tbody></table></div>${rows.length ? DELETE_UI + STATUS_UI : ''}`;
 }
 
 // the block at the top of the admin home page
-export async function requestsBlock(bucket, flash = '') {
-  const { rows, total } = await newest(bucket, 5);
+export async function requestsBlock(bucket, flash = '', env = {}) {
+  const { rows, total } = await newest(bucket, 5, env);
   return `<h2 style="margin-top:0">Quote Requests</h2>${flash}<p class="sub">Orders sent from client pages and portals. Review one to fix the details and make its Consent and SOW PDF.${total > rows.length ? ` <a href="/clients/admin/requests/">See all ${total}</a>` : ''}</p><div style="margin-bottom:34px">${table(rows, 'home')}</div>`;
 }
 // the line shown after a delete (?deleted=QR-5)
 export function deletedNote(url) {
-  const no = String(url.searchParams.get('deleted') || '');
-  return /^QR-\d{1,12}$/.test(no) ? `<p class="note">${esc(no)} was deleted.</p>` : '';
+  const no = String(url.searchParams.get('deleted') || ''), st = String(url.searchParams.get('staged') || '');
+  return /^QR-\d{1,12}$/.test(no) ? `<p class="note">${esc(no)} was deleted.</p>`
+    : /^QR-\d{1,12}$/.test(st) ? `<p class="note">${esc(st)}’s stage is updated on its portal card.</p>` : '';
 }
 
 const CSS = `<style>
@@ -133,7 +170,7 @@ function timingCard(o) {
   const rows = [['Listing signed to the agent', signedText(o) || 'Not asked (sent before Dec 22)'], ['Listing status', o.listStatus], ['Target listing date', o.listDate]].filter(([, v]) => v);
   return `<div class="card" style="max-width:900px;margin-bottom:16px;padding:16px"><h2 style="margin-top:0">Listing and Timing</h2><table><tbody>${rows.map(([k, v]) => `<tr><td class="muted" style="width:40%">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</tbody></table></div>`;
 }
-function reviewPage(job, ref, rec, review, card, env = {}) {
+function reviewPage(job, ref, rec, review, card, env = {}, sign = null, set = null) {
   const o = rec.order, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
   const discount = PRICES.agreed_discounts.find((x) => x.source === `client:${job}` && today <= x.through) || null;
   const { agreed_discounts, _source, ...prices } = PRICES;
@@ -142,6 +179,9 @@ function reviewPage(job, ref, rec, review, card, env = {}) {
   return `${CSS}<p class="muted"><a href="/clients/admin/requests/">← All Quote Requests</a></p><h1>${esc(title(o))}</h1>
   <p class="sub">${esc(number(rec))} · sent ${when(rec.at)}${rec.admin ? ' from your admin view' : ''} · client saw ${esc(o.estimate || 'no estimate')}${review ? ` · review saved ${when(review.saved)}` : ''}</p>
   ${timingCard(o)}
+  <div class="card" style="max-width:900px;margin-bottom:16px;padding:16px"><h2 style="margin-top:0">Status and Stage</h2><table><tbody>
+    <tr><td class="muted" style="width:40%">Quote status</td><td>${statusCell(review, sign)}</td></tr>
+    <tr><td class="muted">Stage on the portal card</td><td>${stageForm(job, ref, review, sign, set, 'review', rec.at)}</td></tr></tbody></table></div>${STATUS_UI}
   <form id="review" class="sow" novalidate>
     <div class="card"><h2>1. Contact (Signs the PDF)</h2><div class="g">${inp('name', 'Contact name')}${inp('company', 'Company')}${inp('email', 'Email', 'type="email"')}${inp('phone', 'Phone', 'type="tel"')}</div></div>
     <div class="card"><h2>2. Property and Land Access</h2><div class="g">
@@ -201,23 +241,35 @@ export async function requestsRoute(request, bucket, rest, { shell, cookie, redi
   if (rest.length === 0) {
     if (request.method !== 'GET') return plain(405, 'Not allowed.');
     if (!url.pathname.endsWith('/')) return redirect('/clients/admin/requests/', [cookie]);
-    const { rows, total } = await newest(bucket, 100);
+    const { rows, total } = await newest(bucket, 100, env);
     return shell('Quote Requests', `<p class="muted"><a href="/clients/admin/">← All Projects</a></p><h1>Quote Requests</h1>${deletedNote(url)}<p class="sub">${total > rows.length ? `The newest ${rows.length} of ${total} orders` : 'Every order'} sent from client pages and portals.</p>${table(rows)}`, cookie);
   }
   if (!JOB_RE.test(job) || !REF_RE.test(ref || '') || rest.length > 3) return plain(404, 'Not found.');
   const rec = await readJson(bucket, `_orders/${job}/${ref}.json`);
   if (!rec || !rec.order) return plain(404, 'That request was not found.');
   const key = `_sow/${job}/${ref}.json`;
+  if (act === 'stage') {
+    if (request.method !== 'POST') return plain(405, 'Not allowed.');
+    if (request.headers.get('Origin') !== url.origin) return plain(403, 'Not allowed.');
+    let f = null; try { f = await request.formData(); } catch {}
+    const stage = String((f && f.get('stage')) || ''), back = String((f && f.get('back')) || 'list');
+    if (stage && !STAGES.includes(stage)) return plain(400, 'That stage isn’t one of the list.');
+    if (stage) await bucket.put(stageKey(job, ref), JSON.stringify({ stage, at: new Date().toISOString() }, null, 2), { httpMetadata: { contentType: 'application/json' } });
+    else await bucket.delete(stageKey(job, ref));
+    const q = `?staged=${encodeURIComponent(number(rec))}`;
+    return redirect(back === 'home' ? `/clients/admin/${q}` : back === 'review' ? `${reviewPath(job, ref)}${q}` : `/clients/admin/requests/${q}`, [cookie]);
+  }
   if (act === 'delete') {
     if (request.method !== 'POST') return plain(405, 'Not allowed.');
     if (request.headers.get('Origin') !== url.origin) return plain(403, 'Not allowed.');
     let back = 'list'; try { back = String((await request.formData()).get('back') || 'list'); } catch {}
     const review = await readJson(bucket, key), now = new Date().toISOString();
     // keep a copy where no page looks, then take it off the list
-    await bucket.put(`_deleted/${job}/${ref}.json`, JSON.stringify({ deleted: now, order: rec, review }, null, 2), { httpMetadata: { contentType: 'application/json' } });
+    const stage = await readStage(bucket, job, ref);
+    await bucket.put(`_deleted/${job}/${ref}.json`, JSON.stringify({ deleted: now, order: rec, review, ...(stage ? { stage } : {}) }, null, 2), { httpMetadata: { contentType: 'application/json' } });
     const pdf = await bucket.get(sowPdfKey(job, ref));   // its SOW's PDF goes with it
     if (pdf) await bucket.put(`_deleted/${job}/${ref}.pdf`, await pdf.arrayBuffer(), { httpMetadata: { contentType: 'application/pdf' } });
-    await bucket.delete([`_orders/${job}/${ref}.json`, key, sowPdfKey(job, ref)]);
+    await bucket.delete([`_orders/${job}/${ref}.json`, key, sowPdfKey(job, ref), stageKey(job, ref)]);
     const q = `?deleted=${encodeURIComponent(number(rec))}`;
     return redirect(back === 'home' ? `/clients/admin/${q}` : `/clients/admin/requests/${q}`, [cookie]);
   }
@@ -266,7 +318,8 @@ export async function requestsRoute(request, bucket, rest, { shell, cookie, redi
   if (act || request.method !== 'GET') return plain(404, 'Not found.');
   if (!url.pathname.endsWith('/')) return redirect(reviewPath(job, ref), [cookie]);
   const feeds = await cardFeeds(bucket, (await keysUnder(bucket, `_orders/${job}/`)).map(parts)).catch(() => new Map());
-  return shell('Quote Request', reviewPage(job, ref, rec, await readJson(bucket, key), feeds.get(`${job}/${ref}`), env), cookie);
+  const [rv, sign, set] = await Promise.all([readJson(bucket, key), signOf(env, bucket, job, ref), readStage(bucket, job, ref)]);
+  return shell('Quote Request', `${deletedNote(url)}${reviewPage(job, ref, rec, rv, feeds.get(`${job}/${ref}`), env, sign, set)}`, cookie);
 }
 
 // The alert email's link when you aren't signed in: the page is remembered for 15 minutes and opens right after sign-in.

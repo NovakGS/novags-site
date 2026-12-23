@@ -344,6 +344,11 @@ a.oh-big:hover .ohm-stage{border-color:var(--or)}
 .ip-k,.ip-s{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:999px}
 .ip-k{background:rgba(var(--or-rgb,232,113,26),.12);color:var(--or,#e8711a)}
 .ip-s{background:rgba(214,140,20,.16);color:#9a5d00}
+/* stage badge (Gregg, Dec 22): his wording in Title Case, so no capitals transform; amber while it's a quote, blue while
+   it's being made, green once delivered */
+.ip-stg{font-style:normal;font-size:12px;font-weight:700;line-height:1.3;padding:3px 10px;border-radius:12px;max-width:100%}
+.ip-sd{font-weight:500;white-space:nowrap}
+.ip-stg-q{background:rgba(214,140,20,.16);color:#8a5300}.ip-stg-w{background:rgba(31,95,168,.12);color:#1f5fa8}.ip-stg-d{background:rgba(37,115,74,.14);color:#1e6b43}
 /* Sample quote card (Gregg, Dec 22): a solid badge so it never reads as a real quote */
 .ip-smp{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:#c0392b;color:#fff}
 .ip-sn{margin:12px 0 0;padding:8px 12px;border-radius:8px;background:#fdecea;color:#8e2b20;font-size:13.5px;line-height:1.45;font-weight:500}

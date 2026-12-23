@@ -134,6 +134,19 @@ export async function onCompleted(env, bucket, doc) {
   return true;
 }
 
+// The admin page's check for a quote whose webhook may not have come (Gregg, Dec 22: QR-7 was signed, SignWell emailed
+// that it was completed, and the admin page didn't say so). For a document this site started that is still marked sent, it
+// asks SignWell; once SignWell says it's completed, it does what the webhook would have (onCompleted). Returns the state.
+export async function syncSigned(env, bucket, job, ref, s) {
+  if (!s || s.status !== 'sent' || !s.id || !signwellOn(env)) return s;
+  try {
+    const g = await api(env, 'GET', `/documents/${encodeURIComponent(s.id)}`);
+    if (!g.ok || !g.data || !/complete/i.test(String(g.data.status || ''))) return s;
+    if (await onCompleted(env, bucket, { ...g.data, id: s.id, metadata: { job, ref } })) return (await signState(bucket, job, ref)) || s;
+  } catch (e) { console.error('SignWell check:', e && e.message ? e.message : e); }
+  return s;
+}
+
 // The signing page, its own tab (Gregg, Dec 22: "can the pdf open in its own window for signing?"; inside the portal the
 // signing frame landed under the listing cards and wouldn't scroll). GET <portal>/_sign/<request> serves this page; it asks
 // the same address (POST) for the document and shows SignWell's signing window filling the rest of the screen. When it's
