@@ -737,7 +737,8 @@
         if (p.pdf) body += '<a class="ip-pdf" href="' + ipx(p.pdf) + '" target="_blank" rel="noopener"><span class="ip-pdf-i" aria-hidden="true">PDF</span>' +
           '<span><b>View the ' + (p.sample ? 'Sample ' : '') + 'Quote PDF</b><small>Land Access Consent and Scope of Work and Quote</small></span></a>';
         // SignWell signing (Gregg, Dec 22; functions/_lib/signwell.js): the agent who asked for the quote signs it here
-        if (p.sign) body += '<button type="button" class="btn-or ip-sign" data-sign="' + ipx(p.sign.url) + '">Review and Sign</button><p class="ip-sm" hidden></p>';
+        // opens in its own tab, where SignWell's window fills the screen (Gregg, Dec 22: "can the pdf open in its own window for signing?")
+        if (p.sign) body += '<a class="btn-or ip-sign" href="' + ipx(p.sign.url) + '" target="_blank" rel="opener">Review and Sign</a>';
         if (p.signed) body += '<p class="ip-n"><b>Signed.</b> The PDF link above opens the signed copy.</p>';
         // a sample card shows what a quote looks like, marked Sample on the card and in its PDF (Gregg, Dec 22)
         if (p.sample) body = '<p class="ip-sn">This is a sample, with a made-up property, to show what a quote looks like. Your real quotes show up here the same way.</p>' + body;
@@ -749,39 +750,13 @@
           '<span class="ip-cv" aria-hidden="true"></span></button><div class="ip-b" id="' + bid + '" hidden>' + body +
           (p.adminNote ? '<p class="ip-ad">Admin only: ' + ipx(p.adminNote) + '</p>' : '') + '</div></article>';
       };
-      // opens SignWell's signing window for one quote card (Gregg, Dec 22)
-      var ipSign = function (btn) {
-        var msg = btn.nextElementSibling, say = function (t) { msg.textContent = t; msg.hidden = !t; };
-        var card = btn.closest('.ip-c'), done = function () {
-          btn.remove(); say('Signed. Thank you! The PDF link above opens the signed copy once it\u2019s ready.');
-          var st = card && card.querySelector('.ip-s'); if (st) st.textContent = 'Signed';
-        };
-        btn.disabled = true; say('Opening the document\u2026');
-        fetch(btn.getAttribute('data-sign'), { method: 'POST', credentials: 'same-origin' })
-          .then(function (r) { return r.json().catch(function () { return {}; }); })
-          .then(function (j) {
-            if (j.done) return done();
-            if (!j.ok || !j.url) throw new Error(j.error || 'Signing couldn\u2019t open. Call or text Gregg at 608-820-0224.');
-            var go = function () {
-              say('');
-              new window.SignWellEmbed({ url: j.url, allowClose: true, allowDecline: false, showHeader: true,
-                events: { completed: done, closed: function () { btn.disabled = false; }, error: function () { btn.disabled = false; say('Signing couldn\u2019t open. Please try again.'); } } }).open();
-            };
-            if (window.SignWellEmbed) return go();
-            var sc = document.createElement('script'); sc.src = 'https://static.signwell.com/assets/embedded.js';
-            sc.onload = go; sc.onerror = function () { btn.disabled = false; say('Signing couldn\u2019t load. Please try again.'); };
-            document.head.appendChild(sc);
-          })
-          .catch(function (ex) { btn.disabled = false; say(ex.message); });
-      };
       var ip = document.createElement('section');
       ip.className = 'sec oh-ip';
       ip.innerHTML = '<p class="kick">In Progress</p><h2>Quotes &amp; Projects in Progress</h2>' +
         '<p class="body">Quotes waiting on your review and Land Intelligence Packages being made. Once a Land Intelligence Package is delivered, its listing moves to the pane on the right.</p>' +
         (PJ.length ? '<div class="ip-l">' + PJ.map(ipCard).join('') + '</div>' : '<p class="ip-e">Nothing is in progress right now. When you request a Land Intelligence Package, its quote shows up here.</p>');
       ip.addEventListener('click', function (e) {
-        var sb = e.target.closest && e.target.closest('.ip-sign');
-        if (sb && ip.contains(sb)) { ipSign(sb); return; }
+        if (e.target.closest && e.target.closest('.ip-sign')) return;   // a link: its own tab
         var b = e.target.closest && e.target.closest('.ip-hd'); if (!b || !ip.contains(b)) return;
         var open = b.getAttribute('aria-expanded') !== 'true', bd = document.getElementById(b.getAttribute('aria-controls'));
         b.setAttribute('aria-expanded', open ? 'true' : 'false');

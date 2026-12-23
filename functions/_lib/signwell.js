@@ -133,3 +133,52 @@ export async function onCompleted(env, bucket, doc) {
     { httpMetadata: { contentType: 'application/json' } });
   return true;
 }
+
+// The signing page, its own tab (Gregg, Dec 22: "can the pdf open in its own window for signing?"; inside the portal the
+// signing frame landed under the listing cards and wouldn't scroll). GET <portal>/_sign/<request> serves this page; it asks
+// the same address (POST) for the document and shows SignWell's signing window filling the rest of the screen. When it's
+// signed it says so, refreshes the portal tab it came from, and links back to the quote's card.
+const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export function signPage({ title = 'Quote', back = '/', message = '', status = 200 } = {}) {
+  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Review and Sign: ${escH(title)} | Novak Geospatial Solutions</title><link rel="icon" href="/favicon.ico" sizes="any">
+<style>
+  *{box-sizing:border-box} html,body{margin:0;height:100%;background:#f4f5f7;color:#1d232a;font:15px/1.45 Roboto,Arial,Helvetica,sans-serif}
+  .bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;min-height:58px;padding:8px 16px;background:#fff;border-bottom:2px solid #e8711a}
+  .bar img{height:34px;width:auto} .bar .t{flex:1;min-width:0} .bar .t b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar .t small{color:#5f6b76;font-size:12.5px} .bar a{flex:none;color:#1d232a;text-decoration:none;border:1px solid #cfd6dd;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
+  .bar a:hover{border-color:#e8711a;color:#c25a0c}
+  #sw{height:calc(100vh - 60px);height:calc(100dvh - 60px);width:100%;background:#fff}
+  #sw iframe{width:100%!important;height:100%!important;border:0}
+  .msg{max-width:560px;margin:48px auto;padding:24px;background:#fff;border:1px solid #e1e5ea;border-radius:14px;text-align:center}
+  .msg h1{font-size:22px;margin:0 0 8px} .msg p{margin:0 0 16px;color:#3d4650}
+  .msg a{display:inline-block;background:#e8711a;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:11px 20px}
+  @media (max-width:600px){.bar img{display:none}.bar{gap:10px;padding:8px 10px}.bar a{padding:8px 12px}}
+</style></head><body>
+<div class="bar"><img src="/logo-light-v2.png?v=20261203" alt="Novak Geospatial Solutions"><div class="t"><b>Review and Sign: ${escH(title)}</b><small>Land Access Consent and Scope of Work and Quote</small></div><a href="${escH(back)}">Back to the Portal</a></div>
+${message ? `<div class="msg"><h1>${escH(message)}</h1><p><a href="${escH(back)}">Back to the Portal</a></p></div>` : `<div id="sw"><div class="msg" id="wait"><h1>Opening the document…</h1><p>This takes a few seconds.</p></div></div>
+<script src="https://static.signwell.com/assets/embedded.js"></script>
+<script>
+(function () {
+  var back = ${JSON.stringify(back).replace(/</g, '\\u003c')}, box = document.getElementById('sw');
+  function say(h, p) { box.innerHTML = '<div class="msg"><h1></h1><p></p><p><a></a></p></div>'; box.querySelector('h1').textContent = h; box.querySelectorAll('p')[0].textContent = p || ''; var a = box.querySelector('a'); a.href = back; a.textContent = 'Back to the Portal'; }
+  function done() {
+    say('Signed. Thank you!', 'Your signed copy opens from the quote\\u2019s PDF link once it\\u2019s ready. Gregg will be in touch to schedule the flights.');
+    try { if (window.opener && window.opener.location.host === location.host) window.opener.location.reload(); } catch (e) {}
+  }
+  fetch(location.pathname, { method: 'POST', credentials: 'same-origin' })
+    .then(function (r) { return r.json().catch(function () { return {}; }); })
+    .then(function (j) {
+      if (j.done) return done();
+      if (!j.ok || !j.url) return say('Signing couldn\\u2019t open.', j.error || 'Please try again, or call or text Gregg at 608-820-0224.');
+      if (!window.SignWellEmbed) return say('Signing couldn\\u2019t load.', 'Please reload this page.');
+      box.innerHTML = '';
+      new window.SignWellEmbed({ url: j.url, containerId: 'sw', allowClose: false, allowDecline: false, showHeader: true,
+        events: { completed: done, error: function () { say('Signing couldn\\u2019t open.', 'Please reload this page.'); } } }).open();
+    })
+    .catch(function () { say('Signing couldn\\u2019t open.', 'Check your connection and reload this page.'); });
+})();
+</script>`}
+</body></html>`;
+  return new Response(page, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
+}
