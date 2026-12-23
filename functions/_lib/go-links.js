@@ -105,12 +105,50 @@ function cleanLabel(raw) {
   return String(raw || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, MAX_LABEL);
 }
 
+// GA4 tags for a new short link (Gregg, Dec 23 2026: pick the page and the rest fills in).
+// value -> [utm_source, utm_medium, menu label]. 'none' adds no tags.
+export const GO_SOURCES = {
+  'facebook': ['facebook', 'social', 'Facebook'],
+  'instagram': ['instagram', 'social', 'Instagram'],
+  'linkedin': ['linkedin', 'social', 'LinkedIn'],
+  'youtube': ['youtube', 'social', 'YouTube'],
+  'tiktok': ['tiktok', 'social', 'TikTok'],
+  'email': ['email', 'email', 'Email'],
+  'print': ['flyer', 'print', 'Flyer or print'],
+  'none': ['', '', 'No tags'],
+};
+
+// Builds the saved address from the add form: a site page (path) or a pasted https address, then the
+// GA4 tags (utm_source, utm_medium, utm_campaign = the slug) when it opens a novakgs.com page.
+// A pasted address that already has utm_ tags keeps its own. Returns '' when nothing usable was given.
+export function buildGoTarget({ page, targetUrl, source, slug }) {
+  let raw = '';
+  const path = String(page || '').trim();
+  if (path && path !== 'custom') {
+    if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return '';
+    raw = `https://novakgs.com${path}`;
+  } else {
+    // A pasted address sometimes carries extra words after it (Dec 2026: "...meta-land-intel Turn off" was saved as
+    // "...meta-land-intel%20Turn%20off"). A real address has no spaces, so keep only the text before the first one.
+    raw = String(targetUrl || '').trim().split(/\s+/)[0];
+  }
+  const target = httpsTarget(raw);
+  if (!target) return '';
+  const tags = GO_SOURCES[String(source || 'none')] || GO_SOURCES.none;
+  const url = new URL(target);
+  const ours = url.hostname === 'novakgs.com' || url.hostname === 'www.novakgs.com';
+  const tagged = [...url.searchParams.keys()].some((k) => k.startsWith('utm_'));
+  if (ours && tags[0] && !tagged) {
+    url.searchParams.set('utm_source', tags[0]);
+    url.searchParams.set('utm_medium', tags[1]);
+    url.searchParams.set('utm_campaign', String(slug || '').trim().toLowerCase());
+  }
+  return httpsTarget(url.href);
+}
+
 export async function addGoLink(env, input) {
   const key = String(input && input.slug || '').trim().toLowerCase();
-  // A pasted address sometimes carries extra words after it (Dec 2026: "...meta-land-intel Turn off" was saved as
-  // "...meta-land-intel%20Turn%20off"). A real address has no spaces, so keep only the text before the first one.
-  const pasted = String(input && input.targetUrl || '').trim().split(/\s+/)[0];
-  const target = httpsTarget(pasted);
+  const target = buildGoTarget({ page: input && input.page, targetUrl: input && input.targetUrl, source: input && input.source, slug: key });
   const label = cleanLabel(input && input.label);
   if (!SLUG_RE.test(key) || !target || !label) return { ok: false, error: 'bad' };
   if (lookupGo(key)) return { ok: false, error: 'taken' };
