@@ -1110,6 +1110,9 @@ async function adminRoute(request, env, bucket, rest) {
 }
 
 // ---------------------------------------------------------------------------------------------- main
+// version of the files in client-order/ that portal and client pages load (see the page rewriter below); bump it with
+// any change to them
+const CLIENT_ORDER_V = '20261223a';
 const ADMIN_BAR = (job) => `<style>body:has(#app){display:flex;flex-direction:column}body:has(#app) #app{flex:1;min-height:0;height:auto!important}
 .nv-admin{flex:none;display:flex;align-items:center;gap:12px;padding:6px 14px;background:#0a0d12;color:#e6eaee;font:13px Roboto,Arial,sans-serif;border-bottom:2px solid #e8711a}
 .nv-admin a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px}.nv-admin a:hover{color:#e8711a;border-color:#e8711a}
@@ -1387,6 +1390,15 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       const local = (a) => ({ element(el) { const v = el.getAttribute(a) || ''; if (/^https:\/\/(www\.)?novakgs\.com\//i.test(v)) el.setAttribute(a, v.replace(/^https:\/\/(www\.)?novakgs\.com/i, '')); } });
       rw = rw.on('script[src]', local('src')).on('link[href]', local('href'));
     }
+    // the portal's own page code (client-order/*.js and *.css) gets a version on its address, so browsers and Cloudflare's
+    // cache load the copy that was just deployed (Gregg, Dec 22: the EXIT portal kept an old order-hub.js without the
+    // Review and Sign button). The pages in R2 name those files with no version; bump CLIENT_ORDER_V whenever a file in
+    // client-order/ changes.
+    const versioned = (a) => ({ element(el) {
+      const v = el.getAttribute(a) || '';
+      if (/^(https:\/\/(www\.)?novakgs\.com)?\/client-order\/[^?#]+\.(js|css)$/i.test(v)) el.setAttribute(a, `${v}?v=${CLIENT_ORDER_V}`);
+    } });
+    rw = rw.on('script[src]', versioned('src')).on('link[href]', versioned('href'));
     if (PORTAL_LISTINGS[job]) {
       // the UC Listing Pages cards (client-order/order-hub.js): an agent gets only their listings, and links in the page
       // to listings they can't see are taken out
