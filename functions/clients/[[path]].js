@@ -1255,8 +1255,8 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     try { await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } }); } catch {}
     return jsonOut({ ok: true });
   }
-  // agent sign-in, code, Face ID / fingerprint, sign-out and the agency admin's Team page
-  if (rest.length === 1 && AGENT_PORTALS[job] && ['_join', '_code', '_signout', '_team', '_passkey', '_pk'].includes(rest[0])) {
+  // agent sign-in, code, Face ID / fingerprint, the 6-digit PIN, sign-out and the agency admin's Team page
+  if (rest.length === 1 && AGENT_PORTALS[job] && ['_join', '_code', '_signout', '_team', '_passkey', '_pk', '_pin'].includes(rest[0])) {
     return agentRoute({ request, env, bucket, job, base, access, ip: client(request).ip, waitUntil, isAdmin: admin,
       checkPassword: async (pw) => !!pw && safeEqual(await pbkdf2(pw, access.salt, access.iter || 100000), access.hash),
       logEvents: (s, list) => logEvents(env, request, job, s, list), newSid }, rest[0]);

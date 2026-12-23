@@ -128,6 +128,8 @@ export const QR_CODES = {
   'con-findorff': { name: 'Findorff', where: 'Construction drop-off sheet, Dec 2026', to: '/' },
   'con-lennar': { name: 'Lennar Homes of Wisconsin', where: 'Construction drop-off sheet, Dec 2026', to: '/' },
   'con-veridian': { name: 'Veridian Homes', where: 'Construction drop-off sheet, Dec 2026', to: '/' },
+  // Video, Dec 2026: end-card QR on the Land Intelligence launch reel.
+  'li-reel': { name: 'Land Intelligence Reel', where: 'Launch reel end card, Dec 2026', to: '/land-intelligence/', medium: 'video' },
 };
 
 const BOTS = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|whatsapp|skype|discord|slack|curl|wget|python|httpclient|headless|monitor|scan(ner)?\//i;
