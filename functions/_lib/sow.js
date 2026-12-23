@@ -108,7 +108,7 @@ const STATUS_UI = `<style>
   .qs { display:inline-block; font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; white-space:nowrap; }
   .qs-new { background:#eef1f4; color:#3d4650; } .qs-sent { background:#fdf1e9; color:#a34404; } .qs-signed { background:#e6f4ec; color:#1e6b43; }
   form.stg { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:0; } form.stg select { min-height:34px; max-width:100%; padding:4px 8px; border:1px solid #cfd6dd; border-radius:8px; background:#fff; color:var(--ink); font:13px Roboto, system-ui, sans-serif; }
-  form.stg .pill { padding:5px 12px; } .stg-m { font-size:12px; margin-top:4px; }
+  form.stg .pill { padding:5px 12px; } form.stg [hidden] { display:none !important; } .stg-m { font-size:12px; margin-top:4px; }
   @media (max-width:760px) { form.stg select { flex:1; min-height:44px; font-size:16px; } form.stg .pill { min-height:44px; } }
 </style>
 <script>(()=>{document.addEventListener('change',(e)=>{const s=e.target.closest&&e.target.closest('form.stg select');if(!s)return;const f=s.form;f.requestSubmit?f.requestSubmit():f.submit();});
