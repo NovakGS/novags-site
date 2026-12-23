@@ -147,19 +147,30 @@ export const isSowCard = (s) => !!(s && s.made && s.card && typeof s.card === 'o
 // files: the card's View the Quote PDF link opens it through <portal>/_quote/<request> (functions/clients/[[path]].js),
 // only for a visitor who may see the card.
 export const sowPdfKey = (job, ref) => `_sowpdf/${job}/${ref}.pdf`;
-async function sowCards(bucket, job, records, isAdmin, used, base) {
+async function sowCards(bucket, job, records, isAdmin, used, base, sign = null) {
+  const recOf = new Map(records.map((x) => [x.ref, x.rec]));
   const have = new Set(records.map((x) => x.ref));
   const reviews = (await Promise.all((await keysUnder(bucket, `_sow/${job}/`)).map(async (k) => ({ ref: refOf(k), s: await readJson(bucket, k) }))))
     .filter((x) => have.has(x.ref) && !used.has(x.ref) && isSowCard(x.s)).sort((a, b) => String(b.s.made).localeCompare(String(a.s.made)));
-  return reviews.map(({ ref, s }) => {
+  return Promise.all(reviews.map(async ({ ref, s }) => {
     const c = s.card;
     const card = { id: 'sow-' + ref.slice(-12).replace(/[^\w-]/g, ''), name: c.name, kind: 'Quote', status: 'Awaiting Your Review',
       where: c.where || '', ac: c.ac || '', shape: Array.isArray(c.shape) && c.shape.length ? c.shape : null, quote: { ...(c.quote || {}), from: 'sow' } };
     if (card.quote.totalLabel === 'Your Price') card.quote.totalLabel = 'Quoted Price';   // cards saved before Dec 22
     if (s.pdf) card.pdf = `${base || ''}_quote/${ref}`;
+    // SignWell signing on the card (functions/_lib/signwell.js), once its key is set: the requesting agent signs; for a
+    // request sent with the portal's shared password, anyone who sees the card; Gregg's admin view to check it
+    if (sign && sign.on && s.pdf) {
+      const rec = recOf.get(ref);
+      if (isAdmin || sentBy(rec, sign.agent) || !(rec && rec.agent)) card.sign = { url: `${base || ''}_sign/${ref}`, made: s.made };
+    }
+    if (sign && sign.on) {   // signed: the card says so, and its PDF link opens the signed copy
+      const st = await readJson(bucket, `_sign/${job}/${ref}.json`).catch(() => null);
+      if (st && st.status === 'completed') { card.status = 'Signed'; card.signed = true; delete card.sign; }
+    }
     if (isAdmin) card.adminNote = `From the SOW you made ${atTime(s.made)}.${s.pdf ? '' : ' Its PDF wasn’t saved, so make the SOW again to add the link.'} Deleting its quote request takes this card off.`;
     return card;
-  });
+  }));
 }
 // The agent who sent a quote request also sees that request's made-SOW card and its PDF, and no other quotes (Gregg, Dec 22:
 // the "quote is ready" email, functions/_lib/sow-email.js, tells them where to find it). Matched by the cell they signed in
@@ -167,7 +178,9 @@ async function sowCards(bucket, job, records, isAdmin, used, base) {
 const sentBy = (rec, agent) => !!(agent && agent.phone && rec && rec.agent && rec.agent.phone && String(rec.agent.phone) === String(agent.phone));
 export const seesOwnQuote = (rec, agent) => seesProjects(agent) || sentBy(rec, agent);
 // every In Progress card on a company portal's listings tab, for this visitor
-export async function portalProjects(bucket, job, agent, isAdmin, base) {
+// sign: { on } when SignWell signing is set up (functions/_lib/signwell.js)
+export async function portalProjects(bucket, job, agent, isAdmin, base, sign = null) {
+  const sg = sign && sign.on ? { on: true, agent } : null;
   if (!seesProjects(agent)) {   // an agent who isn't an agency admin: only the quotes they asked for, once their SOW is made
     if (!agent || !agent.phone) return [];
     let mine = [];
@@ -176,7 +189,7 @@ export async function portalProjects(bucket, job, agent, isAdmin, base) {
         .filter((x) => x.rec && x.rec.order && sentBy(x.rec, agent));
     } catch {}
     if (!mine.length) return [];
-    try { return await sowCards(bucket, job, mine, false, new Set(), base); } catch { return []; }
+    try { return await sowCards(bucket, job, mine, false, new Set(), base, sg); } catch { return []; }
   }
   let records = [];
   try {
@@ -185,7 +198,7 @@ export async function portalProjects(bucket, job, agent, isAdmin, base) {
   } catch {}
   const used = new Set(), hand = handCards(PORTAL_PROJECTS[job] || [], records, isAdmin, used);
   let made = [];
-  try { made = await sowCards(bucket, job, records, isAdmin, used, base); } catch {}
+  try { made = await sowCards(bucket, job, records, isAdmin, used, base, sg); } catch {}
   return [...hand, ...made];
 }
 export const projectsScript = (list) => `<script>window.NV_PROJECTS=${JSON.stringify(list).replace(/</g, '\\u003c')};</script>`;

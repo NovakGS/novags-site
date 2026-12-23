@@ -26,6 +26,7 @@ import PRICES from './portal_pricing.json';
 import { PORTAL_PROJECTS, cardRequest, isSowCard, sowPdfKey } from './agents.js';
 import { PORTAL_BY_JOB } from './company-portals.js';
 import { sendReviewEmail, reviewEmailNote } from './sow-email.js';
+import { signwellOn } from './signwell.js';
 
 const REF_RE = /^[\w-]{10,80}$/, JOB_RE = /^[a-z0-9][a-z0-9-]{2,80}$/;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -166,9 +167,17 @@ function reviewPage(job, ref, rec, review, card, env = {}) {
   ${o.notes ? `<div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Client’s Notes</h2><p style="white-space:pre-wrap;margin:0">${esc(o.notes)}</p></div>` : ''}
   <div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Delete This Request</h2>
     <p class="muted" style="margin:0 0 12px">Takes it off your Quote Requests list, with its saved review${sowCardName(job, review, card) ? ' and its card under In Progress on the company portal' : ''}.</p>${delBtn(job, ref, rec, card, 'review', sowCardName(job, review, card))}</div>${DELETE_UI}
-  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261222b"></script>`;
+  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261223a"></script>`;
 }
 
+// The signature and date lines Make SOW sends (PDF points), checked: at most 4, numbers inside a letter page.
+function cleanSignLines(a) {
+  if (!Array.isArray(a)) return null;
+  const n = (v, lo, hi) => (Number.isFinite(+v) && +v >= lo && +v <= hi ? Math.round(+v * 100) / 100 : null);
+  return a.slice(0, 4).map((l) => (l && typeof l === 'object' ? { page: n(l.page, 1, 40), x0: n(l.x0, 0, 612), x1: n(l.x1, 0, 612), sigY: n(l.sigY, 0, 792), dateY: n(l.dateY, 0, 792),
+    sh: n(l.sh, 4, 80), rh: n(l.rh, 4, 60), pageH: n(l.pageH, 100, 2000), pageW: n(l.pageW, 100, 2000) } : null))
+    .filter((l) => l && Object.values(l).every((v) => v !== null) && l.x1 > l.x0 && Number.isInteger(l.page));
+}
 // The portal card sent with Make SOW (client-order/sow/sow-form.js portalCard), kept to plain text, short lists and numbers.
 function cleanCard(c) {
   if (!c || typeof c !== 'object') return null;
@@ -235,13 +244,16 @@ export async function requestsRoute(request, bucket, rest, { shell, cookie, redi
     let pdf = j.made ? String(j.pdf || '').replace(/[^\w .,()-]/g, '').slice(0, 120) : (old && old.pdf) || '';
     if (j.made && pdf && !(await bucket.head(sowPdfKey(job, ref)))) pdf = '';
     if (j.made && !pdf) await bucket.delete(sowPdfKey(job, ref));
-    const saved = { review, saved: now, made: j.made ? now : (old && old.made) || '', ...(card ? { card } : {}), ...(pdf ? { pdf } : {}), ...(old && old.emailed ? { emailed: old.emailed } : {}) };
+    // where the PDF's signature and date lines are, for SignWell (client-order/sow/sow-pdf.js signLines); they go with the PDF
+    const signLines = j.made && pdf ? cleanSignLines(j.signLines) : !j.made && old ? old.signLines : null;
+    const saved = { review, saved: now, made: j.made ? now : (old && old.made) || '', ...(card ? { card } : {}), ...(pdf ? { pdf } : {}),
+      ...(signLines && signLines.length ? { signLines } : {}), ...(old && old.emailed ? { emailed: old.emailed } : {}) };
     await bucket.put(key, JSON.stringify(saved, null, 2), { httpMetadata: { contentType: 'application/json' } });
     // the "quote is ready" email to the agent, once its card is on the company portal (functions/_lib/sow-email.js; off
     // until SOW_REVIEW_EMAIL is set)
     let email = '';
     if (j.made && card && PORTAL_BY_JOB[job]) {
-      const e = await sendReviewEmail(env, { origin: url.origin, job, ref, rec, review: saved });
+      const e = await sendReviewEmail(env, { origin: url.origin, job, ref, rec, review: saved, signing: signwellOn(env) });
       // a real send stays on record (a later test or failed send doesn't replace it), so it never goes twice
       if (!e.again && !(saved.emailed && saved.emailed.sent && saved.emailed.mode === 'on')) {
         saved.emailed = e;

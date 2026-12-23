@@ -134,7 +134,7 @@ function split(text, size, max, bold) {
 const n2 = (v) => String(Math.round(v * 1000) / 1000);
 const rgb = (h) => [0, 2, 4].map((i) => n2(parseInt(h.slice(i, i + 2), 16) / 255)).join(' ');
 class Canvas {
-  constructor() { this.pages = []; this.names = new Set(); }
+  constructor() { this.pages = []; this.names = new Set(); this.signLines = []; }
   add() { this.pages.push({ ops: [], fields: [], form: this.form }); }
   get page() { return this.pages[this.pages.length - 1]; }
   op(s) { this.page.ops.push(s); }
@@ -257,8 +257,13 @@ function signatures(f, who, title, compact) {
   const top = f.y; let y = top;
   for (const [side, x] of [['client', MARGIN]]) {   // the client signs alone (Gregg, Dec 20: "it only needs the client's"; same as forms.py)
     y = top; c.text(x, y - 9, side === 'client' ? title : 'Accepted by Novak Geospatial Solutions™', compact ? 8 : 8.8, { bold: true, color: NAVY }); y -= compact ? 14 : 18;
+    // where the signature and date lines are, for SignWell signing on these lines (Gregg, Dec 22: "On the SOW's own lines";
+    // functions/_lib/signwell.js). PDF points, origin bottom left; page counts from 1.
+    const at = { page: c.pages.length, x0: x + lw, x1: x + bw, sh, rh };
     for (const [lab, key, h] of [['Signature:', '', sh], ['Printed Name:', 'name', rh], ['Title / Company:', 'company', rh], ['Email:', 'email', rh], ['Phone:', 'phone', rh], ['Date:', '', rh]]) {
-      y -= h; label(c, x, y + 3, lab); c.line(x + lw, y, x + bw, y, BLACK, 0.6); if (!key) continue;
+      y -= h; label(c, x, y + 3, lab); c.line(x + lw, y, x + bw, y, BLACK, 0.6);
+      if (lab === 'Signature:') at.sigY = y; else if (lab === 'Date:') { at.dateY = y; c.signLines.push(at); }
+      if (!key) continue;
       const v = side === 'novak' ? NOVAK[key] : who[key];
       if (!v) { c.field('signer_' + key, x + lw, y + 1, bw - lw, rh - 3, fs, 'Signer ' + lab.replace(':', ''), false, true); continue; }
       if (width(v, fs) > bw - lw - 2) { const ls = compact ? 6.2 : 7; split(v, ls, bw - lw - 2).slice(0, 2).reverse().forEach((ln, k) => c.text(x + lw + 2, y + 2 + k * (ls + 0.3), ln, ls)); } else c.text(x + lw + 2, y + 2.5, v, fs);
@@ -405,5 +410,7 @@ export async function makeSow(d, logoUrl = '/logo-light-v2.png') {
     c.text(MARGIN, y, `${p.form} · ${tag}`, 6.8, { color: GREY }); c.text(PAGE_W / 2, y, FOOTER, 6.8, { color: GREY, align: 'c' }); c.text(PAGE_W - MARGIN, y, `Page ${no[p.form]} of ${count[p.form]}`, 6.8, { color: GREY, align: 'r' });
   }
   c.pages = all;
-  return writePdf(c, await logoData(logoUrl), `${D.title ? D.title + ': ' : ''}Land Access Consent and SOW/Quote`);
+  const blob = await writePdf(c, await logoData(logoUrl), `${D.title ? D.title + ': ' : ''}Land Access Consent and SOW/Quote`);
+  blob.signLines = c.signLines.map((l) => ({ ...l, pageH: PAGE_H, pageW: PAGE_W }));   // for SignWell (sow-form.js sends them with the review)
+  return blob;
 }

@@ -28,6 +28,7 @@ import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agen
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
 import { pilotAdminRoute, pilotSummary, pilotHomeBlock } from '../_lib/pilots.js';
 import { requestsRoute, requestsBlock, deletedNote, reviewPath, rememberRequest, rememberedRequest } from '../_lib/sow.js';
+import { signwellOn, startSigning, signState, signedPdfKey } from '../_lib/signwell.js';
 import { adminPasskeyRoute, adminPkButton, adminPkKnown, adminPinRoute, withAdminOffer, clearAdminPk } from '../_lib/admin-passkeys.js';
 import { COMPANY_PORTALS, PORTALS, PORTAL_ROOT, PORTAL_BY_JOB } from '../_lib/company-portals.js';
 
@@ -1260,6 +1261,29 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       checkPassword: async (pw) => !!pw && safeEqual(await pbkdf2(pw, access.salt, access.iter || 100000), access.hash),
       logEvents: (s, list) => logEvents(env, request, job, s, list), newSid }, rest[0]);
   }
+  // SignWell signing from a quote card's Review and Sign (functions/_lib/signwell.js): POST <portal>/_sign/<request> starts or
+  // reuses the document and answers the signing window's address. Off until SIGNWELL_API_KEY is set.
+  if (rest.length === 2 && rest[0] === '_sign' && PORTAL_BY_JOB[job]) {
+    const out = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
+    if (request.method !== 'POST') return plain(405, 'Not allowed.');
+    if (request.headers.get('Origin') !== url.origin) return out({ ok: false }, 403);
+    if (!signwellOn(env)) return out({ ok: false, error: 'Signing isn’t set up yet.' }, 404);
+    if (!signedIn) return out({ ok: false, error: 'Your session ended. Reload the page and sign in again.' }, 401);
+    let who = agent;
+    if (agent) { who = await agentSession(request, env, bucket, job, false); if (!who && !safeEqual(readCookie(request, COOKIE), expected)) return out({ ok: false }, 401); }
+    const ref = rest[1];
+    if (!/^[\w-]{10,80}$/.test(ref)) return out({ ok: false }, 404);
+    let orec = null, s = null;
+    try { const o = await bucket.get(`_orders/${job}/${ref}.json`); orec = o ? await o.json() : null; } catch {}
+    try { const o = await bucket.get(`_sow/${job}/${ref}.json`); s = o ? await o.json() : null; } catch {}
+    if (!orec || !isSowCard(s) || !seesOwnQuote(orec, who)) return out({ ok: false }, 404);
+    // the same rule as the card's button (functions/_lib/agents.js sowCards)
+    const mine = admin || (who && orec.agent && String(who.phone || '') === String(orec.agent.phone)) || !orec.agent;
+    if (!mine) return out({ ok: false, error: 'Only the agent who asked for this quote can sign it.' }, 403);
+    const r = await startSigning(env, bucket, { job, ref, review: s, rec: orec, admin });
+    if (r.ok && !admin && !(who && who.mode && who.mode.test)) waitUntil(logEvents(env, request, job, sid, [['sign', r.done ? 'signed' : 'opened']]));
+    return out(r, r.ok ? 200 : 400);
+  }
   // the PDF of a quote whose SOW Gregg made (Gregg, Dec 22), from its card's View the Quote PDF link: only a visitor who
   // may see the card can open it (Gregg, the portal's shared password, agency admins), and only while its request is kept
   if (rest.length === 2 && rest[0] === '_quote' && PORTAL_BY_JOB[job] && (request.method === 'GET' || request.method === 'HEAD')) {
@@ -1275,7 +1299,10 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     // Gregg, the shared password and agency admins; and the agent who sent this request (Gregg, Dec 22)
     if (!orec || !seesOwnQuote(orec, who)) return plain(404, 'Not found.');
     let s = null; try { const o = await bucket.get(`_sow/${job}/${ref}.json`); s = o ? await o.json() : null; } catch {}
-    const obj = isSowCard(s) && s.pdf ? await bucket.get(sowPdfKey(job, ref)) : null;
+    // once it's signed in SignWell (functions/_lib/signwell.js), the link opens the signed copy
+    const st = signwellOn(env) ? await signState(bucket, job, ref).catch(() => null) : null;
+    const signed = st && st.status === 'completed' ? await bucket.get(signedPdfKey(job, ref)) : null;
+    const obj = signed || (isSowCard(s) && s.pdf ? await bucket.get(sowPdfKey(job, ref)) : null);
     if (!obj) return plain(404, 'Not found.');
     const h = new Headers({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${String(s.pdf).replace(/[^\w .,()-]/g, '') || 'Quote.pdf'}"`,
       'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'Content-Length': String(obj.size) });
@@ -1371,7 +1398,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     if (PORTAL_PROJECTS[job] || PORTAL_BY_JOB[job]) {
       // in-progress quotes and projects, left pane of the listings tab (client-order/order-hub.js), on every company portal:
       // the hand-written cards and one for each made SOW; agency admins, the shared password and Gregg only
-      const cards = await portalProjects(bucket, job, agent, admin, base);
+      const cards = await portalProjects(bucket, job, agent, admin, base, { on: signwellOn(env) });
       // null for an agent who can't see them, so the portal Menu leaves out its In Progress link (Gregg, Dec 22)
       // an agent who isn't an agency admin gets a list only when one of their own quotes is there (Gregg, Dec 22)
       rw = rw.on('head', { element(el) { el.prepend(projectsScript(seesProjects(agent) || cards.length ? cards : null), { html: true }); } });
