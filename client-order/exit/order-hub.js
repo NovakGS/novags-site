@@ -719,6 +719,17 @@
           return '<polygon points="' + r.map(function (p) { return ((p[0] * k - x0) * sc + ox).toFixed(1) + ',' + ((y1 - p[1]) * sc + oy).toFixed(1); }).join(' ') + '"/>';
         }).join('') + '</svg>';
       };
+      // the stage badge on the collapsed card (Gregg, Dec 22; functions/_lib/stages.js), in his words; a card without one keeps its status
+      var IP_ST = ['Quote Requested', 'Quote Received - Pending Signature', 'Quote Accepted - Awaiting Flight(s)', 'Flight(s) Flown', 'Data Processing', 'Listing Package Assembly', 'Delivered', 'Live'];
+      var ipStage = function (p) {
+        var i = IP_ST.indexOf(p.stage);
+        if (i < 0) return p.status ? '<em class="ip-s">' + ipx(p.status) + '</em>' : '';
+        // the date the stage last changed, Central time (Gregg, Dec 22: "make sure there's a date on the badge")
+        var d = '';
+        try { if (p.stageAt && !isNaN(Date.parse(p.stageAt))) d = new Date(p.stageAt).toLocaleDateString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric' }); } catch (e) {}
+        return '<em class="ip-stg ip-stg-' + (i < 2 ? 'q' : i < 6 ? 'w' : 'd') + '" title="Stage ' + (i + 1) + ' of ' + IP_ST.length + (d ? ', updated ' + d : '') + '">' + ipx(p.stage) +
+          (d ? '<span class="ip-sd"> &middot; ' + ipx(d) + '</span>' : '') + '</em>';
+      };
       var ipCard = function (p) {
         var q = p.quote, body;
         if (q && (q.lines && q.lines.length || q.estimate || q.total)) {
@@ -745,7 +756,7 @@
         var bid = 'ip-b-' + ipx(p.id);
         return '<article class="ip-c" id="ip-' + ipx(p.id) + '"><button type="button" class="ip-hd" aria-expanded="false" aria-controls="' + bid + '">' + ipMap(p.shape) +
           '<span class="ip-ti"><span class="ip-top"><b>' + ipx(p.name) + '</b>' + (p.sample ? '<em class="ip-smp">Sample</em>' : '') + '<em class="ip-k">' + ipx(p.kind || 'Project') + '</em>' +
-          (p.status ? '<em class="ip-s">' + ipx(p.status) + '</em>' : '') + '</span>' +
+          ipStage(p) + '</span>' +
           '<span class="ip-m">' + [p.where, p.ac].filter(Boolean).map(ipx).join(' &middot; ') + '</span></span>' +
           '<span class="ip-cv" aria-hidden="true"></span></button><div class="ip-b" id="' + bid + '" hidden>' + body +
           (p.adminNote ? '<p class="ip-ad">Admin only: ' + ipx(p.adminNote) + '</p>' : '') + '</div></article>';
