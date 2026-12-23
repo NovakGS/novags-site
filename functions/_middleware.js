@@ -54,6 +54,7 @@ export function skipStickyBar(pathname) {
     || pathname.startsWith('/clientportal/') || pathname.startsWith('/clientportals/') || pathname.startsWith('/client-portals/')
     || pathname.startsWith('/client/') || pathname.startsWith('/listings/') || pathname.startsWith('/samples/land-intel-listing')
     || pathname === '/view' || pathname.startsWith('/view/')
+    || pathname.startsWith('/your-quote/')
     || pathname.startsWith('/viewer3d')
     || pathname.startsWith('/samples/volumetrics')
     || pathname.startsWith('/samples/inspections');

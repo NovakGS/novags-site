@@ -175,10 +175,10 @@ async function make() {
     const pdf = await makeSow({ prices: B, options: o, acres: pricedAcres(v), client: { name: v.name, company: v.company, email: v.email, phone: v.phone }, owner: v.owner, accessNotes: v.notes, title: v.title, job: v.job, quoteNo, property: prop });
     const a = $('file'); if (a.href) URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(pdf); a.download = name; a.textContent = `Download ${name} again`; $('done').hidden = false; $('open').href = a.href; a.click();
     let card = null; try { card = portalCard(v, o, pricedAcres(v), quoteNo); } catch (e) { console.error(e); }
-    const kept = D.portal && card ? await keepPdf(pdf) : false;
+    const kept = (D.portal || D.quotePage) && card ? await keepPdf(pdf) : false;   // a public request's PDF goes on its own quote page
     const saved = await save(true, card, kept ? name : '', kept ? pdf.signLines : null);
     say(!saved ? 'The PDF is in your downloads. Nothing was sent. This review could not be saved, so sign in again before you leave the page.'
-      : `The PDF is in your downloads, and this review is saved.${D.portal && card ? ` It’s under In Progress on ${D.portal} portal${kept ? ', with a View the Quote PDF link' : ', but its PDF couldn’t be added there, so make the SOW again to add the link'}.` : ''} ${saved.email || 'Nothing was sent.'}`);
+      : `The PDF is in your downloads, and this review is saved.${D.portal && card ? ` It’s under In Progress on ${D.portal} portal${kept ? ', with a View the Quote PDF link' : ', but its PDF couldn’t be added there, so make the SOW again to add the link'}.` : D.quotePage && card ? ` It’s on the requester’s quote page${kept ? ', with its PDF' : ', but its PDF couldn’t be added there, so make the SOW again to add it'}.` : ''} ${saved.email || 'Nothing was sent.'}`);
   } catch (e) { console.error(e); say('The PDF was not made: ' + e.message); }
   busy = false; show();
 }

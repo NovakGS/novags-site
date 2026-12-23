@@ -152,7 +152,7 @@ export async function syncSigned(env, bucket, job, ref, s) {
 // the same address (POST) for the document and shows SignWell's signing window filling the rest of the screen. When it's
 // signed it says so, refreshes the portal tab it came from, and links back to the quote's card.
 const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export function signPage({ title = 'Quote', back = '/', message = '', status = 200 } = {}) {
+export function signPage({ title = 'Quote', back = '/', message = '', status = 200, backLabel = 'Back to the Portal' } = {}) {
   const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>Review and Sign: ${escH(title)} | Novak Geospatial Solutions</title><link rel="icon" href="/favicon.ico" sizes="any">
 <style>
@@ -168,13 +168,13 @@ export function signPage({ title = 'Quote', back = '/', message = '', status = 2
   .msg a{display:inline-block;background:#e8711a;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:11px 20px}
   @media (max-width:600px){.bar img{display:none}.bar{gap:10px;padding:8px 10px}.bar a{padding:8px 12px}}
 </style></head><body>
-<div class="bar"><img src="/logo-light-v2.png?v=20261203" alt="Novak Geospatial Solutions"><div class="t"><b>Review and Sign: ${escH(title)}</b><small>Land Access Consent and Scope of Work and Quote</small></div><a href="${escH(back)}">Back to the Portal</a></div>
-${message ? `<div class="msg"><h1>${escH(message)}</h1><p><a href="${escH(back)}">Back to the Portal</a></p></div>` : `<div id="sw"><div class="msg" id="wait"><h1>Opening the document…</h1><p>This takes a few seconds.</p></div></div>
+<div class="bar"><img src="/logo-light-v2.png?v=20261203" alt="Novak Geospatial Solutions"><div class="t"><b>Review and Sign: ${escH(title)}</b><small>Land Access Consent and Scope of Work and Quote</small></div><a href="${escH(back)}">${escH(backLabel)}</a></div>
+${message ? `<div class="msg"><h1>${escH(message)}</h1><p><a href="${escH(back)}">${escH(backLabel)}</a></p></div>` : `<div id="sw"><div class="msg" id="wait"><h1>Opening the document…</h1><p>This takes a few seconds.</p></div></div>
 <script src="https://static.signwell.com/assets/embedded.js"></script>
 <script>
 (function () {
-  var back = ${JSON.stringify(back).replace(/</g, '\\u003c')}, box = document.getElementById('sw');
-  function say(h, p) { box.innerHTML = '<div class="msg"><h1></h1><p></p><p><a></a></p></div>'; box.querySelector('h1').textContent = h; box.querySelectorAll('p')[0].textContent = p || ''; var a = box.querySelector('a'); a.href = back; a.textContent = 'Back to the Portal'; }
+  var back = ${JSON.stringify(back).replace(/</g, '\\u003c')}, backLabel = ${JSON.stringify(backLabel).replace(/</g, '\\u003c')}, box = document.getElementById('sw');
+  function say(h, p) { box.innerHTML = '<div class="msg"><h1></h1><p></p><p><a></a></p></div>'; box.querySelector('h1').textContent = h; box.querySelectorAll('p')[0].textContent = p || ''; var a = box.querySelector('a'); a.href = back; a.textContent = backLabel; }
   function done() {
     say('Signed. Thank you!', 'Your signed copy opens from the quote\\u2019s PDF link once it\\u2019s ready. Gregg will be in touch to schedule the flights.');
     try { if (window.opener && window.opener.location.host === location.host) window.opener.location.reload(); } catch (e) {}
