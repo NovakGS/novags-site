@@ -22,7 +22,7 @@
 
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
 import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError, ADMIN_BY_LINE } from '../api/quote.js';
-import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
+import { GO_SOURCES, addGoLink, deleteGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 import { PORTAL_PROJECTS, portalProjects, projectsScript, seesProjects, seesOwnQuote, isSowCard, sowPdfKey } from '../_lib/agents.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
@@ -506,11 +506,26 @@ const ADMIN_CSS = `
   form.reset { display:flex; gap:8px; flex-wrap:wrap; padding:0 14px 14px; align-items:center; }
   form.reset input { min-height:38px; padding:0 12px; border:1px solid #cfd6dd; border-radius:8px; font:15px Roboto, system-ui, sans-serif; min-width:220px; }
   form.golink { display:flex; gap:8px; flex-wrap:wrap; padding:14px; align-items:center; }
-  form.golink input { min-height:38px; padding:0 12px; border:1px solid #cfd6dd; border-radius:8px; font:15px Roboto, system-ui, sans-serif; }
+  form.golink input { min-height:40px; padding:0 12px; border:1px solid #cfd6dd; border-radius:8px; font:15px Roboto, system-ui, sans-serif; }
+  form.golink { align-items:flex-end; }
+  form.golink select { min-height:40px; padding:0 10px; border:1px solid #cfd6dd; border-radius:8px; font:15px Roboto, system-ui, sans-serif; background:#fff; max-width:100%; }
+  form.golink .gf { display:flex; flex-direction:column; gap:4px; }
+  form.golink .gf[hidden] { display:none; }
+  form.golink .gf > span { font:600 10px/1.2 "Roboto Mono", Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); }
   form.golink input[name="slug"] { width:160px; font-family:"Roboto Mono", Consolas, monospace; }
-  form.golink input[name="target_url"] { flex:1; min-width:220px; }
-  form.golink input[name="label"] { width:220px; }
+  form.golink .gf-page { flex:1; min-width:200px; }
+  form.golink .gf-label { flex:1; min-width:180px; }
+  form.golink .gf-url { flex:1 1 100%; order:1; }
+  form.golink .gf-url input { width:100%; box-sizing:border-box; }
+  form.golink .gf-prev { flex:1 1 100%; overflow-wrap:anywhere; order:2; }
+  form.golink .gf-prev code { font:12.5px "Roboto Mono", Consolas, monospace; color:var(--ink); }
   td form.toggle { margin-top:8px; }
+  .golink-acts { display:flex; gap:8px; flex-wrap:wrap; }
+  .pill.del:hover { border-color:#c62828; color:#c62828; }
+  .golink-url { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:2px 0; }
+  .golink-url .pill.copy { padding:3px 12px; font-size:12px; }
+  .pill.copy.done { background:#e9f7ee; border-color:#4caf50; color:#1e6b34; }
+  p.note .pill.copy { margin-left:8px; vertical-align:middle; }
   .bar { height:8px; background:#eef1f4; border-radius:4px; overflow:hidden; min-width:60px; }
   .bar i { display:block; height:100%; background:var(--o); }
   .show-s { display:none; }
@@ -558,6 +573,12 @@ const ADMIN_CSS = `
     form.reset input, form.golink input, form.golink input[name="slug"], form.golink input[name="target_url"], form.golink input[name="label"] {
       flex:1 1 100%; width:100%; min-width:0; min-height:44px; font-size:16px; }
     form.reset .pill, form.golink .pill { flex:1; min-height:42px; }
+    form.golink .gf { flex:1 1 100%; min-width:0; }
+    form.golink .pill.o { order:3; }
+    form.golink select { width:100%; min-height:44px; font-size:16px; }
+    .golink-url { flex-wrap:nowrap; justify-content:space-between; }
+    .golink-url .muted { flex:1 1 auto; min-width:0; }
+    .golink-url .pill.copy { flex:none; padding:7px 16px; font-size:14px; }
   }
 `;
 // Phone layout helper for the admin tables: copies each column name onto its cells (data-l) and wraps every cell after
@@ -679,6 +700,51 @@ function savedLinkToggle(saved) {
     <button class="pill" type="submit">${on ? 'Turn off' : 'Turn on'}</button></form>`;
 }
 
+// Delete a saved link made in error. The browser asks first; the row and its visit counts are removed.
+function savedLinkDelete(saved) {
+  const msg = `Delete novakgs.com/go/${saved.slug}? This removes the link and its visit counts for good.`;
+  return `<form class="toggle" method="post" action="/clients/admin/go-links" onsubmit="return confirm(${esc(JSON.stringify(msg))})">
+    <input type="hidden" name="action" value="delete">
+    <input type="hidden" name="slug" value="${esc(saved.slug)}">
+    <button class="pill del" type="submit">Delete</button></form>`;
+}
+
+// One-tap Copy for a short link (Gregg, Dec 23 2026). Puts the full https://novakgs.com/go/<slug> address on the
+// clipboard and shows "Copied" for a moment. COPY_JS handles every button[data-copy] on the page, the flash note included.
+const goUrl = (slug) => `https://novakgs.com/go/${slug}`;
+const copyButton = (url) => `<button class="pill copy" type="button" data-copy="${esc(url)}" aria-label="Copy ${esc(url)}">Copy</button>`;
+const COPY_JS = `<script>(()=>{const fb=(t)=>{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');
+a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+a.remove();return ok;};document.addEventListener('click',(e)=>{const b=e.target.closest('button[data-copy]');if(!b)return;
+const t=b.dataset.copy;const done=(ok)=>{b.textContent=ok?'Copied':'Copy failed';b.classList.toggle('done',ok);clearTimeout(b._t);
+b._t=setTimeout(()=>{b.textContent='Copy';b.classList.remove('done');},1800);};
+if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(()=>done(true),()=>done(fb(t)));}else{done(fb(t));}});})();</script>`;
+
+// Pages for the add form's "Opens" list, read from the live sitemap.xml so new pages show up on their own.
+async function sitePages(env) {
+  let paths = [];
+  try {
+    if (env.ASSETS) {
+      const r = await env.ASSETS.fetch('https://novakgs.com/sitemap.xml');
+      if (r.ok) paths = [...(await r.text()).matchAll(/<loc>\s*https:\/\/novakgs\.com(\/[^<\s]*)\s*<\/loc>/g)].map((m) => m[1]);
+    }
+  } catch { paths = []; }
+  if (!paths.length) paths = ['/', '/land-intelligence/', '/volumetrics/', '/thermal/', '/thermal/deer-recovery/', '/real-estate/', '/quote/', '/blog/', '/about/'];
+  return [...new Set(paths)].sort((a, b) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)));
+}
+const pageName = (path) => path === '/' ? 'Home page (/)' : path;
+
+// Add form helper: shows the "Other address" box only when picked, and previews the address that will be saved,
+// with the same GA4 tags buildGoTarget adds (utm_campaign is the slug).
+const GO_FORM_JS = `<script>(()=>{const f=document.querySelector('form.golink');if(!f)return;const S=${JSON.stringify(Object.fromEntries(Object.entries(GO_SOURCES).map(([k, v]) => [k, v.slice(0, 2)])))};
+const box=f.querySelector('.gf-url'),u=f.elements.target_url,out=f.querySelector('.gf-prev code');
+const up=()=>{const custom=f.elements.page.value==='custom';box.hidden=!custom;u.required=custom;
+let raw=custom?(u.value.trim().split(/\\s+/)[0]||''):'https://novakgs.com'+f.elements.page.value;let t='';
+try{const x=new URL(raw);if(x.protocol!=='https:')throw 0;const s=S[f.elements.source.value]||['',''];const slug=f.elements.slug.value.trim().toLowerCase();
+const ours=/^(www\\.)?novakgs\\.com$/.test(x.hostname);const tagged=[...x.searchParams.keys()].some((k)=>k.startsWith('utm_'));
+if(ours&&s[0]&&!tagged){x.searchParams.set('utm_source',s[0]);x.searchParams.set('utm_medium',s[1]);x.searchParams.set('utm_campaign',slug||'your-slug');}t=x.href;}catch(e){t=custom?'enter an https address':'';}
+out.textContent=t;};f.addEventListener('input',up);f.addEventListener('change',up);up();})();</script>`;
+
 // short links: /go/<slug> clicks from functions/_lib/go-links.js, split by QR vs link.
 // Saved file links (go_links) are included with their admin-only label.
 async function goSection(env, linkNote) {
@@ -720,8 +786,8 @@ async function goSection(env, linkNote) {
     const qr = num(s.qr);
     const note = destinationNote(item);
     const dest = file ? savedLinkNote(file) : (note || (item && item.target ? `Opens <a href="${esc(item.target)}">${esc(item.target)}</a>` : ''));
-    const toggle = file ? savedLinkToggle(file) : '';
-    return `<tr><td><b>${esc(slug)}</b><div class="muted">novakgs.com/go/${esc(slug)} · QR ?src=qr</div><div class="muted">${dest}</div>${toggle}</td>
+    const toggle = file ? `<div class="golink-acts">${savedLinkToggle(file)}${savedLinkDelete(file)}</div>` : '';
+    return `<tr><td><b>${esc(slug)}</b><div class="golink-url"><span class="muted">novakgs.com/go/${esc(slug)} · QR ?src=qr</span>${copyButton(goUrl(slug))}</div><div class="muted">${dest}</div>${toggle}</td>
       <td class="n">${total}</td><td class="n hide-s">${num(s.n7)}</td><td class="n">${num(s.n30)}</td>
       <td class="n">${qr} / ${total - qr}</td><td class="n hide-s">${num(s.mobile)} / ${num(s.desktop)}</td>
       <td>${ago(s.last)}</td></tr>`;
@@ -735,12 +801,19 @@ async function goSection(env, linkNote) {
     return `<tr><td>${fmtTime(row.ts)}</td><td>${esc(row.slug)}${label}</td><td>${srcLabel(row.src)}</td>
     <td>${devLabel(row.device)}</td><td>${where(row)}</td><td class="hide-s">${esc(row.referrer || '—')}</td></tr>`;
   }).join('');
+  const pages = await sitePages(env);
+  const pageOpts = pages.map((path) => `<option value="${esc(path)}"${path === '/land-intelligence/' ? ' selected' : ''}>${esc(pageName(path))}</option>`).join('');
+  const srcOpts = Object.entries(GO_SOURCES).map(([v, t]) => `<option value="${esc(v)}">${esc(t[2])}</option>`).join('');
   const form = `<div class="card" style="margin-bottom:16px"><form class="golink" method="post" action="/clients/admin/go-links">
     <input type="hidden" name="action" value="add">
-    <input name="slug" required maxlength="41" pattern="[A-Za-z0-9][A-Za-z0-9-]{0,40}" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="slug" aria-label="Slug">
-    <input name="target_url" required type="url" maxlength="2000" inputmode="url" autocomplete="off" placeholder="https://" aria-label="https address">
-    <input name="label" required maxlength="160" autocomplete="off" placeholder="Label for this page" aria-label="Label">
-    <button class="pill o" type="submit">Add short link</button></form></div>`;
+    <label class="gf"><span>Slug</span><input name="slug" required maxlength="41" pattern="[A-Za-z0-9][A-Za-z0-9-]{0,40}" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="fb-land-reel"></label>
+    <label class="gf gf-page"><span>Opens</span><select name="page">${pageOpts}<option value="custom">Other address…</option></select></label>
+    <label class="gf"><span>Posted on (GA4)</span><select name="source">${srcOpts}</select></label>
+    <label class="gf gf-label"><span>Label</span><input name="label" required maxlength="160" autocomplete="off" placeholder="Label for this page"></label>
+    <label class="gf gf-url" hidden><span>Other address</span><input name="target_url" type="url" maxlength="2000" inputmode="url" autocomplete="off" placeholder="https://"></label>
+    <button class="pill o" type="submit">Add short link</button>
+    <div class="gf-prev muted">Goes to: <code></code></div></form></div>
+  ${GO_FORM_JS}`;
   return `<h2>Link &amp; QR tracking</h2>
   <p class="sub">Each visit to a novakgs.com/go/ short link in the slug list, then the redirect. QR / Link splits ?src=qr from every other visit.
   Mobile / Desktop is the device. Bots are not counted, and neither is a browser marked as yours (novakgs.com/?internal=1).
@@ -756,7 +829,8 @@ async function goSection(env, linkNote) {
   <p class="sub" style="margin-top:16px">Latest visits</p>
   <div class="card"><table><thead><tr><th>When</th><th>Link</th><th>Source</th><th>Device</th><th>Where</th>
     <th class="hide-s">From</th></tr></thead>
-    <tbody>${recentRows || '<tr><td colspan="6" class="muted">No visits yet.</td></tr>'}</tbody></table></div>`;
+    <tbody>${recentRows || '<tr><td colspan="6" class="muted">No visits yet.</td></tr>'}</tbody></table></div>
+  ${COPY_JS}`;
 }
 
 // printed QR codes: scans per code, and each scan with when, device and where
@@ -1016,11 +1090,12 @@ function goLinkFlash(url) {
   if (!code) return '';
   const slugRaw = String(url.searchParams.get('slug') || '').trim().toLowerCase();
   const slug = isGoSlug(slugRaw) ? slugRaw : '';
-  const ok = code === 'added' || code === 'off' || code === 'on';
+  const ok = code === 'added' || code === 'off' || code === 'on' || code === 'deleted';
   const text = {
     added: slug ? `Saved. novakgs.com/go/${slug} is on.` : 'Saved.',
     off: 'That short link is off. It opens the homepage now.',
     on: 'That short link is on again.',
+    deleted: 'That short link and its visit counts are deleted. The slug can be used again.',
     bad: 'Not saved. Use a slug of letters, numbers, and hyphens, an https address, and a short label.',
     taken: 'That slug is already used by a short link on this site. Pick another.',
     exists: 'That slug is already saved. Turn it off below, or pick another.',
@@ -1028,7 +1103,8 @@ function goLinkFlash(url) {
     nodb: 'Link storage is not connected yet (the NOVAK_DB database binding is missing). Nothing was saved.',
   }[code];
   if (!text) return '';
-  return `<p class="note${ok ? ' ok' : ''}">${esc(text)}</p>`;
+  const copy = code === 'added' && slug ? copyButton(goUrl(slug)) : '';
+  return `<p class="note${ok ? ' ok' : ''}">${esc(text)}${copy}</p>`;
 }
 
 async function adminGoLinks(request, env, cookie) {
@@ -1040,13 +1116,17 @@ async function adminGoLinks(request, env, cookie) {
   try {
     const f = await request.formData();
     const action = String(f.get('action') || 'add');
-    if (action === 'deactivate' || action === 'activate') {
+    if (action === 'delete') {
+      const result = await deleteGoLink(env, f.get('slug'));
+      code = result.ok ? 'deleted' : (result.error || 'bad');
+    } else if (action === 'deactivate' || action === 'activate') {
       const result = await setGoLinkActive(env, f.get('slug'), action === 'activate');
       code = result.ok ? (action === 'activate' ? 'on' : 'off') : (result.error || 'bad');
     } else if (reservedGoSlug(f.get('slug'))) {
       code = 'taken';
     } else {
-      const result = await addGoLink(env, { slug: f.get('slug'), targetUrl: f.get('target_url'), label: f.get('label') });
+      const result = await addGoLink(env, { slug: f.get('slug'), page: f.get('page'), source: f.get('source'),
+        targetUrl: f.get('target_url'), label: f.get('label') });
       code = result.ok ? 'added' : (result.error || 'bad');
       if (result.ok) slug = result.slug;
     }
