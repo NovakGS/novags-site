@@ -8,6 +8,8 @@
 //   GRAPH_CLIENT_SECRET                      (secret)
 //   TURNSTILE_SECRET                         (secret, optional — enables Cloudflare Turnstile check)
 
+import { newQuoteLink, quotePagePath, PUBLIC_JOB } from '../_lib/quote-page.js';
+
 const LIST_NAME = 'Quote Requests';
 const QUOTE_FOLDER = '01 - Clients & Projects/02 - Prospects & Quotes';
 const MAX_FILES = 5;
@@ -617,14 +619,17 @@ async function createLiQuote(env, fd, request) {
   }
   const at = new Date().toISOString();
   const ref = `${at.replace(/[:.]/g, '-')}-${crypto.randomUUID().slice(0, 8)}`;
+  // the requester's own quote page (functions/_lib/quote-page.js, Gregg Dec 22): its link goes on the thank-you screen
+  let link = '';
   if (env.CLIENT_DATA) {
+    try { link = await newQuoteLink(env.CLIENT_DATA, PUBLIC_JOB, ref); } catch (err) { console.error('li quote link failed:', err && err.message ? err.message : err); }
     try {
-      await env.CLIENT_DATA.put(`_orders/li-quote/${ref}.json`, JSON.stringify({ at, role, order: o }, null, 2), { httpMetadata: { contentType: 'application/json' } });
-    } catch (err) { console.error('li quote R2 copy failed:', err && err.message ? err.message : err); }
+      await env.CLIENT_DATA.put(`_orders/li-quote/${ref}.json`, JSON.stringify({ at, role, order: o, ...(link ? { link } : {}) }, null, 2), { httpMetadata: { contentType: 'application/json' } });
+    } catch (err) { console.error('li quote R2 copy failed:', err && err.message ? err.message : err); link = ''; }
   }
   const saved = await savePackageOrder(env, 'li-quote', 'Land Intelligence Quote', o, { public: true, page: '/land-intelligence/quote/', role, source: 'li-quote' });
   if (!saved || !saved.ok) throw new Error(`li quote not saved: ${saved && saved.reason}`);
-  return { ok: true, ref };
+  return { ok: true, ref, ...(link ? { quotePage: quotePagePath(link) } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

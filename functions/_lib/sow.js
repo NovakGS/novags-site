@@ -11,6 +11,7 @@
 //   POST .../<order>/pdf                     keeps the PDF Make SOW just made in R2 as _sowpdf/<job>/<order>.pdf, so its portal card
 //                                            gets a View the Quote PDF link (Gregg, Dec 22: "when it creates the SOW, just have a
 //                                            link to it populate on the quotes panel"). Making the SOW again replaces it.
+//   Requests from the public quote page (li-quote) get their own quote page instead of a portal card: functions/_lib/quote-page.js.
 //   POST .../<order>/stage                   sets the stage on its In Progress card (Gregg, Dec 22), or Automatic: functions/_lib/stages.js.
 //                                            Kept in R2 as _stage/<job>/<order>.json. The list and the review page also show each
 //                                            quote's status: Not Reviewed, Reviewed/Sent, Signed.
@@ -31,6 +32,7 @@ import { PORTAL_BY_JOB } from './company-portals.js';
 import { sendReviewEmail, reviewEmailNote } from './sow-email.js';
 import { signwellOn, signState, syncSigned } from './signwell.js';
 import { STAGES, stageKey, readStage, quoteStatus, stageOf, stageDate } from './stages.js';
+import { PUBLIC_JOB, newQuoteLink, linkOf, quoteLinkKey, quotePagePath } from './quote-page.js';
 
 const REF_RE = /^[\w-]{10,80}$/, JOB_RE = /^[a-z0-9][a-z0-9-]{2,80}$/;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -121,7 +123,7 @@ function statusCell(review, sign) {
 }
 // the stage picker; Automatic follows the request, its SOW and its signing
 function stageForm(job, ref, review, sign, set, back, requestAt = '') {
-  if (!PORTAL_BY_JOB[job]) return '<span class="muted">Not from a company portal</span>';
+  if (!PORTAL_BY_JOB[job] && job !== PUBLIC_JOB) return '<span class="muted">Not from a company portal</span>';
   const g = stageOf(review, sign, set, requestAt), d = stageDate(g.at);
   return `<form class="stg" method="post" action="${reviewPath(job, ref)}stage"><input type="hidden" name="back" value="${esc(back)}">
     <select name="stage" aria-label="Stage on the portal card"><option value=""${g.manual ? '' : ' selected'}>Automatic: ${esc(g.auto)}</option>${STAGES.map((x) => `<option${g.manual && x === g.stage ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>
@@ -166,8 +168,10 @@ const tick = (id, label) => `<label class="t"><input type="checkbox" id="${id}">
 // Listing status and timing from the Step 1 form, for flight planning (Gregg, Dec 22: "asks if the listing agent already has
 // the listing signed to them, or if not, what the estimated timeline would be")
 const signedText = (o) => (o.listingSigned === 'Yes, Signed' ? 'Yes' : o.listingSigned === 'Not Yet' ? `Not yet${o.signTimeline ? `, expected ${o.signTimeline.toLowerCase()}` : ''}` : '');
-function timingCard(o) {
-  const rows = [['Listing signed to the agent', signedText(o) || 'Not asked (sent before Dec 22)'], ['Listing status', o.listStatus], ['Target listing date', o.listDate]].filter(([, v]) => v);
+function timingCard(o, rec = {}, job = '') {
+  // the public quote page asks only agents, from Dec 23 (land-intelligence/quote/)
+  const notAsked = job === PUBLIC_JOB ? (rec.role && rec.role !== 'Real Estate Agent or Broker' ? `Not asked (sent as ${rec.role})` : 'Not asked (sent before Dec 23)') : 'Not asked (sent before Dec 22)';
+  const rows = [['Listing signed to the agent', signedText(o) || notAsked], ['Listing status', o.listStatus], ['Target listing date', o.listDate]].filter(([, v]) => v);
   return `<div class="card" style="max-width:900px;margin-bottom:16px;padding:16px"><h2 style="margin-top:0">Listing and Timing</h2><table><tbody>${rows.map(([k, v]) => `<tr><td class="muted" style="width:40%">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</tbody></table></div>`;
 }
 function reviewPage(job, ref, rec, review, card, env = {}, sign = null, set = null) {
@@ -175,13 +179,15 @@ function reviewPage(job, ref, rec, review, card, env = {}, sign = null, set = nu
   const discount = PRICES.agreed_discounts.find((x) => x.source === `client:${job}` && today <= x.through) || null;
   const { agreed_discounts, _source, ...prices } = PRICES;
   const data = { order: o, review: review ? review.review : null, prices, discount, quoteNo: number(rec), saveUrl: reviewPath(job, ref) + 'save', pdfUrl: reviewPath(job, ref) + 'pdf',
-    portal: PORTAL_BY_JOB[job] ? `${PORTAL_BY_JOB[job].admin}’s company` : '' };
+    portal: PORTAL_BY_JOB[job] ? `${PORTAL_BY_JOB[job].admin}’s company` : '', quotePage: job === PUBLIC_JOB };
+  const link = job === PUBLIC_JOB ? linkOf(rec, review) : '';
   return `${CSS}<p class="muted"><a href="/clients/admin/requests/">← All Quote Requests</a></p><h1>${esc(title(o))}</h1>
   <p class="sub">${esc(number(rec))} · sent ${when(rec.at)}${rec.admin ? ' from your admin view' : ''} · client saw ${esc(o.estimate || 'no estimate')}${review ? ` · review saved ${when(review.saved)}` : ''}</p>
-  ${timingCard(o)}
+  ${timingCard(o, rec, job)}
   <div class="card" style="max-width:900px;margin-bottom:16px;padding:16px"><h2 style="margin-top:0">Status and Stage</h2><table><tbody>
     <tr><td class="muted" style="width:40%">Quote status</td><td>${statusCell(review, sign)}</td></tr>
-    <tr><td class="muted">Stage on the portal card</td><td>${stageForm(job, ref, review, sign, set, 'review', rec.at)}</td></tr></tbody></table></div>${STATUS_UI}
+    <tr><td class="muted">${job === PUBLIC_JOB ? 'Stage on their quote page' : 'Stage on the portal card'}</td><td>${stageForm(job, ref, review, sign, set, 'review', rec.at)}</td></tr>
+    ${job === PUBLIC_JOB ? `<tr><td class="muted">Their quote page</td><td>${link ? `<a href="${quotePagePath(link)}" target="_blank" rel="noopener">Open it</a><div class="muted">Only the requester gets this link: it’s on their thank-you screen and in the “quote is ready” email. Anyone with it can see the quote and sign it.</div>` : '<span class="muted">Made with the first Make SOW (this request came in before quote pages)</span>'}</td></tr>` : ''}</tbody></table></div>${STATUS_UI}
   <form id="review" class="sow" novalidate>
     <div class="card"><h2>1. Contact (Signs the PDF)</h2><div class="g">${inp('name', 'Contact name')}${inp('company', 'Company')}${inp('email', 'Email', 'type="email"')}${inp('phone', 'Phone', 'type="tel"')}</div></div>
     <div class="card"><h2>2. Property and Land Access</h2><div class="g">
@@ -202,12 +208,12 @@ function reviewPage(job, ref, rec, review, card, env = {}, sign = null, set = nu
     <div class="card"><h2>4. Make the PDF</h2><ul class="checks" id="checks"></ul>
       <div class="go"><button type="button" class="pill o" id="make" disabled>Make SOW</button><button type="button" class="pill" id="save">Save Without Making</button></div>
       <p class="muted" id="msg" role="status"></p><p id="done" hidden><a id="open" target="_blank" rel="noopener">Open the PDF</a> · <a id="file"></a></p>
-      <p class="muted">One PDF: Land Access Consent, then Scope of Work and Quote. Nothing is sent to the client. Upload it to Dropbox Sign yourself.</p>${PORTAL_BY_JOB[job] ? `<p class="muted">Make SOW also puts this quote, with a View the Quote PDF link, under In Progress on ${esc(PORTAL_BY_JOB[job].admin)}’s company portal, where only you, the portal password, its agency admins and the agent who sent the request see it.${sowCardName(job, review, card) ? ' It’s there now.' : ''}</p><p class="muted">${esc(reviewEmailNote(review && review.emailed, env))}</p>` : ''}</div>
+      <p class="muted">One PDF: Land Access Consent, then Scope of Work and Quote. Nothing is sent to the client. Upload it to Dropbox Sign yourself.</p>${PORTAL_BY_JOB[job] ? `<p class="muted">Make SOW also puts this quote, with a View the Quote PDF link, under In Progress on ${esc(PORTAL_BY_JOB[job].admin)}’s company portal, where only you, the portal password, its agency admins and the agent who sent the request see it.${sowCardName(job, review, card) ? ' It’s there now.' : ''}</p><p class="muted">${esc(reviewEmailNote(review && review.emailed, env))}</p>` : job === PUBLIC_JOB ? `<p class="muted">Make SOW also puts this quote, with its PDF and Review and Sign, on the requester’s own quote page.</p><p class="muted">${esc(reviewEmailNote(review && review.emailed, env, true))}</p>` : ''}</div>
   </form>
   ${o.notes ? `<div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Client’s Notes</h2><p style="white-space:pre-wrap;margin:0">${esc(o.notes)}</p></div>` : ''}
   <div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Delete This Request</h2>
     <p class="muted" style="margin:0 0 12px">Takes it off your Quote Requests list, with its saved review${sowCardName(job, review, card) ? ' and its card under In Progress on the company portal' : ''}.</p>${delBtn(job, ref, rec, card, 'review', sowCardName(job, review, card))}</div>${DELETE_UI}
-  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261223a"></script>`;
+  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261223b"></script>`;
 }
 
 // The signature and date lines Make SOW sends (PDF points), checked: at most 4, numbers inside a letter page.
@@ -269,7 +275,8 @@ export async function requestsRoute(request, bucket, rest, { shell, cookie, redi
     await bucket.put(`_deleted/${job}/${ref}.json`, JSON.stringify({ deleted: now, order: rec, review, ...(stage ? { stage } : {}) }, null, 2), { httpMetadata: { contentType: 'application/json' } });
     const pdf = await bucket.get(sowPdfKey(job, ref));   // its SOW's PDF goes with it
     if (pdf) await bucket.put(`_deleted/${job}/${ref}.pdf`, await pdf.arrayBuffer(), { httpMetadata: { contentType: 'application/pdf' } });
-    await bucket.delete([`_orders/${job}/${ref}.json`, key, sowPdfKey(job, ref), stageKey(job, ref)]);
+    const qlink = job === PUBLIC_JOB ? linkOf(rec, review) : '';   // its quote page goes too
+    await bucket.delete([`_orders/${job}/${ref}.json`, key, sowPdfKey(job, ref), stageKey(job, ref), ...(qlink ? [quoteLinkKey(qlink)] : [])]);
     const q = `?deleted=${encodeURIComponent(number(rec))}`;
     return redirect(back === 'home' ? `/clients/admin/${q}` : `/clients/admin/requests/${q}`, [cookie]);
   }
@@ -298,20 +305,23 @@ export async function requestsRoute(request, bucket, rest, { shell, cookie, redi
     if (j.made && !pdf) await bucket.delete(sowPdfKey(job, ref));
     // where the PDF's signature and date lines are, for SignWell (client-order/sow/sow-pdf.js signLines); they go with the PDF
     const signLines = j.made && pdf ? cleanSignLines(j.signLines) : !j.made && old ? old.signLines : null;
+    // a public request's quote page link (functions/_lib/quote-page.js): made with the request, or here for one sent before
+    let link = job === PUBLIC_JOB ? linkOf(rec, old) : '';
+    if (job === PUBLIC_JOB && !link && j.made) { try { link = await newQuoteLink(bucket, job, ref); } catch {} }
     const saved = { review, saved: now, made: j.made ? now : (old && old.made) || '', ...(card ? { card } : {}), ...(pdf ? { pdf } : {}),
-      ...(signLines && signLines.length ? { signLines } : {}), ...(old && old.emailed ? { emailed: old.emailed } : {}) };
+      ...(signLines && signLines.length ? { signLines } : {}), ...(old && old.emailed ? { emailed: old.emailed } : {}), ...(link && link !== rec.link ? { link } : {}) };
     await bucket.put(key, JSON.stringify(saved, null, 2), { httpMetadata: { contentType: 'application/json' } });
     // the "quote is ready" email to the agent, once its card is on the company portal (functions/_lib/sow-email.js; off
     // until SOW_REVIEW_EMAIL is set)
     let email = '';
-    if (j.made && card && PORTAL_BY_JOB[job]) {
-      const e = await sendReviewEmail(env, { origin: url.origin, job, ref, rec, review: saved, signing: signwellOn(env) });
+    if (j.made && card && (PORTAL_BY_JOB[job] || (job === PUBLIC_JOB && link))) {
+      const e = await sendReviewEmail(env, { origin: url.origin, job, ref, rec, review: saved, signing: signwellOn(env), page: job === PUBLIC_JOB ? quotePagePath(link) : '' });
       // a real send stays on record (a later test or failed send doesn't replace it), so it never goes twice
       if (!e.again && !(saved.emailed && saved.emailed.sent && saved.emailed.mode === 'on')) {
         saved.emailed = e;
         try { await bucket.put(key, JSON.stringify(saved, null, 2), { httpMetadata: { contentType: 'application/json' } }); } catch {}
       }
-      email = e.again ? `The “quote is ready” email already went to ${e.to}, so it wasn’t sent again.` : reviewEmailNote(e, env);
+      email = e.again ? `The “quote is ready” email already went to ${e.to}, so it wasn’t sent again.` : reviewEmailNote(e, env, job === PUBLIC_JOB);
     }
     return out({ ok: true, ...(email ? { email } : {}) });
   }

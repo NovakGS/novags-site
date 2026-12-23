@@ -44,6 +44,7 @@
   var form = $('.q-form'), done = $('.q-done'), f = form.elements;
   f.startedAt.value = String(Date.now());
   function acres() { var a = parseFloat(String(f.acres.value).replace(/,/g, '')); return a > 0 ? a : 0; }
+  function agent() { var r = $('input[name=role]:checked', form); return !!(r && r.value === 'Real Estate Agent or Broker'); }
   function pick() { var r = $('input[name=package]:checked', form); return r ? PK.filter(function (o) { return o.key === r.dataset.k; })[0] : null; }
   // No prices on the public quote (Gregg, Dec 21: "Hide the prices"); the price comes on the SOW and Quote in Step 2.
   function update() {
@@ -62,6 +63,13 @@
     $('#q-ognd').classList.toggle('dis', f.noGroundPhotos.disabled);
     var pt = $('input[name=propertyType]:checked', form);
     f.propertyTypeOther.hidden = !(pt && pt.value === 'Other');
+    // agents only: is the listing signed to them yet, and if not, about when (Gregg, Dec 22, same as the company portals)
+    var ag = agent(), sg = $('input[name=listingSigned]:checked', form);
+    $('.q-sgd', form).hidden = !ag;
+    if (!ag) $$('input[name=listingSigned]', form).forEach(function (x) { x.checked = false; });
+    var nt = ag && sg && sg.value === 'Not Yet';
+    $('.q-sgt', form).hidden = !nt;
+    if (!nt) $$('input[name=signTimeline]', form).forEach(function (x) { x.checked = false; });
     f.estimate.value = '';
   }
   form.addEventListener('input', update); form.addEventListener('change', update); update();
@@ -121,6 +129,8 @@
     if (f.phone.value.trim() && f.phone.value.replace(/\D/g, '').length < 10) return fail('Please add a full phone number, or leave it blank.', f.phone);
     if (!f.address.value.trim() && !f.parcel.value.trim() && !f.lat.value) return fail('Please add the property address, a parcel number, or drop a pin on the map.', f.address);
     if (f.acres.value.trim() && !acres()) return fail('Please enter total acres as a number.', f.acres);
+    if (agent() && !$('input[name=listingSigned]:checked', form)) return fail('Please say whether the listing is signed to you yet.', $('input[name=listingSigned]', form));
+    if (agent() && $('input[name=listingSigned]:checked', form).value === 'Not Yet' && !$('input[name=signTimeline]:checked', form)) return fail('Please pick about when you expect the listing to be signed.', $('input[name=signTimeline]', form));
     var btn = $('button[type=submit]', form), label = btn.innerHTML; btn.disabled = true; btn.textContent = 'Sending...';
     fetch('/api/quote', { method: 'POST', body: new FormData(form) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
@@ -128,7 +138,11 @@
         if (!x.r.ok || !x.j.ok) throw new Error(x.j.error || 'Something went wrong. Please try again, or call or text (608) 820-0224.');
         var p = pick();
         try { window.dataLayer && window.dataLayer.push({ event: 'li_quote_submit', li_package: p.name }); } catch (ex) {}
-        done.innerHTML = '<div class="q-card"><h2>Thanks, Your Request Is In.</h2><p>I&rsquo;ll review it and be in touch soon. Next, you&rsquo;ll get an email to sign the documents in Step 2.</p>' +
+        // the requester's own quote page (functions/_lib/quote-page.js): where it stands, and the quote to review and sign once it's ready
+        var qp = /^\/your-quote\/[\w-]{32}\/$/.test(x.j.quotePage || '') ? x.j.quotePage : '';
+        done.innerHTML = '<div class="q-card"><h2>Thanks, Your Request Is In.</h2><p>I&rsquo;ll review it and be in touch soon. ' +
+          (qp ? 'Your quote page shows where your request stands, and once your quote is ready, you can review and sign it there. Keep its link handy.</p>' +
+            '<p><a class="btn-primary" href="' + qp + '" target="_blank" rel="noopener">Open Your Quote Page</a></p>' : 'Next, you&rsquo;ll get an email to sign the documents in Step 2.</p>') +
           '<p class="q-sum"><b>' + Q(esc(p.name)) + ': ' + esc(p.full) + '</b><br>' + esc(where()) + '</p>' +
           (x.j.preview ? '<p class="q-prev">Preview only: nothing was sent.</p>' : '') +
           '<div class="q-nav"><button type="button" class="btn-primary q-go" data-go="1">Next: Step 2</button><button type="button" class="btn-ghost q-again">Start Another Request</button></div></div>';
