@@ -87,7 +87,7 @@ function configStatus(env) {
   };
 }
 
-async function getToken(env) {
+export async function getToken(env) {
   const res = await fetch(`https://login.microsoftonline.com/${env.MS_TENANT_ID}/oauth2/v2.0/token`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -105,7 +105,7 @@ async function getToken(env) {
   return data.access_token;
 }
 
-async function graph(token, method, path, body, extraHeaders = {}) {
+export async function graph(token, method, path, body, extraHeaders = {}) {
   const url = path.startsWith('https://') ? path : `https://graph.microsoft.com/v1.0${path}`;
   const headers = { authorization: `Bearer ${token}`, ...extraHeaders };
   let payload = body;

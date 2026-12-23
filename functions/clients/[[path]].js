@@ -23,7 +23,7 @@
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
 import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError, ADMIN_BY_LINE } from '../api/quote.js';
 import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
-import { PORTAL_PROJECTS, portalProjects, projectsScript, seesProjects, isSowCard, sowPdfKey } from '../_lib/agents.js';
+import { PORTAL_PROJECTS, portalProjects, projectsScript, seesProjects, seesOwnQuote, isSowCard, sowPdfKey } from '../_lib/agents.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
 import { pilotAdminRoute, pilotSummary, pilotHomeBlock } from '../_lib/pilots.js';
@@ -199,6 +199,8 @@ ${general ? '<link rel="canonical" href="https://novakgs.com/clients/">' : ''}
   .help.agents { font-size: 15px; color: #12161c; }
   .help.agents a { color: #c25a0c; font-weight: 600; }
 </style>
+<!-- a link to one quote (#ip-...) is kept through sign-in, and the portal opens it after (Gregg, Dec 22) -->
+<script>try{if(/^#(in-progress|ip-[\\w-]+)$/.test(location.hash))sessionStorage.setItem('nvIp',location.hash)}catch(e){}</script>
 </head>
 <body>
 <div data-topo-fine="light" aria-hidden="true"></div>
@@ -1072,7 +1074,7 @@ async function adminRoute(request, env, bucket, rest) {
     return pilotAdminRoute(request, env, rest.slice(1), { shell: adminShell, cookie, redirect, plain });
   }
   // Quote requests from client pages and portals, each as a review form with Make SOW (functions/_lib/sow.js)
-  if (rest[0] === 'requests') return requestsRoute(request, bucket, rest.slice(1), { shell: adminShell, cookie, redirect, plain });
+  if (rest[0] === 'requests') return requestsRoute(request, bucket, rest.slice(1), { shell: adminShell, cookie, redirect, plain, env });
   const next = rest.length === 0 && rememberedRequest(readCookie(request, 'nv_next'));
   if (next) return redirect(next.to, [cookie, next.clear]);
   if (rest.length === 0) return adminHome(env, bucket, cookie, goLinkFlash(url), request);
@@ -1267,9 +1269,11 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       who = await agentSession(request, env, bucket, job, false);
       if (!who && !safeEqual(readCookie(request, COOKIE), expected)) return plain(401, 'Not authorized.');
     }
-    if (!seesProjects(who)) return plain(404, 'Not found.');
     const ref = rest[1];
-    if (!/^[\w-]{10,80}$/.test(ref) || !(await bucket.head(`_orders/${job}/${ref}.json`))) return plain(404, 'Not found.');
+    if (!/^[\w-]{10,80}$/.test(ref)) return plain(404, 'Not found.');
+    let orec = null; try { const o = await bucket.get(`_orders/${job}/${ref}.json`); orec = o ? await o.json() : null; } catch {}
+    // Gregg, the shared password and agency admins; and the agent who sent this request (Gregg, Dec 22)
+    if (!orec || !seesOwnQuote(orec, who)) return plain(404, 'Not found.');
     let s = null; try { const o = await bucket.get(`_sow/${job}/${ref}.json`); s = o ? await o.json() : null; } catch {}
     const obj = isSowCard(s) && s.pdf ? await bucket.get(sowPdfKey(job, ref)) : null;
     if (!obj) return plain(404, 'Not found.');
@@ -1369,7 +1373,8 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       // the hand-written cards and one for each made SOW; agency admins, the shared password and Gregg only
       const cards = await portalProjects(bucket, job, agent, admin, base);
       // null for an agent who can't see them, so the portal Menu leaves out its In Progress link (Gregg, Dec 22)
-      rw = rw.on('head', { element(el) { el.prepend(projectsScript(seesProjects(agent) ? cards : null), { html: true }); } });
+      // an agent who isn't an agency admin gets a list only when one of their own quotes is there (Gregg, Dec 22)
+      rw = rw.on('head', { element(el) { el.prepend(projectsScript(seesProjects(agent) || cards.length ? cards : null), { html: true }); } });
     }
     if (base !== oldBase) {   // portal: the page's own links to /clients/<job>/ point at the portal address
       const text = (await obj.text()).split(oldBase).join(base);
