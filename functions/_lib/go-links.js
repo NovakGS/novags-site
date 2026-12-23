@@ -107,7 +107,10 @@ function cleanLabel(raw) {
 
 export async function addGoLink(env, input) {
   const key = String(input && input.slug || '').trim().toLowerCase();
-  const target = httpsTarget(input && input.targetUrl);
+  // A pasted address sometimes carries extra words after it (Dec 2026: "...meta-land-intel Turn off" was saved as
+  // "...meta-land-intel%20Turn%20off"). A real address has no spaces, so keep only the text before the first one.
+  const pasted = String(input && input.targetUrl || '').trim().split(/\s+/)[0];
+  const target = httpsTarget(pasted);
   const label = cleanLabel(input && input.label);
   if (!SLUG_RE.test(key) || !target || !label) return { ok: false, error: 'bad' };
   if (lookupGo(key)) return { ok: false, error: 'taken' };
@@ -136,6 +139,27 @@ export async function setGoLinkActive(env, slug, active) {
     const existing = await d.prepare('SELECT active FROM go_links WHERE slug = ?').bind(key).first();
     if (!existing) return { ok: false, error: 'missing' };
     await d.prepare('UPDATE go_links SET active = ? WHERE slug = ?').bind(active ? 1 : 0, key).run();
+  } catch {
+    return { ok: false, error: 'nodb' };
+  }
+  return { ok: true, slug: key };
+}
+
+// Removes a saved link made in error (Gregg, Dec 23 2026) and its visit history, so the slug leaves the admin
+// table and can be saved again. Built-in slugs are not in go_links and cannot be removed here.
+export async function deleteGoLink(env, slug) {
+  const key = String(slug || '').trim().toLowerCase();
+  if (!SLUG_RE.test(key) || lookupGo(key)) return { ok: false, error: 'bad' };
+  let d;
+  try { d = await goDb(env); } catch { return { ok: false, error: 'nodb' }; }
+  if (!d) return { ok: false, error: 'nodb' };
+  try {
+    const existing = await d.prepare('SELECT slug FROM go_links WHERE slug = ?').bind(key).first();
+    if (!existing) return { ok: false, error: 'missing' };
+    await d.batch([
+      d.prepare('DELETE FROM go_links WHERE slug = ?').bind(key),
+      d.prepare('DELETE FROM go_clicks WHERE slug = ?').bind(key),
+    ]);
   } catch {
     return { ok: false, error: 'nodb' };
   }

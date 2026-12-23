@@ -22,7 +22,7 @@
 
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
 import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError, ADMIN_BY_LINE } from '../api/quote.js';
-import { addGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
+import { addGoLink, deleteGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 import { PORTAL_PROJECTS, portalProjects, projectsScript, seesProjects, seesOwnQuote, isSowCard, sowPdfKey } from '../_lib/agents.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
@@ -511,6 +511,12 @@ const ADMIN_CSS = `
   form.golink input[name="target_url"] { flex:1; min-width:220px; }
   form.golink input[name="label"] { width:220px; }
   td form.toggle { margin-top:8px; }
+  .golink-acts { display:flex; gap:8px; flex-wrap:wrap; }
+  .pill.del:hover { border-color:#c62828; color:#c62828; }
+  .golink-url { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:2px 0; }
+  .golink-url .pill.copy { padding:3px 12px; font-size:12px; }
+  .pill.copy.done { background:#e9f7ee; border-color:#4caf50; color:#1e6b34; }
+  p.note .pill.copy { margin-left:8px; vertical-align:middle; }
   .bar { height:8px; background:#eef1f4; border-radius:4px; overflow:hidden; min-width:60px; }
   .bar i { display:block; height:100%; background:var(--o); }
   .show-s { display:none; }
@@ -558,6 +564,9 @@ const ADMIN_CSS = `
     form.reset input, form.golink input, form.golink input[name="slug"], form.golink input[name="target_url"], form.golink input[name="label"] {
       flex:1 1 100%; width:100%; min-width:0; min-height:44px; font-size:16px; }
     form.reset .pill, form.golink .pill { flex:1; min-height:42px; }
+    .golink-url { flex-wrap:nowrap; justify-content:space-between; }
+    .golink-url .muted { flex:1 1 auto; min-width:0; }
+    .golink-url .pill.copy { flex:none; padding:7px 16px; font-size:14px; }
   }
 `;
 // Phone layout helper for the admin tables: copies each column name onto its cells (data-l) and wraps every cell after
@@ -679,6 +688,26 @@ function savedLinkToggle(saved) {
     <button class="pill" type="submit">${on ? 'Turn off' : 'Turn on'}</button></form>`;
 }
 
+// Delete a saved link made in error. The browser asks first; the row and its visit counts are removed.
+function savedLinkDelete(saved) {
+  const msg = `Delete novakgs.com/go/${saved.slug}? This removes the link and its visit counts for good.`;
+  return `<form class="toggle" method="post" action="/clients/admin/go-links" onsubmit="return confirm(${esc(JSON.stringify(msg))})">
+    <input type="hidden" name="action" value="delete">
+    <input type="hidden" name="slug" value="${esc(saved.slug)}">
+    <button class="pill del" type="submit">Delete</button></form>`;
+}
+
+// One-tap Copy for a short link (Gregg, Dec 23 2026). Puts the full https://novakgs.com/go/<slug> address on the
+// clipboard and shows "Copied" for a moment. COPY_JS handles every button[data-copy] on the page, the flash note included.
+const goUrl = (slug) => `https://novakgs.com/go/${slug}`;
+const copyButton = (url) => `<button class="pill copy" type="button" data-copy="${esc(url)}" aria-label="Copy ${esc(url)}">Copy</button>`;
+const COPY_JS = `<script>(()=>{const fb=(t)=>{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');
+a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+a.remove();return ok;};document.addEventListener('click',(e)=>{const b=e.target.closest('button[data-copy]');if(!b)return;
+const t=b.dataset.copy;const done=(ok)=>{b.textContent=ok?'Copied':'Copy failed';b.classList.toggle('done',ok);clearTimeout(b._t);
+b._t=setTimeout(()=>{b.textContent='Copy';b.classList.remove('done');},1800);};
+if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(()=>done(true),()=>done(fb(t)));}else{done(fb(t));}});})();</script>`;
+
 // short links: /go/<slug> clicks from functions/_lib/go-links.js, split by QR vs link.
 // Saved file links (go_links) are included with their admin-only label.
 async function goSection(env, linkNote) {
@@ -720,8 +749,8 @@ async function goSection(env, linkNote) {
     const qr = num(s.qr);
     const note = destinationNote(item);
     const dest = file ? savedLinkNote(file) : (note || (item && item.target ? `Opens <a href="${esc(item.target)}">${esc(item.target)}</a>` : ''));
-    const toggle = file ? savedLinkToggle(file) : '';
-    return `<tr><td><b>${esc(slug)}</b><div class="muted">novakgs.com/go/${esc(slug)} · QR ?src=qr</div><div class="muted">${dest}</div>${toggle}</td>
+    const toggle = file ? `<div class="golink-acts">${savedLinkToggle(file)}${savedLinkDelete(file)}</div>` : '';
+    return `<tr><td><b>${esc(slug)}</b><div class="golink-url"><span class="muted">novakgs.com/go/${esc(slug)} · QR ?src=qr</span>${copyButton(goUrl(slug))}</div><div class="muted">${dest}</div>${toggle}</td>
       <td class="n">${total}</td><td class="n hide-s">${num(s.n7)}</td><td class="n">${num(s.n30)}</td>
       <td class="n">${qr} / ${total - qr}</td><td class="n hide-s">${num(s.mobile)} / ${num(s.desktop)}</td>
       <td>${ago(s.last)}</td></tr>`;
@@ -738,7 +767,7 @@ async function goSection(env, linkNote) {
   const form = `<div class="card" style="margin-bottom:16px"><form class="golink" method="post" action="/clients/admin/go-links">
     <input type="hidden" name="action" value="add">
     <input name="slug" required maxlength="41" pattern="[A-Za-z0-9][A-Za-z0-9-]{0,40}" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="slug" aria-label="Slug">
-    <input name="target_url" required type="url" maxlength="2000" inputmode="url" autocomplete="off" placeholder="https://" aria-label="https address">
+    <input name="target_url" required type="url" maxlength="2000" inputmode="url" autocomplete="off" placeholder="Where it goes: https://novakgs.com/..." aria-label="Where the short link goes (full https address)">
     <input name="label" required maxlength="160" autocomplete="off" placeholder="Label for this page" aria-label="Label">
     <button class="pill o" type="submit">Add short link</button></form></div>`;
   return `<h2>Link &amp; QR tracking</h2>
@@ -756,7 +785,8 @@ async function goSection(env, linkNote) {
   <p class="sub" style="margin-top:16px">Latest visits</p>
   <div class="card"><table><thead><tr><th>When</th><th>Link</th><th>Source</th><th>Device</th><th>Where</th>
     <th class="hide-s">From</th></tr></thead>
-    <tbody>${recentRows || '<tr><td colspan="6" class="muted">No visits yet.</td></tr>'}</tbody></table></div>`;
+    <tbody>${recentRows || '<tr><td colspan="6" class="muted">No visits yet.</td></tr>'}</tbody></table></div>
+  ${COPY_JS}`;
 }
 
 // printed QR codes: scans per code, and each scan with when, device and where
@@ -1016,11 +1046,12 @@ function goLinkFlash(url) {
   if (!code) return '';
   const slugRaw = String(url.searchParams.get('slug') || '').trim().toLowerCase();
   const slug = isGoSlug(slugRaw) ? slugRaw : '';
-  const ok = code === 'added' || code === 'off' || code === 'on';
+  const ok = code === 'added' || code === 'off' || code === 'on' || code === 'deleted';
   const text = {
     added: slug ? `Saved. novakgs.com/go/${slug} is on.` : 'Saved.',
     off: 'That short link is off. It opens the homepage now.',
     on: 'That short link is on again.',
+    deleted: 'That short link and its visit counts are deleted. The slug can be used again.',
     bad: 'Not saved. Use a slug of letters, numbers, and hyphens, an https address, and a short label.',
     taken: 'That slug is already used by a short link on this site. Pick another.',
     exists: 'That slug is already saved. Turn it off below, or pick another.',
@@ -1028,7 +1059,8 @@ function goLinkFlash(url) {
     nodb: 'Link storage is not connected yet (the NOVAK_DB database binding is missing). Nothing was saved.',
   }[code];
   if (!text) return '';
-  return `<p class="note${ok ? ' ok' : ''}">${esc(text)}</p>`;
+  const copy = code === 'added' && slug ? copyButton(goUrl(slug)) : '';
+  return `<p class="note${ok ? ' ok' : ''}">${esc(text)}${copy}</p>`;
 }
 
 async function adminGoLinks(request, env, cookie) {
@@ -1040,7 +1072,10 @@ async function adminGoLinks(request, env, cookie) {
   try {
     const f = await request.formData();
     const action = String(f.get('action') || 'add');
-    if (action === 'deactivate' || action === 'activate') {
+    if (action === 'delete') {
+      const result = await deleteGoLink(env, f.get('slug'));
+      code = result.ok ? 'deleted' : (result.error || 'bad');
+    } else if (action === 'deactivate' || action === 'activate') {
       const result = await setGoLinkActive(env, f.get('slug'), action === 'activate');
       code = result.ok ? (action === 'activate' ? 'on' : 'off') : (result.error || 'bad');
     } else if (reservedGoSlug(f.get('slug'))) {
