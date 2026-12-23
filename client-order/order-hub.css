@@ -361,7 +361,7 @@ a.oh-big:hover .ohm-stage{border-color:var(--or)}
 @media (max-width:560px){.ip-q{grid-template-columns:1fr}}
 /* the quote's PDF on its card (Gregg, Dec 22) */
 .ip-pdf{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:10px 14px;border:1px solid var(--edge,#e3e6ea);border-radius:10px;background:rgba(var(--or-rgb,232,113,26),.05);color:inherit;text-decoration:none}
-.ip-sign{display:block;width:100%;margin:12px 0 0;min-height:44px;border:0;cursor:pointer}
+.ip-sign{display:flex;align-items:center;justify-content:center;width:100%;margin:12px 0 0;min-height:44px;border:0;cursor:pointer;text-decoration:none;box-sizing:border-box}
 .ip-sm{margin:8px 0 0;font-size:.9em}
 .ip-pdf:hover,.ip-pdf:focus-visible{border-color:var(--or,#e8711a);background:rgba(var(--or-rgb,232,113,26),.1)}.ip-pdf:focus-visible{outline:2px solid var(--or,#e8711a);outline-offset:2px}
 .ip-pdf-i{flex:none;display:grid;place-items:center;width:38px;height:46px;border-radius:5px;background:var(--or,#e8711a);color:#fff;font:700 11px/1 Roboto,Arial,sans-serif;letter-spacing:.06em}

@@ -28,7 +28,7 @@ import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agen
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
 import { pilotAdminRoute, pilotSummary, pilotHomeBlock } from '../_lib/pilots.js';
 import { requestsRoute, requestsBlock, deletedNote, reviewPath, rememberRequest, rememberedRequest } from '../_lib/sow.js';
-import { signwellOn, startSigning, signState, signedPdfKey } from '../_lib/signwell.js';
+import { signwellOn, startSigning, signState, signedPdfKey, signPage } from '../_lib/signwell.js';
 import { adminPasskeyRoute, adminPkButton, adminPkKnown, adminPinRoute, withAdminOffer, clearAdminPk } from '../_lib/admin-passkeys.js';
 import { COMPANY_PORTALS, PORTALS, PORTAL_ROOT, PORTAL_BY_JOB } from '../_lib/company-portals.js';
 
@@ -1112,7 +1112,7 @@ async function adminRoute(request, env, bucket, rest) {
 // ---------------------------------------------------------------------------------------------- main
 // version of the files in client-order/ that portal and client pages load (see the page rewriter below); bump it with
 // any change to them
-const CLIENT_ORDER_V = '20261223a';
+const CLIENT_ORDER_V = '20261223b';
 const ADMIN_BAR = (job) => `<style>body:has(#app){display:flex;flex-direction:column}body:has(#app) #app{flex:1;min-height:0;height:auto!important}
 .nv-admin{flex:none;display:flex;align-items:center;gap:12px;padding:6px 14px;background:#0a0d12;color:#e6eaee;font:13px Roboto,Arial,sans-serif;border-bottom:2px solid #e8711a}
 .nv-admin a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px}.nv-admin a:hover{color:#e8711a;border-color:#e8711a}
@@ -1267,11 +1267,15 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   // SignWell signing from a quote card's Review and Sign (functions/_lib/signwell.js): POST <portal>/_sign/<request> starts or
   // reuses the document and answers the signing window's address. Off until SIGNWELL_API_KEY is set.
   if (rest.length === 2 && rest[0] === '_sign' && PORTAL_BY_JOB[job]) {
-    const out = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
-    if (request.method !== 'POST') return plain(405, 'Not allowed.');
-    if (request.headers.get('Origin') !== url.origin) return out({ ok: false }, 403);
+    // GET: the signing page, opened in its own tab from the card (signwell.js signPage); POST: that page asks for the document
+    const page = request.method === 'GET', cardBack = `${base}#ip-sow-${String(rest[1]).slice(-12).replace(/[^\w-]/g, '')}`;
+    const out = (body, status = 200) => (page
+      ? signPage({ back: cardBack, message: body.ok ? '' : body.error || 'This quote can’t be signed here.', status })
+      : new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } }));
+    if (!page && request.method !== 'POST') return plain(405, 'Not allowed.');
+    if (!page && request.headers.get('Origin') !== url.origin) return out({ ok: false }, 403);
     if (!signwellOn(env)) return out({ ok: false, error: 'Signing isn’t set up yet.' }, 404);
-    if (!signedIn) return out({ ok: false, error: 'Your session ended. Reload the page and sign in again.' }, 401);
+    if (!signedIn) return page ? redirect(base, []) : out({ ok: false, error: 'Your session ended. Reload the page and sign in again.' }, 401);
     let who = agent;
     if (agent) { who = await agentSession(request, env, bucket, job, false); if (!who && !safeEqual(readCookie(request, COOKIE), expected)) return out({ ok: false }, 401); }
     const ref = rest[1];
@@ -1283,6 +1287,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     // the same rule as the card's button (functions/_lib/agents.js sowCards)
     const mine = admin || (who && orec.agent && String(who.phone || '') === String(orec.agent.phone)) || !orec.agent;
     if (!mine) return out({ ok: false, error: 'Only the agent who asked for this quote can sign it.' }, 403);
+    if (page) return signPage({ title: (s.card && s.card.name) || 'Quote', back: cardBack });
     const r = await startSigning(env, bucket, { job, ref, review: s, rec: orec, admin });
     if (r.ok && !admin && !(who && who.mode && who.mode.test)) waitUntil(logEvents(env, request, job, sid, [['sign', r.done ? 'signed' : 'opened']]));
     return out(r, r.ok ? 200 : 400);
