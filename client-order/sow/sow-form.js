@@ -1,7 +1,7 @@
 // The review form on /clients/admin/requests/<job>/<order>/ (functions/_lib/sow.js serves it, behind the admin sign-in).
 // Fills itself from the order or the last saved review, looks the tax parcels up on the Wisconsin Statewide Parcel Map,
 // shows the price as it will print, and makes the Consent + SOW PDF here in the browser. It never sends anything to a client.
-import { makeSow, price, estimate, money, quoted, KEYS } from './sow-pdf.js?v=20261222a';
+import { makeSow, price, estimate, money, quoted, KEYS } from './sow-pdf.js?v=20261223a';
 
 const D = JSON.parse(document.getElementById('sow-data').textContent), B = D.prices, O = D.order || {};
 const $ = (id) => document.getElementById(id), num = (v) => { const m = String(v ?? '').replace(/,/g, '').match(/\d+(\.\d+)?/); return m ? Number(m[0]) : 0; };
@@ -157,8 +157,8 @@ function portalCard(v, o, ac, quoteNo) {
   return { name: v.title || v.owner || (prop && prop.address) || O.address || 'Quote', where: [prop && prop.town.split(', ').length === 1 ? prop.town : '', county].filter(Boolean).join(', '),
     ac: `About ${Math.round(ac).toLocaleString('en-US')} acres${n ? `, ${n} tax parcel${n === 1 ? '' : 's'}` : ''}`, shape, quote };
 }
-async function save(made, card, pdf) {
-  const r = await fetch(D.saveUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ review: read(), made, ...(card ? { card } : {}), ...(pdf ? { pdf } : {}) }) }).catch(() => null);
+async function save(made, card, pdf, signLines) {
+  const r = await fetch(D.saveUrl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ review: read(), made, ...(card ? { card } : {}), ...(pdf ? { pdf } : {}), ...(signLines ? { signLines } : {}) }) }).catch(() => null);
   const j = r && r.ok ? await r.json().catch(() => ({})) : {};
   return j.ok ? j : null;   // j.email: what happened with the "quote is ready" email to the agent
 }
@@ -176,7 +176,7 @@ async function make() {
     const a = $('file'); if (a.href) URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(pdf); a.download = name; a.textContent = `Download ${name} again`; $('done').hidden = false; $('open').href = a.href; a.click();
     let card = null; try { card = portalCard(v, o, pricedAcres(v), quoteNo); } catch (e) { console.error(e); }
     const kept = D.portal && card ? await keepPdf(pdf) : false;
-    const saved = await save(true, card, kept ? name : '');
+    const saved = await save(true, card, kept ? name : '', kept ? pdf.signLines : null);
     say(!saved ? 'The PDF is in your downloads. Nothing was sent. This review could not be saved, so sign in again before you leave the page.'
       : `The PDF is in your downloads, and this review is saved.${D.portal && card ? ` It’s under In Progress on ${D.portal} portal${kept ? ', with a View the Quote PDF link' : ', but its PDF couldn’t be added there, so make the SOW again to add the link'}.` : ''} ${saved.email || 'Nothing was sent.'}`);
   } catch (e) { console.error(e); say('The PDF was not made: ' + e.message); }

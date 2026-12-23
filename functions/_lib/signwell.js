@@ -11,8 +11,8 @@
 // How it works:
 //   1. The first time someone who may sign opens Review and Sign on the card, <portal>/_sign/<request> sends the SOW's PDF
 //      (the one Make SOW kept, R2 _sowpdf/<job>/<request>.pdf) to SignWell as a new document with embedded signing, one
-//      signer: the contact on Gregg's review. SignWell adds a signature page at the end (with_signature_page) until the
-//      fields are placed on the PDF's own signature lines (see SIGNING FIELDS below). Kept in R2 _sign/<job>/<request>.json.
+//      signer: the contact on Gregg's review, signing on the PDF's own signature and date lines (SIGNING FIELDS below).
+//      Kept in R2 _sign/<job>/<request>.json.
 //   2. The card opens SignWell's signing window in the page (https://static.signwell.com/assets/embedded.js).
 //   3. SignWell posts document_completed to /api/signwell; the signed PDF is saved to R2 _signedpdf/<job>/<request>.pdf
 //      and the card reads Signed. Making the SOW again after that doesn't change the signed copy.
@@ -21,14 +21,33 @@
 // Who may sign: the agent who sent the request; or, for a request sent with the portal's shared password (no agent),
 // anyone who sees the card. Gregg's admin view can open it to check it, in test mode only.
 //
-// SIGNING FIELDS: SignWell can place the signature and date on the PDF's own lines with `fields` (x, y, page,
-// recipient_id, type). client-order/sow/sow-pdf.js knows where those lines are; once there's a key to test with, it can
-// save their positions with the PDF and this file can send them in place of the extra signature page.
+// SIGNING FIELDS (Gregg, Dec 22: "On the SOW's own lines"): the signature and date go on the PDF's own Signature and
+// Date lines, on the Land Access Consent and on the Acceptance. client-order/sow/sow-pdf.js records where those lines are
+// (PDF points, origin bottom left), Make SOW keeps them with the review as `signLines`, and signFields() turns them into
+// SignWell `fields` (pixels, origin top left). SignWell's docs give field positions in pixels without saying how many
+// pixels make a PDF point; this assumes 96 per inch (4/3 of a point), the usual for letter pages. If the test document
+// shows the boxes off their lines, set SIGNWELL_PX_PER_PT (Pages > Settings > Variables) to the right number; no code
+// change. A quote made before this change has no signLines and gets SignWell's extra signature page instead.
 const API = 'https://www.signwell.com/api/v1';
 export const signwellOn = (env) => !!String(env.SIGNWELL_API_KEY || '').trim();
 const live = (env) => String(env.SIGNWELL_LIVE || '').trim().toLowerCase() === 'on';
 export const signKey = (job, ref) => `_sign/${job}/${ref}.json`;
 export const signedPdfKey = (job, ref) => `_signedpdf/${job}/${ref}.pdf`;
+// signLines (PDF points) -> SignWell fields for recipient 1: a signature on each Signature line and the signing date,
+// filled in by SignWell, on each Date line
+export function signFields(env, lines) {
+  const k = Number(env.SIGNWELL_PX_PER_PT) > 0 ? Number(env.SIGNWELL_PX_PER_PT) : 96 / 72;
+  const px = (v) => Math.round(v * k);
+  const out = [];
+  (Array.isArray(lines) ? lines : []).forEach((l, i) => {
+    const w = l.x1 - l.x0;
+    out.push({ api_id: `sig_${i + 1}`, type: 'signature', recipient_id: '1', required: true, page: l.page,
+      x: px(l.x0 + 2), y: px(l.pageH - l.sigY - (l.sh - 2)), width: px(w - 4), height: px(l.sh - 3) });
+    out.push({ api_id: `date_${i + 1}`, type: 'date', recipient_id: '1', required: true, lock_sign_date: true, page: l.page,
+      x: px(l.x0 + 2), y: px(l.pageH - l.dateY - (l.rh - 3)), width: px(Math.min(w - 4, 150)), height: px(l.rh - 4) });
+  });
+  return out;
+}
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 async function api(env, method, path, body) {
@@ -64,6 +83,7 @@ export async function startSigning(env, bucket, { job, ref, review, rec, admin =
   const email = EMAIL_OK.test(String(v.email || '').trim()) ? String(v.email).trim() : String(o.email || '').trim();
   const name = String(v.name || o.name || '').trim();
   if (!EMAIL_OK.test(email) || !name) return { ok: false, error: 'The quote has no signer name and email yet. Call or text Gregg at 608-820-0224.' };
+  const fields = signFields(env, review.signLines);
   const fileName = String(review.pdf || 'Land Access Consent and SOW-Quote.pdf').replace(/[^\w .,()-]/g, '').slice(0, 120) || 'Quote.pdf';
   const c = await api(env, 'POST', '/documents', {
     test_mode: !live(env),
@@ -72,7 +92,8 @@ export async function startSigning(env, bucket, { job, ref, review, rec, admin =
     recipients: [{ id: '1', name, email }],
     embedded_signing: true,
     embedded_signing_notifications: true,    // so the signer gets SignWell's copy of the signed document (check in test mode)
-    with_signature_page: true,               // until the fields go on the PDF's own lines (SIGNING FIELDS above)
+    // on the PDF's own lines when Make SOW saved where they are; otherwise SignWell's extra page (SIGNING FIELDS above)
+    ...(fields.length ? { fields: [fields], with_signature_page: false } : { with_signature_page: true }),
     reminders: false,
     allow_decline: false,
     custom_requester_name: 'Gregg, Novak Geospatial Solutions',
