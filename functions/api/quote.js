@@ -855,6 +855,7 @@ async function sendAccessAlert(env, token, list, job, title, a, by = {}) {
 }
 
 export { UserError as QuoteUserError };
+export { getToken as graphToken, graph as graphCall };      // for the contact form on 360 tours (_lib/tours.js)
 
 // Email alert for each new person who signs up in the Novak app (novakgs.com/app) with a company code.
 // Gregg, Dec 21 2026: "i get an email notification whenever a new person registers at novakgs.com/app".
