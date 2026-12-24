@@ -31,6 +31,7 @@ import { requestsRoute, requestsBlock, deletedNote, reviewPath, rememberRequest,
 import { signwellOn, startSigning, signState, signedPdfKey, signPage } from '../_lib/signwell.js';
 import { adminPasskeyRoute, adminPkButton, adminPkKnown, adminPinRoute, withAdminOffer, clearAdminPk } from '../_lib/admin-passkeys.js';
 import { COMPANY_PORTALS, PORTALS, PORTAL_ROOT, PORTAL_BY_JOB } from '../_lib/company-portals.js';
+import { tourOf, tourOver, overPage, openAccess, frameCookie, tourMessage } from '../_lib/tours.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 // Client portals: a company's own address for a job's page, novakgs.com/client-portals/<name>/ (functions/client-portals).
@@ -1230,6 +1231,9 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     await bucket.put(`${job}/_access.json`, JSON.stringify(acc), { httpMetadata: { contentType: 'application/json' } });
     accessObj = await bucket.get(`${job}/_access.json`);
   }
+  // a 360 tour (360 Panorama program): its end date, and an open link with no password
+  const tour = await tourOf(bucket, job);
+  if (tour && tour.open) accessObj = openAccess(tour);
   if (!accessObj) return (await isAdmin(request, env)) ? redirect(`/clients/admin/${job}/?e=nopw`, [await adminCookie(env, request)]) : plain(404, 'Not found.');
   let access;
   try { access = await accessObj.json(); } catch { return plain(503, 'This page is not available right now.'); }
@@ -1242,7 +1246,8 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   // an agent signed in with their cell (portals in AGENT_PORTALS). The quick check reads only the cookie's signature;
   // page loads check the agent's row too (below), so an agent who was turned off is out at their next page load.
   let agent = admin ? null : await agentSession(request, env, bucket, job, true);
-  const signedIn = admin || !!agent || safeEqual(readCookie(request, COOKIE), expected);
+  const signedIn = admin || !!agent || !!(tour && tour.open) || safeEqual(readCookie(request, COOKIE), expected);
+  if (!admin && tourOver(tour)) return overPage(tour);
   // a portal job's old address: visitors go to the portal. The admin goes there too (Gregg, Dec 16), carrying an admin
   // cookie for the portal addresses, since the usual one only reaches /clients/.
   if (!opts.base && portalOf(job) && (request.method === 'GET' || request.method === 'HEAD')) {
@@ -1250,6 +1255,12 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     return admin ? redirect(to, [await adminCookie(env, request, PORTAL_ROOT)]) : Response.redirect(to, 302);
   }
   const sid = readCookie(request, 'nv_sid');
+
+  // the contact form on a 360 tour
+  if (tour && rest.length === 1 && rest[0] === '_contact') {
+    if (!signedIn) return plain(401, 'Not authorized.');
+    return tourMessage({ request, env, bucket, job, tour, iph: await ipHash(client(request).ip), log: (l) => admin || waitUntil(logEvents(env, request, job, sid, l)) });
+  }
 
   // activity reports from the page (never from the admin)
   if (rest.length === 1 && rest[0] === '_t') {
@@ -1461,7 +1472,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       rw = new HTMLRewriter().on('body', { element(el) { el.prepend(ADMIN_BAR(job), { html: true }); } });
     } else {
       let s = sid;
-      if (!s) { s = newSid(); h.append('Set-Cookie', sidCookie(s, base)); }
+      if (!s) { s = newSid(); h.append('Set-Cookie', tour && tour.open ? frameCookie(sidCookie(s, base)) : sidCookie(s, base)); }
       if (agent) waitUntil(noteAgentVisit(env, agent, !sid));
       if (!(agent && agent.mode.test)) waitUntil(logEvents(env, request, job, s, [['page', rest.filter((x) => x !== 'index.html').join('/')],
         ...(agent && !sid ? [['agent', agent.name]] : [])]));
