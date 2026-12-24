@@ -33,7 +33,7 @@ const SERVICES = [
   'Stockpile volume reports', 'Cut/fill analysis', 'Orthomosaic site maps', 'Progress documentation',
   'Acreage listing package', 'High-resolution aerial maps', 'Property overview imagery',
   'Field & farmstead maps', 'Grain & silage pile volumes', 'Visual crop scouting maps', 'Field drainage maps',
-  'White-label RTK data capture', 'Elevation & contour maps', '3D model', '3D fly-through listing package', 'Exterior ground-level shots', 'Not sure — help me choose',
+  'White-label RTK data capture', 'Elevation & contour maps', '3D model', 'Novak360 aerial tour', '3D fly-through listing package', 'Exterior ground-level shots', 'Not sure — help me choose',
   // Short labels from the first step of the quote form.
   'Mapping (Photogrammetry)', 'Stockpile Volumes & Cut/Fill', 'Thermal Inspections', 'Real Estate',
   'Comprehensive Land Intelligence', 'Visual Inspections', 'Other mapping & data',

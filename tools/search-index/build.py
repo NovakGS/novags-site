@@ -19,6 +19,7 @@ PAGES = {
     '/': ('Novak Geospatial Solutions™ Home', 'home drone mapping thermal services madison wisconsin'),
     '/land-intelligence/': ('Land Intelligence', 'land intel lidar hunting land listing package packages broker realtor landowner see read know experience'),
     '/land-intelligence/quote/': ('Request a Land Intelligence Quote', 'land intelligence quote price pricing order'),
+    '/novak360/': ('Novak360 Interactive Aerial 360 Tours', 'novak 360 novak360 panorama pano panoramic virtual tour aerial 360 degree interactive'),
     '/samples/': ('Samples', 'sample samples deliverables examples demo demos see a sample'),
     '/samples/land-intel-listing/': ('Sample Land Intelligence Listing', 'sample land intelligence listing hunting property experience the land'),
     '/samples/land-intel-listing/mls-media/': ('Sample MLS-Ready Media Package', 'sample mls media photos listing paragon'),

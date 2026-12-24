@@ -257,6 +257,7 @@
         <label class="chip"><input type="checkbox" name="services" value="Field drainage maps"><span>Field drainage map</span></label>
         <label class="chip"><input type="checkbox" name="services" value="Visual crop scouting maps"><span>Crop scouting map</span></label>
         <label class="chip"><input type="checkbox" name="services" value="White-label RTK data capture"><span>RTK data capture</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Novak360 aerial tour"><span>Novak360 aerial 360 tour</span></label>
         <label class="chip"><input type="checkbox" name="services" value="Property overview imagery"><span>Aerial photos</span></label>
         <label class="chip"><input type="checkbox" name="services" value="Time-lapse &amp; marketing media"><span>Aerial video</span></label>
       </div>
@@ -290,6 +291,7 @@
       <div class="q">Services</div>
       <div class="chips">
         <label class="chip"><input type="checkbox" name="services" value="3D fly-through listing package"><span>3D fly-through and listing aerials</span></label>
+        <label class="chip"><input type="checkbox" name="services" value="Novak360 aerial tour"><span>Novak360 aerial 360 tour</span></label>
         <label class="chip"><input type="checkbox" name="services" value="High-resolution aerial maps"><span>Add a property map</span></label>
         <label class="chip"><input type="checkbox" name="services" value="Exterior ground-level shots"><span>Exterior ground-level shots</span></label>
         <label class="chip"><input type="checkbox" name="services" value="Time-lapse &amp; marketing media"><span>Aerial video</span></label>
@@ -492,7 +494,7 @@
   });
 
   var rawPath = (params.get('path') || '').replace(/[^a-z]/g, '');
-  var svcMap = { tile: 'Thermal: Drainage tile locating', roof: 'Thermal: Roof moisture scan', solar: 'Thermal: Solar panel scan' };
+  var svcMap = { tile: 'Thermal: Drainage tile locating', roof: 'Thermal: Roof moisture scan', solar: 'Thermal: Solar panel scan', novak360: 'Novak360 aerial tour' };
   var preMap = { photos: 'Property overview imagery', map: 'Orthomosaic site maps', listing: '3D fly-through listing package' };
   var preService = svcMap[params.get('svc') || ''] || preMap[rawPath] || '';
   if (NEED_LABEL[rawPath]) {
