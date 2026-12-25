@@ -155,7 +155,7 @@ html[data-theme="light"] .who-col-alert{background:rgba(232,113,26,.06)}
 .wc-chip{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:1px solid var(--edge);border-radius:999px;color:var(--ink);font-size:14px;font-weight:600;text-decoration:none}
 .wc-chip:hover{border-color:var(--orange);color:var(--orange)}
 .wc-more{display:inline-block;margin-top:16px;color:var(--orange);font-weight:600;text-decoration:none}
-.wc-more:hover{text-decoration:underline}
+.wc-more:hover{text-decoration:underline}.wc-more:not(:last-child){margin-right:22px}.wc-3{grid-template-columns:repeat(3,minmax(0,1fr))}@media (max-width:800px){.wc-3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
 /* Land Intelligence card: mini layers graphic (Gregg, Dec 22) */
 .wc-li{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:8px 30px;align-items:center}
 .wc-li-fig{display:block;border-radius:8px}.wc-li-fig img{display:block;width:100%;height:auto}
@@ -400,6 +400,19 @@ window.addEventListener('scroll',function(){if(!t){t=true;requestAnimationFrame(
 <a class="wc-chip" href="/quote/#path=map&amp;src=home-land">Land Managers</a>
 <a class="wc-chip" href="/quote/#path=thermal&amp;src=home-hunters">Hunters</a>
 </div><a class="wc-more" href="/land-intelligence/">See Land Intelligence &rarr;</a></div></div></div></details>
+<details class="wc"><summary style="--wc-img:url(/img/home/novak360-capitol-960.webp);--wc-pos:50% 38%"><span class="wc-t"><b>Novak360 Panoramic Media</b><span>Stand Over the Site and Look Any Direction</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
+<dl class="wc-items">
+<div><dt><a href="/novak360/">360 Tours</a></dt><dd>Views from the air that open from one link, with roads, buildings, and neighbors labeled right where they sit.</dd></div>
+<div><dt><a href="/novak360/">Repeat 360 Views</a></dt><dd>The same spots flown again on every visit, so two dates can be compared side by side.</dd></div>
+<div><dt><a href="/clients/novak360demo/">Open a Real Tour</a></dt><dd>Downtown Madison, flown Christmas Eve 2026. Look around, open the labels, and move from view to view.</dd></div>
+</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
+<a class="wc-chip" href="/quote/novak360/#src=novak360-developers">Real Estate Developers</a>
+<a class="wc-chip" href="/quote/novak360/#src=novak360-builders">Contractors &amp; Owners</a>
+<a class="wc-chip" href="/quote/novak360/#src=novak360-onboarding">HR, Schools &amp; Hospitals</a>
+<a class="wc-chip" href="/quote/novak360/#src=novak360-marketing">Marketing, Venues &amp; Resorts</a>
+<a class="wc-chip" href="/quote/novak360/#src=novak360-brokers">Brokers &amp; Land Realtors</a>
+<a class="wc-chip" href="/quote/novak360/#src=novak360-cities">Cities &amp; Public Meetings</a>
+</div><a class="wc-more" href="/novak360/">See Novak360 &rarr;</a></div></details>
 <details class="wc"><summary style="--wc-img:url(/img/home/map-elev-720.webp);--wc-pos:50% 60%"><span class="wc-t"><b>Photogrammetry</b><span>Measurable Maps, Contours, and Elevations</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
 <dl class="wc-items">
 <div><dt><a href="/maps-elevation-contours/">Orthomosaic</a></dt><dd>One sharp overhead photo of the whole site, stitched from hundreds of images and true to scale, so you can measure on it.</dd></div>
@@ -425,28 +438,23 @@ window.addEventListener('scroll',function(){if(!t){t=true;requestAnimationFrame(
 <a class="wc-chip" href="/quote/#path=tech&amp;src=home-municipal">Municipalities</a>
 <a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
 </div><a class="wc-more" href="/volumetrics/">See Volumes &amp; Cut/Fill &rarr;</a></div></details>
-<details class="wc"><summary style="--wc-img:url(/img/home/vi-silo-720.webp);--wc-pos:50% 40%"><span class="wc-t"><b>Visual Inspections</b><span>Roofs, Towers &amp; Structures, Close-Up in 3D</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
-<dl class="wc-items">
+<details class="wc"><summary style="--wc-img:url(/img/home/vi-silo-720.webp);--wc-pos:50% 40%"><span class="wc-t"><b>Inspections</b><span>Visual and Thermal: Roofs, Towers, Solar, &amp; More</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
+<dl class="wc-items wc-3">
 <div><dt><a href="/visual-inspections/">Roofs &amp; Building Exteriors</a></dt><dd>High-resolution close-ups of roofs, walls, flashing, and gutters, taken without a lift or ladder.</dd></div>
 <div><dt><a href="/visual-inspections/">Towers, Silos &amp; Tall Structures</a></dt><dd>Photographed top to bottom with no one climbing, with each finding pinned to a 3D model of the structure.</dd></div>
+<div><dt><a href="/thermal/inspections/">Thermal Roof, Solar &amp; Building</a></dt><dd>Wet roof insulation, air leaks, and solar panel faults found from the air, with a matching visible photo of each.</dd></div>
+<div><dt><a href="/thermal/industrial/">Thermal Industrial</a></dt><dd>Tank levels, steam and buried pipe leaks, and hot spots in stockpiles, compost, and silage.</dd></div>
+<div><dt><a href="/thermal/drainage-tile/">Drainage Tile</a></dt><dd>Buried tile lines traced across a field from how the soil dries after rain, then put on a map.</dd></div>
 <div><dt><a href="/samples/inspections/">Sample Inspection</a></dt><dd>An anonymized grain site deliverable: maps, aerials, a 3D model with marked inspection points, and a PDF report.</dd></div>
 </dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
 <a class="wc-chip" href="/quote/#path=inspect&amp;src=home-facilities">Property &amp; Facility Managers</a>
-<a class="wc-chip" href="/quote/#path=inspect&amp;src=home-ag">Grain &amp; Ag Operations</a>
 <a class="wc-chip" href="/quote/#path=inspect&amp;src=home-roofers">Roofers &amp; Adjusters</a>
+<a class="wc-chip" href="/quote/#path=inspect&amp;src=home-ag">Grain &amp; Ag Operations</a>
 <a class="wc-chip" href="/quote/#path=inspect&amp;src=home-engineers">Engineers</a>
-</div><a class="wc-more" href="/visual-inspections/">See Visual Inspections &rarr;</a></div></details>
-<details class="wc"><summary style="--wc-img:url(/img/home/th-building-720.webp);--wc-pos:50% 50%"><span class="wc-t"><b>Thermal Inspections</b><span>Building Envelope, Rooftops, Drainage Tile, &amp; More</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
-<dl class="wc-items">
-<div><dt><a href="/thermal/inspections/">Roof, Solar &amp; Building</a></dt><dd>Wet roof insulation, air leaks, and solar panel faults found from the air, with a matching visible photo of each.</dd></div>
-<div><dt><a href="/thermal/industrial/">Industrial</a></dt><dd>Tank levels, steam and buried pipe leaks, and hot spots in stockpiles, compost, and silage.</dd></div>
-<div><dt><a href="/thermal/drainage-tile/">Drainage Tile</a></dt><dd>Buried tile lines traced across a field from how the soil dries after rain, then put on a map.</dd></div>
-</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
-<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-facilities">Property &amp; Facility Managers</a>
 <a class="wc-chip" href="/quote/#path=tech&amp;src=home-municipal">Municipalities</a>
 <a class="wc-chip" href="/quote/#path=volumes&amp;src=home-aggregate">Aggregate &amp; Quarries</a>
 <a class="wc-chip" href="/quote/#path=map&amp;src=home-farms">Farms &amp; Landowners</a>
-</div><a class="wc-more" href="/thermal/">See Thermal Services &rarr;</a></div></details>
+</div><a class="wc-more" href="/visual-inspections/">See Visual Inspections &rarr;</a> <a class="wc-more" href="/thermal/">See Thermal Services &rarr;</a></div></details>
 <details class="wc"><summary style="--wc-img:url(/img/home/th-deer-thermal-720.webp);--wc-pos:50% 45%"><span class="wc-t"><b>Pet, Deer, and Livestock Recovery and Counts</b><span>Recoveries and Deer/Livestock Counts</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
 <dl class="wc-items">
 <div><dt><a href="/thermal/deer-counts/">Deer Counts</a></dt><dd>A night thermal flight over a property with each deer mapped. A dated snapshot of what was using the land.</dd></div>
@@ -466,17 +474,6 @@ window.addEventListener('scroll',function(){if(!t){t=true;requestAnimationFrame(
 <a class="wc-chip" href="/quote/#path=tech&amp;src=home-municipal">Municipalities</a>
 <a class="wc-chip" href="/quote/#path=tech&amp;src=home-engineers">Engineers &amp; Surveyors</a>
 </div><a class="wc-more" href="/construction-progress/">See Construction Progress &rarr;</a></div></details>
-<details class="wc"><summary style="--wc-img:url(/img/home/map-3d.webp);--wc-pos:50% 45%"><span class="wc-t"><b>3D Models</b><span>Inspection-Tier Resolution, Real Estate Fly-Thrus</span></span><svg class="wc-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="wc-b">
-<dl class="wc-items">
-<div><dt><a href="/3d-models/">Measurable 3D Models</a></dt><dd>A true-to-scale model of a building, structure, or site that you can measure, built from planned grid and angled flights.</dd></div>
-<div><dt><a href="/3d-models/">Fly-Thru Video</a></dt><dd>A smooth video path through the model, made for listings and presentations.</dd></div>
-</dl><p class="wc-for">Who it&rsquo;s for</p><div class="wc-chips">
-<a class="wc-chip" href="/quote/#path=photos&amp;src=home-realestate">Real Estate Agents</a>
-<a class="wc-chip" href="/quote/#path=tech&amp;src=home-contractors">Contractors &amp; Builders</a>
-<a class="wc-chip" href="/quote/#path=tech&amp;src=home-engineers">Engineers &amp; Surveyors</a>
-<a class="wc-chip" href="/quote/#path=thermal&amp;src=home-facilities">Property &amp; Facility Managers</a>
-<a class="wc-chip" href="/quote/#path=map&amp;src=home-land">Land Managers</a>
-</div><a class="wc-more" href="/3d-models/">See 3D Models &rarr;</a></div></details>
 </div>
 <p class="wm-else">Not sure what fits? <a href="/quote/#path=unsure&amp;src=home-other">Describe the project</a> and the right service will be recommended.</p>
 </section>
