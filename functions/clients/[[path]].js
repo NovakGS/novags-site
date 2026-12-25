@@ -32,6 +32,7 @@ import { signwellOn, startSigning, signState, signedPdfKey, signPage } from '../
 import { adminPasskeyRoute, adminPkButton, adminPkKnown, adminPinRoute, withAdminOffer, clearAdminPk } from '../_lib/admin-passkeys.js';
 import { COMPANY_PORTALS, PORTALS, PORTAL_ROOT, PORTAL_BY_JOB } from '../_lib/company-portals.js';
 import { tourOf, tourOver, overPage, openAccess, frameCookie, tourMessage } from '../_lib/tours.js';
+import { canEdit, editRoute, tourManifest, setEditPassword, editBlock } from '../_lib/tour-edit.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 // Client portals: a company's own address for a job's page, novakgs.com/client-portals/<name>/ (functions/client-portals).
@@ -1042,6 +1043,7 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   ${flash ? `<p class="note ok">${flash}</p>` : ''}
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
   ${sample ? '' : P ? `<h2>Company Code</h2>${codeBlock}` : `<h2>Password</h2>${pwBlock}`}
+  ${sample || L || P ? '' : await editBlock(bucket, job, fmtTime)}
   ${orders.length ? `<h2>Package Orders</h2><p class="sub">Sent from the order form on this page. Each one also goes to your Quote Requests list and alert email, including ones you send from your admin view (marked Admin)${orders.some((o) => o.admin && !o.sharepoint) ? '. Ones marked Test were sent from your admin view before Dec 20 and went nowhere else' : ''}.</p>
   <div class="card"><table><tbody>${orders.map((o) => `<tr><td><details><summary><span class="chev">›</span><b>${fmtTime(Date.parse(o.at))}</b>
     <span class="muted"> · ${esc(o.order && o.order.name)} · ${esc(o.order && o.order.pkg)}${o.order && o.order.addOn3d ? ' + 3D' : ''}${o.admin ? (o.sharepoint ? ' · Admin' : ' · Test') : ''}${o.sharepoint && !o.sharepoint.ok ? ' · not in SharePoint' : ''}</span></summary>
@@ -1173,6 +1175,15 @@ async function adminRoute(request, env, bucket, rest) {
     await setPassword(bucket, job, pw, 'Admin page');
     return redirect(`/clients/admin/${job}/?ok=1`, [cookie]);
   }
+  // the client's own password for changing a 360 tour (functions/_lib/tour-edit.js)
+  if (rest[1] === 'editpassword' && request.method === 'POST') {
+    const origin = request.headers.get('Origin');
+    if (origin && origin !== url.origin) return plain(403, 'Not allowed.');
+    const t = await bucket.get(`${job}/_page.json`), page = t ? await t.json().catch(() => null) : null;
+    if (!page || page.kind !== '360' || !page.edit) return plain(404, 'Not found.');
+    const r = await setEditPassword(bucket, job, await request.formData(), { pbkdf2, hex, safeEqual, generatePassword });
+    return redirect(`/clients/admin/${job}/?${r === 'editok' ? 'ok=edit' : 'e=' + r}#editing`, [cookie]);
+  }
   // agents who sign in to a company portal with their cell (functions/_lib/agents.js)
   if (rest[1] === 'agents' && request.method === 'POST' && AGENT_PORTALS[job]) {
     const origin = request.headers.get('Origin');
@@ -1183,7 +1194,8 @@ async function adminRoute(request, env, bucket, rest) {
     return redirect(`/clients/admin/${job}/?a=${encodeURIComponent(msg)}#agents`, [cookie]);
   }
   if (request.method !== 'GET') return plain(405, 'Not allowed.');
-  const flash = url.searchParams.get('a') ? esc(url.searchParams.get('a')) : url.searchParams.get('ok') ? 'New password is set. Click Show to see it, then send it to the client.'
+  const flash = url.searchParams.get('a') ? esc(url.searchParams.get('a')) : url.searchParams.get('ok') === 'edit' ? 'New editing password is set. Click Show under Tour Editing to see it, then send it to the client.'
+    : url.searchParams.get('e') === 'editsame' ? 'That is the viewing password. Use a different one for editing. Nothing was changed.' : url.searchParams.get('ok') ? 'New password is set. Click Show to see it, then send it to the client.'
     : url.searchParams.get('e') === 'short' ? 'Passwords need at least 8 characters. Nothing was changed.'
     : url.searchParams.get('e') === 'nopw' ? (PORTAL_BY_JOB[job] ? 'This portal&rsquo;s page isn&rsquo;t uploaded yet, so there&rsquo;s nothing to open.'
       : 'This project has no password yet, so nobody can open it. Set one below first.') : '';
@@ -1246,7 +1258,8 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   // an agent signed in with their cell (portals in AGENT_PORTALS). The quick check reads only the cookie's signature;
   // page loads check the agent's row too (below), so an agent who was turned off is out at their next page load.
   let agent = admin ? null : await agentSession(request, env, bucket, job, true);
-  const signedIn = admin || !!agent || !!(tour && tour.open) || safeEqual(readCookie(request, COOKIE), expected);
+  const editor = !admin && await canEdit(request, bucket, job, tour, { readCookie, safeEqual });      // gave the tour's editing password, so they can also look
+  const signedIn = admin || !!agent || editor || !!(tour && tour.open) || safeEqual(readCookie(request, COOKIE), expected);
   if (!admin && tourOver(tour)) return overPage(tour);
   // a portal job's old address: visitors go to the portal. The admin goes there too (Gregg, Dec 16), carrying an admin
   // cookie for the portal addresses, since the usual one only reaches /clients/.
@@ -1255,6 +1268,13 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     return admin ? redirect(to, [await adminCookie(env, request, PORTAL_ROOT)]) : Response.redirect(to, 302);
   }
   const sid = readCookie(request, 'nv_sid');
+
+  // the client changes their own 360 tour
+  if (tour) {
+    const r = await editRoute({ request, env, bucket, job, base, rest, tour, admin, editor, waitUntil,
+      K: { plain, redirect, safeEqual, pbkdf2, lockedOut, noteFail, log: (l) => logEvents(env, request, job, sid, l) } });
+    if (r) return r;
+  }
 
   // the contact form on a 360 tour
   if (tour && rest.length === 1 && rest[0] === '_contact') {
@@ -1408,7 +1428,9 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     if (!admin && !(who && who.mode && who.mode.test)) waitUntil(logEvents(env, request, job, sid, [['download', s.pdf]]));
     return new Response(request.method === 'HEAD' ? null : obj.body, { status: 200, headers: h });
   }
-  if (rest.some((p) => p.startsWith('_') || p.startsWith('.') || p === '..')) return plain(404, 'Not found.');
+  // private names, checked as decoded, the way the file is looked up below (functions/listings does the same)
+  const isPrivate = (p) => { try { return decodeURIComponent(p).split('/').some((x) => x.startsWith('_') || x.startsWith('.')); } catch { return true; } };
+  if (rest.some(isPrivate)) return plain(404, 'Not found.');
   const agentLine = AGENT_PORTALS[job] ? loginLink(base, env, request) : '';
 
   if (request.method === 'POST') {
@@ -1440,6 +1462,9 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     }
   }
   if (!signedIn) return page ? (agentFront(base, env, request, job) || loginPage(base, access, 401, false, agentLine)) : plain(401, 'Not authorized.');
+
+  // a 360 tour the client has changed: the program's version with their changes on top
+  if (tour && rest.length === 1 && rest[0] === 'manifest.json') { const r = await tourManifest(request, bucket, job); if (r) return r; }
 
   const dirUrl = rest.length > 0 && url.pathname.endsWith('/');
   const key = `${job}/${rest.length ? rest.map(decodeURIComponent).join('/') + (dirUrl ? '/index.html' : '') : 'index.html'}`;
