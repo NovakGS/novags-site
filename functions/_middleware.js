@@ -57,7 +57,8 @@ export function skipStickyBar(pathname) {
     || pathname.startsWith('/your-quote/')
     || pathname.startsWith('/viewer3d')
     || pathname.startsWith('/samples/volumetrics')
-    || pathname.startsWith('/samples/inspections');
+    || pathname.startsWith('/samples/inspections')
+    || pathname.startsWith('/samples/novak360');
 }
 
 function injectStickyBar(pathname, response) {

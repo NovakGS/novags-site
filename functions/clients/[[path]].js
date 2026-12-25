@@ -106,8 +106,12 @@ export const DISABLED = { 'hamele-uc-hunting-cf9323': 'Travis Hamele - Proposal 
 // Each company portal is named from its entry in functions/_lib/company-portals.js.
 export const NAMES = Object.fromEntries(Object.entries(COMPANY_PORTALS).map(([slug, p]) => [p.job,
   { title: p.title, subtitle: `Company Portal · novakgs.com${PORTAL_ROOT}${slug}/ · ${p.contact}` }]));
+// 360 tours that are public samples (Gregg, Dec 25 2026: the Novak360 sample "should not be under the /clients breadcrumb, it
+// should only live under /samples/novak360"). The files and the admin page stay under the job's name. Everything opened at the
+// old /clients/<job>/ address, the editing page included, redirects to the sample address (functions/samples/novak360).
+export const SAMPLE_TOURS = { novak360demo: '/samples/novak360/' };
 export const listingJob = (path) => Object.keys(LISTINGS).find((j) => LISTINGS[j].path === path) || '';
-const jobBase = (job) => (LISTINGS[job] ? LISTINGS[job].path : portalOf(job) ? `${PORTAL_ROOT}${portalOf(job)}/` : `/clients/${job}/`);
+const jobBase = (job) => (LISTINGS[job] ? LISTINGS[job].path : SAMPLE_TOURS[job] ? SAMPLE_TOURS[job] : portalOf(job) ? `${PORTAL_ROOT}${portalOf(job)}/` : `/clients/${job}/`);
 const COOKIE = 'nv_client';
 const TYPES = {
   html: 'text/html; charset=utf-8', json: 'application/json', geojson: 'application/geo+json',
@@ -282,7 +286,8 @@ export async function adminCookie(env, request, path = '/clients/') {
 }
 // signing out ends the admin cookie both under /clients/ and under the portal addresses
 const clearAdmin = [`${ADMIN_COOKIE}=; Path=/clients/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`,
-  `${ADMIN_COOKIE}=; Path=${PORTAL_ROOT}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`, `${ADMIN_COOKIE}=; Path=/app/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`];
+  `${ADMIN_COOKIE}=; Path=${PORTAL_ROOT}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`, `${ADMIN_COOKIE}=; Path=/app/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`,
+  ...Object.values(SAMPLE_TOURS).map((p) => `${ADMIN_COOKIE}=; Path=${p}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`)];
 
 function redirect(location, cookies = []) {
   const h = new Headers({ Location: location, 'Cache-Control': 'no-store' });
@@ -634,7 +639,7 @@ async function adminHome(env, bucket, cookie, linkNote, request) {
   }
   const qrBlock = await qrSection(env);
   infos.sort((a, b) => ((stats[b.job] || {}).last || b.man?._uploaded || 0) - ((stats[a.job] || {}).last || a.man?._uploaded || 0));
-  const portals = infos.filter((x) => portalOf(x.job)), projects = infos.filter((x) => !portalOf(x.job));
+  const portals = infos.filter((x) => portalOf(x.job)), projects = infos.filter((x) => !portalOf(x.job) && !SAMPLE_TOURS[x.job]);
   // a company portal whose page isn't uploaded yet is listed too, with its code (Gregg, Dec 20: EXIT's portal)
   Object.keys(PORTAL_BY_JOB).forEach((j) => { if (!portals.some((x) => x.job === j)) portals.push({ job: j, acc: null, man: null, pw: null, missing: true }); });
   const rows = projects.map(({ job, acc: rec, man, open, program }) => {
@@ -655,7 +660,7 @@ async function adminHome(env, bucket, cookie, linkNote, request) {
   <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'}</tbody></table></div>
   ${portalRows(portals, stats)}
   ${request ? pilotHomeBlock(await pilotSummary(env, request).catch(() => null)) : ''}
-  ${sampleRows(stats)}
+  ${sampleRows(stats, infos.filter((x) => SAMPLE_TOURS[x.job]))}
   ${qrBlock}
   ${await goSection(env, linkNote)}`;
   return adminShell('Client Projects', body, cookie);
@@ -679,12 +684,15 @@ function portalRows(portals, stats) {
   <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-function sampleRows(stats) {
-  const rows = Object.entries(SAMPLES).map(([job, x]) => {
+// tours: sample 360 tours (SAMPLE_TOURS), which also have a password and an editing page
+function sampleRows(stats, tours) {
+  const all = [...Object.entries(SAMPLES), ...tours.map(({ job }) => [job,
+    { site: 'Sample Tour: Novak360', path: SAMPLE_TOURS[job], open: `/clients/${job}/`, tour: true }])];
+  const rows = all.map(([job, x]) => {
     const s = stats[job] || {};
     return `<tr><td><b>${esc(x.site)}</b><div class="muted">novakgs.com${esc(x.path)}</div></td>
       <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
-      <td><div class="acts"><a class="pill o" href="${esc(x.path)}">Open</a><a class="pill" href="/clients/admin/${job}/">Activity</a></div></td></tr>`;
+      <td><div class="acts"><a class="pill o" href="${esc(x.open || x.path)}">Open</a><a class="pill" href="/clients/admin/${job}/">Activity${x.tour ? ' &amp; Password' : ''}</a></div></td></tr>`;
   }).join('');
   return `<h2>Public Sample Pages</h2><p class="sub">Who opened each sample, which tracked link brought them, and what they clicked and downloaded.
   Your own visits (browsers marked with novakgs.com/?internal=1) are not counted.</p>
@@ -1052,7 +1060,7 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   ${flash ? `<p class="note ok">${flash}</p>` : ''}
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
   ${sample ? '' : P ? `<h2>Company Code</h2>${codeBlock}` : `<h2>Password</h2>${pwBlock}`}
-  ${sample || L || P ? '' : await editBlock(bucket, job, fmtTime)}
+  ${sample || L || P ? '' : await editBlock(bucket, job, fmtTime, jobBase(job))}
   ${orders.length ? `<h2>Package Orders</h2><p class="sub">Sent from the order form on this page. Each one also goes to your Quote Requests list and alert email, including ones you send from your admin view (marked Admin)${orders.some((o) => o.admin && !o.sharepoint) ? '. Ones marked Test were sent from your admin view before Dec 20 and went nowhere else' : ''}.</p>
   <div class="card"><table><tbody>${orders.map((o) => `<tr><td><details><summary><span class="chev">›</span><b>${fmtTime(Date.parse(o.at))}</b>
     <span class="muted"> · ${esc(o.order && o.order.name)} · ${esc(o.order && o.order.pkg)}${o.order && o.order.addOn3d ? ' + 3D' : ''}${o.admin ? (o.sharepoint ? ' · Admin' : ' · Test') : ''}${o.sharepoint && !o.sharepoint.ok ? ' · not in SharePoint' : ''}</span></summary>
@@ -1248,8 +1256,16 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   if (DISABLED[job]) return plain(410, 'This page is no longer available.');
   if (LISTINGS[job]) return openListing(request, env, job);
   const url = new URL(request.url);
-  const base = opts.base || `/clients/${job}/`;
+  const base = opts.base || SAMPLE_TOURS[job] || `/clients/${job}/`;
   const oldBase = `/clients/${job}/`;
+  // a sample tour's old address: everyone goes to the sample address, query string included (?embed=1). The admin takes an
+  // admin cookie along, so his own visits stay uncounted there too. Only reports sent by a page still open there are answered.
+  if (SAMPLE_TOURS[job] && !opts.base && (request.method === 'GET' || request.method === 'HEAD')) {
+    return redirect(url.origin + base + url.pathname.slice(oldBase.length) + url.search,
+      (await isAdmin(request, env)) ? [await adminCookie(env, request), await adminCookie(env, request, base)] : []);
+  }
+  // samples don't count browsers marked as Gregg's (novakgs.com/?internal=1), like the other sample pages
+  const uncounted = !!SAMPLE_TOURS[job] && /(?:^|;\s*)novak_internal=1(?:;|$)/.test(request.headers.get('Cookie') || '');
   if (parts.length === 1 && !url.pathname.endsWith('/')) return Response.redirect(url.origin + base, 301);
   const rest = parts.slice(1);
 
@@ -1309,7 +1325,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   // activity reports from the page (never from the admin)
   if (rest.length === 1 && rest[0] === '_t') {
     if (request.method !== 'POST') return plain(405, 'Not allowed.');
-    if (!signedIn || admin) return new Response(null, { status: 204 });
+    if (!signedIn || admin || uncounted) return new Response(null, { status: 204 });
     let list = [];
     try { list = await request.json(); } catch {}
     list = (Array.isArray(list) ? list : []).slice(0, 40)
@@ -1489,7 +1505,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   if (!signedIn) return page ? (agentFront(base, env, request, job) || loginPage(base, access, 401, false, agentLine)) : plain(401, 'Not authorized.');
 
   // a 360 tour the client has changed: the program's version with their changes on top
-  if (tour && rest.length === 1 && rest[0] === 'manifest.json') { const r = await tourManifest(request, bucket, job); if (r) return r; }
+  if (tour && rest.length === 1 && rest[0] === 'manifest.json') { const r = await tourManifest(request, bucket, job, oldBase, base); if (r) return r; }
 
   const dirUrl = rest.length > 0 && url.pathname.endsWith('/');
   const key = `${job}/${rest.length ? rest.map(decodeURIComponent).join('/') + (dirUrl ? '/index.html' : '') : 'index.html'}`;
@@ -1524,7 +1540,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       let s = sid;
       if (!s) { s = newSid(); h.append('Set-Cookie', tour && open ? frameCookie(sidCookie(s, base)) : sidCookie(s, base)); }
       if (agent) waitUntil(noteAgentVisit(env, agent, !sid));
-      if (!(agent && agent.mode.test)) waitUntil(logEvents(env, request, job, s, [['page', rest.filter((x) => x !== 'index.html').join('/')],
+      if (!(agent && agent.mode.test) && !uncounted) waitUntil(logEvents(env, request, job, s, [['page', rest.filter((x) => x !== 'index.html').join('/')],
         ...(agent && !sid ? [['agent', agent.name]] : [])]));
       rw = new HTMLRewriter().on('body', { element(el) { el.append(BEACON(base), { html: true }); } });
       if (agent) rw = rw.on('body', { element(el) { el.prepend(AGENT_BAR(agent, base, rest.length === 0 && offerPasskey(request)), { html: true }); } });
@@ -1576,7 +1592,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   }
 
   const isDownload = rest[0] === 'downloads' || (rest.length > 1 && rest[rest.length - 2] === 'files');
-  if (isDownload && !admin && (!range || range.offset === 0)) {
+  if (isDownload && !admin && !uncounted && (!range || range.offset === 0)) {
     const m = /filename="([^"]+)"/.exec(h.get('Content-Disposition') || '');
     waitUntil(logEvents(env, request, job, sid, [['download', m ? m[1] : decodeURIComponent(last)]]));
   }
