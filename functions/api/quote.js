@@ -595,6 +595,7 @@ export async function onRequestPost({ request, env }) {
 
     if (step === '1') return json(await createStep1(env, fd));
     if (step === 'li') return json(await createLiQuote(env, fd, request));
+    if (step === 'novak360') return json(await createNovak360(env, fd, request));
     if (step === 'details') return json(await updateLead(env, fd));
     return json(await createLegacy(env, fd));
   } catch (err) {
@@ -630,6 +631,123 @@ async function createLiQuote(env, fd, request) {
   const saved = await savePackageOrder(env, 'li-quote', 'Land Intelligence Quote', o, { public: true, page: '/land-intelligence/quote/', role, source: 'li-quote' });
   if (!saved || !saved.ok) throw new Error(`li quote not saved: ${saved && saved.reason}`);
   return { ok: true, ref, ...(link ? { quotePage: quotePagePath(link) } : {}) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Novak360 quote form (novakgs.com/quote/novak360/, Gregg Dec 24 2026). One send with every answer in it: a "Quote Requests"
+// list item (Services "Novak360 aerial tour", the answers in ServiceDetails) and one alert email with all of them.
+// On any address other than novakgs.com (branch previews) nothing is saved or sent: the page shows "Preview only".
+// The lists match the choices on quote/novak360/index.html; an answer that isn't on its list is dropped.
+export const N360 = {
+  n3Use: ['HR & Onboarding', 'Real Estate Development', 'Marketing', 'Commercial Brokerage', 'Land or Rural Listing', 'Construction Progress',
+    'Venue, Resort, or Golf', 'Hospital, School, or Campus', 'Plant, Quarry, or Yard', 'City or Economic Development', 'Public Meeting or Proposal', 'Something Else'],
+  n3With: ['On Its Own', 'With Construction Progress', 'With a Land Intelligence Package', 'With a Real Estate Listing', 'With Another Service', 'Not Sure'],
+  n3Views: ['One', 'Two or Three', 'Four or More', 'Not Sure'],
+  n3Often: ['One Time', 'One Time, With an Update Later', 'On a Schedule', 'Not Sure'],
+  n3Schedule: ['Weekly', 'Monthly', 'Quarterly', 'By Construction Phase', 'Something Else'],
+  n3Labels: ['Under 10', '10 to 30', 'More Than 30', 'Not Sure'],
+  n3Media: ['Photos', 'Video', 'Floor or Site Plans', 'PDFs', 'Web Pages'],
+  n3Brand: ['Our Logo and Colors', 'White Label', 'Not Sure'],
+  n3Access: ['Anyone With the Link', 'Only People With a Password', 'Not Sure'],
+  n3Extras: ['Narrated Stops', 'Contact Buttons', 'High-Resolution Stills', 'Date Comparison', 'Before and After', 'Future Floor Views'],
+};
+// Which button they pressed, in words (the source tag itself goes in the list's Source column).
+const N360_FROM = {
+  novak360: 'Novak360 page', 'novak360-tour': 'A published 360 tour', 'novak360-link': 'The form\'s own address (a tour button or a shared link)',
+  'novak360-one': 'Novak360 page, One Viewpoint', 'novak360-three': 'Novak360 page, Three Viewpoints', 'novak360-six': 'Novak360 page, Six Viewpoints',
+  'novak360-onboarding': 'Novak360 page, HR & Onboarding', 'novak360-developers': 'Novak360 page, Real Estate Developers', 'novak360-marketing': 'Novak360 page, Marketing Departments',
+  'novak360-brokers': 'Novak360 page, Commercial Brokers', 'novak360-land': 'Novak360 page, Land & Rural Realtors', 'novak360-builders': 'Novak360 page, Contractors & Owners',
+  'novak360-venues': 'Novak360 page, Venues, Resorts & Golf', 'novak360-campus': 'Novak360 page, Hospitals, Schools & Campuses', 'novak360-plants': 'Novak360 page, Plants, Quarries & Yards',
+  'novak360-cities': 'Novak360 page, Cities & Economic Development', 'novak360-meetings': 'Novak360 page, Public Meetings & Proposals',
+};
+export function novak360Lines(fd) {
+  const one = (k) => oneOf(str(fd, k, 80), N360[k]);
+  const many = (k) => N360[k].filter((v) => fd.getAll(k).map(String).includes(v)).join('; ');
+  const often = one('n3Often');
+  return [
+    ['Tour is for', many('n3Use')],
+    ['Viewpoints', one('n3Views')],
+    ['How often', often + (often === 'On a Schedule' && one('n3Schedule') ? `: ${one('n3Schedule')}` : '')],
+    ['Part of other work', one('n3With')],
+    ['Should notice', str(fd, 'n3Notice', 2000)],
+    ['Labels', one('n3Labels')],
+    ['Labels open', many('n3Media')],
+    ['Branding', one('n3Brand')],
+    ['Who can open it', one('n3Access')],
+    ['Extras to hear about', many('n3Extras')],
+  ].filter(([, v]) => v);
+}
+async function createNovak360(env, fd, request) {
+  const lead = { name: str(fd, 'name', 120), company: str(fd, 'company', 160), email: str(fd, 'email', 160), phone: str(fd, 'phone', 40), siteLocation: str(fd, 'siteLocation', 255) };
+  if (!lead.siteLocation) throw new UserError('Please add the site location.');
+  if (!lead.name) throw new UserError('Please add your name.');
+  if (!EMAIL_OK.test(lead.email)) throw new UserError('Please add a valid email.');
+  if (lead.phone && lead.phone.replace(/\D/g, '').length < 10) throw new UserError('Please add a full phone number, or leave it blank.');
+  const files = collectFiles(fd);
+  const lines = novak360Lines(fd);
+  const siteSize = oneOf(str(fd, 'siteSize'), CHOICES.SiteSize);
+  const timing = oneOf(str(fd, 'timing'), CHOICES.Timing);
+  const day = str(fd, 'targetDate', 10);
+  const targetDate = timing === 'By a specific date' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '';
+  const notes = str(fd, 'notes', 4000);
+  const source = str(fd, 'source', 40) || 'novak360-link';
+  const rows = (county, fileNote) => [
+    ['Name', lead.name], ['Company', lead.company], ['Email', lead.email], ['Phone', lead.phone], ['Site', lead.siteLocation], ['County', county], ['Site size', siteSize],
+    ...lines, ['Timing', targetDate ? `By ${new Date(`${targetDate}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' })}` : timing], ['Anything else', notes], ['Files', fileNote], ['Came from', N360_FROM[source] || source],
+  ].filter(([, v]) => v);
+  const names = files.map((f) => f.name).join(', ');
+  const host = new URL(request.url).hostname;
+  if (host !== 'novakgs.com' && host !== 'www.novakgs.com') return { ok: true, preview: true, lines: rows('', names) };
+
+  const county = await deriveCounty(lead.siteLocation);
+  const token = await getToken(env);
+  const list = await ensureList(env, token);
+  // A file that won't upload never costs the lead: the request still saves, and both the visitor and the email say so.
+  let folder = '', filesFailed = false;
+  try { folder = await storeFiles(env, token, lead.name, files); }
+  catch (err) { filesFailed = true; console.error('novak360 files failed:', err && err.message ? err.message : err); }
+  const fields = omitEmpty({
+    Title: lead.name,
+    Company: lead.company,
+    Email: lead.email,
+    Phone: lead.phone,
+    SiteLocation: lead.siteLocation,
+    County: county,
+    SiteSize: siteSize || 'Not sure',
+    Services: 'Novak360 aerial tour',
+    ServiceDetails: lines.map(([k, v]) => `${k}: ${v}`).join('\n'),
+    Timing: timing,
+    TargetDate: targetDate ? `${targetDate}T12:00:00Z` : '',
+    Notes: notes,
+    Source: source,
+    AttachmentsLink: folder,
+    Status: 'New',
+    SubmittedAt: new Date().toISOString(),
+  });
+  const item = await graph(token, 'POST', `${site(env)}/lists/${list.id}/items`, { fields });
+  if (!item.ok) throw new Error(`Item create failed (${item.status}): ${JSON.stringify(item.data)}`);
+  await sendNovak360Alert(env, token, list, lead, rows(county, filesFailed ? `Did not upload: ${names}. They were asked to email them.` : names), folder);
+  return { ok: true, ...(filesFailed ? { filesFailed: true } : {}) };
+}
+async function sendNovak360Alert(env, token, list, lead, rows, folder) {
+  const to = String(env.QUOTE_ALERT_TO || 'info@novakgs.com').trim();
+  if (!to || to.toLowerCase() === 'off') return;
+  const from = String(env.QUOTE_ALERT_FROM || 'info@novakgs.com').trim();
+  try {
+    const cell = (v) => escHtml(v).replace(/\r?\n/g, '<br>');
+    const links = [[folder, 'Open their files'], [list && list.webUrl, 'Open the quote list in SharePoint']].filter(([u]) => /^https:/.test(u || ''))
+      .map(([u, t]) => `<p><a href="${escHtml(u)}">${t}</a></p>`).join('');
+    const message = {
+      subject: `New Novak360 quote request: ${lead.name}${lead.company ? ', ' + lead.company : ''}`,
+      body: { contentType: 'HTML', content: `<p>New Novak360 quote request from novakgs.com/quote/novak360.</p><table cellpadding="4">${rows.map(([k, v]) => `<tr><td valign="top"><b>${escHtml(k)}</b></td><td>${cell(v)}</td></tr>`).join('')}</table>${links}` },
+      toRecipients: to.split(/[,;]\s*/).filter(Boolean).map((address) => ({ emailAddress: { address } })),
+      replyTo: [{ emailAddress: { address: lead.email, name: lead.name } }],
+    };
+    const res = await graph(token, 'POST', `/users/${encodeURIComponent(from)}/sendMail`, { message, saveToSentItems: false });
+    if (!res.ok) console.error('novak360 alert failed:', res.status, JSON.stringify(res.data));
+  } catch (err) {
+    console.error('novak360 alert failed:', err && err.message ? err.message : err);
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
