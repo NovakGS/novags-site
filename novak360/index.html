@@ -127,94 +127,22 @@
   .n360.is-full{position:fixed;inset:0;z-index:90;border:0;border-radius:0}
   .n3-embed{display:block;width:100%;height:min(700px,76vh);min-height:480px;border:0}
 
-  /* uses */
-  #uses,#more-uses,#with-services,.use{scroll-margin-top:130px}
-  .u-head{display:flex;flex-direction:column;gap:12px;align-items:flex-start}.u-head h2,.u-head p{margin:0}
-  .u-nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-  .pg .u-nav a{display:inline-flex;align-items:center;min-height:42px;padding:0 17px;border:1px solid var(--edge);border-radius:999px;background:var(--panel);color:var(--ink);font-size:15px;font-weight:600;text-decoration:none}
-  .pg .u-nav a:hover{border-color:var(--orange)}
-  .use{display:grid;grid-template-columns:1.08fr 1fr;gap:40px;align-items:center;margin-top:44px}
-  .use:nth-of-type(even) .u-fig{order:2}
-  .u-fig{margin:0}.u-fig figcaption{margin-top:9px;font-size:13.5px;color:var(--faint)}
-  .u-pic{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--edge);box-shadow:0 18px 44px rgba(0,0,0,.28);color:#eef1f3}
-  .u-pic img{display:block;width:100%;height:auto}
-  .u-l{position:absolute;width:0;height:0}
-  .u-l i{position:absolute;left:-1px;bottom:0;width:2px;height:var(--h);background:rgba(255,255,255,.85)}
-  .u-l i::after{content:"";position:absolute;left:-3px;bottom:-4px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--orange)}
-  .u-l b{position:absolute;bottom:calc(var(--h) - 1px);left:0;transform:translateX(-50%);white-space:nowrap;padding:4px 10px;border-radius:7px;background:rgba(8,13,20,.88);border:1px solid rgba(255,255,255,.28);border-left:3px solid var(--orange);font-size:13px;font-weight:600;line-height:1.3}
-  .u-bar,.u-pick,.u-card{position:absolute;right:12px;bottom:12px;background:rgba(8,13,20,.9);border:1px solid rgba(255,255,255,.24);border-radius:12px;font-size:14px;line-height:1.3}
-  .u-bar small,.u-pick small{display:block;font-family:"Roboto Mono",Consolas,monospace;font-size:11.5px;color:#a9c4d8}
-  .u-bar{display:flex;align-items:center;gap:12px;padding:9px 18px 9px 10px;font-weight:600}
-  .u-bar i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--orange);position:relative}
-  .u-bar i::after{content:"";position:absolute;left:13px;top:10px;border-left:11px solid #160b02;border-top:7px solid transparent;border-bottom:7px solid transparent}
-  .u-pick{display:flex;align-items:center;gap:6px;padding:8px 9px 8px 13px}.u-pick small{margin-right:4px}
-  .u-pick b{padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.24);font-size:13px;font-weight:600}.u-pick b.on{background:var(--orange);border-color:var(--orange);color:#160b02}
-  .u-card{left:12px;right:auto;border-top:3px solid var(--orange);padding:11px 14px 13px;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
-  .u-card strong{font-size:15px}.u-card span{font-size:13px;color:#c9d3dc}.u-card em{margin-top:6px;padding:5px 12px;border-radius:999px;background:var(--orange);color:#160b02;font-style:normal;font-size:13px;font-weight:700}
-  .u-txt .kicker{margin:0}.u-txt h3{margin:6px 0 10px;font-size:29px;font-weight:700;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}
-  .u-txt>p:not(.kicker){margin:0;font-size:16.5px;line-height:1.55;color:var(--muted)}
-  .u-two{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:20px 0 16px}
-  .u-two h4{margin:0 0 9px;font-family:"Roboto Mono",Consolas,monospace;font-size:12.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--label)}
-  .u-two ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-  .u-two li{position:relative;padding-left:16px;font-size:15px;line-height:1.4}
-  .u-two li::before{content:"";position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:50%;background:var(--orange)}
-  .u-txt>p.u-note{font-size:14px;color:var(--faint);margin-bottom:18px}
-
-  /* with other services */
-  .ws2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
-  .ws{display:flex;flex-direction:column;border:1px solid var(--edge);border-radius:14px;background:var(--panel);overflow:hidden}
-  .ws>img{display:block;width:100%;height:auto;aspect-ratio:21/9;object-fit:cover}
-  .ws>div{display:flex;flex-direction:column;flex:1;padding:22px 24px 24px}
-  .ws h3{margin:0 0 8px;font-size:23px;font-weight:700;line-height:1.2}.ws p{margin:0;font-size:16px;line-height:1.55;color:var(--muted)}
-  .ws-t{list-style:none;margin:20px 0 20px;padding:0 0 0 22px;position:relative;display:flex;flex-direction:column;gap:14px}
-  .ws-t::before{content:"";position:absolute;left:5px;top:9px;bottom:30px;width:2px;background:var(--edge)}
-  .ws-t li{position:relative;font-size:15.5px;line-height:1.45}.ws-t li::before{content:"";position:absolute;left:-22px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--panel-solid);border:3px solid var(--orange);box-sizing:border-box}
-  .ws-t b{display:block;font-weight:600}.ws-t span{color:var(--muted)}
-  .pg .ws .go{margin-top:auto;color:var(--orange);font-weight:600;font-size:15px;text-decoration:none}
-  html[data-theme="light"] .pg .ws .go{color:#b4520c}
-
   /* who it's for */
-  .svc-who .intro{text-wrap:balance}
+  #uses{scroll-margin-top:130px}
   .wrows{list-style:none;margin:6px 0 0;padding:0;width:100%;text-align:left;border:1px solid var(--edge);border-radius:14px;background:var(--panel);overflow:hidden}
-  .wrows li{display:grid;grid-template-columns:215px 250px 1fr;gap:8px 28px;align-items:center;padding:19px 24px}
+  .wrows li{display:grid;grid-template-columns:225px 300px 1fr;gap:8px 28px;align-items:center;padding:14px 24px}
   .wrows li+li{border-top:1px solid var(--edge)}
   .wrows h3{margin:0;font-size:17px;font-weight:600;line-height:1.3}
   .wrows p{margin:0;font-size:15.5px;line-height:1.5;color:var(--muted)}
   .wrows .wq{color:var(--orange);font-weight:600;line-height:1.35;text-wrap:balance}
-  html[data-theme="light"] .wrows .wq,html[data-theme="light"] .pk-s{color:#b4520c}
+  html[data-theme="light"] .wrows .wq{color:#b4520c}
   .one-q{width:100%;margin-top:22px;display:flex;justify-content:center}.one-q svg{width:18px;height:18px}
 
-  /* what a client gets */
-  .ic{flex:none;width:26px;height:26px;color:var(--orange)}
-  .fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .fcol{padding:20px 22px 22px;border:1px solid var(--edge);border-top:3px solid var(--orange);border-radius:12px;background:var(--panel)}
-  .fcol h3{margin:0 0 14px;font-family:"Roboto Mono",Consolas,monospace;font-size:13px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--label)}
-  .fcol ul,.alist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:18px}
-  .fcol li,.alist li{display:flex;gap:14px}
-  .fcol h4,.alist h3{margin:1px 0 3px;font-size:17px;font-weight:600;line-height:1.3}
-  .fcol p,.alist p{margin:0;font-size:15px;line-height:1.5;color:var(--muted)}
-
-  .pg>.apart{display:grid;grid-template-columns:1fr 1.05fr;gap:44px;align-items:center}
-  .apart h2{margin:8px 0 22px}.apart .note{margin-top:18px}
-
-  /* packages */
-  .draft{display:inline-block;margin-left:10px;padding:4px 10px;border-radius:999px;background:#ffd23e;color:#221a00;font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:none;vertical-align:1px}
-  .packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .pack{display:flex;flex-direction:column;padding:22px;border:1px solid var(--edge);border-radius:14px;background:var(--panel)}
-  .pk-n{display:flex;gap:6px;margin:0 0 14px;height:14px}.pk-n i{width:14px;height:14px;border-radius:50%;background:var(--orange)}
-  .pack h3{margin:0;font-size:23px;font-weight:700;line-height:1.2}
-  .pk-s{margin:4px 0 0;font-size:15.5px;font-weight:600;color:var(--orange)}
-  .pk-d{margin:10px 0 0;font-size:15px;line-height:1.5;color:var(--muted)}
-  .pack ul{list-style:none;margin:16px 0 0;padding:16px 0 0;border-top:1px solid var(--edge);display:flex;flex-direction:column;gap:9px}
-  .pack li{display:flex;gap:10px;font-size:15px;line-height:1.4}.pack li svg{flex:none;width:17px;height:17px;margin-top:2px;color:var(--orange)}
-  .cards.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .opts{margin:4px 0 0;font-size:15.5px;line-height:1.55;color:var(--muted)}.opts b{color:var(--ink);font-weight:600}
 
   @media (max-width:1000px){
     .pg>.hero3s{grid-template-columns:1fr}
     .wrows li{grid-template-columns:1fr 1.4fr}.wrows li>h3{grid-column:1}.wrows li>.wq{grid-column:1;grid-row:2}.wrows li>p:not(.wq){grid-column:2;grid-row:1/3}
-    .fgrid,.packs,.pg>.apart,.use,.ws2{grid-template-columns:1fr}
-    .use{gap:22px}.use:nth-of-type(even) .u-fig{order:0}.cards.ws3{grid-template-columns:1fr 1fr}
-    .cards.four{grid-template-columns:repeat(2,minmax(0,1fr))}
     .n3-views{grid-auto-columns:minmax(178px,1fr);overflow-x:auto;scrollbar-width:none}.n3-views::-webkit-scrollbar{display:none}
   }
   @media (max-width:640px){
@@ -231,9 +159,7 @@
     .n3-tools{left:10px;right:10px;bottom:10px;gap:6px}.n360 .n3-t{padding:0 12px;font-size:13px}
     .n3-card{left:10px;bottom:60px;width:calc(100% - 20px)}
     .wrows li{grid-template-columns:1fr;padding:18px;gap:6px}.wrows li>h3,.wrows li>.wq,.wrows li>p:not(.wq){grid-column:1;grid-row:auto}
-    .cards.ws3{grid-template-columns:1fr}#uses,#more-uses,#with-services,.use{scroll-margin-top:200px}
-    .u-two{grid-template-columns:1fr;gap:18px}.u-txt h3{font-size:25px}.u-l b{font-size:11.5px;padding:3px 7px}.u-l i{height:calc(var(--h)*.7)}.u-l b{bottom:calc(var(--h)*.7 - 1px)}
-    .u-bar,.u-pick,.u-card{font-size:12.5px;right:8px;bottom:8px}.u-card{left:8px;right:auto;padding:8px 11px 9px}.u-card span:not(em){display:none}.u-bar i{width:28px;height:28px}.u-bar i::after{left:11px;top:8px;border-left-width:9px;border-top-width:6px;border-bottom-width:6px}
+    #uses{scroll-margin-top:200px}
   }
   @media (max-width:375px){.hero3s .h1-sub{font-size:20px;margin-top:-31px}}
 </style>
@@ -309,118 +235,35 @@
       </div>
   </div>
 
-<section class="uses" id="uses" aria-labelledby="us-h">
-<div class="u-head"><p class="kicker">Who It&rsquo;s For</p>
+<section class="svc-who" id="uses" aria-labelledby="us-h">
+<p class="kicker">Who It&rsquo;s For</p>
 <h2 id="us-h">Built Around What You Need to Show</h2>
-<p class="lede">What gets captured, what gets labeled, and who gets the link all depend on the job. Here are three common uses, with construction progress and more below.</p>
-<nav class="u-nav" aria-label="Uses"><a href="#onboarding">HR &amp; Onboarding</a><a href="#developers">Developers</a><a href="#marketing">Marketing</a><a href="#more-uses">More Uses</a><a href="#with-services">With Other Services</a></nav></div>
-<article class="use" id="onboarding" aria-labelledby="onboarding-h">
-<figure class="u-fig"><div class="u-pic"><img src="/novak360/uses/onboarding.webp" width="1200" height="760" loading="lazy" decoding="async" alt="Aerial 360 view of a sample site with visitor check-in, employee parking, muster point, and deliveries labeled"><div aria-hidden="true"><span class="u-l" style="left:35%;top:37%;--h:44px"><i></i><b>Visitor Check-In</b></span><span class="u-l" style="left:59%;top:43%;--h:24px"><i></i><b>Employee Parking</b></span><span class="u-l" style="left:15%;top:58%;--h:26px"><i></i><b>Muster Point</b></span><span class="u-l" style="left:33%;top:77%;--h:26px"><i></i><b>Deliveries</b></span><span class="u-bar"><i></i><span><small>Stop 2 of 6</small>Employee Parking</span></span></div></div><figcaption>Sample view from the placeholder scene, not a real site.</figcaption></figure>
-<div class="u-txt"><p class="kicker">HR &amp; Onboarding</p><h3 id="onboarding-h">Know the Site Before the First Day</h3><p>New hires open one link and see where to park, which door to use, and where to check in. The same tour works for contractors, temporary staff, and visitors.</p>
-<div class="u-two"><div><h4>What Goes In</h4><ul><li>Employee and visitor parking</li><li>Entrances, check-in, and badge points</li><li>Buildings named by department</li><li>Muster points, delivery routes, and restricted areas</li></ul></div><div><h4>Where It Gets Used</h4><ul><li>Offer letters and first-week emails</li><li>Careers pages and recruiting events</li><li>Contractor and visitor orientation</li></ul></div></div>
-<p class="u-note">Supports orientation. It does not replace required safety training.</p></div></article><article class="use" id="developers" aria-labelledby="developers-h">
-<figure class="u-fig"><div class="u-pic"><img src="/novak360/uses/developers.webp" width="1200" height="760" loading="lazy" decoding="async" alt="Aerial 360 view of a sample development with three phases and a clubhouse labeled, and a floor picker"><div aria-hidden="true"><span class="u-l" style="left:41%;top:50%;--h:30px"><i></i><b>Phase One</b></span><span class="u-l" style="left:58%;top:62%;--h:20px"><i></i><b>Phase Two</b></span><span class="u-l" style="left:66%;top:42%;--h:44px"><i></i><b>Phase Three</b></span><span class="u-l" style="left:16%;top:77%;--h:30px"><i></i><b>Clubhouse</b></span><span class="u-pick"><small>View From</small><b class="on">Site</b><b>Floor 2</b><b>Floor 4</b></span></div></div><figcaption>Sample view from the placeholder scene, not a real site.</figcaption></figure>
-<div class="u-txt"><p class="kicker">Real Estate Developers</p><h3 id="developers-h">See the Project in Its Place</h3><p>A site plan is hard to picture for anyone who does not read them every day. A 360 view sets the project on the land, with the road, the neighbors, and the view around it. It can be flown again as each phase goes up.</p>
-<div class="u-two"><div><h4>What Goes In</h4><ul><li>Building footprints, phases, and lot numbers</li><li>Road access, utilities, and nearby amenities</li><li>Views flown at planned floor heights</li><li>Site plans and renderings behind the labels</li></ul></div><div><h4>Where It Gets Used</h4><ul><li>Investor and lender packets</li><li>Pre-leasing and lot sales</li><li>City, neighborhood, and design meetings</li></ul></div></div>
-<p class="u-note">Footprints and floor heights come from the plans the developer supplies.</p></div></article><article class="use" id="marketing" aria-labelledby="marketing-h">
-<figure class="u-fig"><div class="u-pic"><img src="/novak360/uses/marketing.webp" width="1200" height="760" loading="lazy" decoding="async" alt="Aerial 360 view of a sample campus with the headquarters, front entrance, and walking trail labeled, and a visit card open"><div aria-hidden="true"><span class="u-l" style="left:20%;top:46%;--h:26px"><i></i><b>Headquarters</b></span><span class="u-l" style="left:51%;top:38%;--h:24px"><i></i><b>Front Entrance</b></span><span class="u-l" style="left:66%;top:56%;--h:24px"><i></i><b>Walking Trail</b></span><span class="u-card"><strong>Headquarters</strong><span>Photos, hours, and directions.</span><em>Book a Visit</em></span></div></div><figcaption>Sample view from the placeholder scene, not a real site.</figcaption></figure>
-<div class="u-txt"><p class="kicker">Marketing Departments</p><h3 id="marketing-h">One Flight, Many Places to Use It</h3><p>A 360 view lets a customer look around a facility, campus, or destination at their own pace. The same flight also supplies still images for print and social media.</p>
-<div class="u-two"><div><h4>What Goes In</h4><ul><li>Photos, video, and documents behind the labels</li><li>A logo and colors that match the brand</li><li>Call, text, email, or booking buttons</li><li>Visitor counts and the spots people open most</li></ul></div><div><h4>Where It Gets Used</h4><ul><li>Websites and campaign landing pages</li><li>Trade show screens, and QR codes on print</li><li>Event, sponsor, and grand opening promotion</li></ul></div></div>
-<p class="u-note">Two dates can also be paired to show a facility before and after an expansion.</p></div></article>
-</section>
-
-<section class="svc-who" id="more-uses" aria-labelledby="who-h">
-<p class="kicker">More Uses</p>
-<h2 id="who-h">The Question Each Viewer Asks First</h2>
-<p class="intro">A still photo shows one side. A 360 view lets each person turn to the part they care about and read what it is.</p>
-<ul class="wrows"><li><h3>Commercial Brokers</h3><p class="wq">Where Does It Sit, and What Is Around It?</p><p>Frontage, access, neighbors, and parcel lines labeled in the view, sent as one link with the offering.</p></li><li><h3>Land &amp; Rural Realtors</h3><p class="wq">How Much of That Is Included?</p><p>Parcel lines, trails, water, and the neighbors in one view, for buyers who live hours away.</p></li><li><h3>Contractors &amp; Owners</h3><p class="wq">What Changed Since the Last Visit?</p><p>Progress photos and 360 views from the same spots on every visit, with two dates compared side by side.</p></li><li><h3>Venues, Resorts &amp; Golf</h3><p class="wq">What Is It Like to Be There?</p><p>Entrances, parking, lodging, and event space linked in one tour, with photos behind the labels and a booking button.</p></li><li><h3>Hospitals, Schools &amp; Campuses</h3><p class="wq">Where Do Visitors Park, and Which Door Is It?</p><p>Parking, entrances, and drop-off points labeled ahead of a first appointment, a campus visit, or an event.</p></li><li><h3>Plants, Quarries &amp; Yards</h3><p class="wq">Where Does a Driver or Contractor Go First?</p><p>Gates, scales, docks, one-way routes, and restricted areas, sent before the truck arrives.</p></li><li><h3>Cities &amp; Economic Development</h3><p class="wq">Which Sites Are Ready for a Business?</p><p>Open lots, utilities, roads, and nearby employers labeled for site selectors who may never visit in the first round.</p></li><li><h3>Public Meetings &amp; Proposals</h3><p class="wq">What Would It Look Like From the Road?</p><p>The ground as it is today, with the proposed footprint and the nearest homes and roads labeled for everyone to see.</p></li></ul>
+<ul class="wrows"><li id="developers"><h3>Real Estate Developers</h3><p class="wq">How Does the Project Fit the Land?</p><p>Phases, lot numbers, and road access in place, flown again as each phase goes up.</p></li><li id="builders"><h3>Contractors &amp; Owners</h3><p class="wq">What Changed Since the Last Visit?</p><p><a href="/construction-progress/">Progress photos</a> and 360 views from the same spots, with two dates side by side.</p></li><li id="onboarding"><h3>HR, Schools &amp; Hospitals</h3><p class="wq">Where Do I Park, and Which Door Is It?</p><p>Parking, entrances, and check-in, sent before a first day or a first visit.</p></li><li id="marketing"><h3>Marketing, Venues &amp; Resorts</h3><p class="wq">What Is It Like to Be There?</p><p>Entrances, lodging, and event space in one tour, with photos and a booking button.</p></li><li id="brokers"><h3>Brokers &amp; Land Realtors</h3><p class="wq">What Is Included, and What Is Around It?</p><p>Parcel lines, access, water, and neighbors, sent with the listing.</p></li><li id="plants"><h3>Plants, Quarries &amp; Yards</h3><p class="wq">Where Does a Driver Go First?</p><p>Gates, scales, docks, and restricted areas, sent before the truck arrives.</p></li><li id="cities"><h3>Cities &amp; Public Meetings</h3><p class="wq">What Would It Look Like Here?</p><p>Open lots, utilities, and the proposed footprint, with the nearest homes and roads.</p></li></ul>
 <div class="one-q"><a class="btn" href="/quote/novak360/#src=novak360">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-</section>
-
-<section id="with-services" aria-labelledby="ws-h">
-<p class="kicker">With Other Services</p>
-<h2 id="ws-h">Added to Work Already Being Flown</h2>
-<p class="lede">Novak360 can be ordered on its own. It can also be added to another Novak|GS service, and often captured on the same trip.</p>
-<div class="ws2">
-<article class="ws"><img src="/img/home/map-progress.webp" srcset="/img/home/map-progress-720.webp 720w, /img/home/map-progress.webp 960w" sizes="(max-width: 1000px) 92vw, 560px" width="960" height="720" loading="lazy" decoding="async" alt="Progress photo of an apartment build taken from a repeat vantage point">
-<div><h3>Construction Progress</h3><p>Repeat progress photos and orthomosaics show what was built. A 360 view from the same saved spots lets an owner or lender look around the whole site on that date.</p>
-<ol class="ws-t"><li><b>First Visit</b><span>Viewpoints and heights are picked and saved.</span></li><li><b>Each Scheduled Visit</b><span>The same spots are flown weekly, monthly, or by phase.</span></li><li><b>Between Visits</b><span>Two dates open side by side and turn together.</span></li><li><b>At Closeout</b><span>The dated views stay with the before-and-after record.</span></li></ol>
-<a class="go" href="/construction-progress/">See Construction Progress &rarr;</a></div></article>
-<article class="ws"><img src="/img/home/map-contours.webp" srcset="/img/home/map-contours-720.webp 720w, /img/home/map-contours.webp 1200w" sizes="(max-width: 1000px) 92vw, 560px" width="1200" height="900" loading="lazy" decoding="async" alt="Aerial map of a property with contour lines drawn over the ground">
-<div><h3>Land Intelligence Packages</h3><p>The interactive map shows a property from above, layer by layer. A 360 view puts a buyer over the same ground, looking out at the woods, the fields, and the neighbors.</p>
-<ol class="ws-t"><li><b>Start With the Map</b><span>Viewpoints are picked where the map shows something worth seeing.</span></li><li><b>Match the Labels</b><span>Parcel lines, water, trails, and access carry the same names in both.</span></li><li><b>Share Them Together</b><span>The map answers what is there. The 360 view answers what it looks like from there.</span></li><li><b>Any of the Four</b><span>Novak360 can be added to &lsquo;See&rsquo;, &lsquo;Read&rsquo;, &lsquo;Know&rsquo;, or &lsquo;Experience&rsquo; the Land Package.</span></li></ol>
-<a class="go" href="/land-intelligence/">See Land Intelligence &rarr;</a></div></article>
-</div>
-<div class="cards three ws3">
-<a class="card" href="/real-estate/"><strong>Real Estate Listing Packages</strong><span>A labeled 360 view beside the listing photos, for buyers comparing properties from out of town.</span><span class="go">See Listing Packages &rarr;</span></a>
-<a class="card" href="/3d-models/"><strong>3D Models &amp; Fly-Thrus</strong><span>A fly-thru follows a set path. A 360 view lets the viewer stop and choose where to look.</span><span class="go">See 3D Models &amp; Fly-Thrus &rarr;</span></a>
-<a class="card" href="/volumetrics/"><strong>Stockpile Volumes</strong><span>A dated view of the whole yard beside the measured piles, for managers who were not there that day.</span><span class="go">See Stockpile Volumes &rarr;</span></a>
-<a class="card" href="/visual-inspections/"><strong>Visual Inspections</strong><span>Close-ups show the detail. A 360 view shows the structure, the access, and what surrounds it.</span><span class="go">See Visual Inspections &rarr;</span></a>
-<a class="card" href="/aerial-photos-video/"><strong>Aerial Photos &amp; Video</strong><span>Stills and video for the campaign, and a 360 view for the website, planned as one visit.</span><span class="go">See Aerial Photos &amp; Video &rarr;</span></a>
-<a class="card" href="/white-label/"><strong>White-Label Work</strong><span>360 views and progress photos for agencies, engineers, and other drone companies, under their name with no Novak|GS branding.</span><span class="go">See White-Label Capture &rarr;</span></a>
-</div>
 </section>
 
 <section aria-labelledby="inc-h">
-<p class="kicker">What a Client Gets</p>
+<p class="kicker">What You Get</p>
 <h2 id="inc-h">Finished and Ready to Send</h2>
-<div class="fgrid">
-<div class="fcol"><h3>In the View</h3><ul><li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg><div><h4>Labels</h4><p>Roads, utilities, neighbors, and amenities named where they sit, with a switch to hide them.</p></div></li><li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l5-4 3.5 3 3-2.5 4.5 3.5"/></svg><div><h4>Clickable Spots</h4><p>A label can open a photo, video, floor plan, PDF, or web page.</p></div></li><li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6.5" r="2.6"/><circle cx="18" cy="17.5" r="2.6"/><path d="M8.4 11l7.2-3.3M8.4 13l7.2 3.3"/></svg><div><h4>Linked Viewpoints</h4><p>Move between spots by marker, menu, or small map, still facing the same way.</p></div></li></ul></div>
-<div class="fcol"><h3>Around the View</h3><ul><li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16M4 7.5v10a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5v-10L18 4H6z"/><path d="M9 11.5a3 3 0 0 0 6 0"/></svg><div><h4>Client Branding</h4><p>A client&rsquo;s logo and colors, or a version with no Novak|GS branding.</p></div></li><li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15M12.5 9h5M12.5 12.5h5"/></svg><div><h4>Welcome Screen &amp; Menu</h4><p>A short introduction, then photos, plans, and documents in one pop-out menu.</p></div></li><li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 16.4v2.6a1.8 1.8 0 0 1-2 1.8A17 17 0 0 1 3.2 5.5 1.8 1.8 0 0 1 5 3.5h2.6a1.7 1.7 0 0 1 1.7 1.5l.6 2.4-1.9 1.9a14 14 0 0 0 6.7 6.7l1.9-1.9 2.4.6a1.7 1.7 0 0 1 1.5 1.7z"/></svg><div><h4>Contact Buttons</h4><p>Call, Text, Email, or Book. On a desktop, Call and Text show a QR code to scan with a phone.</p></div></li></ul></div>
-<div class="fcol"><h3>Behind the Link</h3><ul><li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5 12 3.5l4 4"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg><div><h4>One Link and an Embed Code</h4><p>Send it in an email, print it as a QR code, or place it on a website.</p></div></li><li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><div><h4>Hosting &amp; Password</h4><p>Hosted by Novak|GS, open to anyone with the link or behind a password.</p></div></li><li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/></svg><div><h4>Visitor Activity</h4><p>How many visits, from what kind of device, and which spots were opened.</p></div></li></ul></div>
-</div>
-</section>
-
-<section class="apart" aria-labelledby="ap-h">
-<figure class="svc-media"><img src="/img/home/map-li-intel.webp" srcset="/img/home/map-li-intel-720.webp 720w, /img/home/map-li-intel.webp 1200w" sizes="(max-width: 960px) 92vw, 500px" width="1200" height="900" loading="lazy" decoding="async" alt="Overhead map of a wooded property with contour lines, drainage paths, and terrain features drawn on the ground"><span class="tag">Mapping</span><figcaption>A Land Intelligence map by Novak|GS, seen from overhead. Novak360 brings the same kind of ground data into the 360 view.</figcaption></figure>
-<div>
-<p class="kicker">What Sets It Apart</p>
-<h2 id="ap-h">Built on Mapping, Not Only a Camera</h2>
-<ul class="alist">
-<li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l7-4 9 3-2 11-9 2.5z"/><circle cx="4" cy="8" r="1.3"/><circle cx="11" cy="4" r="1.3"/><circle cx="20" cy="7" r="1.3"/></svg><div><h3>Parcel Lines in the View</h3><p>Drawn from public parcel records or a supplied boundary, and placed using the drone&rsquo;s position, height, and heading.</p></div></li>
-<li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c4-1 4-8 9-8s5 6 9 7"/><path d="M3 21c5-1 5-6 9-6s5 4 9 5M7 9c1.5-3 3-4 5-4s3.5 1 5 3.5"/></svg><div><h3>Terrain Under the Trees</h3><p>Contours or shaded relief from elevation data, for land where the shape of the ground is part of the decision.</p></div></li>
-<li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16.5 16.5 4 20 7.5 7.5 20z"/><path d="M8 12.5l1.8 1.8M11 9.5l1.8 1.8M14 6.5l1.8 1.8"/></svg><div><h3>Approximate Distances</h3><p>Measure between two points on the ground, in feet, where the site data supports it.</p></div></li>
-</ul>
-<p class="note">For orientation and planning. Not a land survey.</p>
-</div>
-</section>
-
-<section aria-labelledby="pk-h" id="packages">
-<p class="kicker">Packages <span class="draft">Draft, Not Final</span></p>
-<h2 id="pk-h">Sized by How Many Places There Are to Stand</h2>
-<p class="lede">Each one can be ordered on its own. A quote confirms the viewpoints, labels, and options for the site.</p>
-<div class="packs"><div class="pack"><p class="pk-n" aria-hidden="true"><i></i></p><h3>One Viewpoint</h3><p class="pk-s">One Spot, Every Direction</p><p class="pk-d">A compact site, a single building, or a listing where one height tells the story.</p><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>One aerial 360 viewpoint</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Up to 10 labels</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Your logo and colors</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>One link and an embed code</li></ul></div><div class="pack"><p class="pk-n" aria-hidden="true"><i></i><i></i><i></i></p><h3>Three Viewpoints</h3><p class="pk-s">A Site With More Than One Side</p><p class="pk-d">Larger parcels and sites where the entrance, the building area, and the back corner each matter.</p><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Three linked viewpoints</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Up to 30 labels that open photos or details</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Small map and compass</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Your logo and colors</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>One link and an embed code</li></ul></div><div class="pack"><p class="pk-n" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></p><h3>Six Viewpoints</h3><p class="pk-s">A Full Walk Around the Property</p><p class="pk-d">Venues, resorts, business parks, and large tracts with several places to stand.</p><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Six linked viewpoints</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Up to 50 labels that open photos or details</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Small map and compass</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Welcome screen and pop-out menu</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Your logo and colors</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>One link and an embed code</li></ul></div></div>
-<div class="one-q"><a class="btn" href="/quote/novak360/#src=novak360">Request a Quote <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-</section>
-
-<section aria-labelledby="opt-h">
-<p class="kicker">Options by Project</p>
-<h2 id="opt-h">Extras for a Specific Question</h2>
-<div class="cards three">
-<div class="card"><strong>Narrated Stops</strong><span>A guided route with a short spoken introduction at each stop, for onboarding and visitor tours.</span></div>
-<div class="card"><strong>Date Comparison</strong><span>Two dates from the same spot, turning and zooming together.</span></div>
-<div class="card"><strong>Future Floor Views</strong><span>Several heights over one footprint, picked by floor and labeled in feet.</span></div>
-<div class="card"><strong>Before and After</strong><span>The real view against a supplied rendering of the finished project.</span></div>
-<div class="card"><strong>High-Resolution Stills</strong><span>Any angle from a 360 view saved as a labeled or clean image for print.</span></div>
-<div class="card"><strong>Refresh Flights</strong><span>The same viewpoints flown again when a building, a season, or a site plan changes.</span></div>
-</div>
+<div class="cards three"><div class="card"><strong>Labels That Open</strong><span>Roads, buildings, and neighbors named where they sit. A label can open a photo, video, plan, or web page.</span></div><div class="card"><strong>Parcel Lines &amp; Terrain</strong><span>Boundaries, contours, and approximate distances drawn in the view. Not a land survey.</span></div><div class="card"><strong>One Link</strong><span>Email it, print it as a QR code, or place it on a website. Open to anyone or behind a password.</span></div><div class="card"><strong>Client Branding</strong><span>Your logo and colors, or <a href="/white-label/">no Novak|GS branding</a> at all.</span></div><div class="card"><strong>Contact Buttons</strong><span>Call, Text, Email, or Book, right from the view.</span></div><div class="card"><strong>Visitor Activity</strong><span>How many visits, and which spots people opened.</span></div></div>
+<p class="opts"><b>Options by Project:</b> narrated stops, two dates compared, future floor heights, before and after, high-resolution stills, and refresh flights.</p>
 </section>
 
 <section aria-labelledby="how-h">
 <p class="kicker">How It Works</p>
 <h2 id="how-h">Four Steps From Address to Link</h2>
 <ol class="steps">
-<li><strong>Share the Site</strong><span>Send the address, the boundary if there is one, and what people should see.</span></li>
-<li><strong>Plan the Viewpoints</strong><span>Spots and heights are picked from maps, and airspace is checked before anything is scheduled.</span></li>
-<li><strong>Fly and Build</strong><span>An FAA Part 107 certified operator captures each view, then labels, lines, and branding are added.</span></li>
-<li><strong>Review and Send</strong><span>A private link comes first for corrections. Then the final link and embed code are ready to use.</span></li>
+<li><strong>Share the Site</strong><span>Send the address and what people should see.</span></li>
+<li><strong>Plan the Viewpoints</strong><span>Spots and heights are picked, and airspace is checked.</span></li>
+<li><strong>Fly and Build</strong><span>An FAA Part 107 certified operator flies it, then labels and branding go on.</span></li>
+<li><strong>Review and Send</strong><span>A private link comes first for corrections, then the final one.</span></li>
 </ol>
 </section>
 
 <section aria-labelledby="faq-h">
 <p class="kicker">Questions</p>
 <h2 id="faq-h">Before You Request a Quote</h2>
-<div class="faq"><details><summary>Do Viewers Need an App or an Account?</summary><p>No. A 360 view opens in the web browser on a phone, tablet, or desktop from one link.</p></details><details><summary>Is It Only for 360 Tours?</summary><p>No. The same flights can also bring back progress photos from fixed spots and stills for print. The quote is built around what the site needs.</p></details><details><summary>Does It Have to Be Part of a Larger Package?</summary><p>No. Novak360 can be ordered on its own, or added to progress photos, a listing package, or a <a href="/land-intelligence/">Land Intelligence Package</a>.</p></details><details><summary>Can It Replace a Safety Orientation?</summary><p>No. It can help new hires and contractors learn the layout before they arrive, but required safety training stays with the employer.</p></details><details><summary>Can It Show the Inside of a Building?</summary><p>The 360 views are captured outdoors, from the air. Interior photos a client supplies can open from the labels.</p></details><details><summary>Can an Internal View Stay Private?</summary><p>Yes. A 360 view can sit behind a password, which suits employee, contractor, and tenant material that should not be public.</p></details><details><summary>Can It Go on a Client&rsquo;s Own Website?</summary><p>Yes. Each 360 view comes with a link and an embed code that a web developer can paste into a page.</p></details><details><summary>Can It Carry a Client&rsquo;s Brand Instead of Novak|GS?</summary><p>Yes. The views carry the client&rsquo;s logo and colors, and can be delivered with no Novak|GS branding.</p></details><details><summary>How Many Viewpoints Does a Site Need?</summary><p>One well-placed viewpoint covers many compact sites. Trees, buildings, hills, and distance are the usual reasons to add more, and the quote says how many are recommended and why.</p></details><details><summary>Are the Parcel Lines and Measurements a Survey?</summary><p>No. Parcel lines come from public records or a boundary file the client supplies, and measurements in the view are approximate. They are for orientation and planning, and are not a land survey.</p></details><details><summary>How High Can the Views Be Flown?</summary><p>Most work stays at or below 400 feet above the ground under FAA Part 107. Airspace near an airport may need an authorization first, and that is checked before a flight is scheduled.</p></details><details><summary>How Long Does It Stay Online?</summary><p>The hosting term is stated in the quote before any work starts, along with what it takes to extend it.</p></details><details><summary>What Goes Into the Price?</summary><p>The number of viewpoints, the labels and media to add, the location, and whether the site is flown once or on a schedule. The quote lists what is included before anything is flown.</p></details></div>
+<div class="faq"><details><summary>Do Viewers Need an App or an Account?</summary><p>No. It opens in the web browser on a phone, tablet, or desktop from one link.</p></details><details><summary>Can It Be Added to Other Work?</summary><p>Yes. Novak360 can be ordered on its own, or added to <a href="/construction-progress/">Construction Progress</a>, a <a href="/real-estate/">Real Estate Listing Package</a>, or a <a href="/land-intelligence/">Land Intelligence Package</a>, often on the same trip.</p></details><details><summary>Can It Show the Inside of a Building?</summary><p>The 360 views are captured outdoors, from the air. Interior photos a client supplies can open from the labels.</p></details><details><summary>Can It Replace a Safety Orientation?</summary><p>No. It can help new hires and contractors learn the layout before they arrive, but required safety training stays with the employer.</p></details><details><summary>What Goes Into the Price?</summary><p>The number of viewpoints the site needs, the labels and media to add, the location, and whether the site is flown once or on a schedule. The quote lists what is included, and how long it stays online, before anything is flown.</p></details></div>
 </section>
 
 <div class="cta"><div><h2>Have a Site in Mind?</h2><p>Share the address and what people should see. A reply comes within one business day.</p></div><div class="btn-row">
