@@ -1428,7 +1428,9 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     if (!admin && !(who && who.mode && who.mode.test)) waitUntil(logEvents(env, request, job, sid, [['download', s.pdf]]));
     return new Response(request.method === 'HEAD' ? null : obj.body, { status: 200, headers: h });
   }
-  if (rest.some((p) => p.startsWith('_') || p.startsWith('.') || p === '..')) return plain(404, 'Not found.');
+  // private names, checked as decoded, the way the file is looked up below (functions/listings does the same)
+  const isPrivate = (p) => { try { return decodeURIComponent(p).split('/').some((x) => x.startsWith('_') || x.startsWith('.')); } catch { return true; } };
+  if (rest.some(isPrivate)) return plain(404, 'Not found.');
   const agentLine = AGENT_PORTALS[job] ? loginLink(base, env, request) : '';
 
   if (request.method === 'POST') {
