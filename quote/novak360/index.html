@@ -25,9 +25,9 @@
 <meta property="og:title" content="Request a Novak360 Quote | Novak Geospatial Solutions">
 <meta property="og:description" content="Request a quote for a Novak360 tour, an aerial 360 view of a site with the roads, buildings, and neighbors labeled. Share the site, the purpose, and what a viewer should see.">
 <meta property="og:url" content="https://novakgs.com/quote/novak360/">
-<meta property="og:image" content="https://novakgs.com/novak360/og.jpg?v=2">
+<meta property="og:image" content="https://novakgs.com/novak360/og.jpg?v=3">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://novakgs.com/novak360/og.jpg?v=2">
+<meta name="twitter:image" content="https://novakgs.com/novak360/og.jpg?v=3">
 <meta name="description" content="Request a quote for a Novak360 tour, an aerial 360 view of a site with the roads, buildings, and neighbors labeled. Share the site, the purpose, and what a viewer should see.">
 <style>
   :root {
@@ -137,8 +137,17 @@
   html[data-theme="dark"] .sw.off, html[data-theme="dark"] .slot.off { background: rgba(255,255,255,.06); }
   html[data-theme="dark"] .sw.past, html[data-theme="dark"] .slot.past { background: repeating-linear-gradient(135deg, rgba(255,255,255,.08) 0 3px, transparent 3px 6px); }
   /* Novak360 form */
+  /* the dark moving contours sit behind the whole page, in the light and the dark theme (Gregg, Dec 24 2026) */
+  html, body, html[data-theme="dark"] body { background: #0a0d12; }
+  /* taller than the screen, so the map's soft dark edge falls off-screen and the lines show evenly from top to bottom */
+  #ground { position: fixed; top: -10vh; left: 0; width: 100%; height: 130vh; z-index: 0; pointer-events: none; }
+  header { position: relative; z-index: 1; background: none; }
+  footer { position: relative; z-index: 1; color: #a9b3bd; }
+  footer a { color: #c9d0d7; }
+  footer a:hover { color: #fff; }
+  html[data-theme="dark"] main form, html[data-theme="dark"] .done { border: 1px solid rgba(255, 255, 255, .1); }
   header { padding-top: 24px; }
-  .n3-logo { display: block; width: min(300px, 74vw); height: auto; margin: 12px auto 0; filter: drop-shadow(0 0 10px rgba(130, 175, 215, .24)); }
+  .n3-logo { display: block; width: min(300px, 74vw); height: auto; margin: 12px auto 0; filter: drop-shadow(0 0 1px #dfeaf3) drop-shadow(0 0 1px rgba(223,234,243,.8)) drop-shadow(0 0 16px rgba(190,214,234,.45)); }
   .back { display: inline-block; margin-top: 14px; color: #c9d0d7; font-size: 14px; }
   .back:hover { color: #fff; }
   fieldset { padding: 24px 0 22px; }
@@ -192,6 +201,7 @@
 <script src="/contact-qr.js?v=1" defer></script>
 </head>
 <body>
+<div id="ground" data-topo="band" data-topo-style="fine" aria-hidden="true"></div>
 <div class="band" role="banner" data-topo="band" data-topo-style="fine">
   <div class="band-row">
     <a class="band-logo" href="/" aria-label="Novak Geospatial Solutions home"><picture><source data-keep-logo srcset="/logo-header.webp" type="image/webp"><img data-keep-logo src="/logo-header.png" alt="Novak Geospatial Solutions" width="376" height="174"></picture></a>
@@ -209,10 +219,10 @@
     </div>
   </div>
 </div>
-<header data-topo="band" data-topo-style="fine">
+<header>
   <p class="rather" style="margin-top:0">Rather text? <a data-cta="quote" href="sms:+16088200224">Text us.</a></p>
-  <img class="n3-logo" src="/novak360/logo-640.webp" width="640" height="230" alt="Novak360">
-  <h1>Request a Novak360 Quote</h1>
+  <img class="n3-logo" src="/novak360/logo-navy-640.webp" width="640" height="230" alt="Novak360">
+  <h1>Request a Quote</h1>
   <p>Tell us about the site and what the tour needs to do. Only the location, your name, and your email are required.</p>
   <a class="back" href="/novak360/">See What Novak360 Is</a>
 </header>
