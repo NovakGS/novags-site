@@ -24,3 +24,5 @@
 /samples/inspection/ /samples/inspections/ 301
 /sample /samples/ 301
 /sample/ /samples/ 301
+/quote/novak360 /quote/?path=photos&svc=novak360&src=novak360-tour 302
+/quote/novak360/ /quote/?path=photos&svc=novak360&src=novak360-tour 302
