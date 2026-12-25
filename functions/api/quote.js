@@ -693,7 +693,7 @@ async function createNovak360(env, fd, request) {
   const source = str(fd, 'source', 40) || 'novak360-link';
   const rows = (county, fileNote) => [
     ['Name', lead.name], ['Company', lead.company], ['Email', lead.email], ['Phone', lead.phone], ['Site', lead.siteLocation], ['County', county], ['Site size', siteSize],
-    ...lines, ['Timing', timing + (targetDate ? `: ${targetDate}` : '')], ['Anything else', notes], ['Files', fileNote], ['Came from', N360_FROM[source] || source],
+    ...lines, ['Timing', targetDate ? `By ${new Date(`${targetDate}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' })}` : timing], ['Anything else', notes], ['Files', fileNote], ['Came from', N360_FROM[source] || source],
   ].filter(([, v]) => v);
   const names = files.map((f) => f.name).join(', ');
   const host = new URL(request.url).hostname;
