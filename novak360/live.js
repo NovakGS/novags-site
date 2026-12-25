@@ -28,7 +28,7 @@
       if (!(s && on) && ++tries < 60) return;
       clearInterval(t); if (!on) return drop();
       if (s) s.click();
-      setTimeout(function () { var r = button('Rotate'); if (r && !calm) r.click(); f.inert = false; root.classList.add('is-live'); }, 500);
+      setTimeout(function () { var r = button('Rotate'); if (r && !calm) r.click(); f.inert = false; root.classList.add('is-live'); if (document.activeElement === f) f.blur(); }, 500);
     }, 250);
   }
   function drop() { if (f) f.remove(); }
