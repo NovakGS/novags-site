@@ -641,6 +641,7 @@ async function createLiQuote(env, fd, request) {
 export const N360 = {
   n3Use: ['HR & Onboarding', 'Real Estate Development', 'Marketing', 'Commercial Brokerage', 'Land or Rural Listing', 'Construction Progress',
     'Venue, Resort, or Golf', 'Hospital, School, or Campus', 'Plant, Quarry, or Yard', 'City or Economic Development', 'Public Meeting or Proposal', 'Something Else'],
+  n3Need: ['Interactive 360 Tour', 'Progress Photos From Fixed Spots', 'Something Else', 'Not Sure'],
   n3With: ['On Its Own', 'With Construction Progress', 'With a Land Intelligence Package', 'With a Real Estate Listing', 'With Another Service', 'Not Sure'],
   n3Views: ['One', 'Two or Three', 'Four or More', 'Not Sure'],
   n3Often: ['One Time', 'One Time, With an Update Later', 'On a Schedule', 'Not Sure'],
@@ -665,11 +666,12 @@ export function novak360Lines(fd) {
   const many = (k) => N360[k].filter((v) => fd.getAll(k).map(String).includes(v)).join('; ');
   const often = one('n3Often');
   return [
-    ['Tour is for', many('n3Use')],
+    ['Use', many('n3Use')],
+    ['Needs', many('n3Need')],
     ['Viewpoints', one('n3Views')],
     ['How often', often + (often === 'On a Schedule' && one('n3Schedule') ? `: ${one('n3Schedule')}` : '')],
     ['Part of other work', one('n3With')],
-    ['Should notice', str(fd, 'n3Notice', 2000)],
+    ['Should show', str(fd, 'n3Notice', 2000)],
     ['Labels', one('n3Labels')],
     ['Labels open', many('n3Media')],
     ['Branding', one('n3Brand')],

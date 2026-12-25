@@ -50,7 +50,7 @@ PAGES = {
     '/accuracy/': ('Drone Mapping Accuracy: ASPRS Test Results', 'accuracy asprs test rmse checkpoints'),
     '/about/': ('About Novak Geospatial Solutions™', 'about gregg contact company'),
     '/quote/': ('Request a Quote', 'quote contact price pricing estimate'),
-    '/quote/novak360/': ('Request a Novak360 Quote', 'novak360 novak 360 tour quote price pricing viewpoints'),
+    '/quote/novak360/': ('Request a Novak360 Quote', 'novak360 novak 360 tour progress photos quote price pricing viewpoints'),
     '/blog/': ('Field Notes Blog', 'blog field notes articles'),
     '/blog/drone-mapping-accuracy-test/': ('Drone Mapping Accuracy Test (ASPRS), Explained', 'blog accuracy asprs'),
     '/blog/drone-mapping-cost/': ('Drone Mapping Cost: Per-Acre Pricing Guide', 'blog cost price pricing per acre'),
