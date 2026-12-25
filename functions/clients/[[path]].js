@@ -5,6 +5,7 @@
 //   <job>/index.html, manifest.json, model/ ...         a 3D model page (Make 3D Client Page tool; viewer at /viewer3d/v1/)
 //   <job>/downloads/<file>                            the deliverable files
 //   <job>/_access.json                                the password check (salted PBKDF2 hash), never served
+//   <job>/_open.json                                  the password was cleared on the admin page: open to anyone with the link
 // The plugin's "Client Page" button uploads all of it; no website change is needed per job.
 //
 // A visitor without a valid session sees a Novak-branded password screen. The right password sets an
@@ -33,6 +34,7 @@ import { adminPasskeyRoute, adminPkButton, adminPkKnown, adminPinRoute, withAdmi
 import { COMPANY_PORTALS, PORTALS, PORTAL_ROOT, PORTAL_BY_JOB } from '../_lib/company-portals.js';
 import { tourOf, tourOver, overPage, openAccess, frameCookie, tourMessage } from '../_lib/tours.js';
 import { canEdit, editRoute, tourManifest, setEditPassword, editBlock } from '../_lib/tour-edit.js';
+import { openRecord, clearPassword, lockPage, programOpen, openState, clearForm } from '../_lib/page-open.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
 // Client portals: a company's own address for a job's page, novakgs.com/client-portals/<name>/ (functions/client-portals).
@@ -507,6 +509,8 @@ const ADMIN_CSS = `
   .pw code { font:15px "Roboto Mono", Consolas, monospace; background:#f2f4f6; padding:8px 12px; border-radius:8px; min-width:180px; }
   form.reset { display:flex; gap:8px; flex-wrap:wrap; padding:0 14px 14px; align-items:center; }
   form.reset input { min-height:38px; padding:0 12px; border:1px solid #cfd6dd; border-radius:8px; font:15px Roboto, system-ui, sans-serif; min-width:220px; }
+  form.clearpw { border-top:1px solid var(--line); padding-top:14px; }
+  .openpw { line-height:1.5; font-size:14px; }
   form.golink { display:flex; gap:8px; flex-wrap:wrap; padding:14px; align-items:center; }
   form.golink input { min-height:40px; padding:0 12px; border:1px solid #cfd6dd; border-radius:8px; font:15px Roboto, system-ui, sans-serif; }
   form.golink { align-items:flex-end; }
@@ -607,12 +611,14 @@ function adminShell(title, body, cookie) {
 }
 
 async function jobInfo(bucket, job) {
-  const [acc, man, pw] = await Promise.all([`${job}/_access.json`, `${job}/manifest.json`, `${job}/_pw.json`].map(async (k) => {
+  const canOpen = !LISTINGS[job] && !PORTAL_BY_JOB[job];
+  const [open, program, acc, man, pw] = await Promise.all([canOpen ? openRecord(bucket, job) : null, canOpen ? programOpen(bucket, job) : false,
+    ...[`${job}/_access.json`, `${job}/manifest.json`, `${job}/_pw.json`].map(async (k) => {
     const o = await bucket.get(k);
     if (!o) return null;
     try { return { ...(await o.json()), _uploaded: o.uploaded.getTime() }; } catch { return null; }
-  }));
-  return { job, acc, man, pw };
+  })]);
+  return { job, acc, man, pw, open, program };   // open: cleared on the admin page; program: open by the 360 program's setting
 }
 
 async function adminHome(env, bucket, cookie, linkNote, request) {
@@ -631,12 +637,13 @@ async function adminHome(env, bucket, cookie, linkNote, request) {
   const portals = infos.filter((x) => portalOf(x.job)), projects = infos.filter((x) => !portalOf(x.job));
   // a company portal whose page isn't uploaded yet is listed too, with its code (Gregg, Dec 20: EXIT's portal)
   Object.keys(PORTAL_BY_JOB).forEach((j) => { if (!portals.some((x) => x.job === j)) portals.push({ job: j, acc: null, man: null, pw: null, missing: true }); });
-  const rows = projects.map(({ job, acc, man }) => {
-    const s = stats[job] || {};
+  const rows = projects.map(({ job, acc: rec, man, open, program }) => {
+    const s = stats[job] || {}, acc = rec || open;
     const L = LISTINGS[job];
     const N = NAMES[job];
     const site = (N && N.title) || (man && man.site) || (acc && acc.title) || (L && L.title) || job;
-    return `<tr><td><b>${esc(site)}</b><div class="muted">${esc(N ? N.subtitle : man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || (L && L.subtitle) || '')}${L && !acc ? ' · open, no password yet' : ''}</div></td>
+    return `<tr><td><b>${esc(site)}</b><div class="muted">${[esc(N ? N.subtitle : man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || (L && L.subtitle) || ''),
+      L && !acc ? 'open, no password' : open || program ? 'open to anyone with the link' : ''].filter(Boolean).join(' · ')}</div></td>
       <td class="hide-s">${man && man.published ? fmtDate(Date.parse(man.published + 'T12:00:00Z')) : fmtDate(man && man._uploaded)}</td>
       <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
       <td><div class="acts"><a class="pill o" href="/clients/${job}/">Open</a><a class="pill" href="/clients/admin/${job}/">Activity &amp; Password</a></div></td></tr>`;
@@ -875,7 +882,7 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   const L = LISTINGS[job];
   const P = PORTAL_BY_JOB[job];   // a company portal (functions/_lib/company-portals.js)
   if (!sample && !L && !P && !info.acc && !info.man && !(await bucket.head(`${job}/index.html`))) return plain(404, 'Not found.');
-  const { acc, man, pw } = info;
+  const { man, pw, open, program } = info, acc = info.acc || open || null;   // a page opened here keeps its name in the open record
   const site = sample ? sample.site : (NAMES[job] && NAMES[job].title) || (man && man.site) || (acc && acc.title) || (L && L.title) || job;
   const d = await db(env);
   let sessions = [], events = [], features = [], downloads = [];
@@ -988,18 +995,20 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   const dlRows = downloads.map((x) => `<tr><td>${esc(x.detail)}<div class="muted">${sample ? esc(srcName(x.src)) + ' · ' : ''}${esc(x.device)}, ${esc(x.os)}</div></td>
     <td class="n">${fmtTime(x.ts)}</td><td>${esc(place(x))}</td></tr>`).join('');
 
-  const pwBlock = `<div class="card"><div class="pw"><span class="muted">Current password</span>
+  const state = sample || P ? '' : openState({ open, program, listing: !!L && !info.acc, pw, when: fmtTime });
+  const pwBlock = `<div class="card">${state ? `<div class="pw openpw"><span>${state}</span></div>` : ''}${state && !pw ? '' : `<div class="pw"><span class="muted">${state ? 'Saved password, not in use' : 'Current password'}</span>
     ${pw && pw.pw ? `<code id="pwv" data-p="${esc(pw.pw)}">••••••••••</code>
       <button class="pill" type="button" onclick="const c=document.getElementById('pwv');const s=c.textContent.startsWith('•');c.textContent=s?c.dataset.p:'••••••••••';this.textContent=s?'Hide':'Show'">Show</button>
       <button class="pill" type="button" onclick="navigator.clipboard.writeText(document.getElementById('pwv').dataset.p);this.textContent='Copied'">Copy</button>
       <span class="muted">Set ${fmtTime(pw._uploaded)}${pw.by ? ' from ' + esc(pw.by) : ''}</span>`
-    : L && !acc ? `<span class="muted">No password yet, so the listing is open to anyone with the link. Set one below to require a login.</span>`
-    : `<span class="muted">Not on file (set before this page existed). Reset it below to keep it here.</span>`}</div>
+    : !info.acc ? `<span class="muted">None yet, so nobody can open this page. Set one below.</span>`
+    : `<span class="muted">Not on file (set before this page existed). Reset it below to keep it here.</span>`}</div>`}
     <form class="reset" method="post" action="/clients/admin/${job}/password">
       <input name="password" type="text" minlength="8" placeholder="New password (8+ characters)" autocomplete="off" spellcheck="false">
       <button class="pill o" type="submit">Set Password</button>
       <button class="pill" type="submit" name="generate" value="1" formnovalidate>Generate One</button>
-      <span class="muted">Takes effect immediately and signs out anyone using the old password.</span></form></div>`;
+      <span class="muted">${program ? 'Saved for when the tour needs a password again.' : state ? 'Locks the page right away.' : 'Takes effect immediately and signs out anyone using the old password.'}</span></form>
+    ${!state && !sample && !P && info.acc ? clearForm(job, site, !!L) : ''}</div>`;
 
   // Company portals (Gregg, Dec 20: "update admin page to reflect the company code for every company portal rather than
   // the password"): the company code is what joins a new user to the portal, so it takes the password's place here.
@@ -1075,11 +1084,14 @@ async function setPassword(bucket, job, password, by) {
   const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
   const now = new Date().toISOString().slice(0, 19);
   const L = LISTINGS[job];
+  if (!old.acc) old.acc = old.open;   // opened with Clear Password: its name is kept there
   const acc = { title: (old.acc && old.acc.title) || (old.man && old.man.site) || (L && L.title) || job, ...(L ? { kind: 'listing' } : {}),
     subtitle: (old.acc && old.acc.subtitle) || (L && L.subtitle) || (old.man && old.man.job ? `Job ${old.man.job}` : old.man && old.man.client ? `Prepared for ${old.man.client}` : ''),
     salt, iter: 100000, hash: await pbkdf2(password, salt, 100000), updated: now };
   await bucket.put(`${job}/_access.json`, JSON.stringify(acc), { httpMetadata: { contentType: 'application/json' } });
   await bucket.put(`${job}/_pw.json`, JSON.stringify({ pw: password, updated: now, by }), { httpMetadata: { contentType: 'application/json' } });
+  if (!L && !PORTAL_BY_JOB[job]) await lockPage(bucket, job);
+  return old.program ? 'open' : '1';
 }
 
 function reservedGoSlug(slug) {
@@ -1172,8 +1184,16 @@ async function adminRoute(request, env, bucket, rest) {
     let pw = String(f.get('password') || '').trim();
     if (f.get('generate') || !pw) pw = generatePassword();
     if (pw.length < 8) return redirect(`/clients/admin/${job}/?e=short`, [cookie]);
-    await setPassword(bucket, job, pw, 'Admin page');
-    return redirect(`/clients/admin/${job}/?ok=1`, [cookie]);
+    return redirect(`/clients/admin/${job}/?ok=${await setPassword(bucket, job, pw, 'Admin page')}`, [cookie]);
+  }
+  // Clear Password: the page opens to anyone with the link (functions/_lib/page-open.js). Not for company portals.
+  if (rest[1] === 'clearpassword' && rest.length === 2 && request.method === 'POST') {
+    if (request.headers.get('Origin') !== url.origin) return plain(403, 'Not allowed.');
+    if (SAMPLES[job] || PORTAL_BY_JOB[job]) return plain(404, 'Not found.');
+    const info = await jobInfo(bucket, job);
+    if (!info.acc) return redirect(`/clients/admin/${job}/`, [cookie]);   // nothing to clear (a second press, or an old tab)
+    await clearPassword(bucket, job, info, !!LISTINGS[job]);
+    return redirect(`/clients/admin/${job}/?ok=cleared`, [cookie]);
   }
   // the client's own password for changing a 360 tour (functions/_lib/tour-edit.js)
   if (rest[1] === 'editpassword' && request.method === 'POST') {
@@ -1195,6 +1215,8 @@ async function adminRoute(request, env, bucket, rest) {
   }
   if (request.method !== 'GET') return plain(405, 'Not allowed.');
   const flash = url.searchParams.get('a') ? esc(url.searchParams.get('a')) : url.searchParams.get('ok') === 'edit' ? 'New editing password is set. Click Show under Tour Editing to see it, then send it to the client.'
+    : url.searchParams.get('ok') === 'cleared' ? 'The password is cleared. Anyone with the link can open this page now.'
+    : url.searchParams.get('ok') === 'open' ? 'New password is saved, but the tour is still open to anyone with the link. See below for how to lock it.'
     : url.searchParams.get('e') === 'editsame' ? 'That is the viewing password. Use a different one for editing. Nothing was changed.' : url.searchParams.get('ok') ? 'New password is set. Click Show to see it, then send it to the client.'
     : url.searchParams.get('e') === 'short' ? 'Passwords need at least 8 characters. Nothing was changed.'
     : url.searchParams.get('e') === 'nopw' ? (PORTAL_BY_JOB[job] ? 'This portal&rsquo;s page isn&rsquo;t uploaded yet, so there&rsquo;s nothing to open.'
@@ -1231,7 +1253,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   if (parts.length === 1 && !url.pathname.endsWith('/')) return Response.redirect(url.origin + base, 301);
   const rest = parts.slice(1);
 
-  let accessObj = await bucket.get(`${job}/_access.json`);
+  let [accessObj, cleared] = await Promise.all([bucket.get(`${job}/_access.json`), PORTAL_BY_JOB[job] ? null : openRecord(bucket, job)]);
   // a company portal signs people in with the company code and texted codes, not a shared password. Its page still
   // needs a password record (it keys the sign-in cookies), so the first visit after the page is uploaded seals one
   // with a random password that nobody is told and that is never stored in plain form.
@@ -1245,7 +1267,9 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   }
   // a 360 tour (360 Panorama program): its end date, and an open link with no password
   const tour = await tourOf(bucket, job);
-  if (tour && tour.open) accessObj = openAccess(tour);
+  // open to anyone with the link: the tour's own setting, or Clear Password on the admin page (functions/_lib/page-open.js)
+  const open = !!(tour && tour.open) || !!cleared;
+  if (open) accessObj = openAccess(tour || cleared);
   if (!accessObj) return (await isAdmin(request, env)) ? redirect(`/clients/admin/${job}/?e=nopw`, [await adminCookie(env, request)]) : plain(404, 'Not found.');
   let access;
   try { access = await accessObj.json(); } catch { return plain(503, 'This page is not available right now.'); }
@@ -1259,7 +1283,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   // page loads check the agent's row too (below), so an agent who was turned off is out at their next page load.
   let agent = admin ? null : await agentSession(request, env, bucket, job, true);
   const editor = !admin && await canEdit(request, bucket, job, tour, { readCookie, safeEqual });      // gave the tour's editing password, so they can also look
-  const signedIn = admin || !!agent || editor || !!(tour && tour.open) || safeEqual(readCookie(request, COOKIE), expected);
+  const signedIn = admin || !!agent || editor || open || safeEqual(readCookie(request, COOKIE), expected);
   if (!admin && tourOver(tour)) return overPage(tour);
   // a portal job's old address: visitors go to the portal. The admin goes there too (Gregg, Dec 16), carrying an admin
   // cookie for the portal addresses, since the usual one only reaches /clients/.
@@ -1434,6 +1458,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   const agentLine = AGENT_PORTALS[job] ? loginLink(base, env, request) : '';
 
   if (request.method === 'POST') {
+    if (cleared) return redirect(base);   // a sign-in screen left open from before the password was cleared
     const ip = client(request).ip;
     if (await lockedOut(env, ip)) return loginPage(base, access, 429, 'locked', agentLine);
     let given = '';
@@ -1497,7 +1522,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
       rw = new HTMLRewriter().on('body', { element(el) { el.prepend(ADMIN_BAR(job), { html: true }); } });
     } else {
       let s = sid;
-      if (!s) { s = newSid(); h.append('Set-Cookie', tour && tour.open ? frameCookie(sidCookie(s, base)) : sidCookie(s, base)); }
+      if (!s) { s = newSid(); h.append('Set-Cookie', tour && open ? frameCookie(sidCookie(s, base)) : sidCookie(s, base)); }
       if (agent) waitUntil(noteAgentVisit(env, agent, !sid));
       if (!(agent && agent.mode.test)) waitUntil(logEvents(env, request, job, s, [['page', rest.filter((x) => x !== 'index.html').join('/')],
         ...(agent && !sid ? [['agent', agent.name]] : [])]));
