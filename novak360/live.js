@@ -2,7 +2,7 @@
    press the tour's own Start and Rotate buttons. Nothing in the tour is changed. If anything here fails, the still picture
    stays and links to the tour. */
 (function () {
-  var root = document.getElementById('n360'), BASE = '/clients/novak360demo/', TOUR = /^\/(clients\/novak360demo|samples\/novak360)(\/|$)/; if (!root) return;
+  var root = document.getElementById('n360'), BASE = '/samples/novak360/', TOUR = /^\/(clients\/novak360demo|samples\/novak360)(\/|$)/; if (!root) return;
   var c = navigator.connection; if (c && c.saveData) return;
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches, seen = true, f, w, d;
 
