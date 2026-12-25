@@ -2,7 +2,7 @@
    press the tour's own Start and Rotate buttons. Nothing in the tour is changed. If anything here fails, the still picture
    stays and links to the tour. */
 (function () {
-  var root = document.getElementById('n360'), BASE = '/clients/novak360demo/'; if (!root) return;
+  var root = document.getElementById('n360'), BASE = '/clients/novak360demo/', TOUR = /^\/(clients\/novak360demo|samples\/novak360)(\/|$)/; if (!root) return;
   var c = navigator.connection; if (c && c.saveData) return;
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches, seen = true, f, w, d;
 
@@ -18,7 +18,7 @@
   }
 
   function ready() {
-    try { w = f.contentWindow; d = w.document; var p = w.location; if (p.pathname.indexOf(BASE) !== 0) { if (p.protocol !== 'about:') location.href = p.href; return; } } catch (e) { return drop(); }
+    try { w = f.contentWindow; d = w.document; var p = w.location; if (!TOUR.test(p.pathname)) { if (p.protocol !== 'about:') location.href = p.href; return; } } catch (e) { return drop(); }
     if (!d.querySelector('main')) return drop();                            // an error page, so keep the still
     var css = d.createElement('style');
     css.textContent = '.pnlm-container,.pnlm-container *{touch-action:pan-y!important}@media(max-width:640px){[role=toolbar]{display:none!important}}';
