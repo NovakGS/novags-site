@@ -138,14 +138,14 @@ const recent = (doc) => doc.log.slice(-60).reverse();
 // ---------------------------------------------------------------------------------------------- the email to Gregg
 const show = (v, old) => old && Array.isArray(v) && v.length && !Array.isArray(v[0]) ? (typeof v[0] === 'number' ? 'the earlier view' : 'the earlier order') : v === true ? 'hidden' : v === false ? 'shown' : v === '' ? '(empty)' : Array.isArray(v) ? (v.length && Array.isArray(v[0]) ? v.map((r) => r.join(': ')).join('; ') : typeof v[0] === 'number' ? 'a new view' : 'a new order') : String(v);
 /** One email for everything since the last one. The editor asks for it when the client stops or leaves. */
-async function notify({ env, bucket, job, tour, origin }) {
+async function notify({ env, bucket, job, tour, origin, base = `/clients/${job}/` }) {
   const to = String(env.QUOTE_ALERT_TO || 'info@novakgs.com').trim(), from = String(env.QUOTE_ALERT_FROM || 'info@novakgs.com').trim(); if (to.toLowerCase() === 'off') return false;
   let L = [], was = 0;
   await change(bucket, job, async (doc) => { was = doc.mail || 0; L = doc.log.filter((x) => x.rev > was && x.by === 'client'); doc.mail = doc.rev; return { write: L.length > 0 }; });      // claimed first, so two windows can't send it twice
   if (!L.length) return false;
   try {
     const lines = L.slice(-40).map((x) => `${x.name}\n   Was: ${show(x.from, true).slice(0, 300)}\n   Now: ${show(x.to).slice(0, 300)}`);
-    const body = [`The client changed the 360 tour "${tour.title}". ${L.length === 1 ? 'The change is' : `These ${L.length} changes are`} live now.`, '', ...(L.length > 40 ? [`The latest 40 of ${L.length}:`, ''] : []), lines.join('\n\n'), '', `Tour: ${origin}/clients/${job}/`, 'To bring them into Tour Setup: 360 Panorama program, Client Changes.'].join('\n');
+    const body = [`The client changed the 360 tour "${tour.title}". ${L.length === 1 ? 'The change is' : `These ${L.length} changes are`} live now.`, '', ...(L.length > 40 ? [`The latest 40 of ${L.length}:`, ''] : []), lines.join('\n\n'), '', `Tour: ${origin}${base}`, 'To bring them into Tour Setup: 360 Panorama program, Client Changes.'].join('\n');
     const res = await graphCall(await graphToken(env), 'POST', `/users/${encodeURIComponent(from)}/sendMail`, { message: { subject: `Client changed a 360 tour: ${tour.title}`, body: { contentType: 'Text', content: body }, toRecipients: to.split(/[,;]/).map((a) => a.trim()).filter(Boolean).map((address) => ({ emailAddress: { address } })) }, saveToSentItems: false });
     if (res && res.ok === false) throw new Error('mail ' + res.status); return true;
   } catch (e) {
@@ -197,7 +197,7 @@ export async function editRoute({ request, env, bucket, job, base, rest, tour, a
   if (page) {
     if (request.method !== 'GET') return K.plain(405, 'Not allowed.');
     const o = await bucket.get(`${job}/index.html`); let t = o ? await o.text() : ''; if (!t.includes('<!--pano-->') || !(await bucket.head(`${job}/client-edit.js`))) return K.plain(404, 'This tour can’t be changed online yet.');
-    t = t.replace('<!--pano-->', `<script>window.PANO=${JSON.stringify({ edit: 'client', manifest: '_edit/tour', admin: !!admin })};</script>`).replace('</body>', '<script src="client-edit.js?r=' + Date.now().toString(36) + '"></script></body>');
+    t = t.split(`/clients/${job}/`).join(base).replace('<!--pano-->', `<script>window.PANO=${JSON.stringify({ edit: 'client', manifest: '_edit/tour', admin: !!admin })};</script>`).replace('</body>', '<script src="client-edit.js?r=' + Date.now().toString(36) + '"></script></body>');
     return new Response(t, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "frame-ancestors 'none'", ...NO } });
   }
   if (call === 'tour' && request.method === 'GET') {
@@ -206,18 +206,19 @@ export async function editRoute({ request, env, bucket, job, base, rest, tour, a
   }
   if (!post) return K.plain(405, 'Not allowed.');
   if (call === 'out') return K.redirect(`${base}edit`, [`${COOKIE}=; Path=${base}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`]);
-  if (call === 'done') { if (!admin) waitUntil(notify({ env, bucket, job, tour, origin: url.origin })); return new Response(null, { status: 204 }); }
+  if (call === 'done') { if (!admin) waitUntil(notify({ env, bucket, job, tour, origin: url.origin, base })); return new Response(null, { status: 204 }); }
   if (call !== 'save') return K.plain(404, 'Not found.');
   const raw = await request.text(); if (raw.length > 2e5) return json({ ok: false, error: 'That is too much at once.' }, 413);
   let body; try { body = JSON.parse(raw); } catch { return json({ ok: false }, 400); }
-  try { return await save(bucket, job, body || {}, admin ? 'novak' : 'client', () => waitUntil(notify({ env, bucket, job, tour, origin: url.origin }))); } catch (e) { console.error('tour change not saved:', String((e && e.message) || e).slice(0, 200)); return json({ ok: false, error: 'It could not be saved. Please try again.' }, 503); }
+  try { return await save(bucket, job, body || {}, admin ? 'novak' : 'client', () => waitUntil(notify({ env, bucket, job, tour, origin: url.origin, base }))); } catch (e) { console.error('tour change not saved:', String((e && e.message) || e).slice(0, 200)); return json({ ok: false, error: 'It could not be saved. Please try again.' }, 503); }
 }
 
+/** oldBase and base: the page's own addresses, when it is shown somewhere other than /clients/<job>/. */
 /** manifest.json with the client's changes on top, or null when there are none (the file is then served as it is). */
-export async function tourManifest(request, bucket, job) {
+export async function tourManifest(request, bucket, job, oldBase = '', base = '') {
   const doc = await read(bucket, `${job}/_client.json`); if (!doc || !Object.keys(doc.items || {}).length) return null;
   const m = await read(bucket, `${job}/manifest.json`); if (!m) return null;
-  return new Response(request.method === 'HEAD' ? null : JSON.stringify(mergeTour(m, doc)), { headers: { 'Content-Type': 'application/json; charset=utf-8', ...NO, 'Cache-Control': 'private, no-cache' } });
+  return new Response(request.method === 'HEAD' ? null : base === oldBase ? JSON.stringify(mergeTour(m, doc)) : JSON.stringify(mergeTour(m, doc)).split(oldBase).join(base), { headers: { 'Content-Type': 'application/json; charset=utf-8', ...NO, 'Cache-Control': 'private, no-cache' } });
 }
 
 // ---------------------------------------------------------------------------------------------- the admin page
@@ -230,9 +231,9 @@ export async function setEditPassword(bucket, job, form, K) {
   if (!(await bucket.head(`${job}/_client.json`))) await bucket.put(`${job}/_client.json`, JSON.stringify(empty()), kind); return 'editok';
 }
 
-export async function editBlock(bucket, job, when) {
+export async function editBlock(bucket, job, when, base = `/clients/${job}/`) {
   const tour = await read(bucket, `${job}/_page.json`).catch(() => null); if (!tour || tour.kind !== '360' || !tour.edit) return '';
-  const pw = await read(bucket, `${job}/_edit_pw.json`).catch(() => null), doc = (await read(bucket, `${job}/_client.json`).catch(() => null)) || empty(), link = `https://novakgs.com/clients/${job}/edit`;
+  const pw = await read(bucket, `${job}/_edit_pw.json`).catch(() => null), doc = (await read(bucket, `${job}/_client.json`).catch(() => null)) || empty(), link = `https://novakgs.com${base}edit`;
   return `<h2 id="editing">Tour Editing</h2><p class="sub">The client changes the tour at <a href="/clients/${job}/edit">${link}</a> with a password of its own. Changes go live right away and are emailed to you.</p>
   <div class="card"><div class="pw"><span class="muted">Editing password</span>${pw && pw.pw ? `<code id="epv" data-p="${esc(pw.pw)}">••••••••••</code>
     <button class="pill" type="button" onclick="const c=document.getElementById('epv');const s=c.textContent.startsWith('•');c.textContent=s?c.dataset.p:'••••••••••';this.textContent=s?'Hide':'Show'">Show</button>
