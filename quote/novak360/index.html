@@ -139,8 +139,8 @@
   /* Novak360 form */
   /* the dark moving contours sit behind the whole page, in the light and the dark theme (Gregg, Dec 24 2026) */
   html, body, html[data-theme="dark"] body { background: #0a0d12; }
-  #ground { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 0; pointer-events: none; }
-  html[data-theme] #ground > .topo-canvas { filter: none !important; opacity: 1 !important; }
+  /* taller than the screen, so the map's soft dark edge falls off-screen and the lines show evenly from top to bottom */
+  #ground { position: fixed; top: -10vh; left: 0; width: 100%; height: 130vh; z-index: 0; pointer-events: none; }
   header { position: relative; z-index: 1; background: none; }
   footer { position: relative; z-index: 1; color: #a9b3bd; }
   footer a { color: #c9d0d7; }
@@ -201,7 +201,7 @@
 <script src="/contact-qr.js?v=1" defer></script>
 </head>
 <body>
-<div id="ground" data-topo="page" data-topo-style="fine" aria-hidden="true"></div>
+<div id="ground" data-topo="band" data-topo-style="fine" aria-hidden="true"></div>
 <div class="band" role="banner" data-topo="band" data-topo-style="fine">
   <div class="band-row">
     <a class="band-logo" href="/" aria-label="Novak Geospatial Solutions home"><picture><source data-keep-logo srcset="/logo-header.webp" type="image/webp"><img data-keep-logo src="/logo-header.png" alt="Novak Geospatial Solutions" width="376" height="174"></picture></a>
