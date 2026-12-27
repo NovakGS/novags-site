@@ -58,7 +58,6 @@ PAGES = {
     '/blog/not-every-drone-flythrough-is-the-same/': ('Not Every Drone Fly-Thru Is the Same', 'blog fly-thru flythrough 3d'),
     '/blog/whos-flying-that-drone/': ("Who's Flying That Drone?", 'blog part 107 commercial drone'),
     '/blog/126-acres-two-operations-one-day/': ('110.5 Acres, Two Operations, One Day of Drone Mapping', 'blog acres mapping'),
-    '/work/deer-stand/': ('Hunting Stand 3D Capture', 'hunting stand deer stand 3d'),
     '/pilots/': ('Independent Pilot Network', 'pilot pilots operator operators part 107 network join'),
     '/pilots/sign-up/': ('Independent Pilot Sign-Up', 'pilot sign up join apply'),
     '/card/': ('Digital Business Card', 'contact phone email card'),
