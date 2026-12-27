@@ -13,7 +13,11 @@
 /blog/not-every-drone-/ /blog/not-every-drone-flythrough-is-the-same/ 301
 /blog/3d-flythrough-vs-drone-flyover /blog/not-every-drone-flythrough-is-the-same/ 301
 /blog/3d-flythrough-vs-drone-flyover/ /blog/not-every-drone-flythrough-is-the-same/ 301
-/case-studies/real-estate/residential. /case-studies/real-estate/residential/ 301
+/case-studies/real-estate/residential. /real-estate/ 301
+/case-studies/real-estate /real-estate/ 301
+/case-studies/real-estate/* /real-estate/ 301
+/work/deer-stand /3d-models/ 301
+/work/deer-stand/* /3d-models/ 301
 /contact /quote/ 301
 /contact/ /quote/ 301
 /contact-us /quote/ 301

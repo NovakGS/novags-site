@@ -12,7 +12,7 @@ export async function onRequest({ request, next }) {
     return Response.redirect(url.toString(), 301);
   }
   // 3. Fix mistyped links that end in stray punctuation, e.g.
-  //    /case-studies/real-estate/residential. -> /case-studies/real-estate/residential/
+  //    /thermal/deer-recovery. -> /thermal/deer-recovery/
   const trimmed = url.pathname.replace(/[.,;:!)]+$/, '');
   if (trimmed !== url.pathname && trimmed.length > 0) {
     url.pathname = trimmed.endsWith('/') ? trimmed : trimmed + '/';
