@@ -689,7 +689,7 @@ function portalRows(portals, stats) {
 // tours: sample 360 tours (SAMPLE_TOURS), which also have a password and an editing page
 function sampleRows(stats, tours) {
   const all = [...Object.entries(SAMPLES), ...tours.map(({ job }) => [job,
-    { site: 'Sample Tour: Novak360', path: SAMPLE_TOURS[job], open: `/clients/${job}/`, tour: true }])];
+    { site: 'Sample Tour: Novak360™', path: SAMPLE_TOURS[job], open: `/clients/${job}/`, tour: true }])];
   const rows = all.map(([job, x]) => {
     const s = stats[job] || {};
     return `<tr><td><b>${esc(x.site)}</b><div class="muted">novakgs.com${esc(x.path)}</div></td>

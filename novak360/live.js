@@ -12,7 +12,7 @@
 
   function load() {
     if (f) return;
-    f = document.createElement('iframe'); f.className = 'n3-live'; f.title = 'Novak360 Tour of Downtown Madison';
+    f = document.createElement('iframe'); f.className = 'n3-live'; f.title = 'Novak360™ Tour of Downtown Madison';
     f.allow = 'fullscreen'; f.allowFullscreen = true; f.inert = true;      // inert: the tour's Start button must not pull the page's focus
     f.src = BASE + '?embed=1'; f.onload = ready; root.querySelector('.n3-pic').appendChild(f);
   }
