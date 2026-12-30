@@ -70,7 +70,6 @@ export async function onRequest(ctx) {
     return passkeyStep(request, env, who, { lockedOut: () => lockedOut(env, ip), noteFail: () => noteFail(env, ip) });
   }
   if (!get) return json({ error: 'Not allowed.' }, 405);
-  if (name === '_probe') return probe(url.searchParams.get('m') || '');
   if (name === '_signout') return signOut(request, env);
   if (name === '_devices') return who ? devicesPage(env, who) : doorPage(env, '/ops/_devices');
   if (name !== '') return new Response('Not found.', { status: 404, headers: { 'Content-Type': 'text/plain', 'X-Robots-Tag': 'noindex' } });
@@ -79,16 +78,4 @@ export async function onRequest(ctx) {
   for (const [k, v] of Object.entries(PRIVATE_PAGE)) h.set(k, v);
   h.set('X-Ops-App', '1');
   return new Response(page.body, { status: page.status, headers: h });
-}
-
-// Temporary: the same kind of page as the sign-in page, with different ways of keeping Cloudflare's analytics script off it.
-// Holds no data and reads none. Removed once the check is done.
-function probe(m) {
-  const here = 'https://novakgs.com/ops/';
-  const rest = `style-src ${here} https://fonts.googleapis.com 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src ${here} https://novakgs.com/logo-dark.png data:; connect-src ${here}; manifest-src ${here}; worker-src ${here}; form-action ${here}; base-uri 'none'; frame-ancestors 'none'`;
-  const csp = { src: `default-src 'none'; script-src ${here}; ${rest}`, elem: `default-src 'none'; script-src ${here}; script-src-elem ${here}; script-src-attr 'none'; ${rest}` }[m];
-  const head = '<meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex, nofollow"><title>Check</title>';
-  const h = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': m === 'keep' ? 'no-store, no-transform' : 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' };
-  if (csp) h['Content-Security-Policy'] = csp;
-  return new Response(`<!doctype html><html lang="en">${m === 'nohead' ? head : `<head>${head}</head>`}<body><h1>Check ${csp || m === 'keep' || m === 'nohead' ? m : 'plain'}</h1><p><button data-open="/ops/">Open ops</button> <button data-open="/">Open home</button> <button data-open="/thermal/deer-recovery/">Open deer</button></p><pre id="out" style="white-space:pre-wrap">wait</pre><script type="module" src="/ops/probe.js"></script></body></html>`, { headers: h });
 }
