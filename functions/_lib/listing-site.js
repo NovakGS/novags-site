@@ -50,6 +50,15 @@ async function maps(request, url) {
   return new Response(r.body, { status: r.status, headers: out });
 }
 
+/** What the Listing Addresses program reads: that this address reaches the site, and whose it is by its folder name (the
+ *  part of every one of that company's novakgs.com links). Nothing else about the client. */
+export const checkFile = (site) => new Response(JSON.stringify({ listings: 1, folder: site ? site.brand : null, live: site ? !!site.live : null }),
+  { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': NOINDEX } });
+
+/** The stored addresses couldn't be read just now, so this address can't be told apart from an unknown one. */
+export const notReady = () => new Response('This page is not available right now. Please try again in a minute.',
+  { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '60', 'X-Robots-Tag': NOINDEX } });
+
 export async function clientSite(ctx, site) {
   const { request, env } = ctx, url = new URL(request.url), path = url.pathname;
   const missing = () => page(site, 404, 'Page Not Found', 'This address doesn’t open a listing. Please check the link you were sent.');
