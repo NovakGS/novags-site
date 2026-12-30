@@ -611,7 +611,7 @@
         { k: 'facts', h: 'Property Facts', x: 'The numbers buyers ask about first: acres, deer counted, timber, elevation, flood zone, tax parcels, watershed and the public land next door, each with a button that shows it on the map.' },
         { k: 'water', h: 'Water, Wet Ground &amp; Contours', x: 'Open water, wet ground and cover shaded from the survey, with elevation contours and nearby DNR records flagged.' },
         { k: 'parcels', h: 'Parcels &amp; Soils', x: 'Tax parcel lines and numbers, soil map units, and the public land next door, all on the drone imagery.' },
-        { k: '3d', src: d3src, h: '3D Interactive Parcel Map', x: 'A true-to-scale 3D model of the whole property that buyers can fly around and measure.' },
+        { k: '3d', src: d3src, h: '3D Interactive Map', x: 'A true-to-scale 3D model of the whole property that buyers can fly around and measure, with canopy height, 3D flight routes, and photo points at drone height.' },
         // shows once its picture is there: client-order/showcase/novak360.webp, from the first delivered listing with Novak360
         { k: 'novak360', h: 'Novak360&trade;', x: 'Buyers look in every direction from above the property, with the property lines and labels in the view, and move from one viewpoint to the next.' }
       ];
@@ -860,7 +860,7 @@
         '<span class="oh-pkf">' + esc(o.full) + (o.key === 'exp' ? ' <em class="oh-exw" style="text-transform:none;letter-spacing:.02em">w/ 3D Map</em>' : '')   /* Gregg, Dec 21: 'w/ 3D Map' */ + '</span>' +
         '<span class="oh-pkp" data-k="' + o.key + '">' + rateTxt(o) + '</span></span>' +
         '<span class="oh-pop" id="oh-pop-' + o.key + '" role="tooltip"><strong>' + o.name + ': ' + esc(o.full) + '</strong>' + features(o.name) +
-        (o.key === 'exp' ? '<p class="oh-pb">The 3D Interactive Parcel Map is included.</p><p class="oh-pb oh-n360" hidden>Novak360&trade; is included.</p>' : '') + '</span></label>';
+        (o.key === 'exp' ? '<p class="oh-pb">The 3D Interactive Map is included.</p><p class="oh-pb oh-n360" hidden>Novak360&trade; is included.</p>' : '') + '</span></label>';
     }).join('');
     var chip = function (name, vals) { return vals.map(function (v) { return '<label class="oh-chip"><input type="radio" name="' + name + '" value="' + esc(v) + '"><span>' + esc(v) + '</span></label>'; }).join(''); };
     return '<div class="phead"><div><p class="kick">Step 1 of ' + lis.length + '</p><h1>Requested Land Intelligence Package/Service</h1>' +
@@ -868,7 +868,7 @@
       '<form class="oh-form" novalidate>' +
       '<fieldset class="oh-fs"><legend>Land Intelligence Package</legend>' + pdfHTML() + '<p class="oh-help">Hover over or tap a Land Intelligence Package name to see what it includes.</p><div class="oh-pks">' + pk + '</div></fieldset>' +
       '<fieldset class="oh-fs"><legend>Add or Leave Out</legend>' +
-        '<label class="oh-opt" id="oh-o3d"><input type="checkbox" name="addOn3d" value="1" disabled><span><b>3D Interactive Parcel Map</b><small class="oh-o3dn">Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; the Land Packages to add it. &lsquo;Experience&rsquo; the Land Package already includes it.</small></span><em class="oh-op" id="oh-p3d"></em></label>' +
+        '<label class="oh-opt" id="oh-o3d"><input type="checkbox" name="addOn3d" value="1" disabled><span><b>3D Interactive Map</b><small class="oh-o3dn">Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; the Land Packages to add it. &lsquo;Experience&rsquo; the Land Package already includes it.</small></span><em class="oh-op" id="oh-p3d"></em></label>' +
         '<label class="oh-opt oh-n360" id="oh-o360" hidden><input type="checkbox" name="addOn360" value="1" disabled><span><b>Novak360&trade;</b><small class="oh-o360n"></small></span><em class="oh-op" id="oh-p360"></em></label>' +
         '<label class="oh-opt" id="oh-osee"><input type="checkbox" name="skipSee" value="1" disabled><span><b>Leave out &lsquo;See&rsquo; the Land Package (Listing Media)</b><small>Already have someone doing your standard aerial photos and videos? Works with &lsquo;Read,&rsquo; &lsquo;Know,&rsquo; or &lsquo;Experience&rsquo; the Land Packages.</small></span><em class="oh-op" id="oh-psee">&minus; 75% of &lsquo;See&rsquo; the Land Package</em></label>' +
         '<label class="oh-opt" id="oh-ognd"><input type="checkbox" name="noGroundPhotos" value="1"><span><b>No ground-level photos</b><small>Can&rsquo;t be combined with leaving out &lsquo;See&rsquo; the Land Package.</small></span><em class="oh-op">&minus;$50</em></label>' +
@@ -926,7 +926,7 @@
     if (p && !is3dIncl && f.addOn3d.dataset.wasIncl) { f.addOn3d.checked = false; }
     f.addOn3d.dataset.wasIncl = is3dIncl ? '1' : '';
     pord.querySelector('#oh-o3d').classList.toggle('dis', f.addOn3d.disabled);
-    pord.querySelector('.oh-o3dn').innerHTML = is3dIncl ? 'Included with &lsquo;Experience&rsquo; the Land Package.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' : 'Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; the Land Packages to add it. &lsquo;Experience&rsquo; the Land Package already includes it.';
+    pord.querySelector('.oh-o3dn').innerHTML = is3dIncl ? 'Included with &lsquo;Experience&rsquo; the Land Package.' : p ? 'The whole property as a true-to-scale 3D model: canopy height, 3D flight routes, photo points at drone height, and measuring.' : 'Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; the Land Packages to add it. &lsquo;Experience&rsquo; the Land Package already includes it.';
     if (N360) {
       f.addOn360.disabled = !p || is3dIncl; if (is3dIncl) f.addOn360.checked = true; else if (!p || f.addOn360.dataset.wasIncl) f.addOn360.checked = false;
       f.addOn360.dataset.wasIncl = is3dIncl ? '1' : '';
@@ -947,8 +947,8 @@
     if (p && ac) {
       var pp = priceOf(p, ac); tot += pp;
       lines.push(['&lsquo;' + p.name + '&rsquo; the Land Package: ' + p.full + ' <small>' + acTxt(ac) + ' at ' + rateTxt(p) + '</small>', usd(pp)]);
-      if (is3dIncl) lines.push(['3D Interactive Parcel Map', 'Included']);
-      else if (f.addOn3d.checked) { var a3 = add3d(p, ac); tot += a3; lines.push(['3D Interactive Parcel Map' + (a3 < priceOf(P3D, ac) ? ' <small>held to the &lsquo;Experience&rsquo; the Land Package price</small>' : ''), '+' + usd(a3)]); }
+      if (is3dIncl) lines.push(['3D Interactive Map', 'Included']);
+      else if (f.addOn3d.checked) { var a3 = add3d(p, ac); tot += a3; lines.push(['3D Interactive Map' + (a3 < priceOf(P3D, ac) ? ' <small>held to the &lsquo;Experience&rsquo; the Land Package price</small>' : ''), '+' + usd(a3)]); }
       if (N360 && is3dIncl) lines.push(['Novak360&trade;', 'Included']);
       else if (N360 && f.addOn360.checked) { var a6 = add360(p, ac, f.addOn3d.checked); tot += a6; lines.push(['Novak360&trade;' + (a6 < priceOf(N360, ac) ? ' <small>held to the &lsquo;Experience&rsquo; the Land Package price</small>' : ''), '+' + usd(a6)]); }
       if (f.skipSee.checked) { var ss = skipSee(ac); tot -= ss; lines.push(['Leave out &lsquo;See&rsquo; the Land Package', '&minus;' + usd(ss)]); }
@@ -1061,7 +1061,7 @@
   if (document.querySelector('script[src*="pricing-fp.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/exit/';
   var s = document.createElement('script');
-  s.src = base + 'pricing-fp.js?v=20261230a';
+  s.src = base + 'pricing-fp.js?v=20261230b';
   document.body.appendChild(s);
 })();
 
@@ -1094,7 +1094,7 @@
   if (!document.getElementById('pp-pilot') || document.querySelector('script[src*="portal-tour.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/exit/';
   var s = document.createElement('script');
-  s.src = base + 'portal-tour.js?v=20261230a';
+  s.src = base + 'portal-tour.js?v=20261230b';
   document.body.appendChild(s);
 })();
 
@@ -1137,7 +1137,7 @@
     var p = pane(), c = p && p.querySelector('.licap'); if (!c) return false;
     if (!/0\.6%/.test(c.textContent)) return false;
     var feat = null;
-    for (var s = c.previousElementSibling; s; s = s.previousElementSibling) if (/3D Interactive Parcel Map/i.test(s.textContent)) feat = s;
+    for (var s = c.previousElementSibling; s; s = s.previousElementSibling) if (/3D Interactive (Parcel )?Map/i.test(s.textContent)) feat = s;
     if (feat) c.parentNode.insertBefore(c, feat);
     return true;
   }
@@ -1284,6 +1284,6 @@
 (function () {
   if (document.querySelector('script[src*="novak360-pricing.js"]')) return;
   var s = document.createElement('script');
-  s.src = '/client-order/novak360-pricing.js?v=20261230a';
+  s.src = '/client-order/novak360-pricing.js?v=20261230b';
   document.body.appendChild(s);
 })();

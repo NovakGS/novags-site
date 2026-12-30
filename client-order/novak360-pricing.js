@@ -13,7 +13,7 @@
     t.setAttribute('data-n360', '1');
     var std = usd(P.base) + (P.rate ? ' + $' + P.rate.toFixed(2) + '/acre' : ''), now = usd(off(P.base, d)) + (P.rate ? ' + ' + usd(off(P.rate, d)) + '/acre' : '');
     var price = d < 1 ? '<b class="fp-now">' + now + '</b> <s class="fp-std" style="display:inline">' + std + '</s>' : '<b>' + std + '</b>';
-    // the line under the 3D Interactive Parcel Map's
+    // the line under the 3D Interactive Map's
     var li = document.querySelector('.li3d');
     if (li) {
       var n = document.createElement('div');
@@ -37,14 +37,55 @@
     }
     var ex = t.querySelector('thead th.p3i small'); if (ex) ex.innerHTML = '3D map and<br>Novak360\u2122 included';
     var key = document.querySelector('.prc-k');
-    if (key) key.innerHTML = key.innerHTML.replace('with the 3D Interactive Parcel Map included', 'with the 3D Interactive Parcel Map and Novak360\u2122 included');
+    if (key) key.innerHTML = key.innerHTML.replace(/with the 3D Interactive (?:Parcel )?Map included/, 'with the 3D Interactive Map and Novak360\u2122 included');
     // the feature on the 'Experience' card
     var f3 = document.querySelector('.li-pk2 .pk li.pk3d');
     if (f3) {
       var f = document.createElement('li'); f.className = f3.className;
-      f.innerHTML = '<span class="pkf">Novak360\u2122 <cite class="pkn">up to ' + P.viewpoints + ' linked aerial 360 viewpoints, with the property lines and up to ' + P.labels + ' labels</cite></span><mark class="ch ch-ia">Interactive</mark>';
+      f.innerHTML = '<span class="pkf">With Novak360\u2122 <cite class="pkn">up to ' + P.viewpoints + ' linked aerial 360 viewpoints, with the property lines and up to ' + P.labels + ' labels</cite></span><mark class="ch ch-ia">Interactive</mark>';
       f3.parentNode.insertBefore(f, f3.nextSibling);
     }
   }
   fetch('/client-order/novak360-price.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (j.base > 0) { P = j; run(); } }).catch(function () {});
+})();
+
+/* Gregg, Dec 30: "remove 'featured' tag from 3D Interactive Parcel Map, and remove "parcel" from that title. Add defining
+   characteristics to the 3D interactive map where applicable, including the canopy height feature, and the 3D flight route and
+   image points". The pages stored in R2 still carry the old words, so they are changed here as each part shows up. */
+(function () {
+  var NAME = /3D Interactive Parcel Map/gi, FT = /^\s*featured\s*$/i;
+  // [where, the old words, the new words]
+  var FEATURES = [
+    ['.li-pk2 .pk3d .pkn', /^\s*fly around, photo points, and measuring with elevation profiles; 59-second YouTube fly-thru\s*$/i, 'canopy height, 3D flight routes, photo points at drone height, and measuring with elevation profiles; 59-second YouTube fly-thru'],
+    ['.fly-t p', /Buyers fly around it, open high-resolution photos from pins on its features, and measure/, 'Buyers fly around it, follow the 3D flight routes, open high-resolution photos from points at drone height, see how tall the trees are with canopy height, and measure'],
+    ['.smpi-ft span', /with contours, shaded elevation, and photo points draped on\./, 'with canopy height, 3D flight routes, photo points at drone height, contours, and shaded elevation.'],
+    ['.dv-ft .dv-t span', /fly around it and measure distance and area right on the model\./, 'fly around it, see canopy height, 3D flight routes, and photo points at drone height, and measure distance and area right on the model.']
+  ];
+  function texts(root, each) {
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n, all = [];
+    while ((n = w.nextNode())) all.push(n);
+    all.forEach(each);
+  }
+  function fix() {
+    texts(document.body, function (n) {
+      if (n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) return;
+      var v = n.nodeValue.replace(NAME, '3D Interactive Map'); if (v !== n.nodeValue) n.nodeValue = v;
+    });
+    document.querySelectorAll('[aria-label*="Parcel Map"],img[alt*="Parcel Map"]').forEach(function (e) {
+      ['aria-label', 'alt'].forEach(function (a) { var v = e.getAttribute(a); if (v && NAME.test(v)) e.setAttribute(a, v.replace(NAME, '3D Interactive Map')); NAME.lastIndex = 0; });
+    });
+    // the Featured tag, wherever it sits on the 3D map: the pricing line, the 'Experience' card, What You Get, and the sample picture
+    document.querySelectorAll('.li3d .ft-tag,.pk3d .ft-tag,.smpi-ft .ft-tag,.dv-ft .ft-tag,.fly-ft .fly-free').forEach(function (e) { if (FT.test(e.textContent)) e.remove(); });
+    document.querySelectorAll('.fly-ft .fly-t > b').forEach(function (e) { if (/^\s*Featured\s*\u00b7\s*/.test(e.textContent)) e.textContent = e.textContent.replace(/^\s*Featured\s*\u00b7\s*/, ''); });
+    FEATURES.forEach(function (r) {
+      document.querySelectorAll(r[0]).forEach(function (e) { texts(e, function (n) { if (r[1].test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(r[1], r[2]); }); });
+    });
+    document.querySelectorAll('.li3d:not(.n360-line) > b').forEach(function (b) {
+      var n = b.nextSibling;
+      if (/^3D Interactive Map:/.test(b.textContent.trim()) && n && n.nodeType === 3 && /^\s*included with /.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/^\s*included with /, ' the whole property in 3D, with canopy height, 3D flight routes, photo points at drone height, and measuring. Included with ');
+    });
+  }
+  var busy = false;
+  fix();
+  new MutationObserver(function () { if (busy) return; busy = true; setTimeout(function () { fix(); busy = false; }, 50); }).observe(document.body, { childList: true, subtree: true });
 })();
