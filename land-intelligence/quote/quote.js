@@ -55,7 +55,7 @@
     if (p && !incl && f.addOn3d.dataset.wasIncl) f.addOn3d.checked = false;
     f.addOn3d.dataset.wasIncl = incl ? '1' : '';
     $('#q-o3d').classList.toggle('dis', f.addOn3d.disabled);
-    $('.q-o3dn').innerHTML = incl ? 'Included with ' + Q('Experience') + '.' : p ? 'The whole property as a true-to-scale 3D model: canopy height, 3D flight routes, photo points at drone height, and measuring.' :
+    $('.q-o3dn').innerHTML = incl ? 'Included with ' + Q('Experience') + '.' : p ? 'The whole property as a true-to-scale 3D model: canopy height, 3D flight routes, photo points at drone height, 2-ft contours, and measuring.' :
       'Pick ' + Q('See') + ', ' + Q('Read') + ', or ' + Q('Know') + ' to add it. ' + Q('Experience') + ' already includes it.';
     // Novak360: included with 'Experience', an add-on to the others (Gregg, Dec 30)
     f.addOn360.disabled = !p || incl; if (incl) f.addOn360.checked = true; else if (!p || f.addOn360.dataset.wasIncl) f.addOn360.checked = false;

@@ -82,7 +82,7 @@
     });
     document.querySelectorAll('.li3d:not(.n360-line) > b').forEach(function (b) {
       var n = b.nextSibling;
-      if (/^3D Interactive Map:/.test(b.textContent.trim()) && n && n.nodeType === 3 && /^\s*included with /.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/^\s*included with /, ' the whole property in 3D, with canopy height, 3D flight routes, photo points at drone height, and measuring. Included with ');
+      if (/^3D Interactive Map:/.test(b.textContent.trim()) && n && n.nodeType === 3 && /^\s*included with /.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/^\s*included with /, ' the whole property in 3D, with canopy height, 3D flight routes, photo points at drone height, 2-ft contours, and measuring. Included with ');
     });
   }
   var busy = false;
