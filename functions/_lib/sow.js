@@ -201,7 +201,7 @@ function reviewPage(job, ref, rec, review, card, env = {}, sign = null, set = nu
       <label class="w">Access notes (printed on the Consent)<textarea id="notes"></textarea></label></div></div>
     <div class="card"><h2>3. Package and Price</h2><div class="g">
       <label class="w">Package<select id="package"></select></label>
-      <div class="w ticks">${tick('map3d', '3D Interactive Parcel Map')}${tick('novak360', 'Novak360™')}${tick('skip_see', 'Leave out Listing Media')}${tick('no_ground', 'No ground-level photos')}</div>
+      <div class="w ticks">${tick('map3d', '3D Interactive Map')}${tick('novak360', 'Novak360™')}${tick('skip_see', 'Leave out Listing Media')}${tick('no_ground', 'No ground-level photos')}</div>
       ${inp('acres', 'Acres for the price', 'inputmode="decimal"')}${inp('package_price', 'Package price (blank = portal price)', 'inputmode="decimal" placeholder="Portal price"')}
       ${inp('discount_pct', 'Discount %', 'inputmode="decimal"')}${inp('discount_label', 'Discount name')}
       <div class="w" id="dealrow">${tick('exp_at_read', 'First listing deal: ‘Experience’ the Land Package for ‘Read’ the Land Package price')}</div>
@@ -216,7 +216,7 @@ function reviewPage(job, ref, rec, review, card, env = {}, sign = null, set = nu
   ${o.notes ? `<div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Client’s Notes</h2><p style="white-space:pre-wrap;margin:0">${esc(o.notes)}</p></div>` : ''}
   <div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Delete This Request</h2>
     <p class="muted" style="margin:0 0 12px">Takes it off your Quote Requests list, with its saved review${sowCardName(job, review, card) ? ' and its card under In Progress on the company portal' : ''}.</p>${delBtn(job, ref, rec, card, 'review', sowCardName(job, review, card))}</div>${DELETE_UI}
-  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261230a"></script>`;
+  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261230b"></script>`;
 }
 
 // The signature and date lines Make SOW sends (PDF points), checked: at most 4, numbers inside a letter page.
