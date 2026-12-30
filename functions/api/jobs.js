@@ -30,7 +30,7 @@ const FIELDS = 'Title,JobNumber,Client,SiteAddress,Stage,FolderStatus,FolderName
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body, null, 2), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
-function authed(request, env) {
+export function authed(request, env) {
   const a = String(request.headers.get('x-jobs-key') || '');
   const b = String(env.JOBS_KEY || '');
   if (!b || a.length !== b.length) return false;

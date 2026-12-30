@@ -7,6 +7,7 @@
 import { lockedOut, noteFail } from '../clients/[[path]].js';
 import { HOST, PRIVATE_PAGE, session, passkeyStep, signOut, doorPage, devicesPage } from '../_lib/ops-auth.js';
 import { BASE, RUN_RE, forecastHour, kept, keptNow, runTime } from '../_lib/ops-weather.js';
+import { board, phoneJob, tryAgain } from '../_lib/job-numbers.js';
 import { findPlace, listPlaces, savePlace, removePlace } from '../_lib/ops-places.js';
 
 const HOUR = 36e5;
@@ -42,6 +43,11 @@ const API = {
   'POST places': async (ctx) => {
     const b = await ctx.request.json().catch(() => null), r = await savePlace(ctx.env, b || {});
     return r.error ? json(r, 400) : json(r);
+  },
+  'GET jobs': async (ctx) => json(await board(ctx.env)),
+  'POST jobs': async (ctx) => {
+    const b = await ctx.request.json().catch(() => null) || {}, r = b.again ? await tryAgain(ctx.env, b.again) : await phoneJob(ctx.env, b);
+    return json(r, r.error ? 400 : 200);
   },
   'DELETE places': async (ctx, q) => { await removePlace(ctx.env, q.get('id')); return json({ ok: true }); },
 };
