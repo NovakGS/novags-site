@@ -17,8 +17,12 @@
 // shown on the app's Go / No-Go screen) is read on every request. If any current factor is No-Go
 // (st = 2), open slots in the next 60 minutes become "hold" instead of "open". Daylight is ignored,
 // because deer searches fly at night. Weather data older than WEATHER_MAX_AGE_MIN is ignored.
+// Since the Ops app (functions/ops, Dec 30 2026): the hold comes from the same check and limits the app's Go/No-Go shows
+// for Cross Plains, so the two always agree. The "BASE" row is the fallback when that check has no clear answer.
 //
 // Environment: MS_TENANT_ID, MS_CLIENT_ID, SP_SITE_ID, GRAPH_CLIENT_SECRET (same as /api/quote)
+
+import { baseHold } from '../_lib/ops-weather.js';
 
 const LIST_NAME = 'NGS Deer Availability';
 const TZ = 'America/Chicago';
@@ -150,6 +154,12 @@ async function readWeather(env, token) {
   return { updatedAt: row.UpdatedAt, nogo };
 }
 
+// The app's own check, given 6 seconds to answer; null when it doesn't, or when a reading it needs is missing.
+async function appWeather(origin, waitUntil) {
+  try { return await Promise.race([baseHold(origin, waitUntil), new Promise((ok) => setTimeout(() => ok(null), 6000))]); }
+  catch (err) { console.error('app weather check failed:', err && err.message ? err.message : err); return null; }
+}
+
 // Minutes after midnight, Central time, right now.
 function centralNowMinutes() {
   const p = {};
@@ -185,13 +195,14 @@ export async function onRequestGet({ request, env, waitUntil }) {
   let overrides = {};
   let source = 'standard';
   let weather = null;
+  const fromApp = appWeather(url.origin, waitUntil);
   if (configured) {
     try {
       const token = await getToken(env);
       const list = await ensureList(env, token);
       overrides = await readOverrides(env, token, list.id, today, last);
       source = 'live';
-      try { weather = await readWeather(env, token); } catch (err) {
+      try { weather = (await fromApp) || await readWeather(env, token); } catch (err) {
         console.error('weather read failed:', err && err.message ? err.message : err);
       }
     } catch (err) {
