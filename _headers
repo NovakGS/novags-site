@@ -35,3 +35,13 @@
 
 /app/manifest.webmanifest
   Content-Type: application/manifest+json
+
+/ops/*
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: same-origin
+
+/ops/sw.js
+  Cache-Control: no-cache
+
+/ops/manifest.webmanifest
+  Content-Type: application/manifest+json

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Go/No-Go | Novak|GS Ops</title>
+<meta name="theme-color" content="#0a0d12">
+<link rel="manifest" href="/ops/manifest.webmanifest">
+<link rel="icon" href="/ops/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/ops/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Novak Ops">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/ops/ops.css">
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <a class="logo" href="/ops/"><img src="/logo-dark.png" alt="Novak Geospatial Solutions™" width="130" height="60"></a>
+    <nav class="screens" id="nav" aria-label="Screens"></nav>
+    <button type="button" class="icon" id="menu-btn" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <main id="screen" tabindex="-1"></main>
+</div>
+<dialog class="sheet" id="menu" aria-labelledby="menu-h">
+  <div class="sheet-head"><h2 id="menu-h">Novak|GS Ops</h2><button type="button" class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <button type="button" class="row" id="install">Install This App</button>
+  <p class="hint" id="install-how" hidden></p>
+  <a class="row live-only" href="/ops/_passkey">Face ID, Fingerprint, and PIN</a>
+  <a class="row live-only" href="/ops/_signout">Sign Out</a>
+</dialog>
+<script type="module" src="/ops/app.js"></script>
+</body>
+</html>
