@@ -2,22 +2,12 @@
 export async function onRequest({ request, env }) {
   if (!new URL(request.url).hostname.endsWith('.novags-site.pages.dev')) return new Response('', { status: 404 });
   const out = [];
-  for (const o of ['https://novakgs.com', 'https://listings.example.com', 'https://x.novags-site.pages.dev']) {
-    for (const u of ['https://maps.novakgs.com/pw-uchp-view-3mjdgxdbtwj7/viewer/index.html', 'https://maps.novakgs.com/pw-uchp-3d-8isw68evzxvz/config.json']) {
-      const r = await fetch(u, { headers: { Origin: o } });
-      out.push(`${o} ${u} ${r.status} acao=${r.headers.get('access-control-allow-origin')} vary=${r.headers.get('vary')} type=${r.headers.get('content-type')}`);
-      if (/config\.json/.test(u) && o === 'https://novakgs.com') out.push((await r.text()).slice(0, 1500));
-    }
-  }
-  const js = await (await fetch('https://maps.novakgs.com/pw-uchp-view-3mjdgxdbtwj7/viewer/viewer.js')).text();
-  out.push('viewer.js ' + js.length, ...js.split('\n').filter((l) => /novakgs|fetch\(|URLSearchParams|location\./.test(l)).map((l) => '  ' + l.trim().slice(0, 260)));
-  const vi = await (await fetch('https://maps.novakgs.com/pw-uchp-view-3mjdgxdbtwj7/viewer/index.html')).text();
-  out.push('viewer index: ' + [...vi.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]).join(' '));
   for (const l of ['SAMPLE/sample-property', 'EXIT/town-of-york-23ac', 'UCHP/peaceful-waters']) {
-    const ls = await env.CLIENT_DATA.list({ prefix: `_listings/${l}/`, limit: 1000 });
-    const ext = {}; ls.objects.forEach((o) => { const e = o.key.split('.').pop(); ext[e] = (ext[e] || 0) + 1; });
-    out.push('', `== ${l} objects=${ls.objects.length} more=${ls.truncated} ${JSON.stringify(ext)}`);
-    for (const o of ls.objects.filter((x) => /\.(html|js|json|css|webmanifest)$/.test(x.key) && x.size < 6e6)) {
+    const top = await env.CLIENT_DATA.list({ prefix: `_listings/${l}/`, delimiter: '/', limit: 1000 });
+    out.push('', `== ${l} dirs=${top.delimitedPrefixes.map((d) => d.split('/').slice(-2)[0]).join(',')} files=${top.objects.map((o) => o.key.split('/').pop()).join(',')}`);
+    const objs = [...top.objects];
+    for (const d of top.delimitedPrefixes) if (!/\/_/.test(d.replace('_listings/', ''))) { const s = await env.CLIENT_DATA.list({ prefix: d, delimiter: '/', limit: 1000 }); objs.push(...s.objects); }
+    for (const o of objs.filter((x) => /\.(html|js|json|css|webmanifest|m3u8)$/.test(x.key) && x.size < 6e6).slice(0, 60)) {
       const t = await (await env.CLIENT_DATA.get(o.key)).text();
       const n = {};
       for (const m of t.matchAll(/(?:https?:)?(?:\\?\/){1,2}(?:[A-Za-z0-9_.-]+(?:\\?\/))*[A-Za-z0-9_.-]*/g)) {
