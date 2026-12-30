@@ -4,6 +4,7 @@
 // underscore keeps them out of the /clients/ admin list). No password; every response is noindex, nofollow,
 // so nothing here shows up in search engines. Link-preview bots (Facebook, LinkedIn) can still read the pages.
 import { buildPwLayers } from '../_lib/pw-layers.js';
+import { forwardTo } from '../_lib/listing-hosts.js';
 import { listingJob, listingGate, loadListings, PHONE_TAGS } from '../clients/[[path]].js';
 const TYPES = {
   html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
@@ -34,12 +35,16 @@ function parseRange(header, size) {
   return { offset: start, length: end - start + 1 };
 }
 
-export async function onRequest({ request, env, params, waitUntil }) {
+// site: set when the page is opened on a client's own address (functions/_lib/listing-site.js): { base, company, test ... }
+export async function onRequest({ request, env, params, waitUntil, site }) {
+  // once a company's own address is live, its novakgs.com listing pages forward there (functions/_lib/listing-hosts.js)
+  const to = site || request.headers.get('x-novak-sample-route') ? '' : forwardTo(request);
+  if (to) return new Response(null, { status: 302, headers: { Location: to, 'Cache-Control': 'no-store', 'X-Robots-Tag': NOINDEX } });
   // The Land Intelligence sample now lives at /samples/land-intel-listing/ (Gregg, Dec 21 2026); its old address
   // redirects there. functions/samples/land-intel-listing serves it through this code and marks its own requests.
   {
     const u = new URL(request.url);
-    if (/^\/listings\/SAMPLE\/sample-property(\/|$)/.test(u.pathname) && !request.headers.get('x-novak-sample-route')) {
+    if (/^\/listings\/SAMPLE\/sample-property(\/|$)/.test(u.pathname) && !request.headers.get('x-novak-sample-route') && !site) {
       return Response.redirect(`${u.origin}/samples/land-intel-listing/${u.pathname.replace(/^\/listings\/SAMPLE\/sample-property\/?/, '')}${u.search}`, 301);
     }
   }
@@ -52,7 +57,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const p0 = (Array.isArray(params.path) ? params.path : [params.path || '']).filter(Boolean).map(decodeURIComponent);
     const lj = p0.length >= 2 && new URL(request.url).pathname.startsWith(`/listings/${p0[0]}/${p0[1]}/`) ? listingJob(`/listings/${p0[0]}/${p0[1]}/`) : '';
     if (lj) {
-      gate = await listingGate({ request, env, waitUntil }, lj, p0.slice(2));
+      gate = await listingGate({ request, env, waitUntil, site }, lj, p0.slice(2));
       if (gate.res) return gate.res;
     }
   }

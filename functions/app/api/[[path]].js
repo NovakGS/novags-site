@@ -19,6 +19,7 @@
 // Test copy (any other address): pa_test_ tables, no texts (the code shows on screen), and the test copy password is
 // asked, the same rule the portal's test copy has. Two sample numbers sign in as test agents of the UCHP portal there.
 import { AGENT_PORTALS, portalByCode, agentMode, normPhone, showPhone, firstName, listingsFor, APP_AGENTS as A } from '../../_lib/agents.js';
+import { listingUrl } from '../../_lib/listing-hosts.js';
 import { PORTALS, PORTAL_ROOT, logEvents, newSid, listingJob, isAdmin, adminCookie, lockedOut, noteFail } from '../../clients/[[path]].js';
 import { COMPANY_PORTALS } from '../../_lib/company-portals.js';
 import { checkDevPassword, devPasswordHint } from '../../_lib/portal.js';
@@ -293,7 +294,7 @@ const ROUTES = {
       const lj = listingJob(l.href);
       const locked = !!(lj && await ctx.bucket.head(`${lj}/_access.json`));
       return { id: l.id, name: l.name, agent: l.agent, where: l.where, pkg: l.pkg, ac: l.ac, flown: l.flown, status: l.status,
-        note: String(l.note || '').replace(/&rsquo;/g, '’'), href: l.href, img: l.img, share: origin + l.href, locked };
+        note: String(l.note || '').replace(/&rsquo;/g, '’'), href: l.href, img: l.img, share: new URL(listingUrl(l.href, new URL(origin).hostname), origin).href, locked };
     }));
     return json({
       test: ctx.mode.test,

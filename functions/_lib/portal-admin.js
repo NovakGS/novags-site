@@ -5,6 +5,7 @@ import {
   ROLES, REQUEST_STATUSES, esc, id, showPhone, normPhone, clearCookie, signedCookie, adminSession, adminCookie, checkAdminPassword, devPasswordHint,
   lockedOut, noteFail, makeInvite, audit, activity, randomToken, userCookie,
 } from './portal.js';
+import { listingUrl } from './listing-hosts.js';
 import { respond, go, day, when, ago, acres, place, safeUrl, progress, stageChip, requestChip, empty, roleName, size, icon, streamFile } from './portal-ui.js';
 
 const WHO = 'Novak';
@@ -332,7 +333,7 @@ async function listingPage(ctx, lid) {
     return done(here, 'Listing saved.');
   }
   return shell(ctx, l.name, 'home', `${back(`${A}companies/${l.company_id}#listings`, l.company_name)}<section class="card"><p class="kicker">Listing · ${esc(l.company_name)}</p><h1>${esc(l.name)}</h1>
-${l.hidden ? '<p class="note" style="margin-top:8px">Hidden from the company.</p>' : ''}<p style="margin-top:8px"><a href="${esc(l.url)}" target="_blank" rel="noopener">Open the listing page</a></p></section>${msg(ctx)}
+${l.hidden ? '<p class="note" style="margin-top:8px">Hidden from the company.</p>' : ''}<p style="margin-top:8px"><a href="${esc(listingUrl(l.url, ctx.url.hostname))}" target="_blank" rel="noopener">Open the listing page</a></p></section>${msg(ctx)}
 <section class="card">${listingForm(here, l, 'save')}</section>
 <form method="post" action="${here}"><input type="hidden" name="act" value="hide"><button class="btn ghost" type="submit">${l.hidden ? 'Show in the app again' : 'Hide from the company (keeps it)'}</button></form>`);
 }
