@@ -34,7 +34,6 @@ document.addEventListener('click', (e) => {
   const d = e.target.closest('dialog');
   if (d && (e.target === d || e.target.closest('[data-close]'))) d.close();
 });
-if (document.documentElement.dataset.test) document.querySelectorAll('.live-only').forEach((x) => x.remove());
 
 // Install: Chrome and Edge hand over a prompt; an iPhone needs the Share button
 let prompt = null;

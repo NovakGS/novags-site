@@ -5,12 +5,12 @@
 //   - Hourly forecast, including wind at 98 and 260 ft: NOAA National Blend of Models, version 5, from NOAA's open data
 //     bucket (noaa-nbm-pds). Each file is one map of the U.S. for one reading and one hour; only the piece holding the
 //     spot is downloaded. Units in these files: knots, statute miles, hundreds of feet, %, and °F.
-//   - Kp, measured and forecast: NOAA Space Weather Prediction Center
+//   - Kp, measured and forecast: NOAA Space Weather Prediction Center, its table and its written 3-day forecast
 import { factors, verdict, windAt120 } from '../../ops/score.js';
 
 const UA = 'NovakGS-Ops/2.0 (novakgs.com)';
 const AWC = 'https://aviationweather.gov/api/data', NBM = 'https://noaa-nbm-pds.s3.amazonaws.com';
-const KP = 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json';
+const KP = 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json', KP_TEXT = 'https://services.swpc.noaa.gov/text/3-day-forecast.txt';
 const HOUR = 36e5, STATION_MAX_MIN = 90, STATION_MAX_MI = 45, MODEL_MAX_H = 8;
 export const BASE = { name: 'Cross Plains', lat: 43.114, lon: -89.657 };   // the village, not an address
 
@@ -51,6 +51,29 @@ export function ceiling(m) {
   if (layers.length || /\b(CLR|SKC|NSC|NCD|CAVOK|FEW\d{3}|SCT\d{3})\b/.test(raw)) return 'none';
   return null;
 }
+// the lowest few or scattered layer: not a ceiling, but Part 107's distance below clouds counts it
+export const scattered = (m) => { const b = (Array.isArray(m.clouds) ? m.clouds : []).filter((c) => c.cover === 'FEW' || c.cover === 'SCT').map((c) => num(c.base)).filter((x) => x !== null); return b.length ? Math.min(...b) : null; };
+
+// ---------------------------------------------------------------------------------------------- airport forecast (TAF)
+// The forecast's text as pieces in time order: kind FM (from then on), BECMG (a change to what's in force), or TIMES
+// (TEMPO and PROB: at times). ceil: ft, 'none', or null when the piece doesn't say. vis: SM, 10 for "more than 6". end: when the whole forecast ends.
+export function readTaf(raw, issued) {
+  const text = String(raw || ''), head = /\b(\d{2})(\d{2})\/(\d{2})(\d{2})\b/.exec(text);
+  if (!head || !issued) return [];
+  const when = (d, h, m = 0) => { const b = new Date(issued); let t = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), d, h, m); if (t < issued - 10 * 864e5) t = Date.UTC(b.getUTCFullYear(), b.getUTCMonth() + 1, d, h, m); return t; };
+  const end = when(+head[3], +head[4]), out = [];
+  const chunks = text.slice(head.index).split(/\s+(?=(?:FM\d{6}|BECMG|TEMPO|PROB\d{2})\b)/).reduce((a, c) => { if (/^PROB\d{2}$/.test(a[a.length - 1] || '')) a[a.length - 1] += ` ${c}`; else a.push(c); return a; }, []);
+  for (const c of chunks) {
+    const fm = /^FM(\d{2})(\d{2})(\d{2})/.exec(c), span = /\b(\d{2})(\d{2})\/(\d{2})(\d{2})\b/.exec(c), kind = /^(TEMPO|PROB)/.test(c) ? 'TIMES' : /^BECMG/.test(c) ? 'BECMG' : 'FM';
+    const from = fm ? when(+fm[1], +fm[2], +fm[3]) : span ? when(+span[1], +span[2]) : null; if (from === null) continue;
+    const sky = [...c.matchAll(/\b(FEW|SCT|BKN|OVC|VV)(\d{3})/g)].map((x) => ({ c: x[1], ft: +x[2] * 100 })), solid = sky.filter((x) => /BKN|OVC|VV/.test(x.c)), thin = sky.filter((x) => /FEW|SCT/.test(x.c));
+    const v = /(?:^|\s)(P)?(?:(\d{1,2}) )?(?:(\d{1,2})|(\d)\/(\d{1,2}))SM\b/.exec(c), clear = /\b(SKC|CLR|NSC|CAVOK)\b/.test(c);
+    out.push({ kind, from, to: kind === 'TIMES' && span ? when(+span[3], +span[4]) : end, end,
+      ceil: solid.length ? Math.min(...solid.map((x) => x.ft)) : sky.length || clear ? 'none' : null, scat: thin.length ? Math.min(...thin.map((x) => x.ft)) : null,
+      vis: v ? (v[1] ? 10 : (v[2] ? +v[2] : 0) + (v[3] ? +v[3] : +v[4] / +v[5])) : null });
+  }
+  return out;
+}
 const WX = { RA: 'Rain', DZ: 'Drizzle', SN: 'Snow', SG: 'Snow grains', PL: 'Ice pellets', GR: 'Hail', GS: 'Small hail', UP: 'Precipitation' };
 // rain, snow, ice, or a thunderstorm in the report, in words; '' for none (fog and mist are already in the visibility)
 export function precipNow(s) {
@@ -81,7 +104,7 @@ export function readStation(m, here) {
     id: String(m.icaoId || ''), name: String(m.name || '').split(',')[0].replace(/\b(Arpt|Muni|Rgnl)\b/g, (w) => ({ Arpt: 'Airport', Muni: 'Municipal', Rgnl: 'Regional' }[w])),
     mi: Math.round(miles(here, { lat: Number(m.lat), lon: Number(m.lon) }) * 10) / 10,
     obs: num(m.obsTime) === null ? null : Number(m.obsTime) * 1000,
-    wind: num(m.wspd), gust: num(m.wgst), dir: num(m.wdir), vis, visPlus: visText.includes('+'), ceil: ceiling(m), temp: toF(m.temp), wx: precipNow(m.wxString),
+    wind: num(m.wspd), gust: num(m.wgst), dir: num(m.wdir), vis, visPlus: visText.includes('+'), ceil: ceiling(m), scat: scattered(m), temp: toF(m.temp), wx: precipNow(m.wxString),
     raw: String(m.rawOb || ''), plain: plainReport(m),
   };
 }
@@ -172,17 +195,27 @@ export async function newestRun(now, need) {
 const NO_CEILING = 1000;   // hundreds of feet: the maps use a very large number for "no ceiling"
 // One forecast hour: readings at the start of the hour, and the chance of precipitation during it
 export async function forecastHour(run, t, here, read = bytes) {
-  const what = { w30: ['windspd30', t], w80: ['windspd80', t], gust: ['windgust', t], dir: ['winddir', t], vis: ['vis', t], ceil: ['ceil', t], temp: ['temp', t], precip: ['pop01', t + HOUR] };
+  const what = { w30: ['windspd30', t], w80: ['windspd80', t], gust: ['windgust', t], dir: ['winddir', t], vis: ['vis', t], ceil: ['ceil', t], temp: ['temp', t], precip: ['pop01', t + HOUR],
+    sky: ['sky', t], cover: ['awccldlayer1c', t] };   // how much of the sky is covered, and by the layer the ceiling comes from
   const keys = Object.keys(what), got = await Promise.allSettled(keys.map((k) => mapValue(mapUrl(run, what[k][0], what[k][1]), here, read)));
   const v = {}; got.forEach((g, i) => { v[keys[i]] = g.status === 'fulfilled' ? g.value : null; });
   return { t, gust: v.gust, dir: v.dir, vis: v.vis === null ? null : Math.round(v.vis * 10) / 10, ceil: v.ceil === null ? null : v.ceil >= NO_CEILING ? 'none' : v.ceil * 100,
-    temp: v.temp, precip: v.precip, w80: v.w80, w120: windAt120(v.w30, v.w80), failed: keys.filter((k) => v[k] === null) };
+    temp: v.temp, precip: v.precip, w80: v.w80, w120: windAt120(v.w30, v.w80), sky: v.sky, cover: v.cover, failed: keys.filter((k) => v[k] === null) };
 }
 
 // ---------------------------------------------------------------------------------------------- Kp
 // [{ t, kp, kind: 'observed' | 'estimated' | 'predicted' }], one for each 3 hours; t is when the 3 hours start (UTC)
 export function readKp(rows, now) {
   return rows.map((r) => ({ t: Date.parse(`${r.time_tag}Z`), kp: num(r.kp), kind: String(r.observed || '') })).filter((r) => r.t && r.kp !== null && r.t > now - 6 * HOUR && r.t < now + 48 * HOUR);
+}
+// NOAA's written 3-day forecast has its own Kp for each 3 hours, by a forecaster. { start (ms): kp }
+export function readKpText(text) {
+  const y = /:Issued:\s*(\d{4}) (\w{3}) (\d{1,2})/.exec(text), out = {}, M = 'JanFebMarAprMayJunJulAugSepOctNovDec';
+  const at = String(text).indexOf('NOAA Kp index breakdown'), days = at < 0 ? null : /\n\s+((?:[A-Z][a-z]{2} \d{2}\s*){3})\n/.exec(String(text).slice(at));
+  if (!y || !days) return out;
+  const list = [...days[1].matchAll(/([A-Z][a-z]{2}) (\d{2})/g)].map((d) => { const m = M.indexOf(d[1]) / 3; return Date.UTC(+y[1] + (m === 0 && y[2] === 'Dec' ? 1 : 0), m, +d[2]); });
+  for (const r of String(text).slice(at).matchAll(/^(\d{2})-\d{2}UT\s+(.+)$/gm)) [...r[2].matchAll(/(\d+\.\d+)(?:\s*\(G\d\))?/g)].slice(0, 3).forEach((v, i) => { out[list[i] + +r[1] * HOUR] = +v[1]; });
+  return out;
 }
 export const kpAt = (kp, t) => { const r = (kp || []).find((x) => t >= x.t && t < x.t + 3 * HOUR); return r || null; };
 
@@ -192,10 +225,11 @@ export async function conditionsNow(here, now = Date.now()) {
   const soon = Math.round(now / HOUR) * HOUR, floor = Math.floor(now / HOUR) * HOUR, errors = {};
   const names = { station: 'the Aviation Weather Center', taf: 'the Aviation Weather Center', kp: 'NOAA’s space weather feed', model: 'NOAA’s forecast feed' };
   const keep = (k, p) => p.catch((e) => { errors[k] = why(e, names[k]); return null; });
-  const [metars, tafs, kpRows, model] = await Promise.all([
+  const [metars, tafs, kpRows, kpText, model] = await Promise.all([
     keep('station', list(`${AWC}/metar?bbox=${box(0.7, 0.7)}&format=json`)),
     keep('taf', list(`${AWC}/taf?bbox=${box(1.1, 1.1)}&format=json`)),
     keep('kp', list(KP)),
+    fetch(KP_TEXT, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(6000) }).then((r) => (r.ok ? r.text() : '')).then(readKpText).catch(() => ({})),   // a second opinion: fine without it
     keep('model', (async () => {
       const run = await newestRun(now, soon);
       const of = (w, t) => mapValue(mapUrl(run, w, t), here).catch((e) => { errors[w] = why(e, 'part of NOAA’s forecast'); return null; });
@@ -205,12 +239,12 @@ export async function conditionsNow(here, now = Date.now()) {
   ]);
   const { station: s, nearest, skipped } = metars ? pickStation(metars, here, now) : { station: null, nearest: null, skipped: null };
   if (metars && !s) errors.station = nearest ? `the nearest report (${nearest.id}) is ${Math.round((now - nearest.obs) / 60e3)} minutes old` : `no station within ${STATION_MAX_MI} miles has reported`;
-  const kp = kpRows ? readKp(kpRows, now) : [], k = kpAt(kp, now);
+  const kp = (kpRows ? readKp(kpRows, now) : []).map((x) => (kpText[x.t] !== undefined && x.kind !== 'observed' ? { ...x, alt: kpText[x.t] } : x)), k = kpAt(kp, now);
   if (kpRows && !k) errors.kp = 'no reading for this hour';
   const taf = (tafs || []).filter((t) => t && t.rawTAF && num(t.lat) !== null).map((t) => ({ id: t.icaoId, raw: String(t.rawTAF), issued: Date.parse(t.issueTime) || null, until: (num(t.validTimeTo) || 0) * 1000, mi: Math.round(miles(here, { lat: Number(t.lat), lon: Number(t.lon) })) }))
-    .filter((t) => t.until > now).sort((a, b) => a.mi - b.mi)[0] || null;
+    .map((t) => ({ ...t, parts: readTaf(t.raw, t.issued) })).filter((t) => t.until > now).sort((a, b) => a.mi - b.mi)[0] || null;
   const windText = !s || s.wind === null ? '' : s.wind === 0 && !s.gust ? 'Calm' : `${s.wind} kt${s.gust ? `, gusts ${s.gust}` : ''}`;
-  const cond = { wind: s && s.wind, gust: s && s.gust, windText, vis: s && s.vis, visPlus: !!(s && s.visPlus), ceil: s && s.ceil, temp: s && s.temp, wx: s ? s.wx : '',
+  const cond = { wind: s && s.wind, gust: s && s.gust, windText, vis: s && s.vis, visPlus: !!(s && s.visPlus), ceil: s && s.ceil, scat: s && s.scat, temp: s && s.temp, wx: s ? s.wx : '',
     w80: model && model.w80, w120: model ? windAt120(model.w30, model.w80) : null, precip: model && model.precip, kp: k && k.kp };
   return { at: now, lat: here.lat, lon: here.lon, cond, station: s, skipped: skipped ? { id: skipped.id, mi: skipped.mi, obs: skipped.obs } : null, taf, kp, kpKind: k ? k.kind : '', run: model ? model.run : null, errors };
 }
