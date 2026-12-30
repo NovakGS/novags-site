@@ -20,10 +20,15 @@ const get = async (url, headers = {}) => {
   if (r.status !== 200 && r.status !== 206) { const e = new Error(`${source(url)} isn’t answering (${r.status})`); e.status = r.status; throw e; }
   return r;
 };
-const list = async (url) => { const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
+// a feed that stumbles is asked once more before the app calls it down
+const list = async (url, again = true) => {
+  let r;
+  try { r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(again ? 5000 : 8000) }); }
+  catch (e) { if (again) return list(url, false); throw e; }
   if (r.status === 204) return [];   // "no data" from the Aviation Weather Center
-  if (!r.ok) throw new Error(`${source(url)} isn’t answering (${r.status})`);
-  const j = await r.json(); if (!Array.isArray(j)) throw new Error(`${source(url)} sent something the app can’t read`); return j; };
+  if (!r.ok) { if (again && (r.status === 429 || r.status >= 500)) return list(url, false); throw new Error(`${source(url)} isn’t answering (${r.status})`); }
+  const j = await r.json(); if (!Array.isArray(j)) throw new Error(`${source(url)} sent something the app can’t read`); return j;
+};
 const num = (v) => { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 // what went wrong, in words he can use; anything unplanned (no connection, a timeout) reads as the feed not answering
 const why = (e, from) => { const m = String((e && e.message) || e); return /isn’t answering|can’t read|no forecast newer/.test(m) ? m : `${from} didn’t answer`; };
