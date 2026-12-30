@@ -34,7 +34,7 @@
 <meta property="og:image:alt" content="Novak Geospatial Solutions™ Land Intelligence: a property shown as stacked layers, from the flat 2D aerial and boundaries to 3D terrain, floodplains and hydrology, soils and geology, lidar canopy, potential build sites, and wildlife activity">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://novakgs.com/land-intelligence/img/og-layers.jpg">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Service", "name": "Land Intelligence", "serviceType": "Drone land data and mapping packages", "url": "https://novakgs.com/land-intelligence/", "description": "Drone land data in Land Intelligence Packages that build on each other: measured high resolution aerial maps, terrain under the trees, public records on one map, and night thermal deer counts, for land brokers, realtors, buyers, and owners of large tracts.", "provider": {"@type": "ProfessionalService", "@id": "https://novakgs.com/#business", "name": "Novak Geospatial Solutions", "url": "https://novakgs.com/", "telephone": "+1-608-820-0224", "email": "info@novakgs.com", "image": "https://novakgs.com/og-image.jpg", "logo": "https://novakgs.com/logo-dark-v2.png", "address": {"@type": "PostalAddress", "addressLocality": "Cross Plains", "addressRegion": "WI", "addressCountry": "US"}}, "areaServed": [{"@type": "City", "name": "Madison, WI"}, {"@type": "AdministrativeArea", "name": "Dane County, WI"}, {"@type": "AdministrativeArea", "name": "Southern Wisconsin"}], "audience": {"@type": "Audience", "audienceType": "Land brokers, realtors, buyers, and owners of large tracts"}, "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Land Intelligence Packages", "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "‘See’ the Land Package: Listing Media", "description": "MLS-compliant listing media: edited aerial photos with property lines, an edited listing video, ground-level photos, and raw aerial clips."}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "‘Read’ the Land Package: Mapped & Measured", "description": "The mapping flight, the terrain, and the public record, on an interactive map with a report and downloads. Includes ‘See.’"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "‘Know’ the Land Package: Acreage & Buildability", "description": "Build sites, driveway routes, pond screening, cover and canopy height, and the terrain read. Includes ‘See’ and ‘Read.’"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "‘Experience’ the Land Package: Recreation & Complete Land", "description": "Night thermal wildlife count, baselines for repeat visits, and the 3D Interactive Parcel Map. Includes ‘See,’ ‘Read,’ and ‘Know.’"}}]}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Service", "name": "Land Intelligence", "serviceType": "Drone land data and mapping packages", "url": "https://novakgs.com/land-intelligence/", "description": "Drone land data in Land Intelligence Packages that build on each other: measured high resolution aerial maps, terrain under the trees, public records on one map, and night thermal deer counts, for land brokers, realtors, buyers, and owners of large tracts.", "provider": {"@type": "ProfessionalService", "@id": "https://novakgs.com/#business", "name": "Novak Geospatial Solutions", "url": "https://novakgs.com/", "telephone": "+1-608-820-0224", "email": "info@novakgs.com", "image": "https://novakgs.com/og-image.jpg", "logo": "https://novakgs.com/logo-dark-v2.png", "address": {"@type": "PostalAddress", "addressLocality": "Cross Plains", "addressRegion": "WI", "addressCountry": "US"}}, "areaServed": [{"@type": "City", "name": "Madison, WI"}, {"@type": "AdministrativeArea", "name": "Dane County, WI"}, {"@type": "AdministrativeArea", "name": "Southern Wisconsin"}], "audience": {"@type": "Audience", "audienceType": "Land brokers, realtors, buyers, and owners of large tracts"}, "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Land Intelligence Packages", "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "‘See’ the Land Package: Listing Media", "description": "MLS-compliant listing media: edited aerial photos with property lines, an edited listing video, ground-level photos, and raw aerial clips."}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "‘Read’ the Land Package: Mapped & Measured", "description": "The mapping flight, the terrain, and the public record, on an interactive map with a report and downloads. Includes ‘See.’"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "‘Know’ the Land Package: Acreage & Buildability", "description": "Build sites, driveway routes, pond screening, cover and canopy height, and the terrain read. Includes ‘See’ and ‘Read.’"}}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "‘Experience’ the Land Package: Recreation & Complete Land", "description": "Night thermal wildlife count, baselines for repeat visits, and the 3D Interactive Map with Novak360™ Panoramic Media. Includes ‘See,’ ‘Read,’ and ‘Know.’"}}]}}</script>
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://novakgs.com/"}, {"@type": "ListItem", "position": 2, "name": "Land Intelligence", "item": "https://novakgs.com/land-intelligence/"}]}
 </script>
@@ -135,6 +135,26 @@
   .pin-hl { position: absolute; border: 2.5px solid var(--orange); border-radius: 6px; box-shadow: 0 0 0 3px rgba(232,113,26,.28); pointer-events: none; }
   .keys b { flex: none; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--orange); color: #160b02; font-size: 12.5px; font-weight: 800; }
 
+  .tp-plus .tp-add { display: block; margin-top: 5px; padding-top: 6px; border-top: 1px solid var(--edge); font-weight: 500; color: var(--muted); }
+  /* what the 3D map does, two to a row */
+  .tier-pop .tp-it { flex: 1 1 auto; }
+  .tp-it > .tp-f { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 14px; margin-top: 3px; }
+  .tp-f i { display: flex; align-items: center; gap: 7px; font-style: normal; }
+  .tp-f i::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--orange); }
+  /* Novak360 after the 3D map */
+  .n3-split { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); gap: 26px; align-items: center; }
+  .n3-shot { position: relative; display: block; color: inherit; text-decoration: none; }
+  .n3-shot img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+  .n3-shot:hover .fr-zoom { border-color: var(--orange); }
+  .n3-shot:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; }
+  .n3-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .n3-list li { padding: 13px 16px; border: 1px solid var(--edge); border-left: 3px solid var(--orange); border-radius: 10px; background: var(--panel); }
+  .n3-list b { display: block; margin-bottom: 3px; font-size: 16px; line-height: 1.3; color: var(--ink); }
+  .n3-list span { font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+  .n3-list .n3-inc { background: rgba(232,113,26,.1); }
+  @media (max-width: 860px) { .n3-split { grid-template-columns: 1fr; gap: 14px; } }
+  @media (max-width: 640px) { .n3-shot img { aspect-ratio: 4 / 3; } }
+
   /* phones */
   .phones { display: flex; justify-content: center; gap: 48px; }
   .phone { margin: 0; width: 300px; text-align: center; }
@@ -164,7 +184,7 @@
   @media (hover: none) { .tiers-cap .cap-d { display: none; } .tiers-cap .cap-m { display: inline; } }
   .tier { position: relative; }
   .tier + .tier { margin-top: 6px; }
-  .tier-btn { display: grid; grid-template-columns: 340px 1fr; align-items: center; gap: 14px; width: 100%; padding: 6px 10px 6px 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s; }
+  .tier-btn { display: grid; grid-template-columns: 368px 1fr; align-items: center; gap: 14px; width: 100%; padding: 6px 10px 6px 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s; }
   .tier-lab { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
   .tier-lab b { font-size: 15.5px; font-weight: 700; white-space: nowrap; }
   .tier-lab span { font-size: 12.5px; color: var(--muted); }
@@ -391,50 +411,50 @@
       <p class="tiers-cap"><span class="cap-d">Hover over a package to see what it includes.</span><span class="cap-m">Tap a package to see what it includes.</span></p>
       <div class="tier t-experience">
         <button class="tier-btn" type="button" aria-expanded="false" aria-controls="tp-experience">
-          <span class="tier-lab"><b>&lsquo;Experience&rsquo; the Land Package <em class="tier-chip">w/ 3D Map</em></b><span>Recreation &amp; Complete Land &middot; 20 Items</span></span>
-          <span class="tier-bar" style="width:100%"><i class="sg sg-see" style="width:20.000%"></i><i class="sg sg-read" style="width:45.000%"></i><i class="sg sg-know" style="width:20.000%"></i><i class="sg sg-experience" style="width:15.000%"></i></span>
+          <span class="tier-lab"><b>&lsquo;Experience&rsquo; the Land Package <em class="tier-chip">w/ 3D Map + 360</em></b><span>Recreation &amp; Complete Land &middot; 21 Items</span></span>
+          <span class="tier-bar" style="width:100%"><i class="sg sg-see" style="width:19.048%"></i><i class="sg sg-read" style="width:42.857%"></i><i class="sg sg-know" style="width:19.048%"></i><i class="sg sg-experience" style="width:19.047%"></i></span>
         </button>
         <div class="tier-pop" id="tp-experience" role="region" aria-label="What Experience the Land Package includes">
           <div class="tp-head"><b>&lsquo;Experience&rsquo; the Land Package</b><span>Extra Flights and Return Visits</span></div>
           <p class="tp-k">Adds</p>
-          <ul><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Night Thermal Map and Wildlife Count</b><span>Aligned to the aerial; likely and possible groups</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Baselines for Repeat Visits</b><span>Cover and canopy, erosion watch lines, repeat photo points (GPX)</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>3D Interactive Parcel Map <em>Featured</em></b><span>Fly around, measure; YouTube fly-thru</span></span></li></ul>
+          <ul><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Night Thermal Map and Wildlife Count</b><span>Aligned to the aerial; likely and possible groups</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Baselines for Repeat Visits</b><span>Cover and canopy, erosion watch lines, repeat photo points (GPX)</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>3D Interactive Map</b><span class="tp-f"><i>Canopy Height</i><i>3D Flight Routes</i><i>Photo Points</i><i>2-ft Contours</i><i>Measuring Tools</i><i>YouTube Fly-Thru</i></span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>With Novak360&trade; Panoramic Media</b><span>Up to 3 linked aerial 360 viewpoints, with property lines and labels</span></span></li></ul>
           <p class="tp-plus">Plus everything in &lsquo;See&rsquo; the Land Package, &lsquo;Read&rsquo; the Land Package, and &lsquo;Know&rsquo; the Land Package</p>
         </div>
       </div>
       <div class="tier t-know">
         <button class="tier-btn" type="button" aria-expanded="false" aria-controls="tp-know">
           <span class="tier-lab"><b>&lsquo;Know&rsquo; the Land Package</b><span>Acreage &amp; Buildability &middot; 17 Items</span></span>
-          <span class="tier-bar" style="width:85%"><i class="sg sg-see" style="width:23.529%"></i><i class="sg sg-read" style="width:52.941%"></i><i class="sg sg-know" style="width:23.529%"></i></span>
+          <span class="tier-bar" style="width:80.952%"><i class="sg sg-see" style="width:23.529%"></i><i class="sg sg-read" style="width:52.941%"></i><i class="sg sg-know" style="width:23.529%"></i></span>
         </button>
         <div class="tier-pop" id="tp-know" role="region" aria-label="What Know the Land Package includes">
           <div class="tp-head"><b>&lsquo;Know&rsquo; the Land Package</b><span>Where to Build, What Is There, and How the Land Works</span></div>
           <p class="tp-k">Adds</p>
           <ul><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Candidate Build Sites, Driveway Routes, and Pond Screening</b><span>Site acres, driveway length and grade</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Buildings, Driveway Grade, and Cover Acres</b><span>Square feet, grade %, acres</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Cover, Canopy Height, and Field Edges</b><span>LiDAR canopy height in ft, acres by cover</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Terrain Read and Terrain Guide</b><span>Ridges, draws, benches, travel hubs; two-page overview</span></span></li></ul>
-          <p class="tp-plus">Plus everything in &lsquo;See&rsquo; the Land Package and &lsquo;Read&rsquo; the Land Package</p>
+          <p class="tp-plus">Plus everything in &lsquo;See&rsquo; the Land Package and &lsquo;Read&rsquo; the Land Package<span class="tp-add">Add-Ons: 3D Interactive Map and Novak360&trade; Panoramic Media</span></p>
         </div>
       </div>
       <div class="tier t-read">
         <button class="tier-btn" type="button" aria-expanded="false" aria-controls="tp-read">
           <span class="tier-lab"><b>&lsquo;Read&rsquo; the Land Package</b><span>Mapped &amp; Measured &middot; 13 Items</span></span>
-          <span class="tier-bar" style="width:65%"><i class="sg sg-see" style="width:30.769%"></i><i class="sg sg-read" style="width:69.231%"></i></span>
+          <span class="tier-bar" style="width:61.905%"><i class="sg sg-see" style="width:30.769%"></i><i class="sg sg-read" style="width:69.231%"></i></span>
         </button>
         <div class="tier-pop" id="tp-read" role="region" aria-label="What Read the Land Package includes">
           <div class="tp-head"><b>&lsquo;Read&rsquo; the Land Package</b><span>The Mapping Flight, the Terrain, and the Public Record</span></div>
           <p class="tp-k">Adds</p>
           <ul><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>High Resolution Aerial Map and Elevation Models</b><span>RTK orthomosaic at 1.5-in pixels; drone surface and bare-earth</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Terrain</b><span>Shaded relief, slope classes, 2-ft contours, south-facing slopes, drainage paths, cross-sections</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Parcels and Assessment</b><span>Tax parcels, boundary dimensions, roads, assessment records</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Floodplain and Water</b><span>FEMA zones, wetlands, streams, ponds</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Zoning and Permits</b><span>Zoning, shoreland and wetland districts, resource corridors, permits</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Soils, Geology, and Wells</b><span>Soil map units and ratings, depth to bedrock, well records</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Property History</b><span>USGS topo maps back to 1907, land use by year</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Public Land and DNR Records Nearby</b><span>Distance</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Interactive Map and Downloads</b><span>Report (PDF), Google Earth, GIS layers, onX and Gaia GPS files</span></span></li></ul>
-          <p class="tp-plus">Plus everything in &lsquo;See&rsquo; the Land Package</p>
+          <p class="tp-plus">Plus everything in &lsquo;See&rsquo; the Land Package<span class="tp-add">Add-Ons: 3D Interactive Map and Novak360&trade; Panoramic Media</span></p>
         </div>
       </div>
       <div class="tier t-see">
         <button class="tier-btn" type="button" aria-expanded="false" aria-controls="tp-see">
           <span class="tier-lab"><b>&lsquo;See&rsquo; the Land Package</b><span>Listing Media &middot; 4 Items</span></span>
-          <span class="tier-bar" style="width:20%"><i class="sg sg-see" style="width:100.000%"></i></span>
+          <span class="tier-bar" style="width:19.048%"><i class="sg sg-see" style="width:100.000%"></i></span>
         </button>
         <div class="tier-pop" id="tp-see" role="region" aria-label="What See the Land Package includes">
           <div class="tp-head"><b>&lsquo;See&rsquo; the Land Package</b><span>The Base for Every Listing</span></div>
           <p class="tp-k">Includes</p>
           <ul><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Edited Aerial Photos with Property Lines</b><span>Up to 25, 8 marked</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Raw Aerial Video Clips</b><span>Up to 5</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Ground-Level Exterior Photos</b><span>Up to 10, edited</span></span></li><li><svg class="tp-ck" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3 8.7 13.3 14.6 7.1"/></svg><span class="tp-it"><b>Edited Listing Video</b><span>60&ndash;90 sec, MLS-compliant and branded</span></span></li></ul>
-          <p class="tp-plus">3D Interactive Parcel Map available as an add-on</p>
+          <p class="tp-plus">Add-Ons: 3D Interactive Map and Novak360&trade; Panoramic Media</p>
         </div>
       </div>
       <p class="tiers-key"><em class="tk"><i class="sg-see"></i>&lsquo;See&rsquo; the Land Package</em> <em class="tk"><i class="sg-read"></i>&lsquo;Read&rsquo; the Land Package</em> <em class="tk"><i class="sg-know"></i>&lsquo;Know&rsquo; the Land Package</em> <em class="tk"><i class="sg-experience"></i>&lsquo;Experience&rsquo; the Land Package</em> <span>Each package includes everything below it.</span></p>
@@ -453,13 +473,13 @@
     lb.addEventListener('click',function(){lb.close();});
     lb.addEventListener('close',function(){document.documentElement.classList.remove('lg-open');b.focus();});})();
     </script>
-    <a class="pdf-card" href="/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=4" target="_blank" rel="noopener" data-pdf-view>
-        <img src="/land-intelligence/comparison-thumb.webp?v=4" width="360" height="466" alt="Page preview: Standard Listing Media vs. Novak|GS Land Intelligence comparison chart" loading="lazy" decoding="async">
+    <a class="pdf-card" href="/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=5" target="_blank" rel="noopener" data-pdf-view>
+        <img src="/land-intelligence/comparison-thumb.webp?v=5" width="360" height="466" alt="Page preview: Standard Listing Media vs. Novak|GS Land Intelligence comparison chart" loading="lazy" decoding="async">
         <span class="pdf-tx"><b>Standard Listing Media vs. Land Intelligence</b><span>One-page chart of what each Land Intelligence Package includes</span><em>View full size <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14L21 3M21 14v7H3V3h7"/></svg></em></span>
       </a>
     <dialog class="pdf-lb" id="pdfLb" aria-label="Comparison chart">
-      <div class="pdf-lb-bar"><b>Standard Listing Media vs. Land Intelligence</b><a href="/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=4" target="_blank" rel="noopener">Open PDF</a><a href="/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=4" download>Download</a><button type="button" data-pdf-close aria-label="Close">&times;</button></div>
-      <div class="pdf-lb-page"><img alt="Standard Listing Media vs. Novak|GS Land Intelligence comparison chart, full page" width="1700" height="2200" data-src="/land-intelligence/comparison-full.webp?v=4"></div>
+      <div class="pdf-lb-bar"><b>Standard Listing Media vs. Land Intelligence</b><a href="/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=5" target="_blank" rel="noopener">Open PDF</a><a href="/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=5" download>Download</a><button type="button" data-pdf-close aria-label="Close">&times;</button></div>
+      <div class="pdf-lb-page"><img alt="Standard Listing Media vs. Novak|GS Land Intelligence comparison chart, full page" width="1700" height="2200" data-src="/land-intelligence/comparison-full.webp?v=5"></div>
     </dialog>
     <script>
     (function(){var lb=document.getElementById('pdfLb');if(!lb||!lb.showModal)return;var fr=lb.querySelector('.pdf-lb-page img');
@@ -519,7 +539,7 @@
     <div class="hv-split">
       <div class="hv-text">
         <p class="hv-lede">Every Novak|GS Land Intelligence Package is delivered on a hosted interactive website for desktop and mobile browsing of all maps, media, and reports.</p>
-        <div class="dl-chart" aria-label="What the website holds"><div class="dl-row dl-maps"><p class="dl-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>Maps</span></p><ul class="dl-tags"><li class="dl-read">High Resolution Aerial Map</li><li class="dl-read">Elevation Models</li><li class="dl-read">Terrain and 2-ft Contours</li><li class="dl-read">Parcels and Assessment</li><li class="dl-read">Floodplain and Water</li><li class="dl-read">Zoning and Permits</li><li class="dl-read">Soils, Geology, and Wells</li><li class="dl-read">Property History</li><li class="dl-know">Cover and Canopy Height</li><li class="dl-experience">Night Thermal Map</li><li class="dl-experience">3D Interactive Parcel Map</li></ul></div><div class="dl-row dl-media"><p class="dl-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span>Media</span></p><ul class="dl-tags"><li class="dl-see">Aerial Photos with Property Lines</li><li class="dl-see">Edited Listing Video</li><li class="dl-see">Raw Aerial Video Clips</li><li class="dl-see">Ground-Level Photos</li></ul></div><div class="dl-row dl-reps"><p class="dl-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>Reports</span></p><ul class="dl-tags"><li class="dl-read">Property Report (PDF)</li><li class="dl-know">Build Site and Driveway Screening</li><li class="dl-know">Terrain Guide</li><li class="dl-experience">Wildlife Count</li><li class="dl-experience">Baselines for Repeat Visits</li><li class="dl-read">Google Earth, GIS, onX, and Gaia GPS Files</li></ul></div></div>
+        <div class="dl-chart" aria-label="What the website holds"><div class="dl-row dl-maps"><p class="dl-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>Maps</span></p><ul class="dl-tags"><li class="dl-read">High Resolution Aerial Map</li><li class="dl-read">Elevation Models</li><li class="dl-read">Terrain and 2-ft Contours</li><li class="dl-read">Parcels and Assessment</li><li class="dl-read">Floodplain and Water</li><li class="dl-read">Zoning and Permits</li><li class="dl-read">Soils, Geology, and Wells</li><li class="dl-read">Property History</li><li class="dl-know">Cover and Canopy Height</li><li class="dl-experience">Night Thermal Map</li><li class="dl-experience">3D Interactive Map</li></ul></div><div class="dl-row dl-media"><p class="dl-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span>Media</span></p><ul class="dl-tags"><li class="dl-see">Aerial Photos with Property Lines</li><li class="dl-see">Edited Listing Video</li><li class="dl-see">Raw Aerial Video Clips</li><li class="dl-see">Ground-Level Photos</li><li class="dl-experience">Novak360&trade; Panoramic Media</li></ul></div><div class="dl-row dl-reps"><p class="dl-lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>Reports</span></p><ul class="dl-tags"><li class="dl-read">Property Report (PDF)</li><li class="dl-know">Build Site and Driveway Screening</li><li class="dl-know">Terrain Guide</li><li class="dl-experience">Wildlife Count</li><li class="dl-experience">Baselines for Repeat Visits</li><li class="dl-read">Google Earth, GIS, onX, and Gaia GPS Files</li></ul></div></div>
       </div>
       <figure class="frame hero-vid">
       <div class="fr-bar" aria-hidden="true"><i></i><i></i><i></i><span>Flight Routes</span></div>
@@ -553,7 +573,23 @@
         <span class="fr-zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span class="z-d">View Full Size</span><span class="z-m">Tap to Enlarge</span></span>
       </button>
     </figure>
-    <ol class="keys" aria-label="What the numbers show"><li><b>1</b>The Whole Property as a 3D Model</li><li><b>2</b>Built From 9,427 Drone Photos</li><li><b>3</b>One-Tap Camera Views</li><li><b>4</b>Measure on the Model</li><li><b>5</b>Video Flight Paths at Drone Height</li><li><b>6</b>Numbered Photo Locations</li><li><b>7</b>Canopy Height From Public LiDAR</li></ol>
+    <ol class="keys" aria-label="What the numbers show"><li><b>1</b>The Whole Property as a 3D Model</li><li><b>2</b>Built From 9,427 Drone Photos</li><li><b>3</b>One-Tap Camera Views</li><li><b>4</b>Measure on the Model</li><li><b>5</b>3D Flight Routes at Drone Height</li><li><b>6</b>Photo Points That Open the Photo</li><li><b>7</b>Canopy Height From Public LiDAR</li></ol>
+  </section>
+
+  <section class="section show" id="novak360" aria-labelledby="n360-h">
+    <p class="kicker">Novak360&trade; Panoramic Media</p>
+    <h2 id="n360-h">Stand Over the Land and Look Any Direction</h2>
+    <div class="n3-split">
+      <figure class="frame">
+        <div class="fr-bar" aria-hidden="true"><i></i><i></i><i></i><span>Novak360&trade; Tour: Downtown Madison</span></div>
+        <a class="n3-shot" href="/samples/novak360/" aria-label="Open the Novak360&trade; tour of downtown Madison"><img src="/novak360/tour-madison.webp" width="1640" height="822" alt="The Wisconsin State Capitol from the air in a Novak360&trade; tour, with nearby streets, a church, and a museum labeled in the view" loading="lazy" decoding="async"><span class="fr-zoom n3-open">Open This Tour <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+      </figure>
+      <ul class="n3-list">
+        <li><b>Linked Viewpoints</b><span>Up to 3 spots over the property, each linked to the others. Look any direction from each one.</span></li>
+        <li><b>Labels Where They Belong</b><span>Property lines, access, and neighbors, named right in the view.</span></li>
+        <li class="n3-inc"><b>Included or Added</b><span>Included in &lsquo;Experience&rsquo; the Land Package. Add it to &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; the Land Packages.</span></li>
+      </ul>
+    </div>
   </section>
 
   <section class="section show" id="phone" aria-labelledby="phone-h">

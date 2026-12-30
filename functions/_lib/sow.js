@@ -26,13 +26,16 @@
 // company portal's quote card can only be opened by the people who see that card.
 // Prices are the portal's (portal_pricing.json, a copy of 99_Tools\RE_Forms\portal_pricing.json). The portal's own prices are in
 // client-order/order-hub.js: change all three together.
-import PRICES from './portal_pricing.json';
+import BASE_PRICES from './portal_pricing.json';
+import N360 from '../../client-order/novak360-price.json';   // the one place the Novak360 add-on's price is kept
 import { PORTAL_PROJECTS, cardRequest, isSowCard, sowPdfKey } from './agents.js';
 import { PORTAL_BY_JOB } from './company-portals.js';
 import { sendReviewEmail, reviewEmailNote } from './sow-email.js';
 import { signwellOn, signState, syncSigned } from './signwell.js';
 import { STAGES, stageKey, readStage, quoteStatus, stageOf, stageDate } from './stages.js';
 import { PUBLIC_JOB, newQuoteLink, linkOf, quoteLinkKey, quotePagePath } from './quote-page.js';
+
+const PRICES = { ...BASE_PRICES, novak360: { base: N360.base, rate: N360.rate, viewpoints: N360.viewpoints, labels: N360.labels } };
 
 const REF_RE = /^[\w-]{10,80}$/, JOB_RE = /^[a-z0-9][a-z0-9-]{2,80}$/;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -133,7 +136,7 @@ function table(rows, back = 'list') {
   return `<div class="card"><table><thead><tr><th>Request</th><th>Package</th><th>Status</th><th>Stage</th><th></th></tr></thead><tbody>${rows.map(({ job, ref, rec, review, card, sign, set }) => {
     const o = rec.order;
     return `<tr><td><b>${esc(title(o))}</b><div class="muted">${esc([o.name, o.company].filter(Boolean).join(', '))}</div><div class="muted">${esc(number(rec))} · ${when(rec.at)}${rec.admin ? ' · sent from your admin view' : ''}</div></td>
-      <td>${esc(String(o.pkg || '').split(' (')[0])}${o.addOn3d ? ' + 3D' : ''}<div class="muted">${[o.acres && `${esc(o.acres)} acres`, o.estimate && `estimate ${esc(o.estimate)}`].filter(Boolean).join(' · ')}</div>${signedText(o) ? `<div class="muted">Listing signed: ${esc(signedText(o))}</div>` : ''}</td>
+      <td>${esc(String(o.pkg || '').split(' (')[0])}${o.addOn3d ? ' + 3D' : ''}${o.addOn360 ? ' + 360' : ''}<div class="muted">${[o.acres && `${esc(o.acres)} acres`, o.estimate && `estimate ${esc(o.estimate)}`].filter(Boolean).join(' · ')}</div>${signedText(o) ? `<div class="muted">Listing signed: ${esc(signedText(o))}</div>` : ''}</td>
       <td>${statusCell(review, sign)}${sowCardName(job, review, card) ? '<div class="muted">In Progress on the portal</div>' : ''}${rec.sharepoint && rec.sharepoint.ok ? '' : '<div class="muted">Not in SharePoint</div>'}</td>
       <td>${stageForm(job, ref, review, sign, set, back, rec.at)}</td>
       <td><div class="acts"><a class="pill o" href="${reviewPath(job, ref)}">Review</a>${delBtn(job, ref, rec, card, back, sowCardName(job, review, card))}</div></td></tr>`;
@@ -198,7 +201,7 @@ function reviewPage(job, ref, rec, review, card, env = {}, sign = null, set = nu
       <label class="w">Access notes (printed on the Consent)<textarea id="notes"></textarea></label></div></div>
     <div class="card"><h2>3. Package and Price</h2><div class="g">
       <label class="w">Package<select id="package"></select></label>
-      <div class="w ticks">${tick('map3d', '3D Interactive Parcel Map')}${tick('skip_see', 'Leave out Listing Media')}${tick('no_ground', 'No ground-level photos')}</div>
+      <div class="w ticks">${tick('map3d', '3D Interactive Map')}${tick('novak360', 'Novak360™')}${tick('skip_see', 'Leave out Listing Media')}${tick('no_ground', 'No ground-level photos')}</div>
       ${inp('acres', 'Acres for the price', 'inputmode="decimal"')}${inp('package_price', 'Package price (blank = portal price)', 'inputmode="decimal" placeholder="Portal price"')}
       ${inp('discount_pct', 'Discount %', 'inputmode="decimal"')}${inp('discount_label', 'Discount name')}
       <div class="w" id="dealrow">${tick('exp_at_read', 'First listing deal: ‘Experience’ the Land Package for ‘Read’ the Land Package price')}</div>
@@ -213,7 +216,7 @@ function reviewPage(job, ref, rec, review, card, env = {}, sign = null, set = nu
   ${o.notes ? `<div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Client’s Notes</h2><p style="white-space:pre-wrap;margin:0">${esc(o.notes)}</p></div>` : ''}
   <div class="card" style="max-width:900px;margin-top:16px;padding:16px"><h2 style="margin-top:0">Delete This Request</h2>
     <p class="muted" style="margin:0 0 12px">Takes it off your Quote Requests list, with its saved review${sowCardName(job, review, card) ? ' and its card under In Progress on the company portal' : ''}.</p>${delBtn(job, ref, rec, card, 'review', sowCardName(job, review, card))}</div>${DELETE_UI}
-  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261223b"></script>`;
+  <script type="application/json" id="sow-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/client-order/sow/sow-form.js?v=20261230e"></script>`;
 }
 
 // The signature and date lines Make SOW sends (PDF points), checked: at most 4, numbers inside a letter page.

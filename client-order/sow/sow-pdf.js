@@ -10,6 +10,9 @@ export const KEYS = ['base', 'p1', 'p2', 'p3'];
 const ACCESS_NOTE = 'This quote depends on Novak|GS having access to the interior of the property for drone launch sites. If launch sites inside the property can’t be reached, the scope and price will be reviewed with you before any work is done.';
 const MILES_INCLUDED = 50, MILE_RATE = 0.76, VALID_DAYS = 30;      // RE_Forms\re_pricing.json
 
+// the 3D Interactive Map's features (Gregg, Dec 30). The flight routes and photo points are the Listing Media flight's, so they go when it is left out
+const scope3d = (n, skip) => `fly around the property in any browser; canopy height, ${skip ? '' : '3D flight routes, photo points at drone height, '}contours, shaded elevation, and measuring; 59-second YouTube fly-thru for social media`;
+const scope360 = (n) => `up to ${n.viewpoints} linked aerial 360 viewpoints, with the property lines and up to ${n.labels} labels`;
 const SCOPE = {
   base: [['Edited aerial photos', 'up to 25, MLS-ready; 8 with the property lines marked'],
     ['Edited aerial video', '60–90 seconds set to music; MLS-compliant (unbranded) and branded versions'],
@@ -30,7 +33,9 @@ const SCOPE = {
     ['Terrain read and Terrain Guide', 'ridges, draws, benches, travel hubs; two-page overview']],
   p3: [['Night thermal map and wildlife count', 'aligned to the aerial; likely and possible groups'],
     ['Baselines for repeat visits', 'cover and canopy, erosion watch lines, repeat photo points (GPX)'],
-    ['3D interactive parcel map', 'whole property in any browser: fly around, measure distance and area, contours and shaded elevation; 59-second fly-thru on YouTube for social media']],
+    ['3D Interactive Map', scope3d],
+    // how many of each: client-order/novak360-price.json (scope360 fills them in)
+    ['With Novak360™', scope360]],
 };
 
 // ---------------------------------------------------------------- prices (portal_quote.py)
@@ -45,19 +50,20 @@ function at(o, acres, pct = 0) {       // discounted rates are rounded down to t
   const c = (v) => Math.floor(v * (100 - pct) + 1e-6) / 100;
   return whole(c(o.base) + c(o.rate) * acres);
 }
-// a package plus the 3D map never costs more than 'Experience' at the same acreage (Gregg, Dec 22); pct as in at()
-function add3d(B, pkg, acres, pct = 0) {
-  return Math.max(0, Math.min(at(B.map3d, acres, pct), at(B.packages.p3, acres, pct) - at(B.packages[pkg], acres, pct)));
+// the 3D map and Novak360 add-ons: a package plus its add-ons never costs more than 'Experience' at the same acreage (Gregg, Dec 22)
+function addOns(B, o, acres) {
+  const room = Math.max(0, at(B.packages.p3, acres) - at(B.packages[o.package], acres));
+  return Math.min(room, (o.map3d ? at(B.map3d, acres) : 0) + (o.novak360 && B.novak360 ? at(B.novak360, acres) : 0));
 }
 // the portal's "Estimated Total, Before Discounts" for the same choices
 export function estimate(B, o, acres) {
   let t = at(B.packages[o.package], acres);
-  if (o.map3d && o.package !== 'p3') t += add3d(B, o.package, acres);
+  if (o.package !== 'p3') t += addOns(B, o, acres);
   if (o.skip_see && o.package !== 'base') t -= whole(at(B.packages.base, acres) * B.skip_see_share);
   else if (o.no_ground) t -= B.no_ground_credit;
   return t;
 }
-// o: package, map3d, skip_see, no_ground, list_price, discount_pct, discount_label, exp_at_read, miles, package_price (typed in, else the portal price)
+// o: package, map3d, novak360, skip_see, no_ground, list_price, discount_pct, discount_label, exp_at_read, miles, package_price (typed in, else the portal price)
 export function price(B, o, acres) {
   const pkg = o.package, P = B.packages[pkg], pct = Math.max(0, Math.min(100, Number(o.discount_pct) || 0)), own = Number(o.package_price) || 0;
   const full = own || at(P, acres);
@@ -70,15 +76,16 @@ export function price(B, o, acres) {
   }
   const deal = !!o.exp_at_read && pkg === 'p3';
   if (deal) net = Math.min(net, at(B.packages.p1, acres, pct));
-  if (o.map3d && pkg !== 'p3') {
-    // a package plus the 3D map never costs more than 'Experience' would for the same listing: with a listing price,
-    // 'Experience' gets the same 0.6% Value Listing Cap first (Gregg, Dec 22 "Yes, cap"; same as the PC quote maker)
-    const std = at(B.map3d, acres);
+  // a package plus its add-ons (the 3D map, then Novak360) never costs more than 'Experience' would for the same listing:
+  // with a listing price, 'Experience' gets the same 0.6% Value Listing Cap first (Gregg, Dec 22 "Yes, cap"; same as the PC quote maker)
+  if (pkg !== 'p3') for (const [want, item, a] of [[o.map3d, '3D Interactive Map', B.map3d], [o.novak360, 'Novak360™', B.novak360]]) {
+    if (!want || !a) continue;
+    const std = at(a, acres);
     let e = at(B.packages.p3, acres), en = at(B.packages.p3, acres, pct);
     if (lp && e > cap) { e = cap; en = Math.min(en, round2(cap * (1 - pct / 100))); }
-    const a = round2(Math.max(0, Math.min(std, e - before))), held = a < std;
-    lines.push(['3D Interactive Parcel Map', `${money(B.map3d.base)} + $${fix(B.map3d.rate)}/acre${held ? `, held to the ${quoted('Experience')} price` : ''}`, a]); before += a;
-    net += Math.max(0, Math.min(at(B.map3d, acres, pct), en - net));
+    const amt = round2(Math.max(0, Math.min(std, e - before))), held = amt < std;
+    lines.push([item, `${money(a.base)}${a.rate ? ` + $${fix(a.rate)}/acre` : ' at any acreage'}${held ? `, held to the ${quoted('Experience')} price` : ''}`, amt]); before += amt;
+    net += Math.max(0, Math.min(at(a, acres, pct), en - net));
   }
   const skip = !!o.skip_see && pkg !== 'base';
   if (skip) {
@@ -340,7 +347,7 @@ function drawMap(c, geo, x0, y0, w, h) {
 
 // ---------------------------------------------------------------- Form 3
 function form3(c, d) {
-  const B = d.prices, o = d.options, pr = d.property, cl = d.client, pkg = o.package, upto = KEYS.indexOf(pkg), skip = !!o.skip_see && pkg !== 'base', noGround = !!o.no_ground && !skip, fly = !!o.map3d && pkg !== 'p3';
+  const B = d.prices, o = d.options, pr = d.property, cl = d.client, pkg = o.package, upto = KEYS.indexOf(pkg), skip = !!o.skip_see && pkg !== 'base', noGround = !!o.no_ground && !skip, fly = !!o.map3d && pkg !== 'p3', pano = !!o.novak360 && pkg !== 'p3';
   const q = price(B, o, d.acres), head = (k) => `${quoted(B.packages[k].name)} · ${B.packages[k].full}`, HS = 9.4, TS = 7.6, BS = 7.9, BL = 9.6;
   const f = new Flow(c, 'Form 3', 'Scope of Work and Quote', 'Real Estate Listing Media and Land Intelligence Packages'); f.y += 4;
   // Gregg, Dec 20: the banner says the quote depends on getting into the property for launch sites
@@ -353,11 +360,15 @@ function form3(c, d) {
   f.section('1. Package', 30, HS); f.need(18); c.rect(MARGIN, f.y - 15, CONTENT_W, 16, { fill: TINT }); c.rect(MARGIN, f.y - 15, 2.5, 16, { fill: ORANGE });
   c.text(MARGIN + 8, f.y - 10.5, head(pkg), 9, { bold: true, color: NAVY }); c.text(MARGIN + 14 + width(head(pkg), 9, true), f.y - 10.5, includesText(B, pkg, skip), BS); f.y -= 17;
   f.section('2. Scope of Work', 50, HS);
-  const groups = KEYS.slice(skip ? 1 : 0, upto + 1).map((k) => [head(k), k === 'base' ? 'MLS-compliant listing media' : '', SCOPE[k].filter(([a]) => !(k === 'base' && noGround && a.startsWith('Ground-level')))]);
-  if (fly) groups.push(['Add-Ons', '', [['3D interactive parcel map', 'interactive, in any browser: fly around, measure, contours; 59-sec fly-thru on YouTube']]]);
+  const groups = KEYS.slice(skip ? 1 : 0, upto + 1).map((k) => [head(k), k === 'base' ? 'MLS-compliant listing media' : '', SCOPE[k].filter(([a]) => !(k === 'base' && noGround && a.startsWith('Ground-level'))).map(([a, b]) => [a, typeof b === 'function' ? b(B.novak360, skip) : b])]);
+  const extra = [];
+  if (fly) extra.push(['3D Interactive Map', scope3d(null, skip)]);
+  if (pano) extra.push([(fly ? 'With ' : '') + 'Novak360™', scope360(B.novak360)]);
+  if (extra.length) groups.push(['Add-Ons', '', extra]);
   groups.forEach((g) => scopeGroup(f, g, TS));
   const out = KEYS.slice(upto + 1).map(head); if (skip) out.unshift('Listing Media (left out at your request)'); if (noGround) out.unshift('ground-level exterior photos (left out at your request)');
-  if (pkg !== 'p3' && !fly) out.push('3D interactive parcel map');
+  if (pkg !== 'p3' && !fly) out.push('3D Interactive Map');
+  if (pkg !== 'p3' && !pano) out.push('Novak360™');
   if (out.length) { f.y -= 2; f.para(`Not included: ${out.join('; ')}.`, 7.2, GREY, 8.6); }
   f.y -= 1; f.para('Delivered on a private, password-protected client page with full-resolution downloads, branded for the listing.', 7.2, GREY, 8.6);
   f.section('3. Price', 122, HS); const iw = 226.8;
@@ -385,8 +396,9 @@ function scopeGroup(f, [title, note, items], ts) {
     }
     lines.push(cur); return lines;
   });
-  const total = blocks.reduce((t, b) => t + b.length, 0); let acc = 0, half = blocks.length;
-  for (let i = 0; i < blocks.length; i++) { if (acc >= total / 2) { half = i; break; } acc += blocks[i].length; }
+  // the split that makes the group shortest, so the price table stays on the first page (and With Novak360™ stays under the 3D Interactive Map)
+  const rowsIn = (k) => k.reduce((t, b) => t + b.length * lead + 1.5, 0); let half = 1, best = Infinity;
+  for (let i = 1; i <= blocks.length; i++) { const h = Math.max(rowsIn(blocks.slice(0, i)), rowsIn(blocks.slice(i))); if (h < best - 0.01) { best = h; half = i; } }
   const cols = [blocks.slice(0, Math.max(1, half)), blocks.slice(Math.max(1, half))], hgt = Math.max(...cols.map((k) => k.reduce((t, b) => t + b.length, 0) * lead + 1.5 * k.length));
   f.need(12 + hgt); c.rect(MARGIN, f.y - 11.5, CONTENT_W, 11.5, { fill: SHADE }); c.text(MARGIN + 3, f.y - 8.3, title, ts, { bold: true, color: NAVY });
   if (note) c.text(MARGIN + 13 + width(title, ts, true), f.y - 8.3, note, ts, { color: GREY });

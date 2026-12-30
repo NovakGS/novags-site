@@ -1067,7 +1067,7 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   ${sample || L || P ? '' : await editBlock(bucket, job, fmtTime, jobBase(job))}
   ${orders.length ? `<h2>Package Orders</h2><p class="sub">Sent from the order form on this page. Each one also goes to your Quote Requests list and alert email, including ones you send from your admin view (marked Admin)${orders.some((o) => o.admin && !o.sharepoint) ? '. Ones marked Test were sent from your admin view before Dec 20 and went nowhere else' : ''}.</p>
   <div class="card"><table><tbody>${orders.map((o) => `<tr><td><details><summary><span class="chev">›</span><b>${fmtTime(Date.parse(o.at))}</b>
-    <span class="muted"> · ${esc(o.order && o.order.name)} · ${esc(o.order && o.order.pkg)}${o.order && o.order.addOn3d ? ' + 3D' : ''}${o.admin ? (o.sharepoint ? ' · Admin' : ' · Test') : ''}${o.sharepoint && !o.sharepoint.ok ? ' · not in SharePoint' : ''}</span></summary>
+    <span class="muted"> · ${esc(o.order && o.order.name)} · ${esc(o.order && o.order.pkg)}${o.order && o.order.addOn3d ? ' + 3D' : ''}${o.order && o.order.addOn360 ? ' + 360' : ''}${o.admin ? (o.sharepoint ? ' · Admin' : ' · Test') : ''}${o.sharepoint && !o.sharepoint.ok ? ' · not in SharePoint' : ''}</span></summary>
     <ul class="tl">${[['Email', o.order && o.order.email], ['Phone', o.order && o.order.phone], ...(o.lines || []), ['Notes', o.order && o.order.notes]]
       .filter(([, v]) => v).map(([k, v]) => `<li><span class="k">${esc(k)}</span> · ${esc(v)}</li>`).join('')}</ul></details></td>
     <td style="vertical-align:top"><div class="acts"><a class="pill o" href="${reviewPath(job, o.ref)}">Review</a></div></td></tr>`).join('')}</tbody></table></div>` : ''}
@@ -1239,7 +1239,7 @@ async function adminRoute(request, env, bucket, rest) {
 // ---------------------------------------------------------------------------------------------- main
 // version of the files in client-order/ that portal and client pages load (see the page rewriter below); bump it with
 // any change to them
-const CLIENT_ORDER_V = '20261223c';
+const CLIENT_ORDER_V = '20261230e';
 const ADMIN_BAR = (job) => `<style>body:has(#app){display:flex;flex-direction:column}body:has(#app) #app{flex:1;min-height:0;height:auto!important}
 .nv-admin{flex:none;display:flex;align-items:center;gap:12px;padding:6px 14px;background:#0a0d12;color:#e6eaee;font:13px Roboto,Arial,sans-serif;border-bottom:2px solid #e8711a}
 .nv-admin a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px}.nv-admin a:hover{color:#e8711a;border-color:#e8711a}
@@ -1368,7 +1368,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
     const ref = `${at.replace(/[:.]/g, '-')}-${newSid()}`;
     const key = `_orders/${job}/${ref}.json`;
     await bucket.put(key, JSON.stringify(rec, null, 2), { httpMetadata: { contentType: 'application/json' } });
-    if (!admin) waitUntil(logEvents(env, request, job, sid, [['order', `${order.pkg}${order.addOn3d ? ' + 3D' : ''} · ${order.name}`]]));
+    if (!admin) waitUntil(logEvents(env, request, job, sid, [['order', `${order.pkg}${order.addOn3d ? ' + 3D' : ''}${order.addOn360 ? ' + 360' : ''} · ${order.name}`]]));
     try {
       rec.sharepoint = await savePackageOrder(env, job, title, order, { admin, ...where, review: url.origin + reviewPath(job, ref) });
     } catch (e) {

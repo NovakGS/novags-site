@@ -781,6 +781,7 @@ export function readPackageOrder(fd) {
   const o = {
     pkg: str(fd, 'package', 80),
     addOn3d: ['1', 'yes', 'on', 'true'].includes(str(fd, 'addOn3d', 8).toLowerCase()),
+    addOn360: ['1', 'yes', 'on', 'true'].includes(str(fd, 'addOn360', 8).toLowerCase()),
     skipSee: ['1', 'yes', 'on', 'true'].includes(str(fd, 'skipSee', 8).toLowerCase()),
     noGroundPhotos: ['1', 'yes', 'on', 'true'].includes(str(fd, 'noGroundPhotos', 8).toLowerCase()),
     name: str(fd, 'name', 120),
@@ -825,7 +826,7 @@ export function packageOrderLines(o) {
   const pin = o.lat != null ? `${o.lat.toFixed(6)}, ${o.lng.toFixed(6)}` : '';
   return [
     ['Package', o.pkg + (o.skipSee ? ' (leave out See / Listing Media)' : '')],
-    ['Add-on', o.addOn3d ? '3D Interactive Parcel Map' : ''],
+    ['Add-on', [o.addOn3d && '3D Interactive Map', o.addOn360 && 'Novak360'].filter(Boolean).join(', ')],
     ['Options', o.noGroundPhotos && !o.skipSee ? 'No ground-level photos (-$50)' : ''],
     ['Estimate shown', o.estimate],
     ['Address / location', o.address],
@@ -862,7 +863,7 @@ export async function savePackageOrder(env, job, title, o, by = {}) {
     SiteLocation: siteLocation.slice(0, 255),
     County: countyFromText(siteLocation),
     SiteSize: siteSizeOf(String(o.acres).replace(/,/g, '')),
-    Services: `Land Intelligence: ${o.pkg}${o.addOn3d ? '\n3D Interactive Parcel Map' : ''}`,
+    Services: `Land Intelligence: ${o.pkg}${o.addOn3d ? '\n3D Interactive Map' : ''}${o.addOn360 ? '\nNovak360' : ''}`,
     ServiceDetails: lines.map(([k, v]) => `${k}: ${v}`).join('\n'),
     Notes: o.notes,
     Source: (by.source || `client:${job}`).slice(0, 255),
@@ -892,7 +893,7 @@ async function sendOrderAlert(env, token, list, job, title, o, lines, by = {}) {
       + (by.review ? `<p><a href="${escHtml(by.review)}"><b>Review this request and make the SOW</b></a> (admin sign-in)</p>` : '')
       + `<table cellpadding="4">${rows.map(([k, v]) => `<tr><td><b>${escHtml(k)}</b></td><td>${escHtml(v)}</td></tr>`).join('')}</table>${link}`;
     const message = {
-      subject: `${by.admin ? 'Admin: ' : ''}${by.public ? 'New Land Intelligence quote' : 'New package order'}: ${o.name} · ${o.pkg}${o.addOn3d ? ' + 3D' : ''}`,
+      subject: `${by.admin ? 'Admin: ' : ''}${by.public ? 'New Land Intelligence quote' : 'New package order'}: ${o.name} · ${o.pkg}${o.addOn3d ? ' + 3D' : ''}${o.addOn360 ? ' + 360' : ''}`,
       body: { contentType: 'HTML', content: html },
       toRecipients: to.split(/[,;]\s*/).filter(Boolean).map((address) => ({ emailAddress: { address } })),
     };

@@ -1,7 +1,7 @@
 // The review form on /clients/admin/requests/<job>/<order>/ (functions/_lib/sow.js serves it, behind the admin sign-in).
 // Fills itself from the order or the last saved review, looks the tax parcels up on the Wisconsin Statewide Parcel Map,
 // shows the price as it will print, and makes the Consent + SOW PDF here in the browser. It never sends anything to a client.
-import { makeSow, price, estimate, money, quoted, KEYS } from './sow-pdf.js?v=20261223a';
+import { makeSow, price, estimate, money, quoted, KEYS } from './sow-pdf.js?v=20261230e';
 
 const D = JSON.parse(document.getElementById('sow-data').textContent), B = D.prices, O = D.order || {};
 const $ = (id) => document.getElementById(id), num = (v) => { const m = String(v ?? '').replace(/,/g, '').match(/\d+(\.\d+)?/); return m ? Number(m[0]) : 0; };
@@ -9,14 +9,15 @@ const val = (id) => $(id).value.trim(), on = (id) => $(id).checked;
 
 // ---------------------------------------------------------------- what the form opens with
 function start() {
-  if (D.review) return D.review;
+  // a review saved before Novak360 was added has no choice for it: 'Experience' includes it, the others don't
+  if (D.review) return { novak360: D.review.package === 'p3', ...D.review };
   const pkg = KEYS.find((k) => B.packages[k].name === String(O.pkg || '').split(' ')[0]) || 'p3', na = /^n\/?a$/i.test(O.accessNotes || ''), deal = D.discount || {};
   const notes = [na ? '' : O.accessNotes, 'notify' in O && !O.notify ? 'Notice before each visit is not needed.' : ''].filter(Boolean).join('\n');
-  return { name: O.name, company: O.company, email: O.email, phone: O.phone, title: '', job: '', owner: O.landowner, notes, parcels: O.parcel, county: '', package: pkg, map3d: !!O.addOn3d || pkg === 'p3',
+  return { name: O.name, company: O.company, email: O.email, phone: O.phone, title: '', job: '', owner: O.landowner, notes, parcels: O.parcel, county: '', package: pkg, map3d: !!O.addOn3d || pkg === 'p3', novak360: !!O.addOn360 || pkg === 'p3',
     skip_see: !!O.skipSee, no_ground: !!O.noGroundPhotos, package_price: '', acres: O.acres, list_price: O.listPrice, discount_pct: deal.pct || '', discount_label: deal.label || '', exp_at_read: false, miles: '', delivery: '' };
 }
 const TEXT = ['name', 'company', 'email', 'phone', 'title', 'job', 'owner', 'notes', 'parcels', 'county', 'package', 'package_price', 'acres', 'list_price', 'discount_pct', 'discount_label', 'miles', 'delivery'];
-const TICK = ['map3d', 'skip_see', 'no_ground', 'exp_at_read'];
+const TICK = ['map3d', 'novak360', 'skip_see', 'no_ground', 'exp_at_read'];
 const read = () => Object.fromEntries([...TEXT.map((k) => [k, val(k)]), ...TICK.map((k) => [k, on(k)])]);
 
 // ---------------------------------------------------------------- tax parcels (same source and rules as parcels_job.py; owner names are never asked for)
@@ -87,7 +88,7 @@ async function lookup(text, county) {
 
 // ---------------------------------------------------------------- the screen
 let prop = null, lookErr = '', busy = false, look = 0;
-const options = (v) => ({ ...v, map3d: v.map3d || v.package === 'p3', skip_see: v.skip_see && v.package !== 'base', no_ground: v.no_ground && !v.skip_see, exp_at_read: v.exp_at_read && v.package === 'p3',
+const options = (v) => ({ ...v, map3d: v.map3d || v.package === 'p3', novak360: v.novak360 || v.package === 'p3', skip_see: v.skip_see && v.package !== 'base', no_ground: v.no_ground && !v.skip_see, exp_at_read: v.exp_at_read && v.package === 'p3',
   package_price: num(v.package_price), list_price: num(v.list_price), discount_pct: num(v.discount_pct), miles: num(v.miles) });
 // the acres the price uses: what is typed, so it matches what the client saw; blank uses the parcels' acres
 const pricedAcres = (v) => num(v.acres) || (prop ? prop.acres : 0);
@@ -103,7 +104,7 @@ function checks(v, o, ac) {
   if (v.job && !/^\d{2}-\d{3}$/.test(v.job)) must('A job number looks like 26-247.'); if (o.discount_pct > 100) must('The discount is over 100%.');
   if (!v.owner) see('The landowner is blank. The signer would have to fill it in.'); if (!v.phone) see('The phone number is blank.'); const s = spelling(v); if (s) see(s);
   if (prop && num(v.acres) && Math.abs(num(v.acres) - prop.acres) > 0.01 * prop.acres) see(`The price uses ${v.acres} acres, but the parcels add up to ${prop.acres}.`);
-  const first = KEYS.find((k) => B.packages[k].name === String(O.pkg || '').split(' ')[0]), same = first === v.package && !!O.skipSee === !!o.skip_see && !!O.noGroundPhotos === !!v.no_ground && (v.package === 'p3' || !!O.addOn3d === !!v.map3d);
+  const first = KEYS.find((k) => B.packages[k].name === String(O.pkg || '').split(' ')[0]), same = first === v.package && !!O.skipSee === !!o.skip_see && !!O.noGroundPhotos === !!v.no_ground && (v.package === 'p3' || (!!O.addOn3d === !!v.map3d && !!O.addOn360 === !!v.novak360));
   if (!same) see('The package or options are not what the client asked for.');
   else if (ac && num(O.estimate) && estimate(B, o, num(O.acres) || ac) !== Math.round(num(O.estimate))) see(`The client saw ${O.estimate}, but these prices give ${money(estimate(B, o, num(O.acres) || ac))} for the same choices.`);
   return out;
@@ -111,7 +112,7 @@ function checks(v, o, ac) {
 const row = (cells, cls) => { const tr = document.createElement('tr'); tr.className = cls || ''; cells.forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i === cells.length - 1) td.className = 'n'; tr.append(td); }); return tr; };
 function show() {
   const v = read(), o = options(v), ac = pricedAcres(v), p3 = v.package === 'p3';
-  $('map3d').disabled = p3; $('skip_see').disabled = v.package === 'base'; $('no_ground').disabled = v.skip_see && v.package !== 'base'; $('dealrow').hidden = !p3;
+  $('map3d').disabled = p3; $('novak360').disabled = p3; $('skip_see').disabled = v.package === 'base'; $('no_ground').disabled = v.skip_see && v.package !== 'base'; $('dealrow').hidden = !p3;
   const t = $('lines'); t.replaceChildren();
   let bad = checks(v, o, ac);
   if (ac) {
@@ -135,7 +136,7 @@ async function find() {
 function portalCard(v, o, ac, quoteNo) {
   const P = B.packages[v.package], q = price(B, o, ac), $$ = (n) => money(n).replace(/^–/, '−');
   const lines = [['Package', `${quoted(P.name)}: ${P.full}`]];
-  const opts = [o.map3d && v.package !== 'p3' && '3D Interactive Parcel Map', o.skip_see && 'Listing Media left out', o.no_ground && 'No ground-level photos',
+  const opts = [o.map3d && v.package !== 'p3' && '3D Interactive Map', o.novak360 && v.package !== 'p3' && 'Novak360™', o.skip_see && 'Listing Media left out', o.no_ground && 'No ground-level photos',
     o.exp_at_read && `${quoted('Experience')} for ${quoted('Read')} price`].filter(Boolean);
   if (opts.length) lines.push(['Options', opts.join('; ')]);
   lines.push(['Total acres', ac.toLocaleString('en-US', { maximumFractionDigits: 2 })]);
