@@ -1,5 +1,5 @@
-import { siteOn } from './_lib/listing-hosts.js';
-import { clientSite } from './_lib/listing-site.js';
+import { siteOn, loadHosts, novakHost } from './_lib/listing-hosts.js';
+import { clientSite, checkFile, notReady } from './_lib/listing-site.js';
 // Site-wide middleware.
 // 1. Send www.novakgs.com to novakgs.com with a permanent redirect,
 //    keeping the path and query string.
@@ -7,6 +7,11 @@ import { clientSite } from './_lib/listing-site.js';
 //    ?internal=0 clears it. Zaraz blocks GA4 for browsers with that cookie.
 //    Either way, redirect to the same URL without the parameter.
 // 0. A client's own listing address (functions/_lib/listing-hosts.js) shows that company's listings and nothing else.
+// Pages that show or forward to a company's listings, and what the Listing Addresses program on Gregg's PC reads to see
+// that an address reaches this site (no private details in it)
+const LINKS = /^\/(listings|clients|client|client-portals|clientportals?|portal|app|samples)(\/|$)/i;
+const PREVIEW_HOST = /\.pages\.dev$/i;
+const CHECK = '/.well-known/novak-listings.json';
 export async function onRequest(ctx) {
   const { request, next } = ctx;
   const url = new URL(request.url);
@@ -22,8 +27,16 @@ export async function onRequest(ctx) {
     url.pathname = trimmed.endsWith('/') ? trimmed : trimmed + '/';
     return Response.redirect(url.toString(), 301);
   }
-  const site = siteOn(url.hostname);
-  if (site) return clientSite(ctx, site);
+  // The stored addresses matter on any other web address, and on the Novak pages that link to listings.
+  const ours = novakHost(url.hostname);
+  if (!ours || LINKS.test(url.pathname) || PREVIEW_HOST.test(url.hostname)) {
+    const known = await loadHosts(ctx.env);
+    const site = siteOn(url.hostname);
+    if (url.pathname === CHECK) return checkFile(site);
+    if (site) return clientSite(ctx, site);
+    // An address on this project that no company has on file: never Novak's own pages, sign-ins, or admin page
+    if (!ours) return known ? Response.redirect(`https://novakgs.com${url.pathname}${url.search}`, 302) : notReady();
+  } else if (url.pathname === CHECK) return checkFile(null);
   const flag = url.searchParams.get('internal');
   if (flag === '1' || flag === '0') {
     url.searchParams.delete('internal');
