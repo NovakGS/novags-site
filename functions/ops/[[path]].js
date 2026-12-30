@@ -5,7 +5,7 @@
 // Nothing here calls Microsoft 365. Later screens (jobs, time, pre-flight ...) get their own file under ops/screens/ and
 // their own routes in API below, with their data in D1 tables that start with ops_, and files in R2.
 import { lockedOut, noteFail } from '../clients/[[path]].js';
-import { HOST, session, passkeyStep, signOut, doorPage, devicesPage } from '../_lib/ops-auth.js';
+import { HOST, PRIVATE_PAGE, session, passkeyStep, signOut, doorPage, devicesPage } from '../_lib/ops-auth.js';
 import { BASE, RUN_RE, forecastHour, kept, keptNow, runTime } from '../_lib/ops-weather.js';
 import { findPlace, listPlaces, savePlace, removePlace } from '../_lib/ops-places.js';
 
@@ -76,7 +76,8 @@ export async function onRequest(ctx) {
   if (name !== '') return new Response('Not found.', { status: 404, headers: { 'Content-Type': 'text/plain', 'X-Robots-Tag': 'noindex' } });
   if (!who) return doorPage(env);
   const page = await env.ASSETS.fetch(new Request(`${url.origin}/ops/`)), h = new Headers(page.headers);
-  h.set('Cache-Control', 'no-store'); h.set('X-Robots-Tag', 'noindex, nofollow'); h.set('X-Ops-App', '1'); h.set('Referrer-Policy', 'same-origin'); h.set('X-Frame-Options', 'DENY');
+  for (const [k, v] of Object.entries(PRIVATE_PAGE)) h.set(k, v);
+  h.set('X-Ops-App', '1');
   return new Response(page.body, { status: page.status, headers: h });
 }
 
