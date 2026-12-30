@@ -826,7 +826,7 @@ export function packageOrderLines(o) {
   const pin = o.lat != null ? `${o.lat.toFixed(6)}, ${o.lng.toFixed(6)}` : '';
   return [
     ['Package', o.pkg + (o.skipSee ? ' (leave out See / Listing Media)' : '')],
-    ['Add-on', [o.addOn3d && '3D Interactive Parcel Map', o.addOn360 && 'Novak360'].filter(Boolean).join(', ')],
+    ['Add-on', [o.addOn3d && '3D Interactive Map', o.addOn360 && 'Novak360'].filter(Boolean).join(', ')],
     ['Options', o.noGroundPhotos && !o.skipSee ? 'No ground-level photos (-$50)' : ''],
     ['Estimate shown', o.estimate],
     ['Address / location', o.address],
@@ -863,7 +863,7 @@ export async function savePackageOrder(env, job, title, o, by = {}) {
     SiteLocation: siteLocation.slice(0, 255),
     County: countyFromText(siteLocation),
     SiteSize: siteSizeOf(String(o.acres).replace(/,/g, '')),
-    Services: `Land Intelligence: ${o.pkg}${o.addOn3d ? '\n3D Interactive Parcel Map' : ''}${o.addOn360 ? '\nNovak360' : ''}`,
+    Services: `Land Intelligence: ${o.pkg}${o.addOn3d ? '\n3D Interactive Map' : ''}${o.addOn360 ? '\nNovak360' : ''}`,
     ServiceDetails: lines.map(([k, v]) => `${k}: ${v}`).join('\n'),
     Notes: o.notes,
     Source: (by.source || `client:${job}`).slice(0, 255),

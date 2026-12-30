@@ -1,7 +1,7 @@
 // The review form on /clients/admin/requests/<job>/<order>/ (functions/_lib/sow.js serves it, behind the admin sign-in).
 // Fills itself from the order or the last saved review, looks the tax parcels up on the Wisconsin Statewide Parcel Map,
 // shows the price as it will print, and makes the Consent + SOW PDF here in the browser. It never sends anything to a client.
-import { makeSow, price, estimate, money, quoted, KEYS } from './sow-pdf.js?v=20261230a';
+import { makeSow, price, estimate, money, quoted, KEYS } from './sow-pdf.js?v=20261230b';
 
 const D = JSON.parse(document.getElementById('sow-data').textContent), B = D.prices, O = D.order || {};
 const $ = (id) => document.getElementById(id), num = (v) => { const m = String(v ?? '').replace(/,/g, '').match(/\d+(\.\d+)?/); return m ? Number(m[0]) : 0; };
@@ -136,7 +136,7 @@ async function find() {
 function portalCard(v, o, ac, quoteNo) {
   const P = B.packages[v.package], q = price(B, o, ac), $$ = (n) => money(n).replace(/^–/, '−');
   const lines = [['Package', `${quoted(P.name)}: ${P.full}`]];
-  const opts = [o.map3d && v.package !== 'p3' && '3D Interactive Parcel Map', o.novak360 && v.package !== 'p3' && 'Novak360™', o.skip_see && 'Listing Media left out', o.no_ground && 'No ground-level photos',
+  const opts = [o.map3d && v.package !== 'p3' && '3D Interactive Map', o.novak360 && v.package !== 'p3' && 'Novak360™', o.skip_see && 'Listing Media left out', o.no_ground && 'No ground-level photos',
     o.exp_at_read && `${quoted('Experience')} for ${quoted('Read')} price`].filter(Boolean);
   if (opts.length) lines.push(['Options', opts.join('; ')]);
   lines.push(['Total acres', ac.toLocaleString('en-US', { maximumFractionDigits: 2 })]);
