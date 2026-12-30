@@ -25,6 +25,22 @@ const out = (body, status = 200, cookie = '') => new Response(JSON.stringify(bod
 const setCookie = (v, age) => `${COOKIE}=${v}; Path=${PATH}; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
 export const clearCookie = setCookie('', 0);
 
+// Every page of the app goes out with these. The Content-Security-Policy keeps the app out of GA4 (Gregg, Dec 30 2026: "I don't
+// want it to"): Cloudflare adds Zaraz, which sends GA4 its page views, to every page of the site as it leaves, so it can't be
+// removed here, only refused by the browser. Two parts of it matter:
+//   - it allows files under /ops/ by path, never 'self', because Zaraz loads from this same address (/cdn-cgi/zaraz/);
+//   - Zaraz writes its own pass (a nonce) into script-src, so script-src-elem, which it leaves alone, is what stops it.
+// A new outside service (a map, a font) has to be added here before a screen can use it.
+const OURS = `https://${HOST}${PATH}`;
+export const PRIVATE_PAGE = {
+  'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': [
+    "default-src 'none'", `script-src ${OURS}`, `script-src-elem ${OURS}`, "script-src-attr 'none'", `connect-src ${OURS}`, `worker-src ${OURS}`, `manifest-src ${OURS}`,
+    `style-src ${OURS} https://fonts.googleapis.com 'unsafe-inline'`, 'font-src https://fonts.gstatic.com', `img-src ${OURS} https://${HOST}/logo-dark.png data:`,
+    `form-action ${OURS}`, "base-uri 'none'", "frame-ancestors 'none'",
+  ].join('; '),
+};
+
 let ready = false;
 async function db(env) {
   const d = env.NOVAK_DB;
@@ -134,7 +150,7 @@ function shell(title, body, status = 200) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/ops/ops.css"></head>
 <body class="signin"><main><img src="/logo-dark.png" alt="Novak Geospatial Solutions™" width="220" height="102">${body}
 <p class="err" id="err" role="alert" hidden></p></main><script type="module" src="/ops/signin.js"></script></body></html>`,
-  { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' } });
+  { status, headers: { 'Content-Type': 'text/html; charset=utf-8', ...PRIVATE_PAGE } });
 }
 export async function doorPage(env, next = '') {
   const have = (await devices(await db(env))).length;
