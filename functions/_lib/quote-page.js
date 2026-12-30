@@ -98,7 +98,7 @@ function page(link, { job, ref, rec, review }, sign, set, env) {
     if (signed) body += `<p class="note"><b>Signed${sign.completed ? ` ${esc(stageDate(sign.completed))}` : ''}.</b> Thank you. Gregg will be in touch to schedule the flights.</p>`;
     else if (signwellOn(env) && review.pdf) body += `<a class="sign" href="${quotePagePath(link)}sign" target="_blank" rel="opener">Review and Sign</a>`;
   } else {
-    const lines = [['Package', pkgName(o.pkg) + (o.addOn3d ? ' + 3D Interactive Parcel Map' : '')], ['Total acres', o.acres], ['Address / location', o.address], ['Parcel number', o.parcel]].filter(([, v]) => v);
+    const lines = [['Package', pkgName(o.pkg) + (o.addOn3d ? ' + 3D Interactive Parcel Map' : '') + (o.addOn360 ? ' + Novak360™' : '')], ['Total acres', o.acres], ['Address / location', o.address], ['Parcel number', o.parcel]].filter(([, v]) => v);
     body = `<dl>${lines.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       <p class="wait">Gregg is reviewing your request. The quote and its PDF show up on this page once they’re ready, and you can review and sign them here.</p>`;
   }

@@ -1,0 +1,7 @@
+{
+  "_source": "Novak360 add-on for the Land Intelligence Packages. This is the ONLY place the website keeps its price and limits: the portals' order form and Pricing tab read it (client-order/order-hub.js, novak360-pricing.js), and so do quotes and the SOW (functions/_lib/sow.js). Included with Experience at no extra charge; a package plus its add-ons never costs more than Experience. The PC quote maker (99_Tools\\RE_Forms) keeps its own copy.",
+  "base": 199,
+  "rate": 0,
+  "viewpoints": 3,
+  "labels": 10
+}

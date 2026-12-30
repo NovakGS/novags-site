@@ -1,3 +1,4 @@
+window.NV_FP_D = 1;   // no Founding Partner prices on the sample portal; read by novak360-pricing.js
 (function () {
   var N = '(See|Read|Know|Experience)';
   var LQ = '\u2018', RQ = '\u2019';

@@ -57,6 +57,12 @@
     $('#q-o3d').classList.toggle('dis', f.addOn3d.disabled);
     $('.q-o3dn').innerHTML = incl ? 'Included with ' + Q('Experience') + '.' : p ? 'The whole property as a true-to-scale 3D model buyers can fly around and measure.' :
       'Pick ' + Q('See') + ', ' + Q('Read') + ', or ' + Q('Know') + ' to add it. ' + Q('Experience') + ' already includes it.';
+    // Novak360: included with 'Experience', an add-on to the others (Gregg, Dec 30)
+    f.addOn360.disabled = !p || incl; if (incl) f.addOn360.checked = true; else if (!p || f.addOn360.dataset.wasIncl) f.addOn360.checked = false;
+    f.addOn360.dataset.wasIncl = incl ? '1' : '';
+    $('#q-o360').classList.toggle('dis', f.addOn360.disabled);
+    $('.q-o360n').innerHTML = incl ? 'Included with ' + Q('Experience') + '.' : p ? 'Look in every direction from above the property: up to 3 linked aerial 360 viewpoints, with the property lines and labels.' :
+      'Pick ' + Q('See') + ', ' + Q('Read') + ', or ' + Q('Know') + ' to add it. ' + Q('Experience') + ' already includes it.';
     f.skipSee.disabled = !p || p.key === 'see'; if (f.skipSee.disabled) f.skipSee.checked = false;
     $('#q-osee').classList.toggle('dis', f.skipSee.disabled);
     f.noGroundPhotos.disabled = f.skipSee.checked; if (f.skipSee.checked) f.noGroundPhotos.checked = false;
