@@ -35,7 +35,7 @@
       tr.innerHTML = '<th>Add Novak360\u2122</th>' + cell(0) + cell(1) + cell(2) + '<td class="p3i">Included</td><td class="p3d">\u2013</td>';
       last.parentNode.insertBefore(tr, last.nextSibling);
     }
-    var ex = t.querySelector('thead th.p3i small'); if (ex) ex.textContent = '3D map and Novak360\u2122 included';
+    var ex = t.querySelector('thead th.p3i small'); if (ex) ex.innerHTML = '3D map and<br>Novak360\u2122 included';
     var key = document.querySelector('.prc-k');
     if (key) key.innerHTML = key.innerHTML.replace('with the 3D Interactive Parcel Map included', 'with the 3D Interactive Parcel Map and Novak360\u2122 included');
     // the feature on the 'Experience' card
