@@ -11,6 +11,17 @@ export async function onRequest(ctx) {
   if (request.method === 'POST' && rest[rest.length - 1] === '_order') {
     try { return Response.json({ ok: true, preview: true, lines: packageOrderLines(readPackageOrder(await request.formData())) }); } catch (e) { return Response.json({ ok: false, error: e.message }, { status: 400 }); }
   }
+  // a made-up 60-acre parcel, so the SOW page can be tried where the state parcel service is out of reach
+  if (rest[0] === 'parcels') {
+    if (rest[1] !== 'query') return Response.json({ name: 'V11_2025_TEST' });
+    const f = await request.formData(), sq = (x, y, w, h) => ({ type: 'Polygon', coordinates: [[[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]]] }), P = (id, g) => ({ type: 'Feature', geometry: g, properties: { TAXPARCELID: id, PARCELID: id, SITEADRESS: '1234 SAMPLE RD', PLACENAME: 'TOWN OF SAMPLE', CONAME: 'DANE', PROPCLASS: '4' } });
+    const me = P('SAMPLE-0001', sq(-89.7, 43.1, 0.0075, 0.0044)), next = P('SAMPLE-0002', sq(-89.6925, 43.1, 0.005, 0.0044));
+    return Response.json({ type: 'FeatureCollection', features: f.get('geometry') ? [me, next] : [me] });
+  }
+  if (rest[0] === 'sow-form.js') {
+    const t = await (await ctx.env.ASSETS.fetch(new URL('/client-order/sow/sow-form.js', url))).text();
+    return new Response(t.replace(/https:\/\/services3[^']+/, '/n360-check/parcels').replace("'./sow-pdf.js", "'/client-order/sow/sow-pdf.js"), { headers: { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' } });
+  }
   const k = rest[0] === 'sow' && Object.keys(JOBS).find((x) => JOBS[x][0] === rest[1] || x === rest[1]);
   if (!k) return ctx.next();
   const [job, o] = JOBS[k], M = new Map([[`_orders/${job}/${REF}.json`, JSON.stringify({ at: '2026-12-30T18:00:00Z', job, order: order(o), sharepoint: null })]]);
@@ -20,5 +31,5 @@ export async function onRequest(ctx) {
   const req = new Request(new URL(`/clients/admin/requests/${job}/${REF}/${act.join('/')}`, url), request);
   const r = await requestsRoute(req, bucket, [job, REF, ...act.filter(Boolean)], { shell, cookie: '', redirect: (u) => Response.redirect(new URL(u, url), 302), plain: (s, t) => new Response(t, { status: s }), env: {} });
   if (!(r.headers.get('content-type') || '').includes('html')) return r;
-  return new Response((await r.text()).split('/clients/admin/requests/').join('/n360-check/sow/'), { status: r.status, headers: r.headers });
+  return new Response((await r.text()).split('/clients/admin/requests/').join('/n360-check/sow/').replace('/client-order/sow/sow-form.js', '/n360-check/sow-form.js'), { status: r.status, headers: r.headers });
 }
