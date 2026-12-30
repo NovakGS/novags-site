@@ -10,6 +10,7 @@ import {
   roleName, size, streamFile,
 } from '../_lib/portal-ui.js';
 import { adminRoute } from '../_lib/portal-admin.js';
+import { listingUrl } from '../_lib/listing-hosts.js';
 
 const notFound = () => new Response('Not found.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 const clean = (f, k, n) => String((f && f.get(k)) || '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -263,7 +264,7 @@ async function property(ctx, v, pid) {
   const p = await v.scope.property(pid);
   if (!p) return notFound();
   const [projs, files] = await Promise.all([v.scope.projects({ property: p.id }), v.scope.deliverables({ property: p.id })]);
-  const img = safeUrl(p.thumb_url), link = safeUrl(p.listing_url);
+  const img = safeUrl(p.thumb_url), link = safeUrl(listingUrl(p.listing_url, ctx.url.hostname));
   const fact = (k, val) => (val ? `<div><dt>${k}</dt><dd>${esc(val)}</dd></div>` : '');
   return shell(V(ctx, v, p.name, 'properties'), `<p class="sm"><a href="${BASE}properties">&larr; Properties</a></p>
 ${img ? `<div class="hero" style="background-image:url('${esc(img)}')" role="img" aria-label="${esc(p.name)}"></div>` : ''}

@@ -1,10 +1,14 @@
+import { siteOn } from './_lib/listing-hosts.js';
+import { clientSite } from './_lib/listing-site.js';
 // Site-wide middleware.
 // 1. Send www.novakgs.com to novakgs.com with a permanent redirect,
 //    keeping the path and query string.
 // 2. ?internal=1 marks this browser as internal (yours) with a 1-year cookie;
 //    ?internal=0 clears it. Zaraz blocks GA4 for browsers with that cookie.
 //    Either way, redirect to the same URL without the parameter.
-export async function onRequest({ request, next }) {
+// 0. A client's own listing address (functions/_lib/listing-hosts.js) shows that company's listings and nothing else.
+export async function onRequest(ctx) {
+  const { request, next } = ctx;
   const url = new URL(request.url);
   if (url.hostname === 'www.novakgs.com') {
     url.hostname = 'novakgs.com';
@@ -18,6 +22,8 @@ export async function onRequest({ request, next }) {
     url.pathname = trimmed.endsWith('/') ? trimmed : trimmed + '/';
     return Response.redirect(url.toString(), 301);
   }
+  const site = siteOn(url.hostname);
+  if (site) return clientSite(ctx, site);
   const flag = url.searchParams.get('internal');
   if (flag === '1' || flag === '0') {
     url.searchParams.delete('internal');
