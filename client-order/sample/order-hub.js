@@ -927,7 +927,7 @@
     if (p && !is3dIncl && f.addOn3d.dataset.wasIncl) { f.addOn3d.checked = false; }
     f.addOn3d.dataset.wasIncl = is3dIncl ? '1' : '';
     pord.querySelector('#oh-o3d').classList.toggle('dis', f.addOn3d.disabled);
-    pord.querySelector('.oh-o3dn').innerHTML = is3dIncl ? 'Included with &lsquo;Experience&rsquo; the Land Package.' : p ? 'The whole property as a true-to-scale 3D model: canopy height, 3D flight routes, photo points at drone height, 2-ft contours, and measuring.' : 'Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; the Land Packages to add it. &lsquo;Experience&rsquo; the Land Package already includes it.';
+    pord.querySelector('.oh-o3dn').innerHTML = is3dIncl ? 'Included with &lsquo;Experience&rsquo; the Land Package.' : p ? 'The whole property as a true-to-scale 3D model: canopy height, 3D flight routes, photo points at drone height, 2&#8209;ft contours, and measuring.' : 'Pick &lsquo;See,&rsquo; &lsquo;Read,&rsquo; or &lsquo;Know&rsquo; the Land Packages to add it. &lsquo;Experience&rsquo; the Land Package already includes it.';
     if (N360) {
       f.addOn360.disabled = !p || is3dIncl; if (is3dIncl) f.addOn360.checked = true; else if (!p || f.addOn360.dataset.wasIncl) f.addOn360.checked = false;
       f.addOn360.dataset.wasIncl = is3dIncl ? '1' : '';
@@ -1063,7 +1063,7 @@
   if (document.querySelector('script[src*="pricing-fp.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/sample/';
   var s = document.createElement('script');
-  s.src = base + 'pricing-fp.js?v=20261230d';
+  s.src = base + 'pricing-fp.js?v=20261230e';
   document.body.appendChild(s);
 })();
 
@@ -1096,7 +1096,7 @@
   if (!document.getElementById('pp-pilot') || document.querySelector('script[src*="portal-tour.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/sample/';
   var s = document.createElement('script');
-  s.src = base + 'portal-tour.js?v=20261230d';
+  s.src = base + 'portal-tour.js?v=20261230e';
   document.body.appendChild(s);
 })();
 
@@ -1286,6 +1286,6 @@
 (function () {
   if (document.querySelector('script[src*="novak360-pricing.js"]')) return;
   var s = document.createElement('script');
-  s.src = '/client-order/novak360-pricing.js?v=20261230d';
+  s.src = '/client-order/novak360-pricing.js?v=20261230e';
   document.body.appendChild(s);
 })();
