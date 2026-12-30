@@ -19,7 +19,7 @@
 // Printed links and QR codes carry the address from then on, so don't change it later.
 export const LISTING_HOSTS = {
   UCHP: { company: 'UC Hunting Properties', address: '', live: false, website: '', search: false },
-  EXIT: { company: 'EXIT Professional Real Estate', address: '', live: false, website: '', search: false, test: 'listing-diag.novags-site.pages.dev' },
+  EXIT: { company: 'EXIT Professional Real Estate', address: '', live: false, website: '', search: false },
   // the made-up sample listing. It has no client address; its test address shows how one works
   SAMPLE: { company: 'Sample Brokerage', address: '', live: false, website: '', search: false, test: 'sample-listings.novags-site.pages.dev' },
 };
