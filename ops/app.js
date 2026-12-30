@@ -1,8 +1,9 @@
 // Novak|GS Ops: the shell. Each screen is its own file in ops/screens/ with { id, title, icon, mount(el) }, and mount
 // returns a function that tidies up on leaving it. To add a screen, import it and put it in SCREENS.
 import gonogo from './screens/gonogo.js';
+import newjob from './screens/newjob.js';
 
-const SCREENS = [gonogo];
+const SCREENS = [gonogo, newjob];
 const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
