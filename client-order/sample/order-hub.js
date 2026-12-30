@@ -1063,7 +1063,7 @@
   if (document.querySelector('script[src*="pricing-fp.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/sample/';
   var s = document.createElement('script');
-  s.src = base + 'pricing-fp.js?v=20261230b';
+  s.src = base + 'pricing-fp.js?v=20261230c';
   document.body.appendChild(s);
 })();
 
@@ -1096,7 +1096,7 @@
   if (!document.getElementById('pp-pilot') || document.querySelector('script[src*="portal-tour.js"]')) return;
   var me = document.currentScript, base = (me && me.src) ? new URL('.', me.src).href : '/client-order/sample/';
   var s = document.createElement('script');
-  s.src = base + 'portal-tour.js?v=20261230b';
+  s.src = base + 'portal-tour.js?v=20261230c';
   document.body.appendChild(s);
 })();
 
@@ -1286,6 +1286,6 @@
 (function () {
   if (document.querySelector('script[src*="novak360-pricing.js"]')) return;
   var s = document.createElement('script');
-  s.src = '/client-order/novak360-pricing.js?v=20261230b';
+  s.src = '/client-order/novak360-pricing.js?v=20261230c';
   document.body.appendChild(s);
 })();
