@@ -44,3 +44,32 @@
 .nv-th .th-front{margin-top:12px;padding:10px 12px;border-radius:8px;border:1px solid #ff8f6b;background:rgba(255,143,107,.1);color:#ffd2c2;font-size:14px}
 @container (max-width:640px){.nv-th table{font-size:13px}.nv-th thead{display:none}.nv-th tr{display:grid;padding:8px 0;border-top:1px solid var(--th-line)}
   .nv-th td{border:0;padding:2px 0 2px 8.5em}.nv-th td::before{content:attr(data-l);float:left;width:8em;margin-left:-8.5em;color:var(--th-sub);font-weight:400}}
+
+/* ---- the card on the map (Dec 30, 2026) ---- */
+/* above the map tools (up to 6), below the pages that cover the map (40) */
+.nv-thc{position:absolute;z-index:30;container-type:normal;box-sizing:border-box;display:flex;flex-direction:column;width:auto;max-width:calc(100% - 76px);padding:0;border-radius:8px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.4);font-size:14px;cursor:default;touch-action:auto;user-select:text;
+  top:var(--th-top,62px);right:var(--th-right,64px);max-height:calc(100% - var(--th-top,62px) - var(--th-foot,48px))}
+.nv-thc.open{width:min(380px,calc(100% - 76px))}
+.nv-thc .th-head{flex:none;display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:8px 12px;border:0;background:none;color:var(--th-ink);font:700 14px/1.2 Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
+.nv-thc .th-ti{flex:1 1 auto}
+.nv-thc .th-live{flex:none;padding:3px 6px;border-radius:4px;background:#1f9d55;color:#fff;font:800 10px/1 Inter,system-ui,sans-serif;letter-spacing:.08em}
+.nv-thc .th-live[hidden]{display:none}
+.nv-thc .th-ch{flex:none;width:14px;height:14px;transition:transform .15s}.nv-thc.open .th-ch{transform:rotate(180deg)}
+.nv-thc .th-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-top:1px solid var(--th-line)}
+.nv-thc .th-body[hidden]{display:none}
+.nv-thc details.th-sec{margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--th-ink)}
+.nv-thc details.th-sec>summary{margin:0;color:var(--th-ink)}
+.nv-thc details.th-sec+details.th-sec{border-top:1px solid var(--th-line)}
+.nv-thc summary{display:flex;align-items:center;justify-content:space-between;min-height:42px;padding:8px 12px;font-weight:700;font-size:14px;cursor:pointer;list-style:none}
+.nv-thc summary::-webkit-details-marker{display:none}.nv-thc summary::after{content:"";width:7px;height:7px;margin-right:3px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}.nv-thc details[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.nv-thc .th-head:focus-visible,.nv-thc summary:focus-visible{outline:2px solid var(--th-bl);outline-offset:-3px}
+.nv-thc .th-in{padding:0 12px 14px}.nv-thc .th-tabs{margin:2px 0 10px;gap:6px}.nv-thc .th-tabs button{flex:1 1 0;padding:0 6px;min-height:38px;font-size:13.5px}.nv-thc .th-when{flex:1 1 100%;margin:0}
+.nv-thc .th-sub{font-size:14px}.nv-thc .th-big{font-size:28px;margin-top:8px}.nv-thc .th-cond{margin-top:0}.nv-thc .th-legend{font-size:13px;gap:6px 10px}
+
+/* the card's own look wins over the listing page's general styles; each section lays its table out by the card's width */
+.nv-thc .th-in{container-type:inline-size}
+.nv-thc details p{margin:0;font-size:14px;line-height:1.5;color:var(--th-ink)}
+.nv-thc details p.th-sub,.nv-thc details p.th-line,.nv-thc details p.th-note{color:var(--th-sub)}
+.nv-thc details p.th-line,.nv-thc details p.th-note{margin-top:10px;font-size:13px}
+.nv-thc details p.th-big{margin:6px 0 2px;font-size:28px;line-height:1.1;color:var(--th-ink)}
+.nv-thc .th-body{scrollbar-width:thin;scrollbar-color:#4a5866 transparent;color-scheme:dark;overflow-x:hidden}
