@@ -601,7 +601,6 @@
       var d3src = d3i ? (d3i.currentSrc || d3i.src) : '';
       var SHOTS = [
         { k: 'layers', wide: 1, el: strip, h: 'Map Layers', x: 'Two dozen or more layers: the drone orthomosaic, night thermal, terrain, elevation, tax parcels, soils, and more. Buyers turn each one on and off and set how see-through it is. The same layers come as a Google Earth file (KMZ), plus GPX and KML files for outdoor apps such as onX, Gaia GPS, HuntStand, and BaseMap.' },
-        { k: 'kmz', alt: 'The Sample Listing map in Google Earth', h: 'Google Earth Map (KMZ)', x: 'Every map layer in one Google Earth file that opens on a phone or computer with a single tap. Terrain features, cover, edges, and contours also come as GPX and KML files for outdoor apps such as onX, Gaia GPS, HuntStand, and BaseMap.' },
         { k: 'routes', h: 'Flight Routes', x: 'Each video&rsquo;s flight path is drawn on the 3D map, so buyers see exactly where every clip was flown.' },
         { k: 'photos', h: 'Photos on the Map', x: 'Numbered pins on the 3D map show where each aerial photo was taken and which way the camera faced. Click one to open it on the map.' },
         { k: 'video', h: 'Videos in the Map', x: 'Click a flight path and its aerial video plays right on the map, with the drone&rsquo;s height shown.' },
