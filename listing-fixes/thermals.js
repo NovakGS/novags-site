@@ -1,4 +1,4 @@
-/* Novak Geospatial Solutions™ listing section: Thermals & Hunting Conditions (v1.0, Dec 22 2026)
+/* Novak Geospatial Solutions™ listing section: Thermals & Hunting Conditions (v1.2, Dec 30 2026: a drop-down card on the map; also draws the 3D map's arrows)
    Needs SunCalc (listing-fixes/vendor/suncalc-1.9.0.js) loaded first.
    Use: NovakThermals.mount(el, { data: <thermals.json object or URL>, conditionsUrl: '/api/conditions' })
    or pass { conditions: <object> } to show a fixed reading (previews).
@@ -70,26 +70,29 @@
     const st = { mode: 'evening', data: null, cond: null, t0: performance.now() };
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.classList.add('nv-th');
+    // a drop-down card on the map (Gregg, Dec 30, 2026); the LIVE tag shows only while a current reading is loaded
+    const sec = (id, name, body) => `<details class="th-sec ${id}"><summary>${name}</summary><div class="th-in">${body}</div></details>`;
     el.innerHTML = `
-      <h2>Thermals &amp; Hunting Conditions</h2>
-      <p class="th-sub">Where air is likely to move on this property through the day, with the wind and conditions at the property right now.</p>
-      <div class="th-tabs" role="group" aria-label="Time of day">
+      <button type="button" class="th-head" aria-expanded="false"><span class="th-ti">Thermals &amp; Hunting Conditions</span><span class="th-live" hidden>LIVE</span><svg class="th-ch" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="th-body" hidden>` +
+      sec('th-air', 'Likely Air Movement', `<div class="th-tabs" role="group" aria-label="Time of day">
         <button type="button" data-m="morning">Morning</button><button type="button" data-m="midday">Midday</button><button type="button" data-m="evening">Evening</button>
-        <span class="th-when"></span></div>
-      <div class="th-grid">
-        <div><div class="th-map"><canvas aria-label="Map of likely air movement on the property"></canvas><div class="th-wchip" hidden></div></div>
+        <span class="th-when"></span></div><div><div class="th-map"><canvas aria-label="Map of likely air movement on the property"></canvas><div class="th-wchip" hidden></div></div>
           <p class="th-line"></p>
           <ul class="th-legend">
             <li><svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true"><path d="M2 6h18M15 1l7 5-7 5" fill="none" stroke="#7fc8ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Cool air, downhill</li>
             <li><svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true"><path d="M2 6h18M15 1l7 5-7 5" fill="none" stroke="#f2994a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Warm air, uphill</li>
             <li><i style="background:#3d8bff"></i>Likely cold-air pooling</li>
             <li><i style="background:#ffb347"></i>Slopes the sun is warming</li>
-            <li><i style="border-top:3px dashed #f2994a;height:0;border-radius:0"></i>Property boundary</li></ul></div>
-        <div><div class="card th-wind"><h3>Wind at the Property Now</h3><p class="th-note th-src">Loading the current wind…</p></div>
-          <div class="card"><h3>How This Works</h3>
-            <p class="th-sub">The arrows come from this property's lidar terrain and where the sun sits at each time of day. On calm, clear days, cool air slides down draws and settles in low spots in the morning and evening, and sun-warmed slopes pull air uphill midday. The live wind tells you how much of that holds right now. Clouds, rain and strong wind change it, so treat it as likely, not certain.</p>
-            <p class="th-sub" style="margin-top:10px">Tap Morning, Midday or Evening to see how the likely air movement shifts through the day. The wind arrow on the map always shows the current wind at this property.</p></div></div></div>
-      <div class="card th-cond"><h3>Hunting Conditions</h3><p class="th-sub">Today and the next 3 days at this property</p><div class="th-tbl"></div></div>`;
+            <li><i style="border-top:3px dashed #f2994a;height:0;border-radius:0"></i>Property boundary</li></ul><p class="th-note">Modeled from terrain and sun, not measured.</p></div>`) +
+      sec('th-now', 'At the Property Now', `<div class="th-wind"><p class="th-note th-src">Loading the current wind…</p></div>`) +
+      sec('th-cond', 'Hunting Conditions', `<p class="th-sub">Today and the next 3 days at this property</p><div class="th-tbl"></div>`) +
+      sec('th-how', 'How This Works', `<p class="th-sub">The arrows come from this property's lidar terrain and where the sun sits at each time of day. On calm, clear days, cool air slides down draws and settles in low spots in the morning and evening, and sun-warmed slopes pull air uphill midday. The live wind tells you how much of that holds right now. Clouds, rain and strong wind change it, so treat it as likely, not certain.</p>
+            <p class="th-sub" style="margin-top:10px">Tap Morning, Midday or Evening to see how the likely air movement shifts through the day. The wind arrow on the map always shows the current wind at this property.</p>`) + `</div>`;
+    const head = el.querySelector('.th-head'), body = el.querySelector('.th-body');
+    const open = v => { body.hidden = !v; el.classList.toggle('open', v); head.setAttribute('aria-expanded', v); };
+    head.addEventListener('click', () => open(body.hidden));
+    const heard = [];
     const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), img = new Image();
     el.querySelectorAll('.th-tabs button').forEach(b => b.addEventListener('click', () => { st.mode = b.dataset.m; ui(); }));
 
@@ -109,6 +112,7 @@
       st.sh = d.shade.map(c => illum(c[2], c[3], c.slice(4), st.sun));
       st.ar = d.arrows.map(a => illum(a[2], a[3], a.slice(4), st.sun));
       if (still) draw(0);
+      heard.forEach(f => f(st.mode));
     }
     function size() {
       const d = st.data; if (!d) return;
@@ -116,13 +120,11 @@
       cv.width = Math.round(w * dpr); cv.height = Math.round(w * d.h / d.w * dpr);
       if (still) draw(0);
     }
-    function draw(ms) {
-      const d = st.data; if (!d || !img.complete || !st.sh) return;
-      const k = cv.width / d.w, m = st.mode, strong = st.cond && st.cond.now && st.cond.now.speed_mph > 15;
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.drawImage(img, 0, 0, cv.width, cv.height);
-      ctx.setTransform(k, 0, 0, k, 0, 0);
+    // the likely air movement at one moment, in grid cells. part: 'still' (sunny slopes and pooling), 'move' (draws and arrows) or both. The 3D map uses it too (thermals-3d.js).
+    function paint(ctx, m, ms, strong, part) {
+      const d = st.data;
       ctx.globalAlpha = strong ? 0.4 : 1;
+      if (part !== 'move') {
       // sun-warmed slopes
       if (m !== 'evening') {
         const lim = st.lim, s = d.shade_step;
@@ -135,6 +137,8 @@
         ctx.fillStyle = 'rgba(61,139,255,.55)'; ctx.strokeStyle = '#3d8bff'; ctx.lineWidth = 1;
         d.pools.forEach(p => { ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill(); ctx.stroke(); });
       }
+      }
+      if (part !== 'still') {
       // draws: moving dashes, downhill in morning/evening, uphill midday
       const up = m === 'midday', col = up ? '#f2994a' : '#7fc8ff';
       ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -156,6 +160,15 @@
         ctx.lineTo(cx + ex * 1 - ey * 2.4, cy + ey * 1 + ex * 2.4); ctx.lineTo(cx + ex * 1 + ey * 2.4, cy + ey * 1 - ex * 2.4); ctx.fill();
       });
       ctx.globalAlpha = 1;
+      }
+    }
+    function draw(ms) {
+      const d = st.data; if (!d || !img.complete || !st.sh) return;
+      const k = cv.width / d.w, m = st.mode, strong = st.cond && st.cond.now && st.cond.now.speed_mph > 15;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      paint(ctx, m, ms, strong);
       // dim everything outside the property so the eye stays on it
       ctx.fillStyle = 'rgba(11,15,20,.45)'; ctx.beginPath(); ctx.rect(0, 0, d.w, d.h);
       d.boundary.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill('evenodd');
@@ -171,10 +184,11 @@
     function loop(ms) { if (cv.clientWidth) draw(ms); requestAnimationFrame(loop); }
 
     function wind() {
+      live();
       const c = st.cond, box = el.querySelector('.th-wind'), chip = el.querySelector('.th-wchip');
       if (!c || !c.now || c.now.speed_mph == null) { box.querySelector('.th-src').textContent = 'The current wind is not available right now.'; chip.hidden = true; return; }
       const n = c.now, ws = windState(n.speed_mph);
-      box.innerHTML = `<h3>Wind at the Property Now</h3>
+      box.innerHTML = `
         <p class="th-note">${esc(c.source || 'National Weather Service')}, for this property's location${c.updated ? ', updated ' + esc(fmtT(new Date(c.updated))) : ''}</p>
         <p class="th-big">${esc(dirName(n.dir_deg))}&nbsp; ${Math.round(n.speed_mph)} mph</p>
         <p class="th-sub">${n.gust_mph ? 'Gusts ' + Math.round(n.gust_mph) + ' mph · ' : ''}${n.temp_f != null ? Math.round(n.temp_f) + '°F' : ''}${n.sky ? ' · ' + esc(n.sky) : ''}</p>
@@ -203,15 +217,21 @@
         <p class="th-note">Moon times are a factor hunters watch, not a prediction; research on moon effects is mixed. Legal light here is 30 minutes before sunrise to 20 minutes after sunset at this property (Wis. Admin. Code NR 10.06); the DNR's shooting-hours table for your zone is the legal source.</p>`;
     }
 
+    // LIVE: only with a current wind reading, and not once it is more than 2 hours old
+    function live() { const c = st.cond, u = c && c.updated ? new Date(c.updated).getTime() : NaN; el.querySelector('.th-live').hidden = !(c && c.now && c.now.speed_mph != null && Date.now() - u < 2 * 3600e3); }
     const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
     Promise.resolve(typeof opt.data === 'string' ? getJSON(opt.data) : opt.data).then(d => {
       st.data = d; img.onload = () => { size(); ui(); if (!still) requestAnimationFrame(loop); }; img.src = d.bg;
       new ResizeObserver(() => requestAnimationFrame(size)).observe(cv.parentElement);
       ui(); table();
+      if (window.NovakThermals3D && d.geo) window.NovakThermals3D.start({ data: d, still, paint, mode: () => st.mode, setMode: m => { st.mode = m; ui(); }, onMode: f => heard.push(f), when: () => el.querySelector('.th-when').textContent, strong: () => !!(st.cond && st.cond.now && st.cond.now.speed_mph > 15) });
       const c = opt.conditions ? Promise.resolve(opt.conditions)
         : getJSON(`${opt.conditionsUrl || '/api/conditions'}?lat=${d.lat}&lon=${d.lon}`);
-      return c.then(x => { st.cond = x; wind(); table(); }, () => { st.cond = null; wind(); });
+      const got = x => { st.cond = x; wind(); table(); }, lost = () => { st.cond = null; wind(); };
+      if (!opt.conditions) setInterval(() => { if (!document.hidden) getJSON(`${opt.conditionsUrl || '/api/conditions'}?lat=${d.lat}&lon=${d.lon}`).then(got, lost); }, 15 * 60e3);
+      return c.then(got, lost);
     });
+    return { close: () => open(false), isOpen: () => !body.hidden, onSize: f => { new ResizeObserver(f).observe(el); } };
   }
   window.NovakThermals = { mount, _test: { localMidnight, windState, dirName, illum, horizonAt, times, moonDay, sunAt } };
 })();
