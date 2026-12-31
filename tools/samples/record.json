@@ -37,9 +37,9 @@
     },
     "novak360": {
       "product": "373d4540f513ec34",
-      "sample": "39e6fb2bb4e5c7fd",
+      "sample": "be74caa76e5d70e0",
       "how": "updated",
-      "note": "Checked Dec 31 2026: current player and logo, nothing changed",
+      "note": "The company name in the sample's header now has its ™",
       "date": "2026-12-31"
     }
   }

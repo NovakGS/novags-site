@@ -4,11 +4,11 @@
   "sample": "/samples/land-intel-listing/",
   "leftOff": [
     { "feature": "Page tool: gps", "reason": "The sample is mirrored, so a GPS position on it would be false." },
-    { "feature": "Page tool: zoom", "reason": "Satellite surroundings on the 2D map. The sample has them on its 3D map only, waiting on Gregg." },
-    { "feature": "Page tool: panoramas", "reason": "Novak360 views show the real surroundings from the air. The Novak360 sample tour is at /samples/novak360/." },
-    { "feature": "Media card: Listing Video", "reason": "It was made for the real listing. The sample needs its own version, waiting on Gregg." },
-    { "feature": "Media card: MLS Video", "reason": "It was made for the real listing. The sample needs its own version, waiting on Gregg." },
-    { "feature": "Section: MLS Video", "reason": "It was made for the real listing. The sample needs its own version, waiting on Gregg." },
+    { "feature": "Page tool: zoom", "reason": "The sample has the satellite map on its 2D map too, in a script of its own named sample-satellite." },
+    { "feature": "Added layer: Public Land and DNR Records Nearby", "reason": "Gregg said yes on Dec 31 2026. The sample's own version is being built on his PC, and he sees it before it goes live." },
+    { "feature": "Media card: Listing Video", "reason": "The sample's own version, with its flight path, is being added from his PC on Dec 31 2026." },
+    { "feature": "Media card: MLS Video", "reason": "Gregg said yes on Dec 31 2026. The sample's own version is being built on his PC, and he sees it before it goes live." },
+    { "feature": "Section: MLS Video", "reason": "Gregg said yes on Dec 31 2026. The sample's own version is being built on his PC, and he sees it before it goes live." },
     { "feature": "Section: Historical Maps", "reason": "The old topo maps show real place names." },
     { "feature": "Download: GIS Layers", "reason": "The sample has it under the name GIS Layers (GeoJSON)." }
   ]
