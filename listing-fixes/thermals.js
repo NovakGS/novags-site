@@ -67,7 +67,7 @@
   const arrowSvg = deg => `<svg viewBox="-16 -16 32 32" aria-hidden="true"><g transform="rotate(${deg})"><path d="M0 13V-9M-7-2L0-12 7-2" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 
   function mount(el, opt) {
-    const st = { mode: 'evening', data: null, cond: null, t0: performance.now() };
+    const st = { mode: 'morning', data: null, cond: null, t0: performance.now() };
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.classList.add('nv-th');
     // a drop-down card on the map (Gregg, Dec 30, 2026); the LIVE tag shows only while a current reading is loaded
@@ -120,6 +120,13 @@
       cv.width = Math.round(w * dpr); cv.height = Math.round(w * d.h / d.w * dpr);
       if (still) draw(0);
     }
+    // one slope arrow at this time of day: [direction, warm air?, strength]. The 3D map draws its arrows from this too.
+    function way(m, i) {
+      const v = st.ar[i], dir = st.data.arrows[i][2];
+      if (m === 'midday') return [dir + 180, true, .3 + .7 * Math.min(1, v / (1.5 * st.flat || 1))];
+      if (m === 'morning' && v >= st.lim) return [dir + 180, true, .85];
+      return [dir, false, m === 'evening' ? (v === 0 ? .95 : .55) : .85];
+    }
     // the likely air movement at one moment, in grid cells. part: 'still' (sunny slopes and pooling), 'move' (draws and arrows) or both. The 3D map uses it too (thermals-3d.js).
     function paint(ctx, m, ms, strong, part) {
       const d = st.data;
@@ -147,10 +154,7 @@
       ctx.setLineDash([]);
       // slope arrows drifting in the likely direction
       d.arrows.forEach((a, i) => {
-        const v = st.ar[i]; let dir = a[2], c2 = '#7fc8ff', al = .85;
-        if (m === 'midday') { dir += 180; c2 = '#f2994a'; al = .3 + .7 * Math.min(1, v / (1.5 * st.flat || 1)); }
-        else if (m === 'morning' && v >= st.lim) { dir += 180; c2 = '#f2994a'; }
-        else if (m === 'evening') al = v === 0 ? .95 : .55;
+        const [dir, warm, al] = way(m, i), c2 = warm ? '#f2994a' : '#7fc8ff';
         const ph = still ? .5 : ((ms / 2600 + (i * .618) % 1) % 1), L = 7, off = (ph - .5) * L;
         const ex = Math.sin(dir * rad), ey = -Math.cos(dir * rad), cx = a[0] + ex * off, cy = a[1] + ey * off;
         ctx.globalAlpha = (strong ? .4 : 1) * al * (still ? 1 : Math.sin(ph * Math.PI));
@@ -224,7 +228,7 @@
       st.data = d; img.onload = () => { size(); ui(); if (!still) requestAnimationFrame(loop); }; img.src = d.bg;
       new ResizeObserver(() => requestAnimationFrame(size)).observe(cv.parentElement);
       ui(); table();
-      if (window.NovakThermals3D && d.geo) window.NovakThermals3D.start({ data: d, still, paint, mode: () => st.mode, setMode: m => { st.mode = m; ui(); }, onMode: f => heard.push(f), when: () => el.querySelector('.th-when').textContent, strong: () => !!(st.cond && st.cond.now && st.cond.now.speed_mph > 15) });
+      if (window.NovakThermals3D && d.geo) window.NovakThermals3D.start({ data: d, still, paint, way, mode: () => st.mode, setMode: m => { st.mode = m; ui(); }, onMode: f => heard.push(f), when: () => el.querySelector('.th-when').textContent, strong: () => !!(st.cond && st.cond.now && st.cond.now.speed_mph > 15) });
       const c = opt.conditions ? Promise.resolve(opt.conditions)
         : getJSON(`${opt.conditionsUrl || '/api/conditions'}?lat=${d.lat}&lon=${d.lon}`);
       const got = x => { st.cond = x; wind(); table(); }, lost = () => { st.cond = null; wind(); };
