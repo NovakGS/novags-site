@@ -1,8 +1,6 @@
-import { open } from './lib.mjs';
-const b = await open(); const P = 'https://novakgs.com';
-const t = async (nm, url, wait) => { const c = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await c.newPage(); p.on('console', m => m.type() === 'error' && console.log(nm, 'console', m.text().slice(0, 160))); await p.goto(url, { waitUntil: 'load' }); await p.waitForTimeout(wait);
-  const st = () => p.evaluate(() => ({ n: document.querySelectorAll('#ptour').length, on: document.querySelectorAll('#ptour.on').length, vis: [...document.querySelectorAll('#ptour .card')].map(c => c.style.visibility || 'shown'), tn: [...document.querySelectorAll('#ptour .tn')].map(c => c.textContent), seen: localStorage.getItem('novakgs-portal-tour-v1') }));
-  console.log(nm, 'before', JSON.stringify(await st())); await p.locator('#ptour .skip').first().click({ timeout: 8000 }).catch(e => console.log(nm, 'click failed')); for (const w of [100, 1000, 3000]) { await p.waitForTimeout(w); console.log(nm, 'after', w, JSON.stringify(await st())); } await c.close(); };
-await t('new', P + '/samples/company-portal/', 6000);
-await t('new12', P + '/samples/company-portal/', 12000);
-await b.close();
+import { open, send } from './lib.mjs';
+const b = await open(); const c = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await c.newPage(); const bad = []; p.on('response', r => r.status() >= 400 && bad.push(r.status() + ' ' + r.url()));
+await p.goto('https://novakgs.com/samples/company-portal/', { waitUntil: 'load' }); await p.locator('#ptour .skip').click({ timeout: 15000 }); await p.locator('.ptab', { hasText: 'What You Get' }).first().click({ timeout: 8000 }); await p.waitForTimeout(2000);
+await p.setViewportSize({ width: 1440, height: 2800 }); await p.waitForTimeout(3000);
+console.log('CHECK', JSON.stringify(await p.evaluate(() => ({ broken: [...document.images].filter(i => i.offsetParent && !i.naturalWidth).map(i => i.src), names: document.documentElement.outerHTML.match(/Peaceful Waters|Caledonia|Columbia County|26-24\d|22582\d\d|Dropbox/gi), pics: [...document.images].filter(i => /client-order/.test(i.src)).map(i => new URL(i.src).pathname) }))), bad.join(' '));
+send('L-get-d.jpg', await p.screenshot({ type: 'jpeg', quality: 75 })); await b.close();
