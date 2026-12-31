@@ -1,19 +1,17 @@
-import { open, send, quiet } from './lib.mjs';
-const b = await open();
-const step = async (n, f) => { try { await f(); console.log('ok', n); } catch (e) { console.log('FAILED', n, e.message.split('\n')[0]); } };
-const U = 'https://novakgs.com/samples/land-intel-listing/';
-const page = async (w, h, s = 1) => { const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: s }); await p.goto(U, { waitUntil: 'load' }); await quiet(p); return p; };
-const maps = async (p) => { await p.getByRole('tab', { name: 'Maps' }).click(); await p.waitForTimeout(1200); };
-const layers = (p, on) => p.evaluate((on) => { for (const e of document.querySelectorAll('input[type=checkbox]')) { const k = e.dataset.k || (e.closest('label') || e.parentElement).textContent.trim(); const w = on.some((x) => k === x || k.startsWith(x)); if (!e.disabled && e.checked !== w && e.closest('#pane-layers, .grp, .grps')) e.click(); } }, on);
-const box = (p) => p.locator('#mapwrap').boundingBox();
-const jpg = (o = {}) => ({ type: 'jpeg', quality: 88, ...o });
-
-
-
-
-
-const p = await page(1600, 1000); await maps(p); const m = await box(p); await layers(p, ['aerial', 'boundary']);
-await p.locator('[role=toolbar] button', { hasText: 'Distance' }).first().click(); await p.mouse.click(m.x + 430, m.y + 420); await p.waitForTimeout(500); await p.mouse.dblclick(m.x + 760, m.y + 270); await p.waitForTimeout(1500);
-await p.locator('button', { hasText: 'Export PDF' }).first().click(); await p.waitForTimeout(1500); await p.getByPlaceholder('Your name').fill('Sample Buyer');
-const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 25000 }), p.locator('button:visible', { hasText: 'Create PDF' }).click()]);
-await dl.saveAs('mreport.pdf'); const { readFileSync } = await import('node:fs'); send('mreport.pdf', readFileSync('mreport.pdf')); await b.close();
+import { open, send } from './lib.mjs';
+const b = await open(); const P = 'https://samples-check.novags-site.pages.dev', L = 'https://novakgs.com';
+const jpg = { type: 'jpeg', quality: 72 };
+const go = async (name, url, w, h, mobile, act) => { try {
+  const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 1 }); const p = await c.newPage(); const bad = [];
+  p.on('response', r => { if (r.status() >= 400 && /novag|novakgs/.test(r.url())) bad.push(r.status() + ' ' + r.url()); }); p.on('pageerror', e => bad.push('ERR ' + e.message.slice(0, 150)));
+  await p.goto(url, { waitUntil: 'load', timeout: 45000 }); await p.waitForTimeout(2500);
+  await p.addStyleTag({ content: '*{animation:none!important;transition:none!important}' });
+  const H = await p.evaluate(async () => { const H = document.documentElement.scrollHeight; for (let y = 0; y < H; y += 700) { scrollTo(0, y); await new Promise(r => setTimeout(r, 90)); } scrollTo(0, 0); return H; }); await p.waitForTimeout(700);
+  const info = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, broken: [...document.images].filter(i => i.complete && !i.naturalWidth && i.src && i.offsetParent).map(i => i.src), pw: (document.body.innerText.match(/Peaceful Waters|26-24\d|Caledonia|Dropbox Sign|leaf-off|Landforms/gi) || []) }));
+  console.log(name, H, JSON.stringify(info), bad.slice(0, 5).join(' | '));
+  if (act) await act(p); send(name + '.jpg', await p.screenshot({ ...jpg, fullPage: true })); await c.close();
+} catch (e) { console.log('FAILED', name, e.message.split('\n')[0]); } };
+const pg = [['portal', '/samples/company-portal/'], ['samples', '/samples/'], ['vol', '/samples/volumetrics/'], ['li', '/land-intelligence/']];
+await Promise.all(pg.map(async ([n, u]) => { await go(n + '-d', P + u, 1440, 900, false); await go(n + '-p', P + u, 390, 844, true); }));
+await go('portal-old-d', L + '/samples/company-portal/', 1440, 900, false);
+await b.close();
