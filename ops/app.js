@@ -42,5 +42,8 @@ document.addEventListener('click', (e) => {
 });
 
 installButton($('#install'), $('#install-how'));
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/ops/sw.js', { scope: '/ops/' }).catch(() => {});
+// A new version replaces an open app by itself (ops/sw.js), so ask for one each time the app comes back on screen
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/ops/sw.js', { scope: '/ops/', updateViaCache: 'none' }).then((r) => {
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); });
+}).catch(() => {});
 show();

@@ -77,7 +77,11 @@ export async function onRequest(ctx) {
   if (url.hostname !== HOST) return get && url.hostname === `www.${HOST}` ? Response.redirect(`https://${HOST}/ops/`, 302) : new Response('This app isn’t on this copy of the site.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
   if (url.pathname === '/ops') return Response.redirect(`${url.origin}/ops/${url.search}`, 301);
   // the app's own built files hold no data; the browser fetches some of them without the sign-in (manifest, icons)
-  if (get && /\.(js|css|png|svg|webmanifest|woff2)$/.test(name)) return ctx.next();
+  if (get && /\.(js|css|png|svg|webmanifest|woff2)$/.test(name)) {
+    const r = await ctx.next(), h = new Headers(r.headers);
+    h.set('Cache-Control', 'no-cache');      // always check for a newer file
+    return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+  }
   let who = null;
   try { who = await session(request, env); }
   catch (e) { console.warn('ops door', String((e && e.message) || e)); return json({ error: 'The app can’t check your sign-in right now. Try again in a minute.' }, 503); }
