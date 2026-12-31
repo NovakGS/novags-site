@@ -4,7 +4,8 @@
   var stepsEl = pilot && pilot.querySelector('.hsteps');
   var CUR_PDF = '/land-intelligence/NovakGS_Land-Intelligence-Packages.pdf?v=5', CUR_THUMB = '/land-intelligence/comparison-thumb.webp?v=5';
   var HUB_BASE = (document.currentScript && document.currentScript.src) ? new URL('.', document.currentScript.src).href : '/client-order/sample/';
-  var IMG_BASE = '/client-order/';
+  // the sample's own pictures, taken from the public sample listing, never a client's (Dec 31 2026)
+  var IMG_BASE = '/client-order/sample/';
 
   function ohmInit(ms) {
     if (!ms) return;
@@ -268,7 +269,7 @@
       '@media(max-width:900px){.li-pk2.pw-pk ul.pkl{column-count:1}}' +
       '@media(max-width:640px){.li-pk2.pw-pk .pk>img,.li-pk2.pw-pk .pk>.lmg{height:140px!important;max-height:140px;width:100%;object-fit:cover;overflow:hidden}.li-pk2.pw-pk .pk>.lmg img{height:100%!important;object-fit:cover}.li-pk2.pw-pk .pw-lm{grid-template-columns:1fr}}';
     document.head.appendChild(css);
-    var MAP = { Read: ['fan-parcels.webp', 'Sample Listing high resolution aerial map with parcel lines'],
+    var MAP = { Read: ['fan-ortho.webp', 'Sample Listing high resolution aerial map with the property boundary'],
                 Know: ['fan-soils.webp', 'Sample Listing soils map'],
                 Experience: ['fan-thermal.webp', 'Sample Listing night thermal map'] };
     cards.forEach(function (c) {
@@ -278,7 +279,7 @@
       s.textContent = '‘' + name + '’ the Land Package';
       b.textContent = full;
       var m = MAP[name], im = null; c.querySelectorAll('img').forEach(function (x) { if (!im && !x.closest('.lmg') && !x.closest('.pk-t')) im = x; });
-      if (m && im) { im.src = IMG_BASE + m[0]; im.removeAttribute('srcset'); im.alt = m[1]; }
+      if (m && im) { im.src = IMG_BASE + m[0] + '?v=20261231'; im.removeAttribute('srcset'); im.alt = m[1]; }
       if (name === 'See' && !c.querySelector('.pw-lm')) {
         var lm = document.createElement('div'); lm.className = 'pw-lm';
         lm.innerHTML = '<div><b>MLS-Ready</b>Photos and videos sized and numbered to the MLS rules, ready to upload.</div>' +
@@ -440,7 +441,7 @@
     var p = sec.querySelector('p.body');
     if (p) {
 
-      p.textContent = 'Your customer-facing Land Intelligence Package arrives with calls-to-action (CTA) buttons leading buyers directly to calling/texting or emailing you. Everything on the page is branded for Your Brokerage. Novak|GS information is only shown on the Contact tab, and in a one-line \u201cMaps, imagery and video \u00a9 2026 Novak Geospatial Solutions\u2122, a BUCK2NINETY LLC company\u201d credit in the footer.';
+      p.textContent = 'Your customer-facing Land Intelligence Package arrives with calls-to-action (CTA) buttons leading buyers directly to calling/texting or emailing you. Everything on the page is branded for Your Brokerage. Novak|GS information is only shown on the Contact tab, and in a one-line \u201cMaps, Media, Imagery, and Data \u00a9 2026 Novak Geospatial Solutions\u2122, a BUCK2NINETY LLC company\u201d credit in the footer.';
     }
     sec.querySelectorAll('.card').forEach(function (c) {
       var t = c.querySelector('strong'), sp = c.querySelector('span');
@@ -505,11 +506,11 @@
       var di = card.querySelector('.dv-i'); if (!di) return;
       var P = [['ortho', 'Orthomosaic', 'Ortho', 'High resolution aerial map of Sample Listing, sample flight'],
                ['thermal', 'Night Thermal', 'Thermal', 'Night thermal map of Sample Listing, sample flight'],
-               ['landforms', 'Landforms', 'Landforms', 'Landforms layer over the drone aerial: ridges, shoulders, bottoms and drainages'],
-               ['parcels', 'Tax Parcels', 'Parcels', 'County tax parcel lines over the drone aerial'],
+               ['terrain', 'Terrain', 'Terrain', 'Terrain layers over the drone aerial: valleys, points and spurs, south-facing slopes, and contours'],
+               ['elevation', 'Elevation & Contours', 'Elevation', 'Elevation shading and 2 ft contours'],
                ['soils', 'Soils', 'Soils', 'NRCS soil map units over the drone aerial']];
-      var n = P.length, h = '<div class="ohm" data-ohm data-static role="img" aria-label="Sample Listing map layers: Orthomosaic, Night Thermal, Landforms, Tax Parcels, and Soils"><div class="ohm-stage">';
-      P.forEach(function (p, i) { h += '<div class="ohm-layer"' + (i ? ' style="clip-path:inset(0 0 0 ' + (i / n * 100).toFixed(3) + '%)"' : '') + '><img src="' + IMG_BASE + 'fan-' + p[0] + '.webp" alt="' + p[3] + '" width="1000" height="700" decoding="async"' + (i ? ' loading="lazy"' : '') + '></div>'; });
+      var n = P.length, h = '<div class="ohm" data-ohm data-static role="img" aria-label="Sample Listing map layers: Orthomosaic, Night Thermal, Terrain, Elevation and Contours, and Soils"><div class="ohm-stage">';
+      P.forEach(function (p, i) { h += '<div class="ohm-layer"' + (i ? ' style="clip-path:inset(0 0 0 ' + (i / n * 100).toFixed(3) + '%)"' : '') + '><img src="' + IMG_BASE + 'fan-' + p[0] + '.webp?v=20261231" alt="' + p[3] + '" width="1000" height="700" decoding="async"' + (i ? ' loading="lazy"' : '') + '></div>'; });
       P.forEach(function (p, i) { h += '<span class="ohm-label" data-full="' + p[1] + '" data-short="' + p[2] + '" aria-hidden="true"><span><b>' + (i + 1) + '</b><span class="nm">' + p[1] + '</span></span></span>'; });
       for (var i = 1; i < n; i++) h += '<div class="ohm-handle" style="left:' + (i / n * 100).toFixed(3) + '%"><span class="ohm-curve"></span><span class="ohm-corner"></span></div>';
       h += '</div></div>';
@@ -584,7 +585,7 @@
         h2.textContent = 'What Every Listing Gets';
         if (desc && desc.tagName === 'P') desc.innerHTML = 'Each Land Intelligence Package is delivered in two parts: the customer-facing listing page your buyers explore, and MLS-ready media for your listing. The pictures on this tab come from a delivered listing; yours is flown and built for your property.';
       }
-      pane.querySelectorAll('p').forEach(function (p) { if (/not a sample|26-246 Town of York itself/i.test(p.textContent) && !p.closest('.smpi')) p.remove(); });
+      pane.querySelectorAll('p').forEach(function (p) { if (/not a sample|the sample listing itself/i.test(p.textContent) && !p.closest('.smpi')) p.remove(); });
       var c2 = acc[1] && acc[1].querySelector(':scope > span');
       if (c2) {
         var keep = [].slice.call(c2.querySelectorAll('.smp-pdf, a[href$=".pdf"]')).filter(function (a) { return !a.parentElement.closest('.smp-pdf') || a.matches('.smp-pdf'); });
@@ -599,19 +600,18 @@
       var strip = big.querySelector('.oh-msw'), href = big.getAttribute('href') || '';
       var d3src = d3i ? (d3i.currentSrc || d3i.src) : '';
       var SHOTS = [
-        { k: 'layers', wide: 1, el: strip, h: 'Map Layers', x: 'Two dozen or more layers: the drone orthomosaic, night thermal, landforms, tax parcels, soils, and more. Buyers turn each one on and off and set how see-through it is.' },
-        { k: 'kmz', alt: 'The Sample Listing map in Google Earth', h: 'Google Earth Map (KMZ)', x: 'Every map layer in one Google Earth file that opens on a phone or computer with a single tap. Terrain features, cover, edges, and contours also come as GPX and KML files for outdoor apps such as onX, Gaia GPS, HuntStand, and BaseMap.' },
-        { k: 'routes', h: 'Flight Routes', x: 'Each video&rsquo;s flight path is drawn on the map, so buyers see exactly where every clip was flown.' },
-        { k: 'photos', h: 'Photos on the Map', x: 'Numbered pins show where each aerial photo was taken and which way the camera faced. Click one to open it on the map, with the property line drawn in.' },
+        { k: 'layers', wide: 1, el: strip, h: 'Map Layers', x: 'Two dozen or more layers: the drone orthomosaic, night thermal, terrain, elevation, tax parcels, soils, and more. Buyers turn each one on and off and set how see-through it is. The same layers come as a Google Earth file (KMZ), plus GPX and KML files for outdoor apps such as onX, Gaia GPS, HuntStand, and BaseMap.' },
+        { k: 'routes', h: 'Flight Routes', x: 'Each video&rsquo;s flight path is drawn on the 3D map, so buyers see exactly where every clip was flown.' },
+        { k: 'photos', h: 'Photos on the Map', x: 'Numbered pins on the 3D map show where each aerial photo was taken and which way the camera faced. Click one to open it on the map.' },
         { k: 'video', h: 'Videos in the Map', x: 'Click a flight path and its aerial video plays right on the map, with the drone&rsquo;s height shown.' },
-        { k: 'measure', fit: 1, h: 'Measuring &amp; Elevations', x: 'Measure a distance, an area or an ellipse, or drop a GPS point. Every shape gets an elevation chart (a profile along a line; high and low spots, relief and volume inside an area), and the list exports as CSV or a PDF report.' },
+        { k: 'measure', fit: 1, h: 'Measuring &amp; Elevations', x: 'Measure a distance, an area, or an ellipse. Every shape gets an elevation chart (a profile along a line; high and low spots, relief and volume inside an area), and the list exports as CSV or a PDF report.' },
         { k: 'mreport', h: 'Measurement Report (PDF)', x: 'One click turns every measurement into a branded PDF: a map of each shape with numbered points, its elevation profile or chart, the numbers, and the GPS position of every point, signed with a name and timestamp.' },
         { k: 'thermal', h: 'Night Thermal &amp; Deer Count', x: 'A night thermal flight finds the deer. Each sighting is pinned on the map with its clearest heat photo, the time, and how much warmer it was than the ground.' },
         { k: 'report', h: 'Deer Count Report', x: 'A printable report goes with the thermal map: the confirmed count, how repeat sightings of the same deer were merged, and every sighting plotted.' },
-        { k: 'gallery', h: 'Aerial Photo Gallery', x: 'Every aerial photo with the parcel boundary drawn in and a north arrow in the corner. Buyers tap one to see it full size and download it at full resolution.' },
-        { k: 'facts', h: 'Property Facts', x: 'The numbers buyers ask about first: acres, deer counted, timber, elevation, flood zone, tax parcels, watershed and the public land next door, each with a button that shows it on the map.' },
-        { k: 'water', h: 'Water, Wet Ground &amp; Contours', x: 'Open water, wet ground and cover shaded from the survey, with elevation contours and nearby DNR records flagged.' },
-        { k: 'parcels', h: 'Parcels &amp; Soils', x: 'Tax parcel lines and numbers, soil map units, and the public land next door, all on the drone imagery.' },
+        { k: 'gallery', h: 'Aerial Photo Gallery', x: 'Every aerial photo, clean or with the parcel boundary drawn in, with a north arrow in the corner. Buyers tap one to see it full size and download it at full resolution.' },
+        { k: 'facts', h: 'Property Facts', x: 'The numbers buyers ask about first: acres, deer counted, elevation, flood zone, tax parcels, soils, watershed, and road frontage, with buttons that show them on the map.' },
+        { k: 'water', h: 'Water, Drainage &amp; Contours', x: 'Mapped streams and the paths rain takes across the ground, with 2 ft elevation contours.' },
+        { k: 'parcels', h: 'Parcels &amp; Soils', x: 'Tax parcel lines and soil map units, all on the drone imagery.' },
         { k: '3d', src: d3src, h: '3D Interactive Map', x: 'A true-to-scale 3D model of the whole property that buyers can fly around and measure, with canopy height, 3D flight routes, and photo points at drone height.' },
         // shows once its picture is there: client-order/showcase/novak360.webp, from the first delivered listing with Novak360
         { k: 'novak360', h: 'Novak360&trade;', x: 'Buyers look in every direction from above the property, with the property lines and labels in the view, and move from one viewpoint to the next.' }
@@ -628,7 +628,7 @@
         else {
 
           var im = document.createElement('img');
-          im.src = s.src || IMG_BASE + 'showcase/' + s.k + '.webp?v=3';
+          im.src = s.src || IMG_BASE + 'showcase/' + s.k + '.webp?v=20261231';
           if (s.fit) { im.style.objectFit = 'contain'; im.style.background = '#3a2e24'; }
           im.alt = s.alt || s.h.replace(/&amp;/g, '&') + ' on the interactive map'; im.loading = 'lazy'; im.decoding = 'async';
           im.addEventListener('error', function () { f.remove(); });
@@ -679,7 +679,7 @@
       for (var i = 0; i < hs.length; i++) {
         if (hs[i].textContent.trim() !== 'Your First Listing') continue;
         var h = hs[i], pv = h.previousElementSibling, box = h.parentElement;
-        if (pv && /26-246 Town of York/i.test(pv.textContent) && pv.textContent.length < 120) pv.remove();
+        if (pv && /Sample Listing/i.test(pv.textContent) && pv.textContent.length < 120) pv.remove();
         h.remove();
         if (box && box !== root && !box.textContent.trim() && !box.querySelector('img,a,button')) box.remove();
         var first = root.querySelector('.dv-g'); if (first) first.style.marginTop = '0';
