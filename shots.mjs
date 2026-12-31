@@ -1,0 +1,13 @@
+import { open, send, quiet } from './lib.mjs';
+const b = await open(), p = await b.newPage({ viewport: { width: 1600, height: 1000 } });
+p.on('pageerror', (e) => console.log('pageerror', e.message.slice(0, 150)));
+await p.goto('https://novakgs.com/samples/land-intel-listing/', { waitUntil: 'load' }); await quiet(p);
+await p.screenshot({ path: 'a.jpg', quality: 60, type: 'jpeg' }).then((x) => send('facts.jpg', x));
+await p.getByRole('tab', { name: 'Maps' }).click(); await quiet(p);
+console.log(await p.evaluate(() => JSON.stringify([...document.querySelectorAll('input[type=checkbox][data-k]')].map((e) => [e.dataset.k, e.checked]))));
+console.log(await p.evaluate(() => JSON.stringify([...document.querySelectorAll('.pre')].map((e) => [e.textContent, e.dataset.p]))));
+console.log(await p.evaluate(() => JSON.stringify(document.getElementById('mapwrap').getBoundingClientRect())));
+send('map.jpg', await p.screenshot({ type: 'jpeg', quality: 60 }));
+await p.locator('button', { hasText: '3D Interactive Map' }).first().click(); await p.waitForTimeout(25000); await quiet(p);
+send('3d.jpg', await p.screenshot({ type: 'jpeg', quality: 60, timeout: 60000 }));
+await b.close();

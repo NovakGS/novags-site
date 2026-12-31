@@ -1,0 +1,13 @@
+name: Sample Pictures
+on:
+  push:
+    branches: [samples-shots]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i --no-save --no-package-lock --silent playwright-core@1 && node shots.mjs
