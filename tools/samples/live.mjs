@@ -35,12 +35,27 @@ export function features(html) {
   return f;
 }
 
+// layers that the page's layers.js adds to the map (Public Land, soils, zoning ...): its list of layers, kept to the ones this property has
+export function addedLayers(js) {
+  const has = (js.match(/return\s*\[([^\]]*)\]\.indexOf\(x\[0\]\)\s*>=\s*0/) || [])[1];
+  if (!has) return [];
+  const keys = new Set([...has.matchAll(/["']([\w-]+)["']/g)].map((m) => m[1]));
+  return [...js.matchAll(/\[\s*'([\w-]+)',\s*'[^']*',\s*'([^']+)'/g)].filter((m) => keys.has(m[1]) && /^[A-Z]/.test(m[2])).map((m) => 'Added layer: ' + text(m[2]));
+}
+
 const [realFile, sampleFile] = process.argv.slice(2);
 let real, sample;
 try {
   [real, sample] = realFile ? [readFileSync(realFile, 'utf8'), readFileSync(sampleFile, 'utf8')] : await Promise.all([get(conf.real), get(conf.sample)]);
 } catch (e) { console.error('Could not read the live pages: ' + e.message); process.exit(3); }
 const R = features(real), S = features(sample);
+if (!realFile) {
+  const script = async (h) => { const m = h.match(/src="([^"]*\/js\/layers\.js[^"]*)"/); return m ? addedLayers(await get(m[1])) : []; };
+  let r, t;
+  try { [r, t] = await Promise.all([script(real), script(sample)]); } catch (e) { console.error('Could not read the layer lists: ' + e.message); process.exit(3); }
+  if (!r.length || !t.length) { console.error('Could not read the layers that the pages add to the map. This check needs an update.'); process.exit(3); }
+  r.forEach((x) => R.add(x)); t.forEach((x) => S.add(x));
+}
 if (R.size < 40 || S.size < 40) { console.error(`Could not read the pages' features (${R.size} and ${S.size} found). The page's layout may have changed, and this check needs an update.`); process.exit(3); }
 
 const off = new Map(conf.leftOff.map((x) => [x.feature, x.reason]));

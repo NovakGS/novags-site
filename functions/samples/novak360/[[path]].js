@@ -6,7 +6,18 @@ import { onRequest as clientRequest, SAMPLE_TOURS } from '../../clients/[[path]]
 
 const JOB = 'novak360demo';
 
-export function onRequest(ctx) {
+// The company name in the header always carries its ™, whatever was typed as the client in the program (Gregg, Dec 31 2026).
+export const withMark = (name) => String(name).replace(/Novak Geospatial Solutions(?!\s*(™|\(TM\)))/g, 'Novak Geospatial Solutions™');
+
+export async function onRequest(ctx) {
   const rest = (Array.isArray(ctx.params.path) ? ctx.params.path : [ctx.params.path || '']).filter(Boolean);
-  return clientRequest({ ...ctx, params: { path: [JOB, ...rest] } }, { base: SAMPLE_TOURS[JOB] });
+  const res = await clientRequest({ ...ctx, params: { path: [JOB, ...rest] } }, { base: SAMPLE_TOURS[JOB] });
+  if (ctx.request.method !== 'GET' || rest.join('/') !== 'manifest.json' || res.status !== 200) return res;
+  const text = await res.clone().text();
+  try {
+    const tour = JSON.parse(text), client = tour.client && withMark(tour.client);
+    if (!client || client === tour.client) return res;
+    const h = new Headers(res.headers); ['ETag', 'Content-Length', 'Accept-Ranges'].forEach((k) => h.delete(k));
+    return new Response(JSON.stringify({ ...tour, client }), { status: 200, headers: h });
+  } catch { return res; }      // never let this keep the tour from opening
 }
