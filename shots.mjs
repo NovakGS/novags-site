@@ -12,7 +12,7 @@ const go = async (name, url, w, h, mobile, act) => { try {
   if (act) await act(p); send(name + '.jpg', await p.screenshot({ ...jpg, fullPage: true })); await c.close();
 } catch (e) { console.log('FAILED', name, e.message.split('\n')[0]); } };
 
-const tab = (t) => async (p) => { await p.evaluate(() => document.querySelectorAll('#ptour,#tour,[class*=tour-],.pt-wrap').forEach(e => e.id !== 'x' && getComputedStyle(e).position === 'fixed' && e.remove())); const s = p.getByText('Skip tour'); if (await s.count()) await s.first().click({ timeout: 3000 }).catch(() => {});
+const tab = (t) => async (p) => { await p.evaluate(() => document.querySelectorAll('#ptour,#tour,[class*=tour-],.pt-wrap').forEach(e => e.id !== 'x' && getComputedStyle(e).position === 'fixed' && e.remove())); await p.waitForTimeout(2500); const s = p.getByText('Skip tour'); if (await s.count()) await s.first().click({ timeout: 3000 }).catch(() => {});
   await p.locator('button:visible,a:visible,[role=tab]:visible', { hasText: new RegExp('^\\s*' + t + '\\s*$') }).first().click({ timeout: 5000 }).catch(e => console.log('tab', t, e.message.split('\n')[0])); await p.waitForTimeout(800);
   const el = await p.evaluateHandle(() => [...document.querySelectorAll('*')].filter(e => e.offsetParent && e.scrollHeight > e.clientHeight + 200 && /auto|scroll/.test(getComputedStyle(e).overflowY)).sort((a, b) => b.clientWidth - a.clientWidth)[0] || null);
   console.log(t, 'broken', JSON.stringify(await p.evaluate(async () => { for (const i of document.images) i.loading = 'eager'; await new Promise(r => setTimeout(r, 2500)); return [...document.images].filter(i => i.offsetParent && !i.naturalWidth).map(i => i.src); }))); };
@@ -27,5 +27,7 @@ console.log('LIVE FILES SAME', same, 'DIFF', diff.join(', '));
 for (const u of ['fan-parcels.webp', 'fan-landforms.webp', 'listing-thermal.webp', 'showcase/kmz.webp']) console.log('old', u, (await fetch(P + '/client-order/sample/' + u)).status);
 const html = await (await fetch(P + '/samples/company-portal/')).text(); console.log('html names', (html.match(/Peaceful Waters|Caledonia|Columbia County|26-24\d|22582\d\d|Dropbox/gi) || []).join(',') || 'none');
 const go2 = async (...a) => go(...a); const cp = P + '/samples/company-portal/';
-await Promise.all([go('L-get-d', cp, 1440, 900, false, grow('What You Get')), go('L-get-p', cp, 390, 844, true, tab('What You Get')), go('L-how-p', cp, 390, 844, true), go('L-samples-d', P + '/samples/', 1440, 900, false), go('L-samples-p', P + '/samples/', 390, 844, true), go('L-vol-d', P + '/samples/volumetrics/', 1440, 900, false), go('L-vol-p', P + '/samples/volumetrics/', 390, 844, true), go('L-li-d', P + '/land-intelligence/', 1440, 900, false), go('L-li-p', P + '/land-intelligence/', 390, 844, true)]);
+
+const two = (list) => list.reduce((q, f) => q.then(f), Promise.resolve());
+await Promise.all([two([() => go('L-get-d', cp, 1440, 900, false, grow('What You Get')), () => go('L-li-p', P + '/land-intelligence/', 390, 844, true)]), two([() => go('L-samples-p', P + '/samples/', 390, 844, true), () => go('L-vol-p', P + '/samples/volumetrics/', 390, 844, true), () => go('L-vol-d', P + '/samples/volumetrics/', 1440, 900, false)]), go('L-li-d', P + '/land-intelligence/', 1440, 900, false)]);
 await b.close(); try { console.log(execSync('node tools/samples/live.mjs', { encoding: 'utf8' }).split('\n')[0], 'LIVE CODE 0'); } catch (e) { console.log(e.stdout, 'LIVE CODE', e.status); }
