@@ -1,0 +1,70 @@
+{
+  "about": "Every product on novakgs.com that has a public sample, and the files that make up each side. Read by check.mjs. Paths are from the top of the repo; ** matches any depth.",
+  "products": [
+    {
+      "id": "listing",
+      "name": "Land Intelligence Listing Page",
+      "product": ["listing-fixes/**", "functions/listings/**"],
+      "ignore": ["listing-fixes/vendor/**"],
+      "sample": [],
+      "samplePages": ["/samples/land-intel-listing/", "/samples/land-intel-listing/mls-media/"],
+      "sampleOnPc": "The sample listing is published from the Land Intelligence program on Gregg's PC, so a change here has to be carried over there. Record what was seen on the live sample page."
+    },
+    {
+      "id": "portal",
+      "name": "Company Portal",
+      "product": ["client-order/*.js", "client-order/exit/*.js", "functions/_lib/portal_pricing.json", "functions/client-portals/**", "functions/_lib/stages.js"],
+      "ignore": ["client-order/novak360-pricing.js"],
+      "sample": ["client-order/sample/**", "samples/company-portal/**"],
+      "samplePages": ["/samples/company-portal/"]
+    },
+    {
+      "id": "quote",
+      "name": "Quote and Scope of Work PDF",
+      "product": ["client-order/sow/**", "functions/_lib/sow.js"],
+      "sample": ["client-order/sample-quote/**"],
+      "samplePages": ["/client-order/sample-quote/Sample-Land-Access-Consent-and-SOW-Quote.pdf"]
+    },
+    {
+      "id": "volumetrics",
+      "name": "Volumetrics Deliverable",
+      "product": [],
+      "sample": ["samples/volumetrics/**", "functions/samples/volumetrics/**"],
+      "samplePages": ["/samples/volumetrics/"],
+      "productOnPc": "Client volumetrics pages come from the QGIS Client Page button on Gregg's PC. A change made there is not seen here."
+    },
+    {
+      "id": "inspections",
+      "name": "Drone Inspection Deliverable",
+      "product": [],
+      "sample": ["samples/inspections/**", "functions/samples/inspections/**"],
+      "samplePages": ["/samples/inspections/"],
+      "productOnPc": "Inspection deliverables are built on Gregg's PC, and the sample's own files are on maps.novakgs.com. A change made there is not seen here."
+    },
+    {
+      "id": "novak360",
+      "name": "Novak360 Tour",
+      "product": ["functions/_lib/tours.js", "functions/_lib/tour-edit.js"],
+      "sample": ["functions/samples/novak360/**"],
+      "samplePages": ["/samples/novak360/"],
+      "sampleUsesProduct": "The sample tour is served by the same website code as every client tour. The tour player itself is published from the 360 Panorama program on Gregg's PC, one tour at a time.",
+      "productOnPc": "A change to the 360 Panorama program reaches the sample only when tour 26-249 is built and published again."
+    }
+  ],
+  "sameFile": [
+    { "name": "Package Comparison Chart", "product": "land-intelligence/NovakGS_Land-Intelligence-Packages.pdf", "sample": "samples/company-portal/files/NovakGS_Land-Intelligence-Packages.pdf" }
+  ],
+  "sameVersion": {
+    "about": "Files that products and samples share. A sample page that asks for an older version can show an old copy, so each one must ask for the version the products use.",
+    "from": ["functions/clients/[[path]].js", "client-order/order-hub.js"],
+    "files": ["/phone/v1/phone.css", "/phone/v1/phone.js", "/client-order/novak360-pricing.js"],
+    "in": ["samples/company-portal/index.html", "samples/volumetrics/index.html", "client-order/sample/order-hub.js"]
+  },
+  "noClientDetails": {
+    "about": "Names and places from real client jobs that must never show on a public sample.",
+    "in": ["samples/**", "client-order/sample/**"],
+    "words": ["Peaceful Waters", "Caledonia", "Columbia County", "Green County", "Town of York", "Hamele", "Lexie", "EXIT Professional"]
+  },
+  "watched": ["client-order/**", "listing-fixes/**", "samples/**", "functions/samples/**", "functions/listings/**", "functions/client-portals/**"],
+  "shared": ["client-order/order-hub.css", "client-order/novak360-pricing.js", "client-order/novak360-price.json", "client-order/*.webp", "client-order/showcase/**", "client-order/exit/*.webp", "client-order/exit/showcase/**", "functions/samples/land-intel-listing/**", "listing-fixes/vendor/**", "samples/index.html"]
+}

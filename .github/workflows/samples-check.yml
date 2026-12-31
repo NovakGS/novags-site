@@ -5,9 +5,8 @@ on:
 permissions:
   contents: read
 jobs:
-  samples:
-    name: Samples Match Products
+  live:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          for u in samples/land-intel-listing/ samples/company-portal/; do curl -sS https://novakgs.com/$u | xz -9 | base64 -w 2000 | sed "s#^#@@$(basename $u)@@#"; done
+      - uses: actions/checkout@v4
+      - run: node tools/samples/live.mjs
