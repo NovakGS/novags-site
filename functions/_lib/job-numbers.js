@@ -4,7 +4,7 @@
 //     (a double tap, or a retry after a lost connection) carries the same key and gets the same number back.
 //   - It starts above every number the PC has seen: its counter, job folders, SharePoint, and the jobs list. The PC sends
 //     them when this is turned on and again with every request, so a folder made by hand still counts.
-//   - A new year starts again at the PC's own JobStart setting, the rule New-Job.ps1 has always had.
+//   - Every year from 2027 starts at 001 (Gregg, Dec 31 2026: "Start at 27-001"). In 2026 the PC's JobStart setting still counts.
 // The PC still makes the folders. A job from the phone waits here until the helper on the PC picks it up.
 export const TYPES = [[1, 'Mapping'], [2, 'Volumetrics'], [3, 'Cut/Fill Analysis'], [4, 'Construction Progress'], [5, 'Thermal Inspection'], [6, 'Thermal Recovery'], [7, 'Land Intel'], [8, 'Farm Productivity Panel'], [9, 'Real Estate'], [10, '360 Panorama(s)']];
 const DATED = [2, 3, 4];                    // the types New-Job.ps1 asks a first flight date for
@@ -29,7 +29,7 @@ async function db(env) {
 }
 async function settings(d) {
   const s = Object.fromEntries(((await d.prepare('SELECT k, v FROM ops_job_set').all()).results || []).map((r) => [r.k, r.v]));
-  return { on: s.on === '1', floor: Number.isInteger(Number(s.floor)) && s.floor ? Number(s.floor) : FLOOR, seen: Number(s.seen) || 0 };
+  return { on: s.on === '1', floor: thisYear() >= 27 ? 0 : Number.isInteger(Number(s.floor)) && s.floor ? Number(s.floor) : FLOOR, seen: Number(s.seen) || 0 };
 }
 const put = (d, k, v) => d.prepare('INSERT INTO ops_job_set (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, String(v));
 export const thisYear = (t = Date.now()) => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: '2-digit' }).format(t));
