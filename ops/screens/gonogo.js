@@ -1,5 +1,6 @@
 // Go/No-Go Flight Conditions. Scoring is in ops/score.js; the readings come from /ops/api/now and /ops/api/hours.
 import { api, esc } from '../app.js';
+import { compassCard, point, startCompass } from '../compass.js';
 import { factors, verdict, bestWindow, sunTimes, light, tafAt, blend, WORD, MAX_AGE, HEIGHT, GO, CAUTIOUS, SPLIT } from '../score.js';
 
 const BASE = { name: 'Cross Plains', lat: 43.114, lon: -89.657 };   // the same spot the website's calendars use
@@ -19,6 +20,7 @@ const LIGHT = { twilight: 'Civil Twilight', night: 'Night' };
 export default {
   id: 'go-no-go', title: 'Go/No-Go', icon: I('M4 18a8 8 0 1 1 16 0M12 18l4-6'),
   mount(el) {
+    const compass = startCompass(el);
     let place = null, now = null, hours = [], sel = 0, busy = false, problem = '', loaded = 0, turn = 0, places = null, loadingHours = false, height = HEIGHT;
     try { place = JSON.parse(localStorage.getItem(STORE)); } catch {}
     if (!place || (!place.gps && !Number.isFinite(place.lat))) place = BASE;
@@ -118,6 +120,20 @@ export default {
         ${s ? `<h3>${esc(s.id)} METAR<span>${esc(s.name)}, ${s.mi} mi away, ${time(s.obs)}</span></h3><p>${esc(s.plain)}</p><pre>${esc(s.raw)}</pre>${now.skipped ? `<p class="hint">${esc(now.skipped.id)} is closer (${now.skipped.mi} mi), but its last report was old or incomplete.</p>` : ''}` : `<p class="miss">No usable station report: ${esc(now.errors.station || 'none came back')}.</p>`}
         ${t ? `<h3>${esc(t.id)} TAF<span>Airport forecast, ${t.mi} mi away${t.issued ? `, issued ${time(t.issued)}` : ''}</span></h3><pre>${tafLines(t.raw)}</pre>` : '<p class="miss">No airport forecast came back.</p>'}</section>`;
     }
+    // the wind for the hour in view: the station's report now, or the forecast's strongest gust later
+    function wind(x) {
+      if (!sel) {
+        const s = now.station;
+        if (!s || x.bad.station || s.wind === null) return { dir: null, main: 'No Wind Report', sub: '', src: 'No usable station report right now.' };
+        const src = `${s.id}, ${s.mi} mi away, ${ago(s.obs)}`, gust = s.gust ? `Gusts ${s.gust} kt` : '';
+        if (!s.wind && !s.gust) return { dir: null, main: 'Calm', sub: '', src };
+        return { dir: s.dir, main: `${s.wind} kt`, sub: [s.dir === null ? 'Direction shifting' : `From the ${point(s.dir)} (${s.dir}°)`, gust].filter(Boolean).join('. '), src };
+      }
+      const h = hours[sel - 1];
+      if (!Number.isFinite(h.gust)) return { dir: null, main: 'No Forecast', sub: '', src: 'The wind forecast didn’t load for this hour.' };
+      const dir = Number.isFinite(h.dir) && h.gust >= 3 ? Math.round(h.dir / 10) * 10 % 360 : null;
+      return { dir, main: `${Math.round(h.gust)} kt Gusts`, sub: dir === null ? '' : `From the ${point(dir)} (${dir}°)`, src: `Forecast for ${hourName(h.t)}, near the ground` };
+    }
     function draw() {
       const head = `<div class="bar-top"><h1>Go/No-Go</h1><label class="height"><span>Flight Height</span><select id="height">${HEIGHTS.map((h) => `<option value="${h}"${h === height ? ' selected' : ''}>${h} ft</option>`).join('')}</select></label><button type="button" class="place" id="place">${ICON.pin}<span>${esc(place.gps ? 'My Location' : place.name)}</span>${ICON.down}</button>
         <button type="button" class="icon${busy ? ' spin' : ''}" id="again" aria-label="Refresh"${busy ? ' disabled' : ''}>${ICON.turn}</button></div>`;
@@ -130,12 +146,14 @@ export default {
           <h2>${ICON[x.v.code]}${WORD[x.v.code]}</h2><div class="why">${why(x)}</div>
           ${x.light !== 'day' ? `<p class="night">${ICON.moon}${LIGHT[x.light]}: anti-collision light on</p>` : ''}</section>
         <section class="card hours"><h2>Next 24 Hours</h2><p>${windowLine(all.slice(1))}</p><div class="strip">${strip(all)}</div></section>
+        ${compassCard(wind(x), sel ? `Wind, ${hourName(x.t)}` : 'Wind Now')}
         <section class="card readings"><h2>${sel ? `Forecast Readings, ${hourName(x.t)}` : 'Readings Now'}</h2><ul class="factors">${x.list.map(factor).join('')}</ul></section>
-        ${lightCard(x)}<div class="side">${reports()}
+        <div class="side">${lightCard(x)}${reports()}
         <section class="card"><h2>What This Covers</h2><p><b>Weather only.</b> It doesn’t check airspace, TFRs, or LAANC.</p>
           <p>The lowest ceiling is your flight height plus 500 ft (14 CFR 107.51). Ceiling and visibility are measured at the airport, so the 3 miles of visibility and the 2,000 ft to the side of any cloud are yours to judge where you fly.</p>
           <p class="hint">Station reports and airport forecast: Aviation Weather Center. Hourly forecast and winds aloft: NOAA National Blend of Models${now.run ? `, made ${hourName(Number(now.run.split('/')[1]))}` : ''}. Kp: NOAA Space Weather Prediction Center.</p></section></div></div>`;
       const s = el.querySelector('.strip'); s.scrollLeft = keep;
+      compass.paint();
       wire();
     }
     function wire() {
@@ -179,6 +197,6 @@ export default {
     const back = () => { if (!document.hidden && !busy && (!now || Date.now() - loaded > 4 * MIN)) load(); };
     document.addEventListener('visibilitychange', back); addEventListener('online', back);
     load();
-    return () => { turn++; clearInterval(tick); document.removeEventListener('visibilitychange', back); removeEventListener('online', back); dlg.remove(); };
+    return () => { turn++; compass.stop(); clearInterval(tick); document.removeEventListener('visibilitychange', back); removeEventListener('online', back); dlg.remove(); };
   },
 };

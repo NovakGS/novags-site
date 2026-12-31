@@ -1,4 +1,6 @@
 // The fingerprint button on the sign-in, first set-up, and My Devices pages (functions/_lib/ops-auth.js).
+import { installButton } from './install.js';
+
 const err = document.getElementById('err');
 const un = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const b64 = (x) => { let s = ''; for (const c of new Uint8Array(x)) s += String.fromCharCode(c); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -48,3 +50,5 @@ document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('clic
 document.querySelectorAll('[data-remove]').forEach((b) => b.addEventListener('click', () => run(b, () => call({ step: 'remove', device: Number(b.dataset.remove) }), '/ops/_devices')));
 const first = document.getElementById('first');
 if (first) first.addEventListener('submit', (e) => { e.preventDefault(); run(first.querySelector('button'), () => register('first', { password: first.password.value }), '/ops/'); });
+const install = document.getElementById('install');
+if (install) installButton(install, document.getElementById('install-how'));

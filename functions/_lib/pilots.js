@@ -444,7 +444,7 @@ export async function pilotAdminRoute(request, env, rest, { shell, cookie, redir
       <td>${esc(x.status)}<div class="muted hide-s">${esc(fmt(x.ts))}</div></td>
       <td><div class="acts"><a class="pill o" href="/clients/admin/pilots/${x.id}/">Review</a></div></td></tr>`;
   }).join('');
-  const body = `<p class="muted"><a href="/clients/admin/">← All Projects</a></p>${testNote}${flash}
+  const body = `<p class="muted"><a href="/clients/admin/#pilots">← Back to Admin</a></p>${testNote}${flash}
   <h1>Pilot Sign-Ups</h1><p class="sub">From novakgs.com/pilots/sign-up/. Newest first. Times are Central. Files open only here, for you.</p>
   <div class="card"><table><thead><tr><th>Pilot</th><th>Flies In</th><th>Compliance</th><th class="hide-s">Business, Insurance &amp; Equipment</th><th>Status</th><th></th></tr></thead>
   <tbody>${rows || '<tr><td colspan="6" class="muted">No sign-ups yet.</td></tr>'}</tbody></table></div>`;
