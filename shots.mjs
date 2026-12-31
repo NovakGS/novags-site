@@ -20,14 +20,8 @@ const grow = (t) => async (p) => { await tab(t)(p); const v = p.viewportSize(); 
 
 
 
-const { readFileSync } = await import('node:fs'); const { createHash } = await import('node:crypto'); const { execSync } = await import('node:child_process');
-const H = JSON.parse(readFileSync('h.json')); let same = 0; const diff = [];
-await Promise.all(Object.entries(H).map(async ([f, h]) => { const r = await fetch(P + '/' + f + '?v=live' + Date.now()); const x = createHash('sha256').update(Buffer.from(await r.arrayBuffer())).digest('hex'); x === h ? same++ : diff.push(f + ' ' + r.status); }));
-console.log('LIVE FILES SAME', same, 'DIFF', diff.join(', '));
-for (const u of ['fan-parcels.webp', 'fan-landforms.webp', 'listing-thermal.webp', 'showcase/kmz.webp']) console.log('old', u, (await fetch(P + '/client-order/sample/' + u)).status);
-const html = await (await fetch(P + '/samples/company-portal/')).text(); console.log('html names', (html.match(/Peaceful Waters|Caledonia|Columbia County|26-24\d|22582\d\d|Dropbox/gi) || []).join(',') || 'none');
-const go2 = async (...a) => go(...a); const cp = P + '/samples/company-portal/';
 
-const two = (list) => list.reduce((q, f) => q.then(f), Promise.resolve());
-await Promise.all([two([() => go('L-get-d', cp, 1440, 900, false, grow('What You Get')), () => go('L-li-p', P + '/land-intelligence/', 390, 844, true)]), two([() => go('L-samples-p', P + '/samples/', 390, 844, true), () => go('L-vol-p', P + '/samples/volumetrics/', 390, 844, true), () => go('L-vol-d', P + '/samples/volumetrics/', 1440, 900, false)]), go('L-li-d', P + '/land-intelligence/', 1440, 900, false)]);
-await b.close(); try { console.log(execSync('node tools/samples/live.mjs', { encoding: 'utf8' }).split('\n')[0], 'LIVE CODE 0'); } catch (e) { console.log(e.stdout, 'LIVE CODE', e.status); }
+const c = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await c.newPage(); const t0 = Date.now(); await p.goto(P + '/samples/company-portal/', { waitUntil: 'load' }); await p.waitForTimeout(6000);
+await p.getByText('Skip tour').first().click(); await p.waitForTimeout(1000); console.log('tour gone', !(await p.getByText('Welcome to Your Company Portal').isVisible().catch(() => false)));
+await p.locator('button:visible,a:visible,[role=tab]:visible', { hasText: /^\s*What You Get\s*$/ }).first().click({ timeout: 8000 }); await p.waitForTimeout(3000); await p.setViewportSize({ width: 1440, height: 2700 }); await p.waitForTimeout(2500); send('L-get-d.jpg', await p.screenshot({ type: 'jpeg', quality: 72 })); console.log('clicked');
+await b.close();
