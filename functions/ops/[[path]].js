@@ -2,13 +2,15 @@
 // with the Go/No-Go Flight Conditions", "keep it out of M365 logins"). It is separate from the clients' app at /app/.
 //   /ops/            the app (ops/index.html), only for a device whose fingerprint is registered (functions/_lib/ops-auth.js)
 //   /ops/api/...     its data, behind the same check. Weather comes from functions/_lib/ops-weather.js; saved places are in D1.
-// Nothing here calls Microsoft 365, apart from copying the Power App's calendar days over once (functions/_lib/calendars.js). Later screens (jobs, time, pre-flight ...) get their own file under ops/screens/ and
+// Nothing here calls Microsoft 365, apart from copying the Power App's calendar days over once (functions/_lib/calendars.js)
+// and putting a tracked link in an Outlook draft (functions/_lib/tracked-links.js). Later screens (jobs, time, pre-flight ...) get their own file under ops/screens/ and
 // their own routes in API below, with their data in D1 tables that start with ops_, and files in R2.
-import { lockedOut, noteFail } from '../clients/[[path]].js';
+import { adminCookie, lockedOut, noteFail } from '../clients/[[path]].js';
 import { HOST, PRIVATE_PAGE, session, passkeyStep, signOut, doorPage, devicesPage } from '../_lib/ops-auth.js';
 import { BASE, RUN_RE, baseHold, forecastHour, kept, keptNow, runTime } from '../_lib/ops-weather.js';
 import { board, phoneJob, tryAgain } from '../_lib/job-numbers.js';
 import { SLOT, SLOTS, central, change, cutoff, week } from '../_lib/calendars.js';
+import { linkBoard, linkStep } from '../_lib/tracked-links.js';
 import { findPlace, listPlaces, savePlace, removePlace } from '../_lib/ops-places.js';
 
 const HOUR = 36e5;
@@ -60,6 +62,11 @@ const API = {
     const b = await ctx.request.json().catch(() => null) || {}, r = await change(ctx.env, HOST, b.changes);
     return r.error ? json(r, 400) : json(await calendars(ctx));
   },
+  'GET links': async (ctx) => json(await linkBoard(ctx.env)),
+  'POST links': async (ctx) => {
+    const b = await ctx.request.json().catch(() => null) || {}, r = await linkStep(ctx.env, b);
+    return r.error ? json(r, 400) : json(b.step === 'draft' ? r : { ...r, board: await linkBoard(ctx.env) });
+  },
   'GET hold': async (ctx) => json({ nogo: ((await baseHold(origin(ctx), ctx.waitUntil)) || { nogo: [] }).nogo }),
   'DELETE places': async (ctx, q) => { await removePlace(ctx.env, q.get('id')); return json({ ok: true }); },
 };
@@ -89,6 +96,8 @@ export async function onRequest(ctx) {
   }
   if (!get) return json({ error: 'Not allowed.' }, 405);
   if (name === '_signout') return signOut(request, env);
+  // his admin page, without typing the password again: a fingerprint sign-in here is good for the same day-long admin sign-in
+  if (name === '_admin') return who ? new Response(null, { status: 303, headers: { Location: '/clients/admin/', 'Cache-Control': 'no-store', 'Set-Cookie': await adminCookie(env) } }) : doorPage(env, '/ops/_admin');
   if (name === '_devices') return who ? devicesPage(env, who) : doorPage(env, '/ops/_devices');
   if (name !== '') return new Response('Not found.', { status: 404, headers: { 'Content-Type': 'text/plain', 'X-Robots-Tag': 'noindex' } });
   if (!who) return doorPage(env);

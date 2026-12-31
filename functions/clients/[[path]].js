@@ -23,7 +23,7 @@
 
 import { QR_CODES, qrDb, purgeScans } from '../q/[code].js';
 import { readPackageOrder, packageOrderLines, savePackageOrder, readPackageAccess, packageAccessLines, savePackageAccess, QuoteUserError, ADMIN_BY_LINE } from '../api/quote.js';
-import { GO_SOURCES, addGoLink, deleteGoLink, destinationNote, goCatalog, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
+import { GO_SOURCES, addGoLink, deleteGoLink, destinationNote, goCatalog, goCounts, goDb, isGoSlug, listGoLinks, lookupGo, purgeGo, setGoLinkActive } from '../_lib/go-links.js';
 import { PORTAL_PROJECTS, portalProjects, projectsScript, seesProjects, seesOwnQuote, isSowCard, sowPdfKey } from '../_lib/agents.js';
 import { AGENT_PORTALS, PORTAL_LISTINGS, AGENTS_CSS, agentMode, agentRoute, agentSession, noteAgentVisit, listingsFor, listingsScript,
   AGENT_BAR, offerPasskey, loginLink, agentFront, listAgents, changeLog, applyChange, agentsTable, logList } from '../_lib/agents.js';
@@ -542,6 +542,16 @@ const ADMIN_CSS = `
   .bar { height:8px; background:#eef1f4; border-radius:4px; overflow:hidden; min-width:60px; }
   .bar i { display:block; height:100%; background:var(--o); }
   .show-s { display:none; }
+  .hub-h { margin-bottom:14px; }
+  .hub { display:grid; grid-template-columns:repeat(auto-fit, minmax(148px, 1fr)); gap:10px; }
+  .hub a { display:block; padding:13px 14px; border:1px solid var(--line); border-radius:12px; background:#fff; text-decoration:none; }
+  .hub a:hover { border-color:var(--o); }
+  .hub b { display:block; font-size:24px; line-height:1.15; font-variant-numeric:tabular-nums; }
+  .hub span { display:block; margin-top:2px; font-weight:600; font-size:15px; line-height:1.3; }
+  .hub small { display:block; margin-top:3px; color:var(--mut); font-size:13px; line-height:1.3; }
+  .sec { scroll-margin-top:12px; padding-top:34px; }
+  .sec > h2 { margin-top:0; font-size:21px; }
+  .sec-back { display:none; }
   @media (max-width: 760px) { .band img { height:36px; } .band a.btn { padding:7px 12px; font-size:13px; } .band .in { gap:8px; } .two { grid-template-columns:1fr; } .hide-s { display:none; } .show-s { display:inline; } td, th { padding:9px 8px; } .acts { justify-content:flex-start; } }
   .nv-v { display:contents; }
   /* Phone layout (Gregg, Dec 17: "make my admin page mobile ready as well"). Desktop is unchanged: .nv-v is display:contents
@@ -589,6 +599,12 @@ const ADMIN_CSS = `
     form.golink .gf { flex:1 1 100%; min-width:0; }
     form.golink .pill.o { order:3; }
     form.golink select { width:100%; min-height:44px; font-size:16px; }
+    .hub { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .hub a { min-height:104px; }
+    .hub a:last-child:nth-child(odd) { grid-column:1 / -1; min-height:0; }
+    .hubbed .sec, .one .hub, .one .hub-h { display:none; }
+    .hubbed .sec.on { display:block; padding-top:0; }
+    .hubbed .sec-back { display:inline-flex; align-items:center; min-height:44px; margin:-8px 0 4px; padding-right:16px; color:#a34404; font-weight:600; text-decoration:none; }
     .golink-url { flex-wrap:nowrap; justify-content:space-between; }
     .golink-url .muted { flex:1 1 auto; min-width:0; }
     .golink-url .pill.copy { flex:none; padding:7px 16px; font-size:14px; }
@@ -611,7 +627,7 @@ function adminShell(title, body, cookie) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
 <style>${ADMIN_CSS}</style></head><body>
 <div class="band"><div class="in"><a href="/clients/admin/"><img src="/logo-dark.png" alt="Novak Geospatial Solutions"></a><span class="k">Admin</span><span class="sp"></span>
-<a class="btn" href="/clients/admin/">All Projects</a><a class="btn" href="/">Website</a><a class="btn" href="/clients/admin/_passkey">Face ID<span class="hide-s"> &amp; PIN</span></a><a class="btn" href="/clients/admin/logout">Sign Out</a></div></div>
+<a class="btn" href="/ops/">App</a><a class="btn" href="/clients/admin/">Admin<span class="hide-s"> Home</span></a><a class="btn hide-s" href="/">Website</a><a class="btn" href="/clients/admin/_passkey">Face ID<span class="hide-s"> &amp; PIN</span></a><a class="btn" href="/clients/admin/logout">Sign Out</a></div></div>
 <main>${body}</main>${STACK_JS}</body></html>`;
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
     'X-Robots-Tag': 'noindex, nofollow', 'Set-Cookie': cookie } });
@@ -655,17 +671,36 @@ async function adminHome(env, bucket, cookie, linkNote, request) {
       <td>${ago(s.last)}</td><td class="n">${s.visits || 0}</td><td class="n hide-s">${s.dls || 0}</td>
       <td><div class="acts"><a class="pill o" href="/clients/${job}/">Open</a><a class="pill" href="/clients/admin/${job}/">Activity &amp; Password</a></div></td></tr>`;
   }).join('');
-  const requests = await requestsBlock(bucket, request ? deletedNote(new URL(request.url)) : '', env).catch(() => '');
-  const body = `${requests}<h1>Client Projects</h1><p class="sub">${projects.length} project${projects.length === 1 ? '' : 's'} on novakgs.com. Times are Central.</p>
+  const [requests, pilots, links] = await Promise.all([requestsBlock(bucket, request ? deletedNote(new URL(request.url)) : '', env).catch(() => null),
+    request ? pilotSummary(env, request).catch(() => null) : null, goSection(env, linkNote)]);
+  const samples = [...Object.keys(SAMPLES), ...infos.map((x) => x.job).filter((j) => SAMPLE_TOURS[j])];
+  const visited = (list) => { const t = Math.max(0, ...list.map((j) => (stats[j] || {}).last || 0)); return t ? `Last visit ${low(t)}` : 'No visits yet'; }, low = (t) => ago(t).replace('Just', 'just');
+  return adminShell('Admin', hub([
+    requests && ['requests', 'Quote Requests', requests.total, requests.last ? `Last one ${low(+new Date(requests.last))}` : 'None yet', requests.html],
+    ['projects', 'Client Projects', projects.length, visited(projects.map((x) => x.job)), `<h2>Client Projects</h2><p class="sub">${projects.length} project${projects.length === 1 ? '' : 's'} on novakgs.com. Times are Central.</p>
   ${d ? '' : '<p class="note">Activity tracking is not connected yet (the NOVAK_DB database binding is missing), so visits and downloads show as 0.</p>'}
   <div class="card"><table><thead><tr><th>Project</th><th class="hide-s">Published</th><th>Last Client Visit</th><th style="text-align:right">Visits</th>
-  <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'}</tbody></table></div>
-  ${portalRows(portals, stats)}
-  ${request ? pilotHomeBlock(await pilotSummary(env, request).catch(() => null)) : ''}
-  ${sampleRows(stats, infos.filter((x) => SAMPLE_TOURS[x.job]))}
-  ${qrBlock}
-  ${await goSection(env, linkNote)}`;
-  return adminShell('Client Projects', body, cookie);
+  <th class="hide-s" style="text-align:right">Downloads</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">No projects yet.</td></tr>'}</tbody></table></div>`],
+    portals.length && ['portals', 'Company Portals', portals.length, visited(portals.map((x) => x.job)), portalRows(portals, stats)],
+    ['links', 'Tracked Links', links.count, links.last ? `Last visit ${low(links.last)}` : 'No visits yet', links.html],
+    qrBlock && ['qr', 'QR Codes', qrBlock.count, qrBlock.last ? `Last scan ${low(qrBlock.last)}` : 'No scans yet', qrBlock.html],
+    pilots && ['pilots', 'Pilot Sign-Ups', pilots.total, `${pilots.fresh} new`, pilotHomeBlock(pilots)],
+    ['samples', 'Public Samples', samples.length, visited(samples), sampleRows(stats, infos.filter((x) => SAMPLE_TOURS[x.job]))],
+  ].filter(Boolean)), cookie);
+}
+
+// The admin home page's sections, each with a tile (Gregg, Dec 31 2026: "organize it in an intuitive and mobile-friendly
+// way"). On a computer the tiles jump down the page. On a phone the tiles are the page, and a tap opens that one section;
+// the phone's Back button returns to them. Without the script, every section shows.
+const HUB_JS = `<script>(()=>{const M=matchMedia('(max-width: 760px)'),secs=[...document.querySelectorAll('.sec')],ids=secs.map((s)=>s.id),Q=new URLSearchParams(location.search);
+const from=Q.get('links')?'links':Q.get('deleted')||Q.get('staged')?'requests':'';if(from&&!location.hash)history.replaceState(null,'','#'+from);
+const up=()=>{const id=ids.includes(location.hash.slice(1))?location.hash.slice(1):'';document.body.classList.toggle('one',!!id);
+secs.forEach((s)=>s.classList.toggle('on',s.id===id));if(M.matches)scrollTo(0,0);else if(id)document.getElementById(id).scrollIntoView();};
+addEventListener('hashchange',up);document.body.classList.add('hubbed');up();
+document.querySelectorAll('.sec-back').forEach((b)=>b.addEventListener('click',(e)=>{e.preventDefault();history.pushState(null,'',location.pathname);up();}));})();</script>`;
+function hub(list) {
+  return `<h1 class="hub-h">Admin</h1><nav class="hub" aria-label="Sections">${list.map(([id, name, n, line]) => `<a href="#${id}"><b>${n}</b><span>${name}</span><small>${esc(line)}</small></a>`).join('')}</nav>
+  ${list.map(([id, , , , html]) => `<section class="sec" id="${id}"><a class="sec-back" href="/clients/admin/">‹ Admin</a>${html}</section>`).join('')}${HUB_JS}`;
 }
 
 // Company portals (Gregg, Dec 16: "i want company portals tracked under a different section on my admin page")
@@ -740,7 +775,7 @@ b._t=setTimeout(()=>{b.textContent='Copy';b.classList.remove('done');},1800);};
 if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(()=>done(true),()=>done(fb(t)));}else{done(fb(t));}});})();</script>`;
 
 // Pages for the add form's "Opens" list, read from the live sitemap.xml so new pages show up on their own.
-async function sitePages(env) {
+export async function sitePages(env) {
   let paths = [];
   try {
     if (env.ASSETS) {
@@ -776,12 +811,8 @@ async function goSection(env, linkNote) {
     d = await goDb(env);
     if (d) {
       await purgeGo(d);
-      const since7 = Date.now() - 7 * 86400e3;
-      const since30 = Date.now() - 30 * 86400e3;
       const [counts, latest] = await d.batch([
-        d.prepare(`SELECT slug, COUNT(*) AS n, SUM(ts > ?) AS n7, SUM(ts > ?) AS n30,
-          SUM(src = 'qr') AS qr, SUM(device = 'mobile') AS mobile, SUM(device = 'desktop') AS desktop,
-          MAX(ts) AS last FROM go_clicks GROUP BY slug`).bind(since7, since30),
+        goCounts(d),
         d.prepare(`SELECT slug, ts, src, referrer, device, country, city FROM go_clicks ORDER BY ts DESC LIMIT 12`),
       ]);
       (counts.results || []).forEach((row) => { stats[row.slug] = row; });
@@ -825,7 +856,7 @@ async function goSection(env, linkNote) {
   const srcOpts = Object.entries(GO_SOURCES).map(([v, t]) => `<option value="${esc(v)}">${esc(t[2])}</option>`).join('');
   const form = `<div class="card" style="margin-bottom:16px"><form class="golink" method="post" action="/clients/admin/go-links">
     <input type="hidden" name="action" value="add">
-    <label class="gf"><span>Slug</span><input name="slug" required maxlength="41" pattern="[A-Za-z0-9][A-Za-z0-9-]{0,40}" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="fb-land-reel"></label>
+    <label class="gf"><span>Slug</span><input name="slug" required maxlength="41" pattern="[A-Za-z0-9][A-Za-z0-9\\-]{0,40}" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="fb-land-reel"></label>
     <label class="gf gf-page"><span>Opens</span><select name="page">${pageOpts}<option value="custom">Other address…</option></select></label>
     <label class="gf"><span>Posted on (GA4)</span><select name="source">${srcOpts}</select></label>
     <label class="gf gf-label"><span>Label</span><input name="label" required maxlength="160" autocomplete="off" placeholder="Label for this page"></label>
@@ -833,11 +864,10 @@ async function goSection(env, linkNote) {
     <button class="pill o" type="submit">Add short link</button>
     <div class="gf-prev muted">Goes to: <code></code></div></form></div>
   ${GO_FORM_JS}`;
-  return `<h2>Link &amp; QR tracking</h2>
-  <p class="sub">Each visit to a novakgs.com/go/ short link in the slug list, then the redirect. QR / Link splits ?src=qr from every other visit.
-  Mobile / Desktop is the device. Bots are not counted, and neither is a browser marked as yours (novakgs.com/?internal=1).
-  Kept 180 days. Times are Central. Printed codes that open a page on this site are in the table above.
-  A saved file link shows its label here only. Visitors are redirected, and a link that is off opens the homepage.</p>
+  const count = slugs.length, last = Math.max(0, ...Object.values(stats).map((x) => num(x.last)));
+  return { count, last, html: `<h2>Tracked Links</h2>
+  <p class="sub">Every novakgs.com/go/ link and its visits for the last 180 days. QR / Link tells scans from taps. Bots aren't counted, and neither is
+  a browser marked as yours (novakgs.com/?internal=1). Only you see the labels. A link that's off opens the home page. Times are Central.</p>
   ${linkNote || ''}
   ${d ? '' : '<p class="note">Link tracking is not connected yet (the NOVAK_DB database binding is missing), so these counts stay at 0. Built-in short links still redirect. Saving a file link needs that database too.</p>'}
   ${form}
@@ -849,7 +879,7 @@ async function goSection(env, linkNote) {
   <div class="card"><table><thead><tr><th>When</th><th>Link</th><th>Source</th><th>Device</th><th>Where</th>
     <th class="hide-s">From</th></tr></thead>
     <tbody>${recentRows || '<tr><td colspan="6" class="muted">No visits yet.</td></tr>'}</tbody></table></div>
-  ${COPY_JS}`;
+  ${COPY_JS}` };
 }
 
 // printed QR codes: scans per code, and each scan with when, device and where
@@ -879,11 +909,11 @@ async function qrSection(env) {
       <div class="muted" style="margin:6px 0 0 18px">Code link novakgs.com/${q.link === 'go' ? 'go' : 'q'}/${esc(c)}, opens <a href="${esc(q.to)}">${esc(q.to)}</a></div></details></td>
       <td>${ago(s.last)}</td><td class="n hide-s">${s.n30 || 0}</td><td class="n">${s.n || 0}</td></tr>`;
   }).join('');
-  return `<h2>QR Codes and Tracked Links</h2><p class="sub">Each scan of a printed QR code or tap on a tracked link, with when, where (approximate, from the internet connection) and the device.
+  return { count: codes.length, last: Math.max(0, ...codes.map((c) => Number((stats[c] || {}).last) || 0)), html: `<h2>QR Codes and Personal Links</h2><p class="sub">Each scan of a printed QR code or tap on a tracked link, with when, where (approximate, from the internet connection) and the device.
   Click a code to see its visits. Last 180 days. Scans from browsers you marked as yours (novakgs.com/?internal=1) are not counted.</p>
   ${d ? '' : '<p class="note">Scan tracking is not connected yet (the NOVAK_DB database binding is missing).</p>'}
   <div class="card"><table><thead><tr><th>QR Code or Link</th><th>Last Visit</th><th class="hide-s" style="text-align:right">Last 30 Days</th>
-  <th style="text-align:right">Visits</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  <th style="text-align:right">Visits</th></tr></thead><tbody>${rows}</tbody></table></div>` };
 }
 
 async function adminJob(env, bucket, job, cookie, flash, request) {
@@ -1058,7 +1088,7 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
   }
   // the page's public address: the client's own once it is live (functions/_lib/listing-hosts.js)
   const shown = listingUrl(`https://novakgs.com${jobBase(job)}`, request ? new URL(request.url).hostname : 'novakgs.com');
-  const body = `<p class="muted"><a href="/clients/admin/">← All Projects</a></p>
+  const body = `<p class="muted"><a href="/clients/admin/#${portalOf(job) ? 'portals' : SAMPLES[job] || SAMPLE_TOURS[job] ? 'samples' : 'projects'}">← Back to Admin</a></p>
   <h1>${esc(site)}</h1><p class="sub">${sample ? `Public sample page · <a href="${esc(sample.path)}">novakgs.com${esc(sample.path)}</a>` : `${[esc(man ? [man.job && 'Job ' + man.job, man.client].filter(Boolean).join(' · ') : (acc && acc.subtitle) || ''),
    `<a href="/clients/${job}/">Open the page</a>`].filter(Boolean).join(' · ')} · <a href="${shown}">${shown.replace('https://', '')}</a>`}${P ? ` · Company code <b>${esc(P.code)}</b>` : ''}</p>
   ${flash ? `<p class="note ok">${flash}</p>` : ''}
@@ -1106,7 +1136,7 @@ async function setPassword(bucket, job, password, by) {
   return old.program ? 'open' : '1';
 }
 
-function reservedGoSlug(slug) {
+export function reservedGoSlug(slug) {
   const key = String(slug || '').trim().toLowerCase();
   if (lookupGo(key)) return true;
   return Object.prototype.hasOwnProperty.call(QR_CODES, key);

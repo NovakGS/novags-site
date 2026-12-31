@@ -101,6 +101,13 @@ export async function listGoLinks(d) {
   }));
 }
 
+// Visits per slug, for the admin page and the app's Links screen
+export function goCounts(d) {
+  return d.prepare(`SELECT slug, COUNT(*) AS n, SUM(ts > ?) AS n7, SUM(ts > ?) AS n30,
+          SUM(src = 'qr') AS qr, SUM(device = 'mobile') AS mobile, SUM(device = 'desktop') AS desktop,
+          MAX(ts) AS last FROM go_clicks GROUP BY slug`).bind(Date.now() - 7 * 86400e3, Date.now() - 30 * 86400e3);
+}
+
 function cleanLabel(raw) {
   return String(raw || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, MAX_LABEL);
 }

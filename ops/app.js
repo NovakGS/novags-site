@@ -1,10 +1,14 @@
 // Novak|GS Ops: the shell. Each screen is its own file in ops/screens/ with { id, title, icon, mount(el) }, and mount
 // returns a function that tidies up on leaving it. To add a screen, import it and put it in SCREENS.
+import { installButton } from './install.js';
 import gonogo from './screens/gonogo.js';
 import newjob from './screens/newjob.js';
 import calendars from './screens/calendars.js';
+import links from './screens/links.js';
 
-const SCREENS = [gonogo, calendars, newjob];
+const SCREENS = [gonogo, calendars, links, newjob];
+// His admin page isn't a screen of the app: /ops/_admin signs him in there and opens it
+const ADMIN = '<a href="/ops/_admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Admin</span></a>';
 const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -24,7 +28,7 @@ function show() {
   const s = SCREENS.find((x) => location.hash === `#${x.id}`) || SCREENS[0], el = $('#screen');
   if (leave) leave();
   document.title = `${s.title} | Novak|GS Ops`;
-  $('#nav').innerHTML = SCREENS.map((x) => `<a href="#${x.id}"${x === s ? ' aria-current="page"' : ''}>${x.icon}<span>${esc(x.title)}</span></a>`).join('');
+  $('#nav').innerHTML = SCREENS.map((x) => `<a href="#${x.id}"${x === s ? ' aria-current="page"' : ''}>${x.icon}<span>${esc(x.title)}</span></a>`).join('') + ADMIN;
   document.body.classList.toggle('many', SCREENS.length > 1);
   el.innerHTML = ''; leave = s.mount(el) || null;
 }
@@ -37,14 +41,6 @@ document.addEventListener('click', (e) => {
   if (d && (e.target === d || e.target.closest('[data-close]'))) d.close();
 });
 
-// Install: Chrome and Edge hand over a prompt; an iPhone needs the Share button
-let prompt = null;
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; });
-if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('#install').remove();
-else $('#install').addEventListener('click', async () => {
-  if (prompt) { prompt.prompt(); prompt = null; return; }
-  const how = $('#install-how'); how.hidden = false;
-  how.textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'In Safari, tap Share, then Add to Home Screen.' : 'In your browser’s menu, choose Install or Add to Home Screen.';
-});
+installButton($('#install'), $('#install-how'));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/ops/sw.js', { scope: '/ops/' }).catch(() => {});
 show();

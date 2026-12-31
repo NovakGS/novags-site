@@ -35,7 +35,7 @@ const OURS = `https://${HOST}${PATH}`;
 export const PRIVATE_PAGE = {
   'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY',
   'Content-Security-Policy': [
-    "default-src 'none'", `script-src ${OURS}`, `script-src-elem ${OURS}`, "script-src-attr 'none'", `connect-src ${OURS}`, `worker-src ${OURS}`, `manifest-src ${OURS}`,
+    "default-src 'none'", `script-src ${OURS} https://${HOST}/qr.js`, `script-src-elem ${OURS} https://${HOST}/qr.js`, "script-src-attr 'none'", `connect-src ${OURS}`, `worker-src ${OURS}`, `manifest-src ${OURS}`,
     `style-src ${OURS} https://fonts.googleapis.com 'unsafe-inline'`, 'font-src https://fonts.gstatic.com', `img-src ${OURS} https://${HOST}/logo-dark.png data:`,
     `form-action ${OURS}`, "base-uri 'none'", "frame-ancestors 'none'",
   ].join('; '),
@@ -154,7 +154,7 @@ function shell(title, body, status = 200) {
 }
 export async function doorPage(env, next = '') {
   const have = (await devices(await db(env))).length;
-  if (have) return shell('Sign In', `<h1>Ops</h1><button type="button" class="big" data-step="in"${next ? ` data-next="${next}"` : ''}>${FINGER}Sign In with Fingerprint</button>`);
+  if (have) return shell('Sign In', `<h1>Ops</h1><button type="button" class="big" data-step="in"${next ? ` data-next="${next}"` : ''}>${FINGER}Sign In with Fingerprint</button><button type="button" class="line" id="install" hidden>Install This App</button><p class="help" id="install-how" role="status" hidden></p>`);
   return shell('Set Up', `<h1>Set Up Your First Device</h1>
 <p>This happens once. After it, only your registered devices can open the app, and this page is gone.</p>
 <form id="first"><input type="text" name="username" value="Admin" autocomplete="username" hidden><label for="pw">Admin Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required><button type="submit" class="big">${FINGER}Register My Fingerprint</button></form>`);

@@ -146,7 +146,7 @@ function table(rows, back = 'list') {
 // the block at the top of the admin home page
 export async function requestsBlock(bucket, flash = '', env = {}) {
   const { rows, total } = await newest(bucket, 5, env);
-  return `<h2 style="margin-top:0">Quote Requests</h2>${flash}<p class="sub">Orders sent from client pages and portals. Review one to fix the details and make its Consent and SOW PDF.${total > rows.length ? ` <a href="/clients/admin/requests/">See all ${total}</a>` : ''}</p><div style="margin-bottom:34px">${table(rows, 'home')}</div>`;
+  return { total, last: rows.length ? rows[0].rec.at : 0, html: `<h2>Quote Requests</h2>${flash}<p class="sub">Orders sent from client pages and portals. Review one to fix the details and make its Consent and SOW PDF.${total > rows.length ? ` <a href="/clients/admin/requests/">See all ${total}</a>` : ''}</p>${table(rows, 'home')}` };
 }
 // the line shown after a delete (?deleted=QR-5)
 export function deletedNote(url) {
@@ -251,7 +251,7 @@ export async function requestsRoute(request, bucket, rest, { shell, cookie, redi
     if (request.method !== 'GET') return plain(405, 'Not allowed.');
     if (!url.pathname.endsWith('/')) return redirect('/clients/admin/requests/', [cookie]);
     const { rows, total } = await newest(bucket, 100, env);
-    return shell('Quote Requests', `<p class="muted"><a href="/clients/admin/">← All Projects</a></p><h1>Quote Requests</h1>${deletedNote(url)}<p class="sub">${total > rows.length ? `The newest ${rows.length} of ${total} orders` : 'Every order'} sent from client pages and portals.</p>${table(rows)}`, cookie);
+    return shell('Quote Requests', `<p class="muted"><a href="/clients/admin/#requests">← Back to Admin</a></p><h1>Quote Requests</h1>${deletedNote(url)}<p class="sub">${total > rows.length ? `The newest ${rows.length} of ${total} orders` : 'Every order'} sent from client pages and portals.</p>${table(rows)}`, cookie);
   }
   if (!JOB_RE.test(job) || !REF_RE.test(ref || '') || rest.length > 3) return plain(404, 'Not found.');
   const rec = await readJson(bucket, `_orders/${job}/${ref}.json`);
