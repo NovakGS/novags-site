@@ -18,6 +18,5 @@ const tab = (t) => async (p) => { await p.evaluate(() => document.querySelectorA
   console.log(t, 'broken', JSON.stringify(await p.evaluate(async () => { for (const i of document.images) i.loading = 'eager'; await new Promise(r => setTimeout(r, 2500)); return [...document.images].filter(i => i.offsetParent && !i.naturalWidth).map(i => i.src); }))); };
 const grow = (t) => async (p) => { await tab(t)(p); const v = p.viewportSize(); if (v.width > 1000) { await p.setViewportSize({ width: 1440, height: 5200 }); await p.waitForTimeout(1500); } };
 
-const thumb = async () => { const c = await b.newContext({ viewport: { width: 1440, height: 810 } }); const p = await c.newPage(); await p.goto(P + '/samples/company-portal/', { waitUntil: 'load' }); const s = p.getByText('Skip tour').first(); await s.waitFor({ timeout: 15000 }); await s.click(); await p.waitForTimeout(1500); console.log('tour left', await p.getByText('Welcome to Your Company Portal').isVisible().catch(() => false)); send('thumb.jpg', await p.screenshot({ type: 'jpeg', quality: 95 })); };
-await Promise.all([thumb(), go('get-new-d', P + '/samples/company-portal/', 1440, 900, false, grow('What You Get'))]);
-await b.close();
+
+const c = await b.newContext({ viewport: { width: 1440, height: 810 } }); await c.addInitScript(() => localStorage.setItem('novakgs-portal-tour-v1', '1')); const p = await c.newPage(); await p.goto(P + '/samples/company-portal/', { waitUntil: 'load' }); await p.waitForTimeout(4000); send('thumb.jpg', await p.screenshot({ type: 'jpeg', quality: 95 })); await b.close();
