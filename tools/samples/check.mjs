@@ -113,16 +113,25 @@ for (const s of conf.sameFile) {
   for (const f of pick(conf.watched)) if (!known.has(f)) bad.push(['New file', 'It belongs to a product or a sample, but tools/samples/samples.json doesn\'t say which.', f]);
 }
 
+const CHECK = [LIST, 'tools/samples/check.mjs', 'tools/samples/live.mjs', 'tools/samples/live-left-off.json', '.github/workflows/samples-check.yml', '.github/workflows/samples-live.yml'];
+const changed = theirs ? git('diff', '--name-only', baseRef, '--', ...CHECK).toString().split('\n').filter(Boolean) : [];
+if (changed.length) notes.push(`The check itself was changed: ${changed.join(', ')}.`);
+
 const out = [];
 if (bad.length) {
   out.push('## Stopped: a Sample Is Behind', '');
   for (const [name, what, where, fix] of bad) out.push(`- **${name}:** ${what}${where ? ` (${where})` : ''}${fix ? `\n  - ${fix}` : ''}`);
 } else out.push('## Samples Match', '', ...conf.products.map((p) => { const r = ours.products[p.id]; return `- **${p.name}:** ${r.how}, ${r.date}. ${r.note}`; }));
 if (left.length) out.push('', '## Left Off a Sample on Purpose', '', ...left.map((x) => `- **${x.name}** (${x.date}): ${x.reason}`));
-if (notes.length) out.push('', '## Taken on Someone\'s Word', '', ...notes.map((x) => `- ${x}`));
+if (notes.length) out.push('', '## Worth a Look', '', ...notes.map((x) => `- ${x}`));
 out.push('', '## Not Seen by This Check', '', ...conf.products.filter((p) => p.productOnPc || p.sampleOnPc).map((p) => `- **${p.name}:** ${p.productOnPc || p.sampleOnPc}`));
 const text = out.join('\n');
 console.log(text);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + '\n');
-if (process.env.LEFT_OFF_FILE) writeFileSync(process.env.LEFT_OFF_FILE, left.map((x) => `- **${x.name}** (${x.date}): ${x.reason}`).join('\n'));
+// what Gregg is told once this is on the live site: samples left off on purpose, samples behind, and changes to this check
+if (process.env.TELL_FILE) writeFileSync(process.env.TELL_FILE, [
+  ...(bad.length ? ['**Behind**', ...bad.map(([n, w, where]) => `- **${n}:** ${w}${where ? ` (${where})` : ''}`), ''] : []),
+  ...(left.length ? ['**Left off on purpose**', ...left.map((x) => `- **${x.name}:** ${x.reason}`), ''] : []),
+  ...(changed.length ? ['**The check itself was changed**', ...changed.map((f) => `- ${f}`)] : []),
+].join('\n'));
 process.exit(bad.length ? 1 : 0);

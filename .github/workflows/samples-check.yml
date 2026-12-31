@@ -1,12 +1,44 @@
+# Stops a website update when a product changed and its public sample didn't. What it does: tools/samples/README.md
 name: Samples Check
 on:
+  pull_request:
   push:
-    branches: [samples-check]
+    branches: [main]
 permissions:
   contents: read
 jobs:
-  live:
+  match:
+    name: Samples Match Products
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tell: ${{ steps.check.outputs.tell }}
     steps:
       - uses: actions/checkout@v4
-      - run: node tools/samples/live.mjs
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: check
+        env:
+          TELL_FILE: tell.md
+        run: |
+          set +e
+          node tools/samples/check.mjs --base HEAD^1; code=$?
+          if [ -s tell.md ]; then { echo 'tell<<END_OF_TELL'; cat tell.md; echo; echo 'END_OF_TELL'; } >> "$GITHUB_OUTPUT"; fi
+          exit $code
+  tell:
+    # once it's on the live site: an issue for anything left off a sample on purpose, or a sample that went out behind
+    name: Tell Gregg
+    needs: match
+    if: always() && github.event_name == 'push' && needs.match.outputs.tell != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TELL: ${{ needs.match.outputs.tell }}
+          WHERE: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+        run: printf '%s\n\nThe website update: %s\n\n@NovakGS' "$TELL" "$WHERE" | gh issue create --title "A sample didn't get this website update" --assignee NovakGS --body-file -

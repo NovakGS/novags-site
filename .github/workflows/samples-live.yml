@@ -1,0 +1,35 @@
+# Every morning, reads the live sample listing and the newest real listing. This is what catches a listing published from the PC.
+name: Live Samples Check
+on:
+  schedule:
+    - cron: '17 12 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  live:
+    name: Live Sample Matches the Newest Listing
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          REPORT_FILE: report.md
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: The sample listing is behind the newest real listing
+        run: |
+          set +e
+          node tools/samples/live.mjs; code=$?
+          open=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ $code -eq 3 ]; then exit 1; fi
+          if [ $code -eq 1 ]; then
+            if [ -n "$open" ]; then
+              gh issue view "$open" --json body --jq .body > was.md
+              diff -q -B was.md report.md > /dev/null || gh issue edit "$open" --body-file report.md
+            else gh issue create --title "$TITLE" --assignee NovakGS --body-file report.md; fi
+          elif [ -n "$open" ]; then gh issue close "$open" --comment "The sample has these now, or a written reason."; fi
+          exit $code

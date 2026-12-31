@@ -1,0 +1,46 @@
+{
+  "products": {
+    "listing": {
+      "product": "2772e72d40770eac",
+      "sample": "",
+      "how": "seen live",
+      "note": "Dec 31 2026: satellite map on the 3D map and Thermals & Hunting Conditions on all three maps, live. What the sample still leaves off, and why, is in live-left-off.json",
+      "date": "2026-12-31"
+    },
+    "portal": {
+      "product": "23ed831933236356",
+      "sample": "8296f009a9320b94",
+      "how": "updated",
+      "note": "Pictures now come from the sample property, the first two How It Works steps match the Request form and online signing, and Landforms is gone",
+      "date": "2026-12-31"
+    },
+    "quote": {
+      "product": "9c9a375cfcc8ad1e",
+      "sample": "fb638ec3daca3492",
+      "how": "updated",
+      "note": "Checked Dec 31 2026: made from the current SOW code when Novak360 was added on Dec 30",
+      "date": "2026-12-31"
+    },
+    "volumetrics": {
+      "product": "",
+      "sample": "40e7bb2b9a6aa1e0",
+      "how": "updated",
+      "note": "Phone layout brought up to the version client pages use",
+      "date": "2026-12-31"
+    },
+    "inspections": {
+      "product": "",
+      "sample": "9163b4f483bd7726",
+      "how": "updated",
+      "note": "Checked Dec 31 2026: logos and wording current, nothing changed",
+      "date": "2026-12-31"
+    },
+    "novak360": {
+      "product": "373d4540f513ec34",
+      "sample": "39e6fb2bb4e5c7fd",
+      "how": "updated",
+      "note": "Checked Dec 31 2026: current player and logo, nothing changed",
+      "date": "2026-12-31"
+    }
+  }
+}
