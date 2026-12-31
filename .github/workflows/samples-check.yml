@@ -41,4 +41,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TELL: ${{ needs.match.outputs.tell }}
           WHERE: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
-        run: printf '%s\n\nThe website update: %s\n\n@NovakGS' "$TELL" "$WHERE" | gh issue create --title "A sample didn't get this website update" --assignee NovakGS --body-file -
+        run: |
+          printf '%s\n\nThe website update: %s\n\n@NovakGS\n' "$TELL" "$WHERE" | gh issue create --title "A sample didn't get this website update" --assignee NovakGS --body-file -
