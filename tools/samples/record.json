@@ -1,17 +1,17 @@
 {
   "products": {
     "listing": {
-      "product": "2772e72d40770eac",
+      "product": "38d70d81d42aff6e",
       "sample": "",
-      "how": "seen live",
-      "note": "Dec 31 2026: satellite map on the 3D map and Thermals & Hunting Conditions on all three maps, live. What the sample still leaves off, and why, is in live-left-off.json",
+      "how": "left off",
+      "note": "TEST: only the version note in York's thermals file changed, so visitors see nothing different",
       "date": "2026-12-31"
     },
     "portal": {
-      "product": "23ed831933236356",
-      "sample": "8296f009a9320b94",
+      "product": "19ce138bda0b6965",
+      "sample": "27a57bef07c4795b",
       "how": "updated",
-      "note": "Pictures now come from the sample property, the first two How It Works steps match the Request form and online signing, and Landforms is gone",
+      "note": "Same new thank-you heading on the sample portal",
       "date": "2026-12-31"
     },
     "quote": {
@@ -42,5 +42,13 @@
       "note": "Checked Dec 31 2026: current player and logo, nothing changed",
       "date": "2026-12-31"
     }
-  }
+  },
+  "leftOff": [
+    {
+      "product": "listing",
+      "name": "Land Intelligence Listing Page",
+      "date": "2026-12-31",
+      "reason": "TEST: only the version note in York's thermals file changed, so visitors see nothing different"
+    }
+  ]
 }
