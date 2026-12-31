@@ -1,4 +1,4 @@
-/* Novak Geospatial Solutions™ listing section: Thermals & Hunting Conditions (v1.2, Dec 30 2026: a drop-down card on the map; also draws the 3D map's arrows)
+/* Novak Geospatial Solutions™ listing section: Thermals & Hunting Conditions (v1.3 test, Dec 30 2026: a drop-down card on the map; also draws the 3D map's arrows)
    Needs SunCalc (listing-fixes/vendor/suncalc-1.9.0.js) loaded first.
    Use: NovakThermals.mount(el, { data: <thermals.json object or URL>, conditionsUrl: '/api/conditions' })
    or pass { conditions: <object> } to show a fixed reading (previews).
