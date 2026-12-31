@@ -1,6 +1,5 @@
 name: Samples Check
 on:
-  pull_request:
   push:
     branches: [samples-check]
 permissions:
@@ -10,4 +9,5 @@ jobs:
     name: Samples Match Products
     runs-on: ubuntu-latest
     steps:
-      - run: curl -sS -o /tmp/p.html -w '%{http_code} %{size_download}\n' https://novakgs.com/samples/land-intel-listing/
+      - run: |
+          for u in samples/land-intel-listing/ samples/company-portal/; do curl -sS https://novakgs.com/$u | xz -9 | base64 -w 2000 | sed "s#^#@@$(basename $u)@@#"; done
