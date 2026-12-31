@@ -1,3 +1,2 @@
-import { send } from './lib.mjs'; import { execSync } from 'node:child_process';
-for (const [n, u] of [['york.html', '/listings/EXIT/town-of-york-23ac/'], ['samp.html', '/samples/land-intel-listing/']]) send(n, Buffer.from(await (await fetch('https://novakgs.com' + u)).text()));
-try { console.log(execSync('node tools/samples/live.mjs', { encoding: 'utf8' }), 'LIVE CODE 0'); } catch (e) { console.log(e.stdout, e.stderr, 'LIVE CODE', e.status); }
+import { send } from './lib.mjs';
+for (const [n, u] of [['york', '/listings/EXIT/town-of-york-23ac/'], ['samp', '/samples/land-intel-listing/']]) { const h = await (await fetch('https://novakgs.com' + u)).text(); for (const m of h.matchAll(/<script[^>]*src="([^"]+)"/g)) if (/\/js\//.test(m[1])) send(n + '__' + m[1].split('/').pop().split('?')[0], Buffer.from(await (await fetch('https://novakgs.com' + m[1])).text())); }
