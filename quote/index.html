@@ -111,11 +111,10 @@
   .dh { text-align: center; font-size: 12px; color: var(--muted); padding-bottom: 6px; }
   .dh b { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
   .dh.today b { color: var(--orange-ink); }
-  .tl { font-size: 11px; line-height: 18px; color: var(--muted); text-align: right; padding-right: 4px; }
-  .slot { height: 18px; border-radius: 3px; }
+  .tl { font-size: 11px; line-height: 30px; color: var(--muted); text-align: right; padding-right: 4px; }
+  .slot { height: 30px; border-radius: 3px; }
   a.slot { display: block; }
   a.slot.open:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; }
-  .slot.top, .tl.top { margin-top: 4px; }
   @media (max-width: 640px) {
     header { padding-bottom: 84px; }
     header h1 { font-size: 26px; }
@@ -450,7 +449,7 @@
     <div class="avail" id="avail">
       <div class="avail-legend" aria-hidden="true"><span><i class="sw open"></i>Open</span><span><i class="sw hold"></i>Weather hold</span><span><i class="sw off"></i>Unavailable</span><span><i class="sw past"></i>Past</span></div>
       <div class="avail-scroll"><div class="avail-grid" id="avail-grid" role="table" aria-label="Open times for a quick call, next 7 days, Central Time"><p class="note">Loading open times…</p></div></div>
-      <p class="note" id="avail-foot">Times are Central. Each block is 30 minutes.</p>
+      <p class="note" id="avail-foot">Times are Central. Each block is one hour.</p>
     </div>
   </section>
 </div>
@@ -724,7 +723,7 @@
           grid.appendChild(c);
         });
       }
-      if (foot) foot.textContent = 'Times are Central. Each block is 30 minutes. An open block texts us to ask for that time.';
+      if (foot) foot.textContent = 'Times are Central. Each block is one hour. An open block texts us to ask for that time.';
     }
     fetch('/api/availability', { headers: { accept: 'application/json' }, cache: 'no-cache' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(); })

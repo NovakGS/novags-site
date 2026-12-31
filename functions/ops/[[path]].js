@@ -2,12 +2,13 @@
 // with the Go/No-Go Flight Conditions", "keep it out of M365 logins"). It is separate from the clients' app at /app/.
 //   /ops/            the app (ops/index.html), only for a device whose fingerprint is registered (functions/_lib/ops-auth.js)
 //   /ops/api/...     its data, behind the same check. Weather comes from functions/_lib/ops-weather.js; saved places are in D1.
-// Nothing here calls Microsoft 365. Later screens (jobs, time, pre-flight ...) get their own file under ops/screens/ and
+// Nothing here calls Microsoft 365, apart from copying the Power App's calendar days over once (functions/_lib/calendars.js). Later screens (jobs, time, pre-flight ...) get their own file under ops/screens/ and
 // their own routes in API below, with their data in D1 tables that start with ops_, and files in R2.
 import { lockedOut, noteFail } from '../clients/[[path]].js';
 import { HOST, PRIVATE_PAGE, session, passkeyStep, signOut, doorPage, devicesPage } from '../_lib/ops-auth.js';
-import { BASE, RUN_RE, forecastHour, kept, keptNow, runTime } from '../_lib/ops-weather.js';
+import { BASE, RUN_RE, baseHold, forecastHour, kept, keptNow, runTime } from '../_lib/ops-weather.js';
 import { board, phoneJob, tryAgain } from '../_lib/job-numbers.js';
+import { SLOT, SLOTS, central, change, cutoff, week } from '../_lib/calendars.js';
 import { findPlace, listPlaces, savePlace, removePlace } from '../_lib/ops-places.js';
 
 const HOUR = 36e5;
@@ -19,6 +20,11 @@ const spot = (q) => {
   return { lat: Math.round(lat * 1000) / 1000, lon: Math.round(lon * 1000) / 1000 };
 };
 const origin = (ctx) => new URL(ctx.request.url).origin;
+
+async function calendars(ctx) {
+  const days = await week(ctx.env, HOST), now = central();
+  return { slots: SLOTS, step: SLOT, today: now.day, from: cutoff(now.min), days };
+}
 
 const API = {
   'GET now': async (ctx, q) => {
@@ -49,6 +55,12 @@ const API = {
     const b = await ctx.request.json().catch(() => null) || {}, r = b.again ? await tryAgain(ctx.env, b.again) : await phoneJob(ctx.env, b);
     return json(r, r.error ? 400 : 200);
   },
+  'GET calendars': async (ctx) => json(await calendars(ctx)),
+  'POST calendars': async (ctx) => {
+    const b = await ctx.request.json().catch(() => null) || {}, r = await change(ctx.env, HOST, b.changes);
+    return r.error ? json(r, 400) : json(await calendars(ctx));
+  },
+  'GET hold': async (ctx) => json({ nogo: ((await baseHold(origin(ctx), ctx.waitUntil)) || { nogo: [] }).nogo }),
   'DELETE places': async (ctx, q) => { await removePlace(ctx.env, q.get('id')); return json({ ok: true }); },
 };
 

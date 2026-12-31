@@ -63,12 +63,10 @@
 .dh{position:sticky;top:0;text-align:center;padding:0 0 8px;font-size:13px;line-height:1.25;color:var(--muted)}
 .dh b{display:block;font-family:"Roboto Mono",Consolas,monospace;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--label)}
 .dh.today b{color:var(--orange)}
-.tl{font-family:"Roboto Mono",Consolas,monospace;font-size:11px;line-height:18px;color:var(--faint);text-align:right;padding-right:6px;white-space:nowrap}
-.slot{height:18px;border-radius:3px}
+.tl{font-family:"Roboto Mono",Consolas,monospace;font-size:11px;line-height:30px;color:var(--faint);text-align:right;padding-right:6px;white-space:nowrap}
+.slot{height:30px;border-radius:3px}
 a.slot{display:block;cursor:pointer;transition:filter .15s,box-shadow .15s}
 a.slot.open:hover,a.slot.open:focus-visible{filter:brightness(1.25);box-shadow:0 0 0 2px var(--ink);outline:none;position:relative;z-index:1}
-.slot.top{margin-top:4px}
-.tl.top{margin-top:4px}
 .avail-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
 @media (max-width:600px){.avail{padding:14px 12px}.avail-grid{grid-template-columns:40px repeat(7,minmax(0,1fr));gap:2px}.dh{font-size:11px}.dh{font-size:10.5px}.dh b{font-size:10.5px;letter-spacing:.04em}.tl{font-size:10px;padding-right:4px}}
 .qrd{width:min(92vw,380px);padding:0;border:1px solid var(--edge);border-top:3px solid var(--orange);border-radius:14px;background:var(--panel-solid);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.55)}
@@ -169,7 +167,7 @@ a.slot.open:hover,a.slot.open:focus-visible{filter:brightness(1.25);box-shadow:0
   <div class="avail-legend" aria-hidden="true"><span><i class="sw open"></i>Open</span><span><i class="sw hold"></i>Weather Hold</span><span><i class="sw off"></i>Unavailable</span><span><i class="sw past"></i>Past</span></div>
   <p class="avail-wx" id="avail-wx" role="status"></p>
   <div class="avail-scroll"><div class="avail-grid" id="avail-grid" role="table" aria-label="Deer recovery availability, next 7 days, Central Time"><p class="note avail-msg">Loading availability&hellip;</p></div></div>
-  <p class="note avail-foot" id="avail-foot">Times are Central. Each block is 30 minutes. Tap an open block to text a request.</p>
+  <p class="note avail-foot" id="avail-foot">Times are Central. Each block is one hour. Tap an open block to text a request.</p>
 </div>
 </section>
 
@@ -296,7 +294,7 @@ a.slot.open:hover,a.slot.open:focus-visible{filter:brightness(1.25);box-shadow:0
     if (lede) lede.textContent = 'Updated by the operator in real time. On desktop, click an open time for a QR code. Scan it with your phone to open a text request. Open times are first come, first served.';
     var so = document.getElementById('step-or');
     var af = document.getElementById('avail-foot');
-    if (af) af.textContent = 'Times are Central. Each block is 30 minutes. Click an open block for a QR code to text a request from your phone.';
+    if (af) af.textContent = 'Times are Central. Each block is one hour. Click an open block for a QR code to text a request from your phone.';
     if (so) so.innerHTML = '<b>Or</b> click an open time in the <a href="#cal-h">live calendar</a> above and scan the QR code with your phone. A text requesting that exact time opens, ready to send.';
   }
   var dlg = document.getElementById('qrd');
@@ -401,7 +399,7 @@ a.slot.open:hover,a.slot.open:focus-visible{filter:brightness(1.25);box-shadow:0
     if (foot && data.updated) {
       var t = new Date(data.updated).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' });
       foot.textContent = '';
-      foot.appendChild(el('span', null, 'Times are Central. Each block is 30 minutes. ' + (MOBILE ? 'Tap an open block to text a request.' : 'Click an open block to text a request from your phone.')));
+      foot.appendChild(el('span', null, 'Times are Central. Each block is one hour. ' + (MOBILE ? 'Tap an open block to text a request.' : 'Click an open block to text a request from your phone.')));
       foot.appendChild(el('span', null, 'Checked ' + t));
     }
   }
@@ -410,7 +408,7 @@ a.slot.open:hover,a.slot.open:focus-visible{filter:brightness(1.25);box-shadow:0
   // page comes back into view (phones pause timers while the screen is off or the tab is hidden).
   var latest = null;
   function load() {
-    return fetch('/api/availability', { headers: { accept: 'application/json' }, cache: 'no-cache' })
+    return fetch('/api/availability?for=deer', { headers: { accept: 'application/json' }, cache: 'no-cache' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
       .then(function (d) { if (d && d.ok && d.days) { latest = d; render(d); } else if (!latest) fail(); })
       .catch(function () { if (!latest) fail(); });
