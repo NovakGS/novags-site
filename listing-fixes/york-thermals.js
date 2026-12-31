@@ -1,7 +1,7 @@
 /* York 26-246 (Town of York, EXIT): adds the Thermals & Hunting Conditions card to the maps of the live listing page.
    Served only on York by functions/listings/[[path]].js (EXTRA). Live wind comes from /api/conditions (NWS). */
 (function () {
-  var V = '4';
+  var V = '5';
   function css(h) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; document.head.appendChild(l); }
   function js(s) { return new Promise(function (ok, no) { var e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = no; document.body.appendChild(e); }); }
   // a card at the top right of the map: under the Measure bar and left of the zoom buttons on the 2D map, under the bar and above the
@@ -31,8 +31,8 @@
         if (api && api.isOpen() && (shown(document.getElementById('dpop')) || shown(document.getElementById('pwm-log')))) api.close();
       }
     }
-    function hookFrame(w, d) {      // the 3D map's own boxes at this corner open under the closed card
-      var s = d.createElement('style'), V = 'calc(var(--mt-b,51px) + 11px + var(--th-h,50px))!important'; s.textContent = 'html #mlog,html .help{top:' + V + '}.nv-thc{z-index:20!important}'; d.head.appendChild(s);
+    function hookFrame(w, d) {      // the 3D map's own boxes at this corner open under the closed card; on a phone the measurement list is only as tall as what is in it (Dec 31, 2026)
+      var s = d.createElement('style'), V = 'calc(var(--mt-b,51px) + 11px + var(--th-h,50px))!important'; s.textContent = 'html #mlog,html .help{top:' + V + '}.nv-thc{z-index:20!important}@media(max-width:720px){html #mlog{bottom:auto!important}#mlog .mi{max-height:calc(30vh - 40px)}}'; d.head.appendChild(s);
       [].forEach.call(document.querySelectorAll('link[href*="listing-fixes/thermals.css"]'), function (l) { var c = d.createElement('link'); c.rel = 'stylesheet'; c.href = l.href; d.head.appendChild(c); });
       d.addEventListener('fullscreenchange', function () { full = d.fullscreenElement ? d : null; lay(); });
     }

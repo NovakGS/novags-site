@@ -1,10 +1,10 @@
 {
   "products": {
     "listing": {
-      "product": "2772e72d40770eac",
+      "product": "ebf7268a8a4be9e6",
       "sample": "",
       "how": "seen live",
-      "note": "Dec 31 2026: satellite map on the 3D map and Thermals & Hunting Conditions on all three maps, live. What the sample still leaves off, and why, is in live-left-off.json",
+      "note": "Dec 31 2026: the live sample has the Thermals card with live air data and uses the same thermals-3d.js; on this pull request's preview its 3D map works with the new arrows. The sample already has the short phone measurement list.",
       "date": "2026-12-31"
     },
     "portal": {

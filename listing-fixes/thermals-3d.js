@@ -22,11 +22,25 @@
         // no depth test: under the trees and the canopy dots the arrows still show, where the ground is
         appearance: new C.MaterialAppearance({ flat: true, translucent: false, material: mat, materialSupport: C.MaterialAppearance.MaterialSupport.TEXTURED, renderState: { depthTest: { enabled: false }, depthMask: false, blending: C.BlendingState.ALPHA_BLEND } }) }));
       L = { v: v, w: w, c: c, g: c.getContext('2d'), tex: tex, prim: prim, moving: [] }; still();
+      // contours, then trees, then arrows, then labels. See-through canopy dots (Canopy Height under 100%) are otherwise painted after the arrows and hid them (Gregg, Dec 31, 2026: "get lost under the canopy")
+      v.scene.preRender.addEventListener(function () {
+        var g = v.scene.groundPrimitives, m = L.moving; if (m.length && g.get(g.length - 1) !== m[m.length - 1].prim) m.forEach(function (o) { g.raiseToTop(o.prim); });      // contours that finish loading later stay under the arrows
+        for (var i = 0; i < v.scene.primitives.length; i++) { var q = v.scene.primitives.get(i); if (q instanceof C.Cesium3DTileset && q !== w.__tileset && !q.__under) under(q); }
+      });
+      function under(q) {
+        var up = q.update; q.__under = true;
+        q.update = function (f) {
+          var l = f.commandList, k = l.length, trees = false; up.call(q, f);
+          for (var i = k; i < l.length; i++) if (l[i].__tree || l[i].pass === C.Pass.TRANSLUCENT) { l[i].__tree = true; l[i].pass = on ? C.Pass.OPAQUE : C.Pass.TRANSLUCENT; trees = on; }      // a drawing step is kept from frame to frame, so it is marked
+          var at = l.findIndex(function (c) { return L.moving.some(function (o) { return c.owner === o.prim; }); });
+          if (trees && at >= 0 && at < k) { var t = l.splice(k, l.length - k); l.splice.apply(l, [at, 0].concat(t)); }      // the trees go in just ahead of the arrows; labels, pins and flight paths keep their place after them
+        };
+      }
       // the arrows follow the zoom: smaller on the ground close in, a little larger far out, so on the screen they stay about the same (Gregg, Dec 31, 2026)
       v.scene.preRender.addEventListener(function () {
         if (!on) return; var cam = v.camera, el = v.scene.canvas, q = cam.positionCartographic, R = 180 / Math.PI, up = Math.max(2, q.height - (w.__ground.at(q.longitude * R, q.latitude * R) || 0));
         var far = Math.min(up / Math.max(.17, Math.sin(-cam.pitch)), up * 6), cell = far * 2 * Math.tan((cam.frustum.fovy || 1) / 2) / Math.max(1, el.clientHeight) / 2;      // grid cells (2 m) in one screen point, at the middle of the view
-        L.size = Math.max(.12, Math.min(1.45, Math.pow(cell / .32, .7))); L.moving.forEach(function (o) { o.mat.uniforms.size = L.size; });
+        L.size = Math.max(.14, Math.min(1.6, 1.15 * Math.pow(cell / .32, .7))); L.moving.forEach(function (o) { o.mat.uniforms.size = L.size; });
       });
     }
     // The arrows and draws are shapes on the ground, not part of the picture, so they stay small and sharp at any zoom (Gregg, Dec 31, 2026: "smaller, more crisp").
@@ -34,10 +48,10 @@
     var GL = 'uniform vec4 color; uniform float time; uniform float size;\n' +
       'float seg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, e = b - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0.0, 1.0)); }\n' +
       'czm_material czm_getMaterial(czm_materialInput m) { czm_material o = czm_getDefaultMaterial(m); float s = floor(m.st.y / 2.0), v = m.st.y - 2.0 * s, d, fade = 1.0; vec2 p;\n';
-    var INK = ' float r = max(RAD, 0.7 * px), k = 1.0 - smoothstep(r - 0.5 * px, r + 0.5 * px, d), h = r + max(0.16, 0.8 * px), e = 1.0 - smoothstep(h - 0.5 * px, h + 0.5 * px, d);\n' +
-      ' o.diffuse = mix(vec3(0.04, 0.10, 0.16), color.rgb, k); o.alpha = max(k, 0.75 * e) * fade * s / 20.0; return o; }';
+    var INK = ' float r = max(RAD, 0.95 * px), k = 1.0 - smoothstep(r - 0.5 * px, r + 0.5 * px, d), h = r + max(0.24, 1.15 * px), e = 1.0 - smoothstep(h - 0.5 * px, h + 0.5 * px, d);\n' +
+      ' o.diffuse = mix(vec3(0.04, 0.10, 0.16), color.rgb, k); o.alpha = max(k, 0.9 * e) * fade * s / 20.0; return o; }';
     var ARROW = GL + ' float i = floor(m.st.x / 2.0); p = vec2((m.st.x - 2.0 * i - 0.5) * 16.0, abs(v - 0.5) * 6.0) / size; float px = max(length(vec2(dFdx(p.x), dFdy(p.x))), 0.001), ph = time < 0.0 ? 0.5 : fract(time / 2.6 + fract(i * 0.618));\n' +
-      ' p.x -= (ph - 0.5) * 5.0; fade = time < 0.0 ? 1.0 : min(1.0, 1.7 * sin(ph * 3.14159)); d = min(seg(p, vec2(-2.4, 0.0), vec2(2.4, 0.0)), seg(p, vec2(0.9, 1.35), vec2(2.4, 0.0)));\n' + INK.replace('RAD', '0.30');
+      ' p.x -= (ph - 0.5) * 5.0; fade = time < 0.0 ? 1.0 : min(1.0, 1.7 * sin(ph * 3.14159)); d = min(seg(p, vec2(-2.4, 0.0), vec2(2.4, 0.0)), seg(p, vec2(0.9, 1.35), vec2(2.4, 0.0)));\n' + INK.replace('RAD', '0.36');
     var DRAW = GL + ' float dash = exp2(floor(log2(size) + 0.5)); p = vec2(m.st.x / dash, (v - 0.5) * 4.0 / size); float px = max(length(vec2(dFdx(p.y), dFdy(p.y))), 0.001); p.x = (mod(p.x - max(time, 0.0) * 7.0, 9.0) - 4.5) * dash / size; d = seg(p, vec2(-2.4 * dash / size, 0.0), vec2(2.4 * dash / size, 0.0));\n' + INK.replace('RAD', '0.48');
     function inside(x, y) { var r = false, B = d.boundary; for (var i = 0, j = B.length - 1; i < B.length; j = i++) if ((B[i][1] > y) !== (B[j][1] > y) && x < (B[j][0] - B[i][0]) * (y - B[i][1]) / (B[j][1] - B[i][1]) + B[i][0]) r = !r; return r; }
     function strips(quads, glsl, color) {      // quads: [[x, y, st x, st y] * 4], corners in order around the strip
