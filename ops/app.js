@@ -2,8 +2,9 @@
 // returns a function that tidies up on leaving it. To add a screen, import it and put it in SCREENS.
 import gonogo from './screens/gonogo.js';
 import newjob from './screens/newjob.js';
+import calendars from './screens/calendars.js';
 
-const SCREENS = [gonogo, newjob];
+const SCREENS = [gonogo, calendars, newjob];
 const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

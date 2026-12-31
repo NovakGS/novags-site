@@ -262,7 +262,7 @@ export async function kept(origin, waitUntil, key, seconds, make, skip = false) 
 export const keptNow = (origin, waitUntil, here, skip) => kept(origin, waitUntil, `now/${here.lat},${here.lon}`, 240,
   async () => { const body = await conditionsNow(here); return { body, ok: !Object.keys(body.errors).length }; }, skip);
 
-// What the deer and pet calendars hold for (functions/api/availability.js): the readings past a limit in Cross Plains
+// What the recovery calendars hold for (functions/api/availability.js): the readings past a limit in Cross Plains
 // right now, from the same kept check the app shows, scored by the same code. Returns null when a reading is missing and
 // nothing else is past a limit, so the calendar can fall back to the Power App's weather row.
 export async function baseHold(origin, waitUntil) {

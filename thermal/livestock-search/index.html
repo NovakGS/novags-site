@@ -13,7 +13,7 @@
     if (a) gtag('event', 'conversion', {'send_to': 'AW-18590889895/vE_yCPCu0r0dEKfv6aBF'});
   }, true);
   // Google Analytics event: Save the Number (contact card) taps, with which button was tapped.
-  // Livestock page buttons report cta_location livestock_hero or livestock_bottom, so they stay apart from pet and deer taps.
+  // Livestock page buttons report cta_location livestock_hero, livestock_calendar, or livestock_bottom, so they stay apart from pet and deer taps.
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href$=".vcf"]');
     if (a) gtag('event', 'save_contact_click', {'cta_location': a.getAttribute('data-cta') || 'other', 'link_url': a.href});
@@ -57,6 +57,31 @@
   .hero-title{font-size:31px}
   .rules-list li{grid-template-columns:1fr;gap:2px}
 }
+.avail{min-width:0;max-width:100%;box-sizing:border-box;border:1px solid var(--edge);border-top:3px solid var(--orange);border-radius:12px;background:var(--panel);padding:18px 18px 16px;display:flex;flex-direction:column;gap:14px}
+.avail-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:"Roboto Mono",Consolas,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--label)}
+.avail-legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{display:inline-block;width:16px;height:12px;border-radius:3px}
+.sw.open,.slot.open{background:var(--orange)}
+.sw.off,.slot.off{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--edge)}
+.sw.past,.slot.past{background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.sw.hold,.slot.hold{background:repeating-linear-gradient(135deg,#4677a0 0 4px,#3a6587 4px 8px)}
+.avail-wx{display:none;margin:0;padding:10px 12px;border:1px solid #4677a0;border-left:4px solid #4677a0;border-radius:8px;background:rgba(70,119,160,.14);font-size:15px;line-height:1.5;color:var(--ink)}
+.avail-wx.on{display:block}
+.avail-wx b{color:#9cc3e3}
+.avail-scroll{min-width:0;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.avail-grid{display:grid;grid-template-columns:58px repeat(7,minmax(40px,1fr));gap:3px;min-width:300px}
+.avail-grid .avail-msg{grid-column:1/-1;padding:8px 0}
+.dh{position:sticky;top:0;text-align:center;padding:0 0 8px;font-size:13px;line-height:1.25;color:var(--muted)}
+.dh b{display:block;font-family:"Roboto Mono",Consolas,monospace;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--label)}
+.dh.today b{color:var(--orange)}
+.tl{font-family:"Roboto Mono",Consolas,monospace;font-size:11px;line-height:18px;color:var(--faint);text-align:right;padding-right:6px;white-space:nowrap}
+.slot{height:18px;border-radius:3px}
+a.slot{display:block;cursor:pointer;transition:filter .15s,box-shadow .15s}
+a.slot.open:hover,a.slot.open:focus-visible{filter:brightness(1.25);box-shadow:0 0 0 2px var(--ink);outline:none;position:relative;z-index:1}
+.slot.top{margin-top:4px}
+.tl.top{margin-top:4px}
+.avail-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
+@media (max-width:600px){.avail{padding:14px 12px}.avail-grid{grid-template-columns:40px repeat(7,minmax(0,1fr));gap:2px}.dh{font-size:11px}.dh{font-size:10.5px}.dh b{font-size:10.5px;letter-spacing:.04em}.tl{font-size:10px;padding-right:4px}}
 </style>
 <script src="/topo.js?v=3" defer></script>
 <script type="application/ld+json">
@@ -221,6 +246,19 @@
 </div>
 </section>
 
+<section aria-labelledby="cal-h">
+<p class="kicker">Live Availability</p>
+<h2 id="cal-h">Open Times This Week</h2>
+<p class="lede" id="cal-lede">Updated by the operator in real time. Tap an open time to open a text request to the operator. Open times are first come, first served.</p>
+<div class="btn-row cal-act"><a class="btn" data-cta="livestock_calendar" href="/thermal/livestock-search/livestock-search.vcf" download="Novak GS Livestock Search.vcf" aria-label="Save the Number: add Novak|GS Livestock Search to your phone's contacts">Save the Number</a><a class="btn ghost" href="sms:+16088200224">Text the Operator</a></div>
+<div class="avail" id="avail" aria-live="polite">
+  <div class="avail-legend" aria-hidden="true"><span><i class="sw open"></i>Open</span><span><i class="sw hold"></i>Weather Hold</span><span><i class="sw off"></i>Unavailable</span><span><i class="sw past"></i>Past</span></div>
+  <p class="avail-wx" id="avail-wx" role="status"></p>
+  <div class="avail-scroll"><div class="avail-grid" id="avail-grid" role="table" aria-label="Livestock search availability, next 7 days, Central Time"><p class="note avail-msg">Loading availability&hellip;</p></div></div>
+  <p class="note avail-foot" id="avail-foot">Times are Central. Each block is 30 minutes. Tap an open block to text a request.</p>
+</div>
+</section>
+
 <section aria-labelledby="area-h">
 <p class="kicker">Service Area</p>
 <h2 id="area-h">Where This Search Flies</h2>
@@ -295,5 +333,112 @@
   <p style="margin:0"><span class="tm">Elevated Data | Grounded Truth</span><br>&copy; 2026 Novak Geospatial Solutions&trade;, a BUCK2NINETY LLC company &middot; Cross Plains, Wisconsin &middot; FAA Part 107 Certified</p>
 </footer>
 </div>
+<script>
+(function () {
+  var grid = document.getElementById('avail-grid');
+  var foot = document.getElementById('avail-foot');
+  var wx = document.getElementById('avail-wx');
+  if (!grid) return;
+  var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var WDL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function clock(m, short) {
+    var h = Math.floor(m / 60), mm = m % 60, ap = h >= 12 ? 'PM' : 'AM', h12 = h % 12 || 12;
+    if (short) return h12 + (mm ? ':' + (mm < 10 ? '0' : '') + mm : '') + ' ' + ap;
+    return h12 + ':' + (mm < 10 ? '0' : '') + mm + ' ' + ap;
+  }
+  function nowCentral() {
+    var p = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    return { date: p.year + '-' + p.month + '-' + p.day, mins: Number(p.hour) * 60 + Number(p.minute) };
+  }
+  var MOBILE = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (!MOBILE) {
+    var lede = document.getElementById('cal-lede');
+    if (lede) lede.textContent = 'Updated by the operator in real time. On desktop, click an open time for a QR code. Scan it with your phone to open a text request. Open times are first come, first served.';
+    var af = document.getElementById('avail-foot');
+    if (af) af.textContent = 'Times are Central. Each block is 30 minutes. Click an open block for a QR code to text a request from your phone.';
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function fail() {
+    grid.innerHTML = '';
+    var p = el('p', 'note avail-msg');
+    p.innerHTML = 'Live times could not be loaded right now. Call or text <a href="tel:+16088200224">608-820-0224</a> to check availability.';
+    grid.appendChild(p);
+  }
+  function render(data) {
+    var now = nowCentral();
+    var step = data.slotMinutes || 30, first = data.firstSlot, last = data.lastSlot;
+    var days = data.days || [];
+    // The current hour and the next full hour are never bookable (e.g. at 7:54 PM, everything before 9:00 PM).
+    var cutoff = (Math.floor(now.mins / 60) + 2) * 60;
+    grid.innerHTML = '';
+    var hdr = el('div', 'dh'); hdr.setAttribute('role', 'columnheader'); grid.appendChild(hdr);
+    days.forEach(function (d) {
+      var dt = new Date(d.date + 'T12:00:00Z');
+      var h = el('div', 'dh' + (d.date === now.date ? ' today' : ''));
+      h.setAttribute('role', 'columnheader');
+      h.appendChild(el('b', null, d.date === now.date ? 'Today' : WD[d.weekday]));
+      h.appendChild(document.createTextNode(MO[dt.getUTCMonth()] + ' ' + dt.getUTCDate()));
+      grid.appendChild(h);
+    });
+    for (var m = first; m <= last; m += step) {
+      var top = m % 60 === 0 && m !== first;
+      var tl = el('div', 'tl' + (top ? ' top' : ''), m % 60 === 0 ? clock(m, true) : '');
+      tl.setAttribute('role', 'rowheader');
+      grid.appendChild(tl);
+      days.forEach(function (d) {
+        var past = d.date < now.date || (d.date === now.date && m + step <= now.mins);
+        var soon = !past && d.date === now.date && m < cutoff;
+        var open = !soon && d.open.indexOf(m) !== -1;
+        var hold = !soon && !open && (d.hold || []).indexOf(m) !== -1;
+        var book = open && !past;
+        var c = el(book ? 'a' : 'div', 'slot ' + (past ? 'past' : open ? 'open' : hold ? 'hold' : 'off') + (top ? ' top' : ''));
+        c.setAttribute('role', 'cell');
+        var label = WDL[d.weekday] + ' ' + clock(m) + ' to ' + clock(m + step) + ': ' + (past ? 'past' : open ? 'open' : hold ? 'weather hold' : 'unavailable');
+        if (book) {
+          var dd = new Date(d.date + 'T12:00:00Z');
+          var msg = 'Hi, my livestock are out. I would like to request a thermal drone search on ' + WDL[d.weekday] + ', ' + MO[dd.getUTCMonth()] + ' ' + dd.getUTCDate() + ' at ' + clock(m) + '. Is that time still open?';
+          c.href = 'sms:+16088200224?&body=' + encodeURIComponent(msg);
+          label += MOBILE ? '. Tap to text the operator and request this time' : '. Click for a QR code to text the operator from your phone';
+        }
+        c.title = label; c.setAttribute('aria-label', label);
+        grid.appendChild(c);
+      });
+    }
+    if (wx) {
+      var w = data.weather || {};
+      if (w.hold && w.reasons && w.reasons.length) {
+        wx.innerHTML = '';
+        wx.appendChild(el('b', null, 'Weather Hold Right Now. '));
+        wx.appendChild(document.createTextNode(w.reasons.map(function (r) { return r.label + ': ' + r.val + (r.note ? ' (' + r.note + ')' : ''); }).join('; ') + '. Times reopen automatically when conditions improve. Call or text if you want to plan ahead.'));
+        wx.className = 'avail-wx on';
+      } else { wx.className = 'avail-wx'; wx.textContent = ''; }
+    }
+    if (foot && data.updated) {
+      var t = new Date(data.updated).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' });
+      foot.textContent = '';
+      foot.appendChild(el('span', null, 'Times are Central. Each block is 30 minutes. ' + (MOBILE ? 'Tap an open block to text a request.' : 'Click an open block to text a request from your phone.')));
+      foot.appendChild(el('span', null, 'Checked ' + t));
+    }
+  }
+  // Live: past times and the current + next hour close as the clock moves, and changes
+  // made in the app show without a reload. Re-checks every 15 seconds, and right away when the
+  // page comes back into view (phones pause timers while the screen is off or the tab is hidden).
+  var latest = null;
+  function load() {
+    return fetch('/api/availability?for=livestock', { headers: { accept: 'application/json' }, cache: 'no-cache' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (d) { if (d && d.ok && d.days) { latest = d; render(d); } else if (!latest) fail(); })
+      .catch(function () { if (!latest) fail(); });
+  }
+  function tick() { if (latest) render(latest); load(); }
+  load();
+  setInterval(function () { if (!document.hidden) tick(); }, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) tick(); });
+})();
+</script>
 </body>
 </html>

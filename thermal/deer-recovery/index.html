@@ -410,7 +410,7 @@ a.slot.open:hover,a.slot.open:focus-visible{filter:brightness(1.25);box-shadow:0
   // page comes back into view (phones pause timers while the screen is off or the tab is hidden).
   var latest = null;
   function load() {
-    return fetch('/api/availability', { headers: { accept: 'application/json' }, cache: 'no-cache' })
+    return fetch('/api/availability?for=deer', { headers: { accept: 'application/json' }, cache: 'no-cache' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
       .then(function (d) { if (d && d.ok && d.days) { latest = d; render(d); } else if (!latest) fail(); })
       .catch(function () { if (!latest) fail(); });
