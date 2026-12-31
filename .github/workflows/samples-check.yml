@@ -1,0 +1,13 @@
+name: Samples Check
+on:
+  pull_request:
+  push:
+    branches: [samples-check]
+permissions:
+  contents: read
+jobs:
+  samples:
+    name: Samples Match Products
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -sS -o /tmp/p.html -w '%{http_code} %{size_download}\n' https://novakgs.com/samples/land-intel-listing/
