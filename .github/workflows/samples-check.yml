@@ -42,4 +42,6 @@ jobs:
           TELL: ${{ needs.match.outputs.tell }}
           WHERE: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
         run: |
-          printf '%s\n\nThe website update: %s\n\n@NovakGS\n' "$TELL" "$WHERE" | gh issue create --title "A sample didn't get this website update" --assignee NovakGS --body-file -
+          # only the check changed: say that, not that a sample was missed
+          case "$TELL" in *'**Left off on purpose**'*|*'**Behind**'*) title="A sample didn't get this website update" ;; *) title='The sample check was changed' ;; esac
+          printf '%s\n\nThe website update: %s\n\n@NovakGS\n' "$TELL" "$WHERE" | gh issue create --title "$title" --assignee NovakGS --body-file -
