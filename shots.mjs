@@ -11,7 +11,12 @@ const go = async (name, url, w, h, mobile, act) => { try {
   console.log(name, H, JSON.stringify(info), bad.slice(0, 5).join(' | '));
   if (act) await act(p); send(name + '.jpg', await p.screenshot({ ...jpg, fullPage: true })); await c.close();
 } catch (e) { console.log('FAILED', name, e.message.split('\n')[0]); } };
-const pg = [['portal', '/samples/company-portal/'], ['samples', '/samples/'], ['vol', '/samples/volumetrics/'], ['li', '/land-intelligence/']];
-await Promise.all(pg.map(async ([n, u]) => { await go(n + '-d', P + u, 1440, 900, false); await go(n + '-p', P + u, 390, 844, true); }));
-await go('portal-old-d', L + '/samples/company-portal/', 1440, 900, false);
+
+const tab = (t) => async (p) => { await p.evaluate(() => document.querySelectorAll('#ptour,#tour,[class*=tour-],.pt-wrap').forEach(e => e.id !== 'x' && getComputedStyle(e).position === 'fixed' && e.remove())); const s = p.getByText('Skip tour'); if (await s.count()) await s.first().click({ timeout: 3000 }).catch(() => {});
+  await p.locator('button:visible,a:visible,[role=tab]:visible', { hasText: new RegExp('^\\s*' + t + '\\s*$') }).first().click({ timeout: 5000 }).catch(e => console.log('tab', t, e.message.split('\n')[0])); await p.waitForTimeout(800);
+  const el = await p.evaluateHandle(() => [...document.querySelectorAll('*')].filter(e => e.offsetParent && e.scrollHeight > e.clientHeight + 200 && /auto|scroll/.test(getComputedStyle(e).overflowY)).sort((a, b) => b.clientWidth - a.clientWidth)[0] || null);
+  console.log(t, 'broken', JSON.stringify(await p.evaluate(async () => { for (const i of document.images) i.loading = 'eager'; await new Promise(r => setTimeout(r, 2500)); return [...document.images].filter(i => i.offsetParent && !i.naturalWidth).map(i => i.src); }))); };
+const grow = (t) => async (p) => { await tab(t)(p); const v = p.viewportSize(); if (v.width > 1000) { await p.setViewportSize({ width: 1440, height: 5200 }); await p.waitForTimeout(1500); } };
+await Promise.all([go('get-new-d', P + '/samples/company-portal/', 1440, 900, false, grow('What You Get')), go('get-old-d', L + '/samples/company-portal/', 1440, 900, false, grow('What You Get')), go('get-new-p', P + '/samples/company-portal/', 390, 844, true, tab('What You Get')), go('price-new-d', P + '/samples/company-portal/', 1440, 900, false, grow('Pricing')), go('price-new-p', P + '/samples/company-portal/', 390, 844, true, tab('Pricing'))]);
+const c = await b.newContext({ viewport: { width: 1440, height: 810 } }); const p = await c.newPage(); await p.goto(P + '/samples/company-portal/', { waitUntil: 'load' }); await p.waitForTimeout(2500); await p.getByText('Skip tour').first().click().catch(() => {}); await p.waitForTimeout(1200); send('thumb.jpg', await p.screenshot({ type: 'jpeg', quality: 93 }));
 await b.close();
