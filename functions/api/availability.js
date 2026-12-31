@@ -1,6 +1,6 @@
 // Cloudflare Pages Function: GET /api/availability?for=deer|livestock|pet
-// Public, read-only open times for the next 7 days, in 30-minute slots, for the calendars on the recovery pages.
-//   -> { ok, tz, today, firstSlot, lastSlot, slotMinutes, updated, weather, days: [{ date, weekday, open: [480, 510, ...], hold, custom }] }
+// Public, read-only open times for the next 7 days, in one-hour slots, for the calendars on the recovery pages.
+//   -> { ok, tz, today, firstSlot, lastSlot, slotMinutes, updated, weather, days: [{ date, weekday, open: [480, 540, ...], hold, custom }] }
 // Without ?for= a time is open when any of the three calendars has it open: the quote page's quick-call calendar.
 //
 // The hours come from functions/_lib/calendars.js, changed in the Ops app. If they can't be read this answers with an error

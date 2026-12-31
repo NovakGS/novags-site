@@ -8,7 +8,7 @@ import { lockedOut, noteFail } from '../clients/[[path]].js';
 import { HOST, PRIVATE_PAGE, session, passkeyStep, signOut, doorPage, devicesPage } from '../_lib/ops-auth.js';
 import { BASE, RUN_RE, baseHold, forecastHour, kept, keptNow, runTime } from '../_lib/ops-weather.js';
 import { board, phoneJob, tryAgain } from '../_lib/job-numbers.js';
-import { SLOTS, central, change, cutoff, week } from '../_lib/calendars.js';
+import { SLOT, SLOTS, central, change, cutoff, week } from '../_lib/calendars.js';
 import { findPlace, listPlaces, savePlace, removePlace } from '../_lib/ops-places.js';
 
 const HOUR = 36e5;
@@ -23,7 +23,7 @@ const origin = (ctx) => new URL(ctx.request.url).origin;
 
 async function calendars(ctx) {
   const days = await week(ctx.env, HOST), now = central();
-  return { slots: SLOTS, today: now.day, from: cutoff(now.min), days };
+  return { slots: SLOTS, step: SLOT, today: now.day, from: cutoff(now.min), days };
 }
 
 const API = {

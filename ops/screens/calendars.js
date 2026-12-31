@@ -56,16 +56,15 @@ export default {
       if (!board) { shown = ''; el.innerHTML = `${head}${problem ? status() : '<section class="card"><p>Loading.</p></section>'}`; return; }
       const label = (d, m) => `${date(d.day, { weekday: 'long', month: 'short', day: 'numeric' })}, ${clock(m)}`;
       const words = (d, m, s) => `${label(d, m)}: ${{ open: 'open', off: 'closed', some: `open for ${KINDS.filter(([k]) => isOpen(d, m, k)).map(([, n]) => n).join(' and ')} only` }[s]}`;
-      const hour = (m) => (m % 60 ? '' : ' hour');
       const top = `${status()}${hold.length ? `<p class="held"><b>Weather hold on your calendars now.</b> ${hold.map((f) => esc(`${f.label} ${f.val}`)).join(', ')}.</p>` : ''}`;
-      // The grid is built once and then only recolored: replacing a half hour under a finger would lose the tap.
+      // The grid is built once and then only recolored: replacing an hour under a finger would lose the tap.
       const now = JSON.stringify([board.today, board.from, board.days.map((d) => d.day), pick === 'all']);
       if (now !== shown) {
         shown = now;
         el.innerHTML = `${head}<div id="cal-top"></div><section class="card cal"><div class="cal-key" aria-hidden="true"><span><i class="slot open"></i>Open</span><span><i class="slot off"></i>Closed</span>${pick === 'all' ? '<span><i class="slot some"></i>Differs</span>' : ''}<span><i class="slot past"></i>Past or Too Soon</span></div>
         <div class="cal-grid"><span class="cal-corner"></span>${board.days.map((d) => `<button type="button" class="cal-day${d.day === board.today ? ' today' : ''}" data-day="${d.day}" aria-label="Set hours for ${date(d.day, { weekday: 'long', month: 'long', day: 'numeric' })}"><b>${d.day === board.today ? 'Today' : date(d.day, { weekday: 'short' })}</b><span>${date(d.day, { month: 'numeric', day: 'numeric' })}</span></button>`).join('')}
-        ${board.slots.map((m) => `<span class="cal-time${hour(m)}">${m % 60 ? '' : clock(m)}</span>${board.days.map((d) => (past(d, m) ? `<span class="slot past${hour(m)}" title="${label(d, m)}: past or too soon to book"></span>` : `<button type="button" class="slot${hour(m)}" data-at="${d.day} ${m}"></button>`)).join('')}`).join('')}</div>
-        <p class="hint">Tap a half hour to open or close it. Tap a day to set more of it at once.</p></section>`;
+        ${board.slots.map((m) => `<span class="cal-time">${clock(m)}</span>${board.days.map((d) => (past(d, m) ? `<span class="slot past" title="${label(d, m)}: past or too soon to book"></span>` : `<button type="button" class="slot" data-at="${d.day} ${m}"></button>`)).join('')}`).join('')}</div>
+        <p class="hint">Tap an hour to open or close it. Tap a day to set more of it at once.</p></section>`;
       }
       el.querySelectorAll('[data-kind]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.kind === pick));
       const box = el.querySelector('#cal-top');
@@ -73,7 +72,7 @@ export default {
       const byDay = new Map(board.days.map((d) => [d.day, d]));
       el.querySelectorAll('[data-at]').forEach((x) => {
         const [day, m] = x.dataset.at.split(' '), d = byDay.get(day), s = state(d, Number(m)), say = words(d, Number(m), s);
-        if (x.title !== say) { x.className = `slot ${s}${hour(m)}`; x.title = say; x.setAttribute('aria-label', say); }
+        if (x.title !== say) { x.className = `slot ${s}`; x.title = say; x.setAttribute('aria-label', say); }
       });
     }
     redraw = draw;
@@ -84,12 +83,12 @@ export default {
       const d = board.days.find((x) => x.day === day), left = d && board.slots.filter((m) => !past(d, m)), time = (list, sel) => list.map((m) => `<option value="${m}"${m === sel ? ' selected' : ''}>${clock(m)}</option>`).join('');
       if (!d) return;
       dlg.innerHTML = `<div class="sheet-head"><h2 id="day-h">${date(day, { weekday: 'long', month: 'long', day: 'numeric' })}</h2><button type="button" class="icon" data-close aria-label="Close">${X}</button></div><p class="hint day-who">Changes ${who()}.</p>
-        ${left.length ? `<div class="span"><div><label for="day-a">From</label><select id="day-a">${time(left, left[0])}</select></div><div><label for="day-b">To</label><select id="day-b">${time(left.map((m) => m + 30), left.at(-1) + 30)}</select></div></div>
+        ${left.length ? `<div class="span"><div><label for="day-a">From</label><select id="day-a">${time(left, left[0])}</select></div><div><label for="day-b">To</label><select id="day-b">${time(left.map((m) => m + board.step), left.at(-1) + board.step)}</select></div></div>
         <div class="span"><button type="button" class="wide" data-set="open">Open Times</button><button type="button" class="wide quiet" data-set="close">Close Times</button></div>
         <button type="button" class="row" data-set="off">Close the Whole Day</button><button type="button" class="row" data-set="standard">Back to Standard Hours</button>` : '<p>There’s nothing left to change today.</p>'}`;
       const a = dlg.querySelector('#day-a'), b = dlg.querySelector('#day-b');
-      if (a) a.onchange = () => { if (Number(b.value) <= Number(a.value)) b.value = String(Number(a.value) + 30); };
-      if (b) b.onchange = () => { if (Number(b.value) <= Number(a.value)) a.value = String(Number(b.value) - 30); };
+      if (a) a.onchange = () => { if (Number(b.value) <= Number(a.value)) b.value = String(Number(a.value) + board.step); };
+      if (b) b.onchange = () => { if (Number(b.value) <= Number(a.value)) a.value = String(Number(b.value) - board.step); };
       dlg.querySelectorAll('[data-set]').forEach((x) => { x.onclick = () => {
         const how = x.dataset.set, part = how === 'open' || how === 'close';
         for (const m of left) if (!part || (m >= Number(a.value) && m < Number(b.value))) put(day, m, kinds(), how === 'open' || (how === 'standard' && d.standard.includes(m)));

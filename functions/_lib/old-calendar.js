@@ -28,7 +28,7 @@ async function rows(env, list, fields) {
   return out;
 }
 
-// { 'YYYY-MM-DD': [open slot starts, in minutes after midnight] }, today onward. OpenHours reads ",480,510,"; "," is a closed day.
+// { 'YYYY-MM-DD': [open half-hour starts, in minutes after midnight] }, today onward. OpenHours reads ",480,510,"; "," is a closed day.
 export async function oldDays(env, today) {
   const out = {};
   for (const f of await rows(env, 'NGS Deer Availability', 'Title,OpenHours')) {

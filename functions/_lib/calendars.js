@@ -1,19 +1,20 @@
 // Open times for the public deer, livestock, and pet calendars. Gregg changes them on the Calendars screen of the Ops app
 // (functions/ops, ops/screens/calendars.js); functions/api/availability.js gives them to the public pages.
-//   - Every half hour starts at the standard hours below. ops_avail holds only the half hours he has set himself, one row per
+//   - Hours are one-hour blocks (Gregg, Dec 31 2026: "make the calendar only do it by the hour, not half-hours"). Each starts
+//     at the standard hours below. ops_avail holds only the hours he has set himself, one row per
 //     calendar, so the three can differ, and two changes at once can't undo each other.
 //   - Before Dec 31 2026 the hours lived in the Power App's SharePoint list. The first request on the live site copies that
 //     list's coming days here once (oldDays), and from then on the list isn't read again.
 import { oldDays } from './old-calendar.js';
 
 export const KINDS = ['deer', 'livestock', 'pet'];
-export const DAYS = 7, SLOT = 30, FIRST = 8 * 60, LAST = 21 * 60 + 30;      // half hours from 8:00 AM; the last one ends at 10:00 PM
+export const DAYS = 7, SLOT = 60, FIRST = 8 * 60, LAST = 21 * 60;      // from 8:00 AM; the last hour ends at 10:00 PM
 const TZ = 'America/Chicago', HOST = 'novakgs.com';
 export const SLOTS = Array.from({ length: (LAST - FIRST) / SLOT + 1 }, (x, i) => FIRST + i * SLOT);
 
 // Standard open hours [start, end), by weekday from Sunday
 const DAY = [[480, 1020]], LATE = [[480, 1320]];
-const STANDARD = [LATE, LATE, [[480, 1050], [1170, 1320]], DAY, DAY, DAY, DAY];      // Tuesday is off 5:30 to 7:30 PM
+const STANDARD = [LATE, LATE, [[480, 1050], [1170, 1320]], DAY, DAY, DAY, DAY];      // Tuesday is off 5:30 to 7:30 PM, so 5, 6, and 7 PM are closed
 export const weekday = (day) => new Date(`${day}T12:00:00Z`).getUTCDay();
 export const standard = (day) => SLOTS.filter((m) => STANDARD[weekday(day)].some(([a, b]) => m >= a && m + SLOT <= b));
 
@@ -47,8 +48,8 @@ const WRITE = `INSERT INTO ops_avail (day, kind, slot, open, changed)
 export async function week(env, host) {
   const d = await db(env), today = central().day, last = addDays(today, DAYS - 1), set = new Map(), key = (day, kind, slot) => `${day} ${kind} ${slot}`;
   if (!(await d.prepare("SELECT v FROM ops_avail_set WHERE k = 'copied'").first())) {
-    const old = await oldDays(env, today), rows = [];
-    for (const [day, open] of Object.entries(old)) for (const slot of SLOTS) rows.push({ day, slot, open: open.includes(slot) ? 1 : 0, kinds: KINDS });
+    const old = await oldDays(env, today), rows = [];      // the old list has half hours: an hour is open when both halves were
+    for (const [day, open] of Object.entries(old)) for (const slot of SLOTS) rows.push({ day, slot, open: open.includes(slot) && open.includes(slot + 30) ? 1 : 0, kinds: KINDS });
     if (host === HOST) {
       await d.batch([d.prepare(`${WRITE} ON CONFLICT (day, kind, slot) DO NOTHING`).bind(JSON.stringify(rows), Date.now()), d.prepare("INSERT OR IGNORE INTO ops_avail_set (k, v) VALUES ('copied', ?)").bind(new Date().toISOString())]);
     } else for (const r of rows) for (const kind of KINDS) set.set(key(r.day, kind, r.slot), r.open);
