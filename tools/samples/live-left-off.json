@@ -4,8 +4,6 @@
   "sample": "/samples/land-intel-listing/",
   "leftOff": [
     { "feature": "Page tool: gps", "reason": "The sample is mirrored, so a GPS position on it would be false." },
-    { "feature": "Page tool: zoom", "reason": "Satellite surroundings on the 2D map. The sample has them on its 3D map only, waiting on Gregg." },
-    { "feature": "Page tool: panoramas", "reason": "Novak360 views show the real surroundings from the air. The Novak360 sample tour is at /samples/novak360/." },
     { "feature": "Media card: Listing Video", "reason": "It was made for the real listing. The sample needs its own version, waiting on Gregg." },
     { "feature": "Media card: MLS Video", "reason": "It was made for the real listing. The sample needs its own version, waiting on Gregg." },
     { "feature": "Section: MLS Video", "reason": "It was made for the real listing. The sample needs its own version, waiting on Gregg." },
