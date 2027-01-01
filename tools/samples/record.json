@@ -4,7 +4,7 @@
       "product": "6292c95493b238ca",
       "sample": "",
       "how": "seen live",
-      "note": "Dec 31 2026, in Chrome on a Windows PC with an RTX 5070 Ti, on this pull request's preview: the sample's 3D map started at Light on purpose and went to Full by itself about 20 seconds after the model was in, without being moved. Model, satellite, contours, canopy, thermals, flight paths, Novak360 views, and video markers showing. York loads the same viewer.",
+      "note": "Dec 31 2026, in Chrome on a Windows PC with an RTX 5070 Ti, on this pull request's preview: the sample's 3D map at Full detail with every layer, and with Distance on, points over flight paths land on the model. Held at Full through two turns, about 64 pictures a second. Set by hand to the lightest look a modest card gets while the map moves, every layer still showed. York loads the same viewer. Not seen on a modest graphics card.",
       "date": "2027-01-01"
     },
     "portal": {
