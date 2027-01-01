@@ -9,10 +9,10 @@
     },
     "portal": {
       "product": "23ed831933236356",
-      "sample": "8c9e7facc75968cf",
+      "sample": "3c22447f4863b066",
       "how": "updated",
-      "note": "Every picture now shows the sample property, wording matches the real portals",
-      "date": "2026-12-31"
+      "note": "Added a Google Earth Map (KMZ) picture card to What You Get, and moved the KMZ, GPX and KML wording to it from the Map Layers card. Looked at on the sample page at computer and phone size",
+      "date": "2027-01-01"
     },
     "quote": {
       "product": "9c9a375cfcc8ad1e",
