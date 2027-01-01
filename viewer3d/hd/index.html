@@ -38,7 +38,7 @@
       { name: 'Basic', sse: 6, dpr: 0.75, msaa: 1, cache: 128, over: 64 }];
     // While the map is being moved, and only then, a card that can't keep up draws it lighter; it is back to its level's own look a third of a second
     // after it stops (Gregg, Dec 31, 2026, on a slow desktop: "Better, still choppy", "Only while moving"). Edge smoothing goes first: on an
-    // RTX 5070 Ti it took 12 to 14 of the 15 ms a picture needed, and 5 were left without it; 2 samples cost as much as 4.
+    // RTX 5070 Ti a picture took 15 ms at Full and still 14 at Medium, and under 4 without the smoothing; 2 samples cost about as much as 4.
     var EASE = [
       { dpr: 1, sse: 1 },                    // nothing changes (a card that keeps up)
       { dpr: 1, sse: 1, msaa: 1 },
@@ -121,7 +121,8 @@
     function took(ms, now, start) {
       var done = !!(model && model.tilesLoaded), moving = start - moved < 250; if (done !== was) { was = done; if (!going) list = []; }
       list.push(ms); if (list.length > 15) list.shift();
-      if (moving && start - prev < 2000) { gaps.push(start - prev); if (gaps.length > 15) gaps.shift(); } else if (!moving) gaps = [];
+      // A window behind another one gets about one picture a second from the browser, whatever the card: such a wait isn't the card's.
+      if (moving && start - prev < Math.max(600, ms * 3)) { gaps.push(start - prev); if (gaps.length > 15) gaps.shift(); } else if (!moving) gaps = [];
       prev = start; if (moving && gaps.length > 7) S.fps = Math.round(1000 / mid(gaps, 0.5));
       // While pieces of the model are still coming in, a strong computer has slow pictures too (each piece has to be unpacked), so only the
       // quicker ones count then: on a card that is too slow, those are slow as well.
