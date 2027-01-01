@@ -5,9 +5,6 @@
   "leftOff": [
     { "feature": "Page tool: gps", "reason": "The sample is mirrored, so a GPS position on it would be false." },
     { "feature": "Page tool: zoom", "reason": "The sample has the satellite map on its 2D map too, in a script of its own named sample-satellite." },
-    { "feature": "Added layer: Public Land and DNR Records Nearby", "reason": "Gregg said yes on Dec 31 2026. The sample's own version is being built on his PC, and he sees it before it goes live." },
-    { "feature": "Media card: MLS Video", "reason": "Gregg said yes on Dec 31 2026. The sample's own version is being built on his PC, and he sees it before it goes live." },
-    { "feature": "Section: MLS Video", "reason": "Gregg said yes on Dec 31 2026. The sample's own version is being built on his PC, and he sees it before it goes live." },
     { "feature": "Section: Historical Maps", "reason": "The old topo maps show real place names." },
     { "feature": "Download: GIS Layers", "reason": "The sample has it under the name GIS Layers (GeoJSON)." }
   ]
