@@ -102,14 +102,14 @@
       var part = done ? 0.5 : 0.25, m = mid(list, part), g = gaps.length > 7 ? mid(gaps, part) : 0; S.cost = cost = Math.round(m * 10) / 10;
       if (fixed || !model || now - since < (done ? 700 : 2500) || list.length < (m > 200 ? 4 : 10)) return;
       // Too slow: under about 22 pictures a second while the map is moved. With nobody moving it the card rests between pictures and a strong one
-      // takes longer over each (seen on an RTX 5070 Ti, Dec 31, 2026: 20 to 46 ms), so then only a much slower picture counts.
-      if (level < LAST && (g ? g > 45 && m > 30 : m > (done ? 70 : 110))) { if (level <= best) fails++; put(Math.min(LAST, level + (m > 150 ? 2 : 1))); best = level; keep(); return; }
+      // takes longer over each (seen on an RTX 5070 Ti, Dec 31, 2026: 20 to 58 ms), so then only a much slower picture counts.
+      if (level < LAST && (g ? g > 45 && m > 30 : m > (done ? 120 : 160))) { if (level <= best) fails++; put(Math.min(LAST, level + (m > 150 ? 2 : 1))); best = level; keep(); return; }
       // Room to spare for a while, with all of the model in: one step finer. A step that was too slow here before is tried again only after much longer.
       if (!level || !done) return;
       if (g ? g < 24 && m < 25 : m < 14) { if (!calm++) quick = now; if (calm > 12 && now - quick > (level > best ? 4000 : 20000 * Math.pow(2, Math.min(fails, 5)))) { put(level - 1); best = Math.min(best, level); keep(); } } else if (m > 45) calm = 0;
     }
     // What else may ask for pictures (the moving arrows) asks here how long to leave between two, so a slower card keeps time to spare.
-    S.every = function (ms) { return OLD ? ms : Math.max(ms, (cost - 17) * 3); };
+    S.every = function (ms) { return OLD ? ms : Math.max(ms, (cost - 30) * 3); };
     function V(el, o) {
       var l = first(), L = LEVELS[l], v = new C0.Viewer(el, Object.assign({ msaaSamples: L.msaa }, o));
       view = v; v.useBrowserRecommendedResolution = false; put(l); watch(v);
