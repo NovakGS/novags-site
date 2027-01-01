@@ -38,6 +38,9 @@
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://novakgs.com/"}, {"@type": "ListItem", "position": 2, "name": "Land Intelligence", "item": "https://novakgs.com/land-intelligence/"}]}
 </script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "VideoObject", "name": "Land Intelligence Packages: A Quick Intro for Realtors and Landowners", "description": "A quick intro to Land Intelligence Packages from Novak Geospatial Solutions™: what each of the four packages adds, how buyers explore a property on their own, and how a finished package is delivered.", "thumbnailUrl": "https://novakgs.com/land-intelligence/img/intro-video.jpg", "uploadDate": "2026-12-31T23:46:00-06:00", "embedUrl": "https://www.youtube.com/embed/SVxJ5bPNb_I", "contentUrl": "https://www.youtube.com/watch?v=SVxJ5bPNb_I", "publisher": {"@type": "Organization", "name": "Novak Geospatial Solutions", "url": "https://novakgs.com/"}}
+</script>
 
 <style>
   :root { --bg: #0a0d12; --ink: #eef1f3; --muted: #bec6ce; --faint: #a4adb6; --orange: #e8711a; --blue: #4677a0;
@@ -90,6 +93,23 @@
   .dl-tags li.dl-read { background: #7fa8cb; color: #0f1a24; }
   .dl-tags li.dl-know { background: #436f95; color: #fff; }
   .dl-tags li.dl-experience { background: #1f3444; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+
+  /* intro video under the top buttons: a still that turns into the YouTube player when it's pressed (Gregg, Dec 31) */
+  .intro-vid { width: 100%; max-width: 860px; margin: 44px auto 40px; }
+  .intro-vid h2 { margin: 0 0 20px; font-size: 32px; font-weight: 700; letter-spacing: .01em; text-align: center; text-wrap: balance; }
+  .iv-box { position: relative; aspect-ratio: 16 / 9; background: #05070a; }
+  .iv-play, .iv-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; }
+  .iv-play { display: block; background: none; cursor: pointer; }
+  .frame .iv-play img { width: 100%; height: 100%; object-fit: cover; }
+  .iv-ic { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 4px rgba(255,255,255,.92), 0 10px 30px rgba(0,0,0,.5); transition: transform .2s; }
+  .iv-ic svg { width: 32px; height: 32px; margin-left: 5px; }
+  .iv-play:hover .iv-ic { transform: scale(1.06); }
+  .iv-play:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
+  .iv-more { margin: 16px 0 0; text-align: center; font-size: 16px; line-height: 1.5; color: var(--muted); }
+  .iv-more a { color: var(--ink); font-weight: 600; text-decoration-color: var(--orange); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .iv-more a { white-space: nowrap; }
+  .iv-dot { margin: 0 12px; color: var(--faint); }
+  @media (max-width: 640px) { .intro-vid { margin: 36px auto 32px; } .intro-vid h2 { font-size: 26px; } .iv-ic { width: 64px; height: 64px; margin: -32px 0 0 -32px; } .iv-ic svg { width: 25px; height: 25px; } }
 
   .vid-wait { aspect-ratio: 1630 / 1090; display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 15px; }
   @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
@@ -492,6 +512,20 @@
       <a class="btn-primary" href="/samples/land-intel-listing/">Explore the Full Sample <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a class="btn-ghost" href="/land-intelligence/quote/">Request a Quote</a>
     </div>
+    <div class="intro-vid" id="intro-video" role="region" aria-labelledby="introVidH">
+      <p class="kicker">Watch the Video</p>
+      <h2 id="introVidH">A Quick Intro to the Four Packages</h2>
+      <div class="frame">
+        <div class="fr-bar" aria-hidden="true"><i></i><i></i><i></i><span>Land Intelligence Packages: A Quick Intro</span></div>
+        <div class="iv-box"><button class="iv-play" type="button" data-yt="SVxJ5bPNb_I" aria-label="Play the video: Land Intelligence Packages, a Quick Intro for Realtors and Landowners"><img src="/land-intelligence/img/intro-video-960.webp" srcset="/land-intelligence/img/intro-video-960.webp 960w, /land-intelligence/img/intro-video-1600.webp 1600w" sizes="(max-width: 900px) 94vw, 860px" width="1600" height="900" alt="A glowing 3D model of wooded land standing over a round table, with flight paths marked above the trees" loading="lazy" decoding="async"><span class="iv-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#160b02"><path d="M6 3.8v16.4L20 12z"/></svg></span></button></div>
+      </div>
+      <p class="iv-more"><a href="/samples/land-intel-listing/">Explore the Full Sample</a><span class="iv-dot" aria-hidden="true">&middot;</span><a href="https://youtu.be/SVxJ5bPNb_I" target="_blank" rel="noopener">Watch on YouTube</a></p>
+    </div>
+    <script>
+    (function(){var b=document.querySelector('.iv-play');if(!b)return;b.addEventListener('click',function(){var f=document.createElement('iframe');
+      f.src='https://www.youtube-nocookie.com/embed/'+b.dataset.yt+'?autoplay=1&rel=0';f.title='Land Intelligence Packages: A Quick Intro for Realtors and Landowners';
+      f.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;b.replaceWith(f);f.focus();});})();
+    </script>
     <details class="cpo" id="company-portal">
       <style>
         .cpo { width: fit-content; max-width: 100%; margin: 22px auto 0; border: 1px solid var(--edge); border-left: 4px solid var(--orange); border-radius: 14px; background: var(--panel); text-align: left; }
