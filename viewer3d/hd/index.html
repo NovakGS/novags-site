@@ -139,6 +139,21 @@
           })();
         });
       };
+      // A Distance or Area point clicked on a flight path, a pin, or a label belongs on the model behind it, not at the height of what was clicked.
+      var at = v.scene.pickPosition, over = v.scene.pick, hit = null;
+      function onModel(f) { return !f || (!f.id && !!(f.tileset || f.content || f.primitive instanceof C0.Cesium3DTileset)); }
+      if (!OLD) {
+        v.scene.pick = function () { return (hit = over.apply(this, arguments)); };
+        v.scene.pickPosition = function (pos, out) {
+          if (document.querySelector('#mLine.on, #mArea.on') && !onModel(hit)) {
+            try {
+              var b = this.drillPickFromRay(v.camera.getPickRay(pos), 12, [], 0.1);
+              for (var i = 0; i < b.length; i++) if (onModel(b[i].object) && b[i].position) return C0.Cartesian3.clone(b[i].position, out);
+            } catch (e) {}
+          }
+          return at.apply(this, arguments);
+        };
+      }
       new MutationObserver(function () { if (model && model.maximumScreenSpaceError !== fine()) { model.maximumScreenSpaceError = fine(); v.scene.requestRender(); } })
         .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
       // ?perf=1 on the listing's address, or on this one, shows the level and the time one picture takes, in the corner
