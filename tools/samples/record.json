@@ -1,18 +1,18 @@
 {
   "products": {
     "listing": {
-      "product": "ebf7268a8a4be9e6",
+      "product": "6292c95493b238ca",
       "sample": "",
       "how": "seen live",
-      "note": "Dec 31 2026: the live sample has the Thermals card with live air data and uses the same thermals-3d.js; on this pull request's preview its 3D map works with the new arrows. The sample already has the short phone measurement list.",
-      "date": "2026-12-31"
+      "note": "Dec 31 2026, in Chrome on a Windows PC with an RTX 5070 Ti, on this pull request's preview: the sample's 3D map at Full detail with every layer, and with Distance on, points over flight paths land on the model. Held at Full through two turns, about 64 pictures a second. Set by hand to the lightest look a modest card gets while the map moves, every layer still showed. York loads the same viewer. Not seen on a modest graphics card.",
+      "date": "2027-01-01"
     },
     "portal": {
       "product": "23ed831933236356",
-      "sample": "8c9e7facc75968cf",
+      "sample": "3c22447f4863b066",
       "how": "updated",
-      "note": "Every picture now shows the sample property, wording matches the real portals",
-      "date": "2026-12-31"
+      "note": "Added a Google Earth Map (KMZ) picture card to What You Get, and moved the KMZ, GPX and KML wording to it from the Map Layers card. Looked at on the sample page at computer and phone size",
+      "date": "2027-01-01"
     },
     "quote": {
       "product": "9c9a375cfcc8ad1e",
