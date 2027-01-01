@@ -4,7 +4,7 @@
       "product": "6292c95493b238ca",
       "sample": "",
       "how": "seen live",
-      "note": "Dec 31 2026, in Chrome on a Windows PC with an RTX 5070 Ti, on this pull request's preview: the sample's 3D map opened at Full detail with the drone model, satellite, contours, canopy, thermals (morning and midday), flight paths, Novak360 views, and photo pins, and Distance measured. It loads the same viewer and arrows files as York. Not seen on a modest graphics card.",
+      "note": "Dec 31 2026, in Chrome on a Windows PC with an RTX 5070 Ti, on this pull request's preview: the sample's 3D map started at Light on purpose and went to Full by itself about 20 seconds after the model was in, without being moved. Model, satellite, contours, canopy, thermals, flight paths, Novak360 views, and video markers showing. York loads the same viewer.",
       "date": "2027-01-01"
     },
     "portal": {
