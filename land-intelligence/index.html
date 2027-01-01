@@ -107,7 +107,8 @@
   .iv-play:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
   .iv-more { margin: 16px 0 0; text-align: center; font-size: 16px; line-height: 1.5; color: var(--muted); }
   .iv-more a { color: var(--ink); font-weight: 600; text-decoration-color: var(--orange); text-decoration-thickness: 2px; text-underline-offset: 4px; }
-  .iv-yt { margin-left: .35em; white-space: nowrap; }
+  .iv-more a { white-space: nowrap; }
+  .iv-dot { margin: 0 12px; color: var(--faint); }
   @media (max-width: 640px) { .intro-vid { margin: 36px auto 32px; } .intro-vid h2 { font-size: 26px; } .iv-ic { width: 64px; height: 64px; margin: -32px 0 0 -32px; } .iv-ic svg { width: 25px; height: 25px; } }
 
   .vid-wait { aspect-ratio: 1630 / 1090; display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 15px; }
@@ -518,7 +519,7 @@
         <div class="fr-bar" aria-hidden="true"><i></i><i></i><i></i><span>Land Intelligence Packages: A Quick Intro</span></div>
         <div class="iv-box"><button class="iv-play" type="button" data-yt="SVxJ5bPNb_I" aria-label="Play the video: Land Intelligence Packages, a Quick Intro for Realtors and Landowners"><img src="/land-intelligence/img/intro-video-960.webp" srcset="/land-intelligence/img/intro-video-960.webp 960w, /land-intelligence/img/intro-video-1600.webp 1600w" sizes="(max-width: 900px) 94vw, 860px" width="1600" height="900" alt="A glowing 3D model of wooded land standing over a round table, with flight paths marked above the trees" loading="lazy" decoding="async"><span class="iv-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#160b02"><path d="M6 3.8v16.4L20 12z"/></svg></span></button></div>
       </div>
-      <p class="iv-more">Want to try it yourself? <a href="/samples/land-intel-listing/">Explore the Full Sample</a><span class="iv-yt">or <a href="https://youtu.be/SVxJ5bPNb_I" target="_blank" rel="noopener">Watch on YouTube</a></span></p>
+      <p class="iv-more"><a href="/samples/land-intel-listing/">Explore the Full Sample</a><span class="iv-dot" aria-hidden="true">&middot;</span><a href="https://youtu.be/SVxJ5bPNb_I" target="_blank" rel="noopener">Watch on YouTube</a></p>
     </div>
     <script>
     (function(){var b=document.querySelector('.iv-play');if(!b)return;b.addEventListener('click',function(){var f=document.createElement('iframe');
