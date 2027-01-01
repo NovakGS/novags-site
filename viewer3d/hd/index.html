@@ -44,7 +44,7 @@
       { dpr: 1, sse: 1, msaa: 1 },
       { dpr: 0.75, sse: 1.6, msaa: 1 },
       { dpr: 0.55, sse: 2.5, msaa: 1 }];
-    var ease = 0, going = false, lazy = 0, badAt = 0, bad = -1, held = false, RS = C0.RequestScheduler, PER = RS && RS.maximumRequestsPerServer;
+    var ease = 0, going = false, lazy = 0, badAt = 0, bad = -1, held = false, slow = 0, RS = C0.RequestScheduler, PER = RS && RS.maximumRequestsPerServer;
     var LAST = LEVELS.length - 1, view = null, model = null, gpu = '', level = 0, best = 0, cost = 0, list = [], gaps = [], prev = 0, since = 0, calm = 0, quick = 0, moved = 0, fails = 0, was = false, fixed = false, strong = false, full = 0, kept = -1;
     // Peaceful Waters is sold and stays exactly as it was (Gregg, Dec 31, 2026)
     var OLD = /\/pw-uchp-3d-8isw68evzxvz\//.test(q.get('data') || '');
@@ -62,7 +62,9 @@
       else if (/intel/i.test(gpu) && !/iris|arc/i.test(gpu)) l = 2;
       else if (/iris|radeon\(tm\) graphics|vega \d+ graphics|adreno|mali|powervr/i.test(gpu)) l = 1;
       if (mem <= 2) l = Math.max(l, 3); else if (mem <= 4 || cores <= 2) l = Math.max(l, 2);
-      strong = !l && /nvidia|geforce|quadro|radeon (rx|pro)|apple m\d/i.test(gpu);
+      // strong by name: RTX from the 60s up, GTX 1060 to 1080 Ti and 1660, 970 and up, Radeon RX 5600 and up, workstation cards, Apple M. Older and smaller cards start one level down.
+      strong = !l && /rtx (?!\d?050\b|[2-5]050\b)|gtx (9[78]0|10[678]0|1660)|radeon(\(tm\))? (rx (5[67]\d\d|[67][6-9]\d\d|[67]9|9\d\d\d|vega)|pro w)|apple m\d/i.test(gpu);
+      if (!l && !strong && /nvidia|geforce|quadro|radeon|amd/i.test(gpu)) l = 1;
       // The connection speed itself is not used here: a browser that hasn't measured it yet says about 1.6 Mbps on any connection (seen Dec 31, 2026).
       if (net.saveData || /2g/.test(net.effectiveType || '')) l = Math.max(l, 3); else if (net.effectiveType === '3g') l = Math.max(l, 2);
       return l;
@@ -84,7 +86,7 @@
       if (RS && PER) RS.maximumRequestsPerServer = going && ease ? Math.min(PER, 6) : PER;      // fewer new pieces to unpack at once while it moves
       view.scene.requestRender();
     }
-    function go(on) { if (going === on) return; going = on; list = []; gaps = []; calm = lazy = 0; if (!on && strong && !held) { ease = S.ease = 0; } if (ease || !on) draw(); }
+    function go(on) { if (going === on) return; going = on; list = []; gaps = []; calm = lazy = slow = 0; if (!on && strong && !held) { ease = S.ease = 0; } if (ease || !on) draw(); }
     function easier(e) { ease = e; S.ease = e; list = []; gaps = []; lazy = 0; draw(); }
     function keep() { kept = level; try { localStorage.setItem(KEY, JSON.stringify({ l: level, best: best, e: ease, gpu: gpu, t: Date.now() })); } catch (e) {} }
     function first() {
@@ -123,7 +125,7 @@
       prev = start; if (moving && gaps.length > 7) S.fps = Math.round(1000 / mid(gaps, 0.5));
       // While pieces of the model are still coming in, a strong computer has slow pictures too (each piece has to be unpacked), so only the
       // quicker ones count then: on a card that is too slow, those are slow as well.
-      var part = done ? 0.5 : 0.25, m = mid(list, part), g = gaps.length > (strong && !ease ? 11 : 5) ? mid(gaps, part) : 0; S.cost = cost = Math.round(m * 10) / 10;
+      var part = done ? 0.5 : 0.25, m = mid(list, part), g = gaps.length > 5 ? mid(gaps, part) : 0; S.cost = cost = Math.round(m * 10) / 10;
       // Choppy is anything under about 40 pictures a second while the map is moved. First it is drawn lighter while it moves; only when that isn't
       // enough does the level itself go down. Back toward the full look when there is plenty of room, and not again within a minute of it being too much.
       // On a strong card the first 6 seconds after the model is in, and all before, say little: pieces are being unpacked then. What is changed in
@@ -131,14 +133,17 @@
       if (done && !full) full = now;
       var soft = strong && (!full || now - full < 6000);
       if (!fixed && g && going) {
-        if (g > 25 && m > 12 && (ease < 3 || (level < 2 && !soft))) {
+        // A strong card gets a second (three before its level goes down): new pieces coming in hold it up for a moment too (seen on the RTX 5070 Ti).
+        if (!(g > 25 && m > 12)) slow = 0; else if (!slow) slow = now;
+        if (slow && (ease < 3 ? now - slow >= (strong ? 1000 : 0) : level < 2 && !soft && now - slow > (strong ? 3000 : 1500))) {
+          slow = 0;
           if (!soft) { bad = ease; badAt = now; held = true; }
-          easier(g > 50 ? 3 : Math.min(3, ease + 1));
-          if (!soft) { if (ease === 3 && level < 2) { put(2); best = 2; } keep(); }      // and fewer pieces to load and unpack between two moves
+          if (ease < 3) easier(g > 50 && !strong ? 3 : ease + 1); else { put(2); best = 2; }
+          if (!soft) keep();      // and fewer pieces to load and unpack between two moves
           return;
         }
         if (ease && g < 20 && m < [0, 7, 10, 11][ease]) {
-          if (!lazy) lazy = now; else if (now - lazy > 1500 && (ease - 1 > bad || now - badAt > 60000)) { easier(ease - 1); keep(); return; }
+          if (!lazy) lazy = now; else if (now - lazy > 1500 && (ease - 1 > bad || now - badAt > (strong ? 8000 : 60000))) { easier(ease - 1); keep(); return; }
         } else lazy = 0;
       }
       if (fixed || !model || (going && !g) || now - since < (done && !going ? 700 : 2500) || list.length < (m > 200 ? 4 : 10)) return;
