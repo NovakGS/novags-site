@@ -26,7 +26,7 @@
   // Runs right before viewer.js, inside the page. Written as a function so it stays readable; it is put in as text.
   function sharp() {
     var C0 = window.Cesium; if (!C0) return;
-    var q = new URLSearchParams(location.search), dp = window.devicePixelRatio || 1, MB = 1048576, KEY = 'novakgs-3d-level';
+    var q = new URLSearchParams(location.search), dp = window.devicePixelRatio || 1, MB = 1048576, KEY = 'novakgs-3d-level-2';
     var PAGE = Math.max(0.5, Math.min(8, +q.get('sse') || 1.5)), CAP = Math.max(1, Math.min(3, +q.get('dpr') || 2));
     // What changes with the level, and nothing else: how fine the model is, how many pixels are drawn, edge smoothing, and how much
     // of the model is kept in memory. Every layer, pin, path, label, and measuring tool is the same on all five.
@@ -36,7 +36,7 @@
       { name: 'Medium', sse: 2, dpr: 1.25, msaa: 2, cache: 320, over: 160 },
       { name: 'Light', sse: 3.5, dpr: 1, msaa: 1, cache: 192, over: 96 },
       { name: 'Basic', sse: 6, dpr: 0.75, msaa: 1, cache: 128, over: 64 }];
-    var LAST = LEVELS.length - 1, view = null, model = null, gpu = '', level = 0, best = 0, cost = 0, list = [], gaps = [], prev = 0, since = 0, calm = 0, quick = 0, moved = 0, fails = 0, was = false, fixed = false;
+    var LAST = LEVELS.length - 1, view = null, model = null, gpu = '', level = 0, best = 0, cost = 0, list = [], gaps = [], prev = 0, since = 0, calm = 0, quick = 0, moved = 0, fails = 0, was = false, fixed = false, strong = false, early = 0, kept = -1;
     // Peaceful Waters is sold and stays exactly as it was (Gregg, Dec 31, 2026)
     var OLD = /\/pw-uchp-3d-8isw68evzxvz\//.test(q.get('data') || '');
     var S = window.__sharp = { sse: PAGE, dpr: Math.min(dp, CAP), level: 0, name: 'Full', cost: 0 };
@@ -53,7 +53,9 @@
       else if (/intel/i.test(gpu) && !/iris|arc/i.test(gpu)) l = 2;
       else if (/iris|radeon\(tm\) graphics|vega \d+ graphics|adreno|mali|powervr/i.test(gpu)) l = 1;
       if (mem <= 2) l = Math.max(l, 3); else if (mem <= 4 || cores <= 2) l = Math.max(l, 2);
-      if (net.saveData || /2g/.test(net.effectiveType || '')) l = Math.max(l, 3); else if (net.effectiveType === '3g' || (net.downlink && net.downlink < 3)) l = Math.max(l, 2);
+      strong = !l && /nvidia|geforce|quadro|radeon (rx|pro)|apple m\d/i.test(gpu);
+      // The connection speed itself is not used here: a browser that hasn't measured it yet says about 1.6 Mbps on any connection (seen Dec 31, 2026).
+      if (net.saveData || /2g/.test(net.effectiveType || '')) l = Math.max(l, 3); else if (net.effectiveType === '3g') l = Math.max(l, 2);
       return l;
     }
     // While a distance or an area is being measured, the model is never coarser than 2 screen points, whatever the level, so a point lands on the same ground.
@@ -65,13 +67,13 @@
       if (view) { view.resolutionScale = S.dpr / dp; view.scene.msaaSamples = L.msaa; view.scene.requestRender(); }
       try { window.dispatchEvent(new Event('nv-level')); } catch (e) {}
     }
-    function keep() { try { localStorage.setItem(KEY, JSON.stringify({ l: level, best: best, gpu: gpu, t: Date.now() })); } catch (e) {} }
+    function keep() { kept = level; try { localStorage.setItem(KEY, JSON.stringify({ l: level, best: best, gpu: gpu, t: Date.now() })); } catch (e) {} }
     function first() {
       if (OLD) { fixed = true; return 0; }
-      gpu = gpuName(); var w = q.get('level');
+      gpu = gpuName(); var w = q.get('level'), start = guess();
       if (w !== null && LEVELS[+w]) { fixed = true; return +w; }                 // &level=0 to 4 holds one level, for testing
       try { var k = JSON.parse(localStorage.getItem(KEY)); if (k && LEVELS[k.l] && k.gpu === gpu && Date.now() - k.t < 14 * 864e5) { best = k.best || 0; return k.l; } } catch (e) {}
-      return guess();
+      return start;
     }
     // Time each picture from its start until the graphics card has finished it, without making the page wait for it.
     function watch(v) {
@@ -88,6 +90,8 @@
           gl.deleteSync(f); busy = false; if (r !== gl.WAIT_FAILED && a > hid && !document.hidden) took(now - a, now, a);
         })();
       });
+      // With nothing moving, no pictures are drawn and nothing is timed: ask for some while a strong card still has a finer level to go to.
+      setInterval(function () { if (strong && !fixed && level > best && model && model.tilesLoaded && !document.hidden) scene.requestRender(); }, 200);
       // the card gave up (too much asked of it): start lighter the next time this page opens
       scene.canvas.addEventListener('webglcontextlost', function () { if (!fixed) { level = best = Math.min(LAST, level + 2); keep(); } });
     }
@@ -103,10 +107,18 @@
       if (fixed || !model || now - since < (done ? 700 : 2500) || list.length < (m > 200 ? 4 : 10)) return;
       // Too slow: under about 22 pictures a second while the map is moved. With nobody moving it the card rests between pictures and a strong one
       // takes longer over each (seen on an RTX 5070 Ti, Dec 31, 2026: 20 to 58 ms), so then only a much slower picture counts.
-      if (level < LAST && (g ? g > 45 && m > 30 : m > (done ? 120 : 160))) { if (level <= best) fails++; put(Math.min(LAST, level + (m > 150 ? 2 : 1))); best = level; keep(); return; }
+      if (level < LAST && (g ? g > 45 && m > 30 : m > (done ? 120 : strong ? 400 : 160))) {
+        // A step down from before the model was in says little about the system: it isn't remembered, and the map may go back up as soon as the
+        // model is in. On a strong card that holds for the first two also while the map is moved.
+        var sure = done || (g && (!strong || ++early > 2)), up = level;
+        put(Math.min(LAST, level + (m > 150 ? 2 : 1))); if (sure) { if (up <= best) fails++; best = level; keep(); } return;
+      }
+      if (done && level !== kept && now - since > 6000) keep();
       // Room to spare for a while, with all of the model in: one step finer. A step that was too slow here before is tried again only after much longer.
       if (!level || !done) return;
-      if (g ? g < 24 && m < 25 : m < 14) { if (!calm++) quick = now; if (calm > 12 && now - quick > (level > best ? 4000 : 20000 * Math.pow(2, Math.min(fails, 5)))) { put(level - 1); best = Math.min(best, level); keep(); } } else if (m > 45) calm = 0;
+      // A strong card that hasn't been too slow at a finer level doesn't have to be moved first: resting, it takes up to 58 ms (see above).
+      var rest = strong && level > best && !g;
+      if (g ? g < 24 && m < 25 : m < (rest ? 60 : 14)) { if (!calm++) quick = now; if (calm > 12 && now - quick > (level > best ? 4000 : 20000 * Math.pow(2, Math.min(fails, 5)))) { put(rest ? best : level - 1); best = Math.min(best, level); keep(); } } else if (m > (rest ? 90 : 45)) calm = 0;
     }
     // What else may ask for pictures (the moving arrows) asks here how long to leave between two, so a slower card keeps time to spare.
     S.every = function (ms) { return OLD ? ms : Math.max(ms, (cost - 30) * 3); };
