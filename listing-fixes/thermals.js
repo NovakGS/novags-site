@@ -185,7 +185,9 @@
       const sb = 200 / d.cell_ft * k, x1 = cv.width - 14 * dpr, y = cv.height - 14 * dpr;
       ctx.fillRect(x1 - sb, y, sb, 3 * dpr); ctx.font = `${11 * dpr}px Inter,sans-serif`; ctx.fillText('200 ft', x1 - sb / 2, y - 5 * dpr);
     }
-    function loop(ms) { if (cv.clientWidth) draw(ms); requestAnimationFrame(loop); }
+    // takes up at most a fifth of the time, so the page stays quick on a slow computer: every screen refresh where a picture is fast to draw, fewer where it isn't
+    let next = 0;
+    function loop(ms) { if (cv.clientWidth && ms >= next) { const a = performance.now(); draw(ms); next = ms + 4 * (performance.now() - a); } requestAnimationFrame(loop); }
 
     function wind() {
       live();
