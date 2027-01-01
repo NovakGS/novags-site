@@ -36,7 +36,16 @@
       { name: 'Medium', sse: 2, dpr: 1.25, msaa: 2, cache: 320, over: 160 },
       { name: 'Light', sse: 3.5, dpr: 1, msaa: 1, cache: 192, over: 96 },
       { name: 'Basic', sse: 6, dpr: 0.75, msaa: 1, cache: 128, over: 64 }];
-    var LAST = LEVELS.length - 1, view = null, model = null, gpu = '', level = 0, best = 0, cost = 0, list = [], gaps = [], prev = 0, since = 0, calm = 0, quick = 0, moved = 0, fails = 0, was = false, fixed = false, strong = false, early = 0, kept = -1;
+    // While the map is being moved, and only then, a card that can't keep up draws it lighter; it is back to its level's own look a third of a second
+    // after it stops (Gregg, Dec 31, 2026, on a slow desktop: "Better, still choppy", "Only while moving"). Edge smoothing goes first: on an
+    // RTX 5070 Ti it took 12 to 14 of the 15 ms a picture needed, and 5 were left without it; 2 samples cost as much as 4.
+    var EASE = [
+      { dpr: 1, sse: 1 },                    // nothing changes (a card that keeps up)
+      { dpr: 1, sse: 1, msaa: 1 },
+      { dpr: 0.75, sse: 1.6, msaa: 1 },
+      { dpr: 0.55, sse: 2.5, msaa: 1 }];
+    var ease = 0, going = false, lazy = 0, badAt = 0, bad = -1, held = false, RS = C0.RequestScheduler, PER = RS && RS.maximumRequestsPerServer;
+    var LAST = LEVELS.length - 1, view = null, model = null, gpu = '', level = 0, best = 0, cost = 0, list = [], gaps = [], prev = 0, since = 0, calm = 0, quick = 0, moved = 0, fails = 0, was = false, fixed = false, strong = false, full = 0, kept = -1;
     // Peaceful Waters is sold and stays exactly as it was (Gregg, Dec 31, 2026)
     var OLD = /\/pw-uchp-3d-8isw68evzxvz\//.test(q.get('data') || '');
     var S = window.__sharp = { sse: PAGE, dpr: Math.min(dp, CAP), level: 0, name: 'Full', cost: 0 };
@@ -59,28 +68,39 @@
       return l;
     }
     // While a distance or an area is being measured, the model is never coarser than 2 screen points, whatever the level, so a point lands on the same ground.
-    function fine() { var on = document.querySelector('#mLine.on, #mArea.on'); return on ? Math.min(S.sse, Math.max(PAGE, 2)) : S.sse; }
+    function fine() { var on = document.querySelector('#mLine.on, #mArea.on'), e = S.sse * (going ? EASE[ease].sse : 1); return on ? Math.min(e, Math.max(PAGE, 2)) : e; }
     function put(l) {
       var L = LEVELS[l]; level = l; since = performance.now(); list = []; gaps = []; calm = 0;
       S.level = l; S.name = L.name; S.sse = Math.max(PAGE, L.sse); S.dpr = Math.min(dp, L.dpr, CAP);
       if (model) { model.maximumScreenSpaceError = fine(); model.cacheBytes = L.cache * MB; model.maximumCacheOverflowBytes = L.over * MB; }
-      if (view) { view.resolutionScale = S.dpr / dp; view.scene.msaaSamples = L.msaa; view.scene.requestRender(); }
+      draw();
       try { window.dispatchEvent(new Event('nv-level')); } catch (e) {}
     }
-    function keep() { kept = level; try { localStorage.setItem(KEY, JSON.stringify({ l: level, best: best, gpu: gpu, t: Date.now() })); } catch (e) {} }
+    function draw() {
+      if (!view) return; var L = LEVELS[level], E = going ? EASE[ease] : EASE[0], a = S.dpr * E.dpr / dp, b = Math.min(L.msaa, E.msaa || 8);
+      if (view.resolutionScale !== a) view.resolutionScale = a;
+      if (view.scene.msaaSamples !== b) view.scene.msaaSamples = b;
+      if (model && model.maximumScreenSpaceError !== fine()) model.maximumScreenSpaceError = fine();
+      if (RS && PER) RS.maximumRequestsPerServer = going && ease ? Math.min(PER, 6) : PER;      // fewer new pieces to unpack at once while it moves
+      view.scene.requestRender();
+    }
+    function go(on) { if (going === on) return; going = on; list = []; gaps = []; calm = lazy = 0; if (!on && strong && !held) { ease = S.ease = 0; } if (ease || !on) draw(); }
+    function easier(e) { ease = e; S.ease = e; list = []; gaps = []; lazy = 0; draw(); }
+    function keep() { kept = level; try { localStorage.setItem(KEY, JSON.stringify({ l: level, best: best, e: ease, gpu: gpu, t: Date.now() })); } catch (e) {} }
     function first() {
       if (OLD) { fixed = true; return 0; }
       gpu = gpuName(); var w = q.get('level'), start = guess();
       if (w !== null && LEVELS[+w]) { fixed = true; return +w; }                 // &level=0 to 4 holds one level, for testing
-      try { var k = JSON.parse(localStorage.getItem(KEY)); if (k && LEVELS[k.l] && k.gpu === gpu && Date.now() - k.t < 14 * 864e5) { best = k.best || 0; return k.l; } } catch (e) {}
-      return start;
+      try { var k = JSON.parse(localStorage.getItem(KEY)); if (k && LEVELS[k.l] && k.gpu === gpu && Date.now() - k.t < 14 * 864e5) { best = k.best || 0; S.ease = ease = EASE[k.e] ? k.e : 0; held = ease > 0; return k.l; } } catch (e) {}
+      S.ease = ease = strong ? 0 : 3; held = ease > 0; return start;      // lightest first: smooth from the first drag, and back toward the full look if there is room
     }
     // Time each picture from its start until the graphics card has finished it, without making the page wait for it.
     function watch(v) {
       var scene = v.scene, gl = scene.context && scene.context._gl, t0 = 0, busy = false, hid = 0;
       if (!gl || !gl.fenceSync) return;
       document.addEventListener('visibilitychange', function () { hid = performance.now(); list = []; });
-      scene.camera.percentageChanged = 0.001; scene.camera.changed.addEventListener(function () { moved = performance.now(); });
+      scene.camera.percentageChanged = 0.001; scene.camera.changed.addEventListener(function () { moved = performance.now(); if (!going && !fixed) setTimeout(function () { go(true); }, 0); });
+      setInterval(function () { if (going && performance.now() - moved > 350) go(false); }, 100);
       scene.preUpdate.addEventListener(function () { if (!busy) t0 = performance.now(); });
       scene.postRender.addEventListener(function () {
         if (busy || !t0) return; var a = t0, f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; gl.flush(); busy = true;
@@ -97,20 +117,37 @@
     }
     function mid(a, part) { var s = a.slice().sort(function (x, y) { return x - y; }); return s[Math.floor(s.length * part)]; }
     function took(ms, now, start) {
-      var done = !!(model && model.tilesLoaded), moving = start - moved < 250; if (done !== was) { was = done; list = []; gaps = []; }
+      var done = !!(model && model.tilesLoaded), moving = start - moved < 250; if (done !== was) { was = done; if (!going) list = []; }
       list.push(ms); if (list.length > 15) list.shift();
       if (moving && start - prev < 2000) { gaps.push(start - prev); if (gaps.length > 15) gaps.shift(); } else if (!moving) gaps = [];
-      prev = start;
+      prev = start; if (moving && gaps.length > 7) S.fps = Math.round(1000 / mid(gaps, 0.5));
       // While pieces of the model are still coming in, a strong computer has slow pictures too (each piece has to be unpacked), so only the
       // quicker ones count then: on a card that is too slow, those are slow as well.
-      var part = done ? 0.5 : 0.25, m = mid(list, part), g = gaps.length > 7 ? mid(gaps, part) : 0; S.cost = cost = Math.round(m * 10) / 10;
-      if (fixed || !model || now - since < (done ? 700 : 2500) || list.length < (m > 200 ? 4 : 10)) return;
-      // Too slow: under about 22 pictures a second while the map is moved. With nobody moving it the card rests between pictures and a strong one
-      // takes longer over each (seen on an RTX 5070 Ti, Dec 31, 2026: 20 to 58 ms), so then only a much slower picture counts.
-      if (level < LAST && (g ? g > 45 && m > 30 : m > (done ? 120 : strong ? 400 : 160))) {
-        // A step down from before the model was in says little about the system: it isn't remembered, and the map may go back up as soon as the
-        // model is in. On a strong card that holds for the first two also while the map is moved.
-        var sure = done || (g && (!strong || ++early > 2)), up = level;
+      var part = done ? 0.5 : 0.25, m = mid(list, part), g = gaps.length > (strong && !ease ? 11 : 5) ? mid(gaps, part) : 0; S.cost = cost = Math.round(m * 10) / 10;
+      // Choppy is anything under about 40 pictures a second while the map is moved. First it is drawn lighter while it moves; only when that isn't
+      // enough does the level itself go down. Back toward the full look when there is plenty of room, and not again within a minute of it being too much.
+      // On a strong card the first 6 seconds after the model is in, and all before, say little: pieces are being unpacked then. What is changed in
+      // that time is undone as soon as the map stands still.
+      if (done && !full) full = now;
+      var soft = strong && (!full || now - full < 6000);
+      if (!fixed && g && going) {
+        if (g > 25 && m > 12 && (ease < 3 || (level < 2 && !soft))) {
+          if (!soft) { bad = ease; badAt = now; held = true; }
+          easier(g > 50 ? 3 : Math.min(3, ease + 1));
+          if (!soft) { if (ease === 3 && level < 2) { put(2); best = 2; } keep(); }      // and fewer pieces to load and unpack between two moves
+          return;
+        }
+        if (ease && g < 20 && m < [0, 7, 10, 11][ease]) {
+          if (!lazy) lazy = now; else if (now - lazy > 1500 && (ease - 1 > bad || now - badAt > 60000)) { easier(ease - 1); keep(); return; }
+        } else lazy = 0;
+      }
+      if (fixed || !model || (going && !g) || now - since < (done && !going ? 700 : 2500) || list.length < (m > 200 ? 4 : 10)) return;
+      // Too slow: under about 30 pictures a second while the map is moved, although it is drawn at its lightest then. With nobody moving it
+      // the card rests between pictures and a strong one takes longer over each (seen on an RTX 5070 Ti, Dec 31, 2026: 20 to 58 ms), so then only a much
+      // slower picture counts.
+      if (level < LAST && (g ? !soft && ease === 3 && g > 33 && m > 20 : m > (done ? 120 : strong ? 400 : 160))) {
+        // A step down from before the model was in says little about the system: it isn't remembered, and the map may go back up as soon as it is in.
+        var sure = !soft && (done || g), up = level;
         put(Math.min(LAST, level + (m > 150 ? 2 : 1))); if (sure) { if (up <= best) fails++; best = level; keep(); } return;
       }
       if (done && level !== kept && now - since > 6000) keep();
@@ -118,7 +155,7 @@
       if (!level || !done) return;
       // A strong card that hasn't been too slow at a finer level doesn't have to be moved first: resting, it takes up to 58 ms (see above).
       var rest = strong && level > best && !g;
-      if (g ? g < 24 && m < 25 : m < (rest ? 60 : 14)) { if (!calm++) quick = now; if (calm > 12 && now - quick > (level > best ? 4000 : 20000 * Math.pow(2, Math.min(fails, 5)))) { put(rest ? best : level - 1); best = Math.min(best, level); keep(); } } else if (m > (rest ? 90 : 45)) calm = 0;
+      if (g ? g < 24 && m < (ease ? 0 : 25) : m < (rest ? 60 : 14)) { if (!calm++) quick = now; if (calm > 12 && now - quick > (level > best ? 4000 : 20000 * Math.pow(2, Math.min(fails, 5)))) { put(rest ? best : level - 1); best = Math.min(best, level); keep(); } } else if (m > (rest ? 90 : 45)) calm = 0;
     }
     // What else may ask for pictures (the moving arrows) asks here how long to leave between two, so a slower card keeps time to spare.
     S.every = function (ms) { return OLD ? ms : Math.max(ms, (cost - 30) * 3); };
@@ -146,7 +183,7 @@
       if (/[?&]perf=1/.test(ask)) {
         var box = document.createElement('div'); box.id = 'nvPerf'; box.style.cssText = 'position:fixed;left:8px;bottom:30px;z-index:99;padding:4px 8px;border-radius:5px;background:rgba(0,0,0,.75);color:#fff;font:12px/1.4 Arial';
         document.body.appendChild(box);
-        setInterval(function () { box.textContent = S.name + ' detail, ' + cost + ' ms a picture, ' + (model ? Math.round(model.totalMemoryUsageInBytes / MB) : 0) + ' MB' + (gpu ? ', ' + gpu : ''); }, 500);
+        setInterval(function () { box.textContent = S.name + ' detail, ' + (ease ? 'lighter while moving (' + ease + '), ' : '') + (S.fps ? S.fps + ' pictures a second while moving, ' : '') + cost + ' ms a picture, ' + (model ? Math.round(model.totalMemoryUsageInBytes / MB) : 0) + ' MB' + (gpu ? ', ' + gpu : ''); }, 500);
       }
       window.__nvViewer = v; try { window.dispatchEvent(new Event('nv-viewer')); } catch (e) {}
       return v;
