@@ -1,11 +1,11 @@
 {
   "products": {
     "listing": {
-      "product": "ebf7268a8a4be9e6",
+      "product": "6292c95493b238ca",
       "sample": "",
       "how": "seen live",
-      "note": "Dec 31 2026: the live sample has the Thermals card with live air data and uses the same thermals-3d.js; on this pull request's preview its 3D map works with the new arrows. The sample already has the short phone measurement list.",
-      "date": "2026-12-31"
+      "note": "Dec 31 2026, in Chrome on a Windows PC with an RTX 5070 Ti, on this pull request's preview: the sample's 3D map opened at Full detail with the drone model, satellite, contours, canopy, thermals (morning and midday), flight paths, Novak360 views, and photo pins, and Distance measured. It loads the same viewer and arrows files as York. Not seen on a modest graphics card.",
+      "date": "2027-01-01"
     },
     "portal": {
       "product": "23ed831933236356",

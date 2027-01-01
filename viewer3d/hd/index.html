@@ -11,23 +11,163 @@
 /* Novak|GS 3D viewer, sharp edition.
    Loads the published viewer from maps.novakgs.com unchanged, and before it starts:
    - draws at the screen's real pixel density (up to 2x) instead of Cesium's 1x default,
-   - loads finer levels of detail (screen-space error 1.5 instead of the config's 4),
-     so the model stays sharp when zoomed out.
+   - loads finer levels of detail (the page's own number, such as 0.6) instead of the config's, so the model stays sharp when zoomed out,
+   - fits both to the computer or phone it is on (Gregg, Dec 31, 2026: "loading at optimized rates per the system being used").
+     A strong computer gets all of it, as before. Others start at a level picked from their graphics card, memory, and connection; then
+     each picture is timed, and the map steps down if it runs choppy and back up if there is room. The level is remembered for 14 days.
    URL: /viewer3d/hd/?data=https://maps.novakgs.com/<model folder>/
-   Optional: &viewer=<viewer folder on maps.novakgs.com>, &sse=<number>, &dpr=<number>
+   Optional: &viewer=<viewer folder on maps.novakgs.com>, &sse=<number>, &dpr=<number>, &level=<0 to 4, held there for testing>, &perf=1
    The Cesium viewer is kept as window.__nvViewer (event "nv-viewer") so a page that frames this one can add to it. */
 (function () {
   var q = new URLSearchParams(location.search);
   var vf = q.get('viewer') || 'pw-uchp-view-3mjdgxdbtwj7';
   if (!/^[a-z0-9][a-z0-9-]{3,80}$/.test(vf)) vf = 'pw-uchp-view-3mjdgxdbtwj7';
   var B = 'https://maps.novakgs.com/' + vf + '/viewer/';
-  var PATCH = '(function(){var C0=window.Cesium;if(!C0)return;'
-    + 'var q=new URLSearchParams(location.search),dp=window.devicePixelRatio||1;'
-    + 'var SSE=Math.max(0.5,Math.min(8,+q.get("sse")||1.5)),DPR=Math.min(dp,Math.max(1,Math.min(3,+q.get("dpr")||2)));'
-    + 'function V(el,o){var v=new C0.Viewer(el,o);v.useBrowserRecommendedResolution=false;v.resolutionScale=DPR/dp;window.__nvViewer=v;try{window.dispatchEvent(new Event("nv-viewer"));}catch(e){}return v;}'
-    + 'var T=new Proxy(C0.Cesium3DTileset,{get:function(t,k){if(k==="fromUrl")return function(u,o){return t.fromUrl(u,Object.assign({},o,{maximumScreenSpaceError:SSE,dynamicScreenSpaceError:false,cacheBytes:768*1048576,maximumCacheOverflowBytes:512*1048576}));};return Reflect.get(t,k);}});'
-    + 'window.Cesium=new Proxy(C0,{get:function(t,k){if(k==="Viewer")return V;if(k==="Cesium3DTileset")return T;return Reflect.get(t,k);}});'
-    + 'window.__sharp={sse:SSE,dpr:DPR};})();';
+  // Runs right before viewer.js, inside the page. Written as a function so it stays readable; it is put in as text.
+  function sharp() {
+    var C0 = window.Cesium; if (!C0) return;
+    var q = new URLSearchParams(location.search), dp = window.devicePixelRatio || 1, MB = 1048576, KEY = 'novakgs-3d-level';
+    var PAGE = Math.max(0.5, Math.min(8, +q.get('sse') || 1.5)), CAP = Math.max(1, Math.min(3, +q.get('dpr') || 2));
+    // What changes with the level, and nothing else: how fine the model is, how many pixels are drawn, edge smoothing, and how much
+    // of the model is kept in memory. Every layer, pin, path, label, and measuring tool is the same on all five.
+    var LEVELS = [
+      { name: 'Full', sse: PAGE, dpr: CAP, msaa: 4, cache: 768, over: 512 },
+      { name: 'High', sse: 1, dpr: 1.5, msaa: 4, cache: 512, over: 256 },
+      { name: 'Medium', sse: 2, dpr: 1.25, msaa: 2, cache: 320, over: 160 },
+      { name: 'Light', sse: 3.5, dpr: 1, msaa: 1, cache: 192, over: 96 },
+      { name: 'Basic', sse: 6, dpr: 0.75, msaa: 1, cache: 128, over: 64 }];
+    var LAST = LEVELS.length - 1, view = null, model = null, gpu = '', level = 0, best = 0, cost = 0, list = [], gaps = [], prev = 0, since = 0, calm = 0, quick = 0, moved = 0, fails = 0, was = false, fixed = false;
+    // Peaceful Waters is sold and stays exactly as it was (Gregg, Dec 31, 2026)
+    var OLD = /\/pw-uchp-3d-8isw68evzxvz\//.test(q.get('data') || '');
+    var S = window.__sharp = { sse: PAGE, dpr: Math.min(dp, CAP), level: 0, name: 'Full', cost: 0 };
+    function gpuName() {
+      try {
+        var g = document.createElement('canvas').getContext('webgl'), e = g && g.getExtension('WEBGL_debug_renderer_info'), n = g ? String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : '';
+        var x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return n;
+      } catch (e) { return ''; }
+    }
+    // A first guess from what the browser tells about this system. It is only where to start: the timing below decides.
+    function guess() {
+      var n = navigator, mem = n.deviceMemory || 8, cores = n.hardwareConcurrency || 8, net = n.connection || {}, l = 0;
+      if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) l = 4;
+      else if (/intel/i.test(gpu) && !/iris|arc/i.test(gpu)) l = 2;
+      else if (/iris|radeon\(tm\) graphics|vega \d+ graphics|adreno|mali|powervr/i.test(gpu)) l = 1;
+      if (mem <= 2) l = Math.max(l, 3); else if (mem <= 4 || cores <= 2) l = Math.max(l, 2);
+      if (net.saveData || /2g/.test(net.effectiveType || '')) l = Math.max(l, 3); else if (net.effectiveType === '3g' || (net.downlink && net.downlink < 3)) l = Math.max(l, 2);
+      return l;
+    }
+    // While a distance or an area is being measured, the model is never coarser than 2 screen points, whatever the level, so a point lands on the same ground.
+    function fine() { var on = document.querySelector('#mLine.on, #mArea.on'); return on ? Math.min(S.sse, Math.max(PAGE, 2)) : S.sse; }
+    function put(l) {
+      var L = LEVELS[l]; level = l; since = performance.now(); list = []; gaps = []; calm = 0;
+      S.level = l; S.name = L.name; S.sse = Math.max(PAGE, L.sse); S.dpr = Math.min(dp, L.dpr, CAP);
+      if (model) { model.maximumScreenSpaceError = fine(); model.cacheBytes = L.cache * MB; model.maximumCacheOverflowBytes = L.over * MB; }
+      if (view) { view.resolutionScale = S.dpr / dp; view.scene.msaaSamples = L.msaa; view.scene.requestRender(); }
+      try { window.dispatchEvent(new Event('nv-level')); } catch (e) {}
+    }
+    function keep() { try { localStorage.setItem(KEY, JSON.stringify({ l: level, best: best, gpu: gpu, t: Date.now() })); } catch (e) {} }
+    function first() {
+      if (OLD) { fixed = true; return 0; }
+      gpu = gpuName(); var w = q.get('level');
+      if (w !== null && LEVELS[+w]) { fixed = true; return +w; }                 // &level=0 to 4 holds one level, for testing
+      try { var k = JSON.parse(localStorage.getItem(KEY)); if (k && LEVELS[k.l] && k.gpu === gpu && Date.now() - k.t < 14 * 864e5) { best = k.best || 0; return k.l; } } catch (e) {}
+      return guess();
+    }
+    // Time each picture from its start until the graphics card has finished it, without making the page wait for it.
+    function watch(v) {
+      var scene = v.scene, gl = scene.context && scene.context._gl, t0 = 0, busy = false, hid = 0;
+      if (!gl || !gl.fenceSync) return;
+      document.addEventListener('visibilitychange', function () { hid = performance.now(); list = []; });
+      scene.camera.percentageChanged = 0.001; scene.camera.changed.addEventListener(function () { moved = performance.now(); });
+      scene.preUpdate.addEventListener(function () { if (!busy) t0 = performance.now(); });
+      scene.postRender.addEventListener(function () {
+        if (busy || !t0) return; var a = t0, f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; gl.flush(); busy = true;
+        (function look() {
+          var r = gl.isContextLost() ? gl.WAIT_FAILED : gl.clientWaitSync(f, 0, 0), now = performance.now();
+          if (r === gl.TIMEOUT_EXPIRED && now - a < 5000) { setTimeout(look, 2); return; }
+          gl.deleteSync(f); busy = false; if (r !== gl.WAIT_FAILED && a > hid && !document.hidden) took(now - a, now, a);
+        })();
+      });
+      // the card gave up (too much asked of it): start lighter the next time this page opens
+      scene.canvas.addEventListener('webglcontextlost', function () { if (!fixed) { level = best = Math.min(LAST, level + 2); keep(); } });
+    }
+    function mid(a, part) { var s = a.slice().sort(function (x, y) { return x - y; }); return s[Math.floor(s.length * part)]; }
+    function took(ms, now, start) {
+      var done = !!(model && model.tilesLoaded), moving = start - moved < 250; if (done !== was) { was = done; list = []; gaps = []; }
+      list.push(ms); if (list.length > 15) list.shift();
+      if (moving && start - prev < 2000) { gaps.push(start - prev); if (gaps.length > 15) gaps.shift(); } else if (!moving) gaps = [];
+      prev = start;
+      // While pieces of the model are still coming in, a strong computer has slow pictures too (each piece has to be unpacked), so only the
+      // quicker ones count then: on a card that is too slow, those are slow as well.
+      var part = done ? 0.5 : 0.25, m = mid(list, part), g = gaps.length > 7 ? mid(gaps, part) : 0; S.cost = cost = Math.round(m * 10) / 10;
+      if (fixed || !model || now - since < (done ? 700 : 2500) || list.length < (m > 200 ? 4 : 10)) return;
+      // Too slow: under about 22 pictures a second while the map is moved. With nobody moving it the card rests between pictures and a strong one
+      // takes longer over each (seen on an RTX 5070 Ti, Dec 31, 2026: 20 to 58 ms), so then only a much slower picture counts.
+      if (level < LAST && (g ? g > 45 && m > 30 : m > (done ? 120 : 160))) { if (level <= best) fails++; put(Math.min(LAST, level + (m > 150 ? 2 : 1))); best = level; keep(); return; }
+      // Room to spare for a while, with all of the model in: one step finer. A step that was too slow here before is tried again only after much longer.
+      if (!level || !done) return;
+      if (g ? g < 24 && m < 25 : m < 14) { if (!calm++) quick = now; if (calm > 12 && now - quick > (level > best ? 4000 : 20000 * Math.pow(2, Math.min(fails, 5)))) { put(level - 1); best = Math.min(best, level); keep(); } } else if (m > 45) calm = 0;
+    }
+    // What else may ask for pictures (the moving arrows) asks here how long to leave between two, so a slower card keeps time to spare.
+    S.every = function (ms) { return OLD ? ms : Math.max(ms, (cost - 30) * 3); };
+    function V(el, o) {
+      var l = first(), L = LEVELS[l], v = new C0.Viewer(el, Object.assign({ msaaSamples: L.msaa }, o));
+      view = v; v.useBrowserRecommendedResolution = false; put(l); watch(v);
+      // Heights under the photo pins: the property's own ground file has them, so the finest level of the model isn't downloaded to look them up.
+      var most = v.scene.sampleHeightMostDetailed;
+      v.scene.sampleHeightMostDetailed = function (list, except) {
+        var me = this, args = arguments; if (OLD || except || !list || !list.length) return most.apply(me, args);
+        return new Promise(function (ok, no) {
+          var n = 0; (function wait() {
+            var G = window.__ground; if (G) {
+              var R = 180 / Math.PI, h = list.map(function (c) { return G.at(c.longitude * R, c.latitude * R); });
+              if (h.every(isFinite)) { list.forEach(function (c, i) { c.height = h[i]; }); ok(list); return; }
+            } else if ((!window.__cfg || window.__cfg.ground) && ++n < 40) { setTimeout(wait, 250); return; }
+            most.apply(me, args).then(ok, no);
+          })();
+        });
+      };
+      new MutationObserver(function () { if (model && model.maximumScreenSpaceError !== fine()) { model.maximumScreenSpaceError = fine(); v.scene.requestRender(); } })
+        .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+      // ?perf=1 on the listing's address, or on this one, shows the level and the time one picture takes, in the corner
+      var ask = location.search; try { ask += parent.location.search; } catch (e) {}
+      if (/[?&]perf=1/.test(ask)) {
+        var box = document.createElement('div'); box.id = 'nvPerf'; box.style.cssText = 'position:fixed;left:8px;bottom:30px;z-index:99;padding:4px 8px;border-radius:5px;background:rgba(0,0,0,.75);color:#fff;font:12px/1.4 Arial';
+        document.body.appendChild(box);
+        setInterval(function () { box.textContent = S.name + ' detail, ' + cost + ' ms a picture, ' + (model ? Math.round(model.totalMemoryUsageInBytes / MB) : 0) + ' MB' + (gpu ? ', ' + gpu : ''); }, 500);
+      }
+      window.__nvViewer = v; try { window.dispatchEvent(new Event('nv-viewer')); } catch (e) {}
+      return v;
+    }
+    // Looking up what is under the mouse makes the page wait for the card, so it is done only so often, and not while the map is being moved.
+    function H(el) {
+      var h = new C0.ScreenSpaceEventHandler(el), set = h.setInputAction, move = C0.ScreenSpaceEventType.MOUSE_MOVE;
+      h.setInputAction = function (fn, type, mod) {
+        if (type !== move) return set.call(h, fn, type, mod);
+        var last = 0, t = 0, ev = null;
+        function run() {
+          t = 0; if (!ev || h.isDestroyed()) return; var now = performance.now();
+          if (now - moved < 150) { t = setTimeout(run, 160); return; }
+          last = now; var e = ev; ev = null; fn(e);
+        }
+        set.call(h, function (e) {
+          ev = { startPosition: C0.Cartesian2.clone(e.startPosition), endPosition: C0.Cartesian2.clone(e.endPosition) };
+          if (!t) t = setTimeout(run, Math.max(0, Math.min(300, Math.max(33, cost * 2)) - (performance.now() - last)));
+        }, type, mod);
+      };
+      return h;
+    }
+    var T = new Proxy(C0.Cesium3DTileset, { get: function (t, k) {
+      if (k !== 'fromUrl') return Reflect.get(t, k);
+      return function (u, o) {
+        var drone = !!(o && o.cacheBytes), L = LEVELS[level];      // the drone model names its memory; the canopy's dots don't
+        return t.fromUrl(u, Object.assign({}, o, { maximumScreenSpaceError: drone || OLD ? S.sse : Math.min(S.sse, Math.max(PAGE, 1)), dynamicScreenSpaceError: false, cacheBytes: L.cache * MB, maximumCacheOverflowBytes: L.over * MB }))
+          .then(function (x) { if (drone && !model) { model = x; put(level); } return x; });
+      };
+    } });
+    window.Cesium = new Proxy(C0, { get: function (t, k) { return k === 'Viewer' ? V : k === 'Cesium3DTileset' ? T : k === 'ScreenSpaceEventHandler' && !OLD ? H : Reflect.get(t, k); } });
+  }
+  var PATCH = '(' + sharp + ')();';
   function load(src, inline) {
     return new Promise(function (ok, bad) {
       var e = document.createElement('script');
