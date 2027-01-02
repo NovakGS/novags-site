@@ -193,6 +193,22 @@
     .chips.pair .chip { display: flex; }
     .chips.pair .chip span { width: 100%; padding: 8px 10px; border-radius: 12px; font-size: 14px; line-height: 1.25; }
   }
+  /* sizes, prices, and the running estimate (prices come from pricing.js) */
+  .opt.radio > span::before { border-radius: 50%; }
+  .opt b { display: flex; justify-content: space-between; gap: 10px; }
+  .pr { font-style: normal; white-space: nowrap; font-weight: 700; color: var(--orange-ink); }
+  .draft { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: #ffd23e; color: #221a00; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; vertical-align: 1px; }
+  .est { border: 1.5px solid var(--orange); border-radius: 12px; padding: 14px 18px; scroll-margin-top: calc(var(--band-h, 140px) + 12px); }
+  .est-h { font-weight: 700; margin-bottom: 4px; }
+  .est-l { display: flex; justify-content: space-between; gap: 14px; padding: 4px 0; font-size: 15px; }
+  .est-l em { font-style: normal; font-weight: 600; text-align: right; flex: none; }
+  .est-t { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
+  .est-t span { font-weight: 700; }
+  .est-t b { font-size: 26px; line-height: 1.1; color: var(--orange-ink); }
+  .est-n { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+  .estbar { font: inherit; position: sticky; bottom: 10px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 48px; margin-top: 14px; padding: 8px 16px; border: 1.5px solid var(--orange); border-radius: 12px; background: #fff; color: var(--ink); box-shadow: 0 6px 20px rgba(10, 13, 18, .25); cursor: pointer; text-align: left; font-size: 15px; }
+  .estbar b { font-size: 18px; color: var(--orange-ink); white-space: nowrap; }
+  html[data-theme="dark"] .estbar { background: #10151c; }
   html[data-theme="dark"] .opt > span { background: #0d1117; }
   html[data-theme="dark"] .opt input:checked + span { background: #172636; }
   html[data-theme="dark"] .opt input:checked + span::before { box-shadow: inset 0 0 0 3px #0d1117; }
@@ -281,12 +297,18 @@
       <select name="n3With"><option value="">Choose</option><option>On Its Own</option><option>With Construction Progress</option><option>With a Land Intelligence Package</option><option>With a Real Estate Listing</option><option>With Another Service</option><option>Not Sure</option></select>
     </label>
     </div>
-    <div class="q" id="view-l">How Many Viewpoints? <span class="hint">A viewpoint is one spot in the air that the drone shoots from. One is often enough for a compact site.</span></div>
-    <div class="chips" role="radiogroup" aria-labelledby="view-l">
-      <label class="chip radio"><input type="radio" name="n3Views" value="One"><span>One</span></label>
-      <label class="chip radio"><input type="radio" name="n3Views" value="Two or Three"><span>Two or Three</span></label>
-      <label class="chip radio"><input type="radio" name="n3Views" value="Four or More"><span>Four or More</span></label>
-      <label class="chip radio"><input type="radio" name="n3Views" value="Not Sure"><span>Not Sure, Recommend It</span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend><span class="n">3</span>Size and Schedule</legend>
+    <div class="q" id="view-l">What Size Fits? <span class="draft" id="draftTag" hidden>Draft Prices</span><span class="hint">A viewpoint is one spot in the air that the drone shoots from. Labels are names placed in the view.</span></div>
+    <div class="opts" role="radiogroup" aria-labelledby="view-l">
+      <label class="opt radio"><input type="radio" name="n3Views" value="One Viewpoint"><span><b>One Viewpoint <i class="pr" data-size="One Viewpoint"></i></b><small>A single building, a compact site, or a listing. Up to 10 labels.</small></span></label>
+      <label class="opt radio"><input type="radio" name="n3Views" value="Three Viewpoints"><span><b>Three Viewpoints <i class="pr" data-size="Three Viewpoints"></i></b><small>A larger site with more than one side. Up to 30 labels.</small></span></label>
+      <label class="opt radio"><input type="radio" name="n3Views" value="Six Viewpoints"><span><b>Six Viewpoints <i class="pr" data-size="Six Viewpoints"></i></b><small>A full walk around a venue, resort, or large tract. Up to 50 labels.</small></span></label>
+      <label class="opt radio"><input type="radio" name="n3Views" value="Large Campus"><span><b>Large Campus <i class="pr" data-size="Large Campus"></i></b><small>Up to 15 viewpoints across many buildings or areas. Labels are set in the quote.</small></span></label>
+      <label class="opt radio"><input type="radio" name="n3Views" value="More Than 15"><span><b>More Than 15</b><small>More viewpoints than Large Campus. Quoted for the site.</small></span></label>
+      <label class="opt radio"><input type="radio" name="n3Views" value="Not Sure"><span><b>Not Sure, Recommend It</b><small>We'll look at the site and suggest a size.</small></span></label>
     </div>
     <div class="q" id="oft-l">How Often Should It Be Flown?</div>
     <div class="chips" role="radiogroup" aria-labelledby="oft-l">
@@ -301,17 +323,10 @@
   </fieldset>
 
   <fieldset>
-    <legend><span class="n">3</span>Labels and Branding</legend>
+    <legend><span class="n">4</span>Labels, Branding, and Extras</legend>
     <label class="f"><span>What Should People See?</span>
       <textarea name="n3Notice" maxlength="2000" placeholder="e.g. main entrance, the lots for sale, the north side of the building on every visit"></textarea>
     </label>
-    <div class="q" id="lab-l">About How Many Labels? <span class="hint">Names placed in a 360 view. Skip this for photos only.</span></div>
-    <div class="chips" role="radiogroup" aria-labelledby="lab-l">
-      <label class="chip radio"><input type="radio" name="n3Labels" value="Under 10"><span>Under 10</span></label>
-      <label class="chip radio"><input type="radio" name="n3Labels" value="10 to 30"><span>10 to 30</span></label>
-      <label class="chip radio"><input type="radio" name="n3Labels" value="More Than 30"><span>More Than 30</span></label>
-      <label class="chip radio"><input type="radio" name="n3Labels" value="Not Sure"><span>Not Sure</span></label>
-    </div>
     <div class="q" id="open-l">What Should the Labels Open? <span class="hint">Skip this if names alone are enough.</span></div>
     <div class="chips" role="group" aria-labelledby="open-l">
       <label class="chip"><input type="checkbox" name="n3Media" value="Photos"><span>Photos</span></label>
@@ -332,12 +347,9 @@
       <label class="chip radio"><input type="radio" name="n3Access" value="Only People With a Password"><span>Only People With a Password</span></label>
       <label class="chip radio"><input type="radio" name="n3Access" value="Not Sure"><span>Not Sure</span></label>
     </div>
-  </fieldset>
-
-  <fieldset>
-    <legend><span class="n">4</span>Extras</legend>
-    <p class="sub">Mark anything you'd like to hear more about. Some are still being finished, and the quote says which ones are ready for your site.</p>
-    <div class="opts" role="group" aria-label="Extras">
+    <div class="q" id="ext-l">Any Extras? <span class="hint">Mark anything you'd like to hear more about. Each one is quoted separately. Some are still being finished, and the quote says which ones are ready for your site.</span></div>
+    <div class="opts" role="group" aria-labelledby="ext-l">
+      <label class="opt"><input type="checkbox" name="n3Extras" value="More Labels"><span><b>More Labels</b><small>More names in the view than your size includes.</small></span></label>
       <label class="opt"><input type="checkbox" name="n3Extras" value="Narrated Stops"><span><b>Narrated Stops</b><small>A guided route with a short spoken introduction at each stop.</small></span></label>
       <label class="opt"><input type="checkbox" name="n3Extras" value="Contact Buttons"><span><b>Contact Buttons</b><small>Call, text, or email from inside a 360 tour.</small></span></label>
       <label class="opt"><input type="checkbox" name="n3Extras" value="High-Resolution Stills"><span><b>High-Resolution Stills</b><small>Angles from a 360 view saved as images for print.</small></span></label>
@@ -377,10 +389,19 @@
     </div>
   </fieldset>
 
+  <input type="hidden" name="n3Shown" id="n3Shown">
+  <div class="est" id="est" aria-live="polite" hidden>
+    <div class="est-h">Your Estimate <span class="draft" hidden>Draft Prices</span></div>
+    <div id="estLines"></div>
+    <div class="est-t"><span id="estLabel">Estimated Total</span><b id="estTotal">&mdash;</b></div>
+    <p class="est-n">An estimate, not a final price. The written quote confirms the price for your site before anything is scheduled.</p>
+  </div>
+  <button type="button" class="estbar" id="estBar" hidden><span id="barWhat"></span><b id="barTotal"></b></button>
+
   <p class="error" id="err" role="alert" hidden></p>
   <div class="submit">
     <button type="submit" class="btn primary" id="send">Request a Quote</button>
-    <p>Free, no obligation. We reply within one business day.</p>
+    <p>The quote is free, with no obligation. We reply within one business day.</p>
   </div>
 </form>
 
@@ -417,7 +438,7 @@
     land: 'Land or Rural Listing', builders: 'Construction Progress', venues: 'Venue, Resort, or Golf', campus: 'Hospital, School, or Campus',
     plants: 'Plant, Quarry, or Yard', cities: 'City or Economic Development', meetings: 'Public Meeting or Proposal'
   };
-  var VIEWS = { one: 'One', three: 'Two or Three', six: 'Four or More' };
+  var VIEWS = { one: 'One Viewpoint', three: 'Three Viewpoints', six: 'Six Viewpoints' };
   function mark(name, value) {
     [].forEach.call(quote.querySelectorAll('input[name=' + name + ']'), function (el) { if (el.value === value) el.checked = true; });
   }
@@ -516,6 +537,36 @@
       .then(function () { btn.disabled = false; btn.textContent = 'Request a Quote'; });
   });
 })();
+</script>
+<script type="module">
+// The prices and the running estimate. If this file can't load, the form still works, without prices.
+import { PRICING, showsPrices, estimate, inWords, priceOf, totalOf } from '/quote/novak360/pricing.js?v=20270102';
+if (showsPrices(location.hostname)) {
+  const $ = (id) => document.getElementById(id), form = $('quote'), est = $('est'), bar = $('estBar');
+  const one = (n) => (form.querySelector(`input[name=${n}]:checked`) || {}).value || '', many = (n) => [...form.querySelectorAll(`input[name=${n}]:checked`)].map((x) => x.value);
+  for (const s of PRICING.sizes) form.querySelector(`.pr[data-size="${s.name}"]`).textContent = priceOf(s);
+  if (PRICING.prices === 'draft') document.querySelectorAll('.draft').forEach((x) => { x.hidden = false; });
+  const row = (a, b) => { const d = document.createElement('div'), s = document.createElement('span'), e = document.createElement('em'); d.className = 'est-l'; s.textContent = a; e.textContent = b; d.append(s, e); return d; };
+  let seen = false, words = '';
+  const showBar = () => { bar.hidden = seen || !words; };
+  const update = () => {
+    const e = estimate({ size: one('n3Views'), often: one('n3Often'), part: form.elements.n3With.value, needs: many('n3Need'), extras: many('n3Extras') });
+    words = inWords(e);
+    $('estLines').replaceChildren(...(e.says ? [row(e.says, '')] : []), ...e.lines.map((l) => row(...l)), ...e.apart.map((x) => row(x, 'Quoted Separately')));
+    $('estLabel').textContent = e.per ? `Estimated Total ${e.per}` : 'Estimated Total';
+    $('estTotal').textContent = totalOf(e) || '\u2014';
+    $('barWhat').textContent = `${one('n3Views')}${e.per ? `, ${e.per}` : ''}`;
+    $('barTotal').textContent = e.total === null ? '' : `${totalOf(e)}${PRICING.prices === 'draft' ? ' Draft' : ''}`;
+    $('n3Shown').value = words;
+    showBar();
+  };
+  est.hidden = false;
+  form.addEventListener('change', update);
+  addEventListener('pageshow', update);
+  update();
+  new IntersectionObserver((x) => { seen = x[x.length - 1].isIntersecting || x[x.length - 1].boundingClientRect.top < 0; showBar(); }, { threshold: 0.3 }).observe(est);
+  bar.addEventListener('click', () => est.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+}
 </script>
 </body>
 </html>

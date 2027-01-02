@@ -9,6 +9,7 @@
 //   TURNSTILE_SECRET                         (secret, optional — enables Cloudflare Turnstile check)
 
 import { newQuoteLink, quotePagePath, PUBLIC_JOB } from '../_lib/quote-page.js';
+import { estimate as n360Estimate, inWords as n360Words, showsPrices as n360Shows } from '../../quote/novak360/pricing.js';   // the one place the Novak360 form's prices are kept
 
 const LIST_NAME = 'Quote Requests';
 const QUOTE_FOLDER = '01 - Clients & Projects/02 - Prospects & Quotes';
@@ -643,14 +644,13 @@ export const N360 = {
     'Venue, Resort, or Golf', 'Hospital, School, or Campus', 'Plant, Quarry, or Yard', 'City or Economic Development', 'Public Meeting or Proposal', 'Something Else'],
   n3Need: ['Interactive 360 Tour', 'Progress Photos From Fixed Spots', 'Something Else', 'Not Sure'],
   n3With: ['On Its Own', 'With Construction Progress', 'With a Land Intelligence Package', 'With a Real Estate Listing', 'With Another Service', 'Not Sure'],
-  n3Views: ['One', 'Two or Three', 'Four or More', 'Not Sure'],
+  n3Views: ['One Viewpoint', 'Three Viewpoints', 'Six Viewpoints', 'Large Campus', 'More Than 15', 'Not Sure'],
   n3Often: ['One Time', 'One Time, With an Update Later', 'On a Schedule', 'Not Sure'],
   n3Schedule: ['Weekly', 'Monthly', 'Quarterly', 'By Construction Phase', 'Something Else'],
-  n3Labels: ['Under 10', '10 to 30', 'More Than 30', 'Not Sure'],
   n3Media: ['Photos', 'Video', 'Floor or Site Plans', 'PDFs', 'Web Pages'],
   n3Brand: ['Our Logo and Colors', 'White Label', 'Not Sure'],
   n3Access: ['Anyone With the Link', 'Only People With a Password', 'Not Sure'],
-  n3Extras: ['Narrated Stops', 'Contact Buttons', 'High-Resolution Stills', 'Date Comparison', 'Before and After', 'Future Floor Views'],
+  n3Extras: ['More Labels', 'Narrated Stops', 'Contact Buttons', 'High-Resolution Stills', 'Date Comparison', 'Before and After', 'Future Floor Views'],
 };
 // Which button they pressed, in words (the source tag itself goes in the list's Source column).
 const N360_FROM = {
@@ -661,6 +661,17 @@ const N360_FROM = {
   'novak360-venues': 'Novak360 page, Venues, Resorts & Golf', 'novak360-campus': 'Novak360 page, Hospitals, Schools & Campuses', 'novak360-plants': 'Novak360 page, Plants, Quarries & Yards',
   'novak360-cities': 'Novak360 page, Cities & Economic Development', 'novak360-meetings': 'Novak360 page, Public Meetings & Proposals',
 };
+// The estimate is worked out again here from their answers, never taken from the page. If the page showed something else (an
+// old tab after a price change), both numbers are kept.
+export function novak360EstimateLines(fd, shown) {
+  const one = (k) => oneOf(str(fd, k, 80), N360[k]), many = (k) => N360[k].filter((v) => fd.getAll(k).map(String).includes(v));
+  const e = n360Estimate({ size: one('n3Views'), often: one('n3Often'), part: one('n3With'), needs: many('n3Need'), extras: many('n3Extras') });
+  const now = n360Words(e), saw = str(fd, 'n3Shown', 40);
+  return [
+    [shown ? 'Estimate they saw' : 'Estimate (not shown to them)', !shown ? now : saw === now ? now : `${/^(From )?\$[\d,]+( per visit)?$/.test(saw) ? saw : 'None'}; today's prices give ${now || 'none'}`],
+    ['Quoted separately', now ? e.apart.join('; ') : ''],
+  ].filter(([, v]) => v);
+}
 export function novak360Lines(fd) {
   const one = (k) => oneOf(str(fd, k, 80), N360[k]);
   const many = (k) => N360[k].filter((v) => fd.getAll(k).map(String).includes(v)).join('; ');
@@ -668,11 +679,10 @@ export function novak360Lines(fd) {
   return [
     ['Use', many('n3Use')],
     ['Needs', many('n3Need')],
-    ['Viewpoints', one('n3Views')],
+    ['Size', one('n3Views')],
     ['How often', often + (often === 'On a Schedule' && one('n3Schedule') ? `: ${one('n3Schedule')}` : '')],
     ['Part of other work', one('n3With')],
     ['Should show', str(fd, 'n3Notice', 2000)],
-    ['Labels', one('n3Labels')],
     ['Labels open', many('n3Media')],
     ['Branding', one('n3Brand')],
     ['Who can open it', one('n3Access')],
@@ -686,7 +696,8 @@ async function createNovak360(env, fd, request) {
   if (!EMAIL_OK.test(lead.email)) throw new UserError('Please add a valid email.');
   if (lead.phone && lead.phone.replace(/\D/g, '').length < 10) throw new UserError('Please add a full phone number, or leave it blank.');
   const files = collectFiles(fd);
-  const lines = novak360Lines(fd);
+  const host = new URL(request.url).hostname;
+  const lines = [...novak360EstimateLines(fd, n360Shows(host)), ...novak360Lines(fd)];
   const siteSize = oneOf(str(fd, 'siteSize'), CHOICES.SiteSize);
   const timing = oneOf(str(fd, 'timing'), CHOICES.Timing);
   const day = str(fd, 'targetDate', 10);
@@ -698,7 +709,6 @@ async function createNovak360(env, fd, request) {
     ...lines, ['Timing', targetDate ? `By ${new Date(`${targetDate}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' })}` : timing], ['Anything else', notes], ['Files', fileNote], ['Came from', N360_FROM[source] || source],
   ].filter(([, v]) => v);
   const names = files.map((f) => f.name).join(', ');
-  const host = new URL(request.url).hostname;
   if (host !== 'novakgs.com' && host !== 'www.novakgs.com') return { ok: true, preview: true, lines: rows('', names) };
 
   const county = await deriveCounty(lead.siteLocation);
