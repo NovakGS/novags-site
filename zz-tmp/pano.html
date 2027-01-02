@@ -1,4 +1,0 @@
-<!doctype html><meta charset=utf-8><title>tmp</title><style>html,body{margin:0;height:100%;background:#000}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style><body><script>
-var q=new URLSearchParams(location.search),BASE='/samples/land-intel-listing/',id=q.get('id');
-fetch(BASE+'panoramas/view.json').then(r=>r.json()).then(J=>{var f=document.createElement('iframe');f.srcdoc=J.html.replace('<head>',()=>'<head><base href="'+new URL(BASE+'panoramas/',location.href).href+'">').replace('<!--pano-->',()=>'<script>window.PANO='+JSON.stringify({embed:1,open:id})+';<\/script>');document.body.appendChild(f);}).catch(e=>{document.body.textContent='fail '+e});
-</script>

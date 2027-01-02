@@ -637,7 +637,7 @@
         { k: 'parcels', h: 'Parcels &amp; Soils', x: 'Tax parcel lines and numbers, soil map units, and the public land next door, all on the drone imagery.' },
         { k: '3d', src: d3src, h: '3D Interactive Map', x: 'A true-to-scale 3D model of the whole property that buyers can fly around and measure, with canopy height, 3D flight routes, and photo points at drone height.' },
         // its picture is a view from the public sample listing, the same one on every portal (Gregg, Jan 1: its own card)
-        { k: 'novak360', src: HUB_BASE + 'showcase/novak360.webp?v=20270101', alt: 'A Novak360 view from above the property, with the property lines and labeled viewpoints', h: 'Novak360&trade;', x: 'Buyers look in every direction from above the property, with the property lines and labels in the view, and move from one viewpoint to the next.' }
+        { k: 'novak360', src: HUB_BASE + 'showcase/novak360.webp?v=20270101b', alt: 'A Novak360 view from above the property, with the property lines and labeled viewpoints', h: 'Novak360&trade;', x: 'Buyers look in every direction from above the property, with the property lines and labels in the view, and move from one viewpoint to the next.' }
       ];
       var show = document.createElement('section');
       show.className = 'oh-show'; show.setAttribute('aria-label', 'The interactive map, feature by feature');
