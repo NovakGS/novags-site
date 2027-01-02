@@ -1,2 +1,2 @@
-import { send } from './lib.mjs';
-for (const [n, u] of [['s', 'https://novakgs.com/samples/land-intel-listing/'], ['y', 'https://novakgs.com/listings/EXIT/town-of-york-23ac/']]) { send(n + '.html.txt', Buffer.from(await (await fetch(u)).text())); send(n + '-layers.txt', Buffer.from(await (await fetch(u + 'js/layers.js')).text())); send(n + '-lj.txt', Buffer.from((await (await fetch(u + 'layers.json')).text()).slice(0, 3000))); }
+import { open } from './lib.mjs'; import { go } from './run.mjs';
+const b = await open(); for (const k of ['s', 'y']) await Promise.all([[360, 640], [390, 844], [430, 932], [844, 390]].map(async a => { try { const r = await go(b, k, ...a); await r.c.close(); } catch (e) { console.log('CHECK fail', k, a, e.message.slice(0, 200)); } })); await b.close();
