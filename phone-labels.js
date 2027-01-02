@@ -159,6 +159,7 @@
   new MutationObserver(watch).observe(stack, { childList: true });
   new MutationObserver(function () { if (!touched) soon(); }).observe(stage, { childList: true });
   ['pointerdown', 'wheel'].forEach(function (t) { stage.addEventListener(t, function () { touched = true; }, { capture: true, passive: true }); });
+  var zr = d.getElementById('zreset'); if (zr) zr.addEventListener('click', function () { setTimeout(function () { touched = false; soon(); }, 350); });   // back to the whole property
   // the page places the map in steps as it opens: follow until someone touches it
   var at = ''; new MutationObserver(function () { if (!touched && at !== stack.style.transform) { at = stack.style.transform; soon(); } }).observe(stack, { attributes: true, attributeFilter: ['style'] });
   if (window.ResizeObserver) new ResizeObserver(function () { if (!touched) soon(); }).observe(wrap);   // the tab opens, or the phone turns
