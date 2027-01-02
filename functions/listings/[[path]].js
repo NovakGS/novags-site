@@ -20,7 +20,9 @@ const NOINDEX = 'noindex, nofollow, noarchive, nosnippet, noimageindex';
 // Every listing (Gregg, Dec 16, a rule for all listing sites): on a computer, Call and Text links for the realtor open a
 // QR code to scan with a phone (listing-fixes/contact-qr.js). Phones keep tap to call and tap to text.
 const QR_TAGS = '<script src="/listing-fixes/vendor/qrcode-generator-1.4.4.js"></script><script src="/listing-fixes/contact-qr.js?v=2"></script>';
-const addQr = (t) => t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${QR_TAGS}</body>`);
+// Every listing (Gregg, Jan 1 2027, "Fix the phone label"): on a phone, map labels move out from behind the map's buttons.
+const LABEL_TAG = '<script src="/listing-fixes/phone-labels.js?v=1"></script>';
+const addQr = (t) => t.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${QR_TAGS}${LABEL_TAG}</body>`);
 
 function plain(status, text) {
   return new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': NOINDEX } });
