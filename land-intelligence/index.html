@@ -523,8 +523,16 @@
     </div>
     <script>
     (function(){var b=document.querySelector('.iv-play');if(!b)return;b.addEventListener('click',function(){var f=document.createElement('iframe');
-      f.src='https://www.youtube-nocookie.com/embed/'+b.dataset.yt+'?autoplay=1&rel=0';f.title='Land Intelligence Packages: A Quick Intro for Realtors and Landowners';
-      f.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;b.replaceWith(f);f.focus();});})();
+      f.src='https://www.youtube-nocookie.com/embed/'+b.dataset.yt+'?autoplay=1&rel=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);f.title='Land Intelligence Packages: A Quick Intro for Realtors and Landowners';
+      f.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;
+      // Captions are burned into the video, so YouTube's own are switched off once when it starts. Visitors can still turn them on with CC.
+      var H='https://www.youtube-nocookie.com',done=false;
+      function send(o){if(f.contentWindow)f.contentWindow.postMessage(JSON.stringify(o),H);}
+      function off(){send({event:'command',func:'unloadModule',args:['captions']});}
+      window.addEventListener('message',function(m){if(done||m.origin!==H||m.source!==f.contentWindow)return;var d;try{d=JSON.parse(m.data);}catch(e){return;}
+        if(d&&(d.event==='onStateChange'?d.info:d.info&&d.info.playerState)===1){done=true;off();setTimeout(off,600);setTimeout(off,1800);}});
+      f.addEventListener('load',function(){send({event:'listening',id:'iv',channel:'widget'});send({event:'command',func:'addEventListener',args:['onStateChange'],id:'iv',channel:'widget'});});
+      b.replaceWith(f);f.focus();});})();
     </script>
     <details class="cpo" id="company-portal">
       <style>
