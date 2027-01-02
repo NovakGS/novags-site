@@ -115,7 +115,8 @@
     });
     jobs = jobs.filter(function (j) { return j.r; });
     // arrows first: one behind a button slides along its own line toward the middle of the map, so it still points the right way
-    var ax = (box[0] + box[2]) / 2;
+    // the map's other words (Point, contour heights): kept clear where there's room, not at any cost
+    var words = touched ? [] : [].filter.call(stack.querySelectorAll('svg text'), function (t) { return !t.closest('svg.pw-near'); }).slice(0, 400).map(rect).filter(function (r) { return r[2] > r[0] && onScreen(r); });
     jobs.forEach(function (j) {
       j.to.forEach(function (o) {
         o.dx = o.dy = 0; if (o.still || (!hidden(o.c) && !out(o.c))) return;
@@ -139,6 +140,7 @@
         if (v >= cost) continue;
         var r = [x, y, x + w, y + h], g = grow(r, 2);
         if (hidden(r) || taken.some(function (t) { return over(g, t); })) continue;
+        v += 14 * words.filter(function (t) { return over(r, t); }).length; if (v >= cost) continue;
         best = r; cost = v;
       }
       if (!best || cost > 260) { taken.push(j.r); return; }

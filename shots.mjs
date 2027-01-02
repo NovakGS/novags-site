@@ -1,2 +1,8 @@
-import { open } from './lib.mjs'; import { go } from './run.mjs';
-const b = await open(); for (const k of ['s', 'y']) await Promise.all([[360, 640], [390, 844], [430, 932], [844, 390]].map(async a => { try { const r = await go(b, k, ...a); await r.c.close(); } catch (e) { console.log('CHECK fail', k, a, e.message.slice(0, 200)); } })); await b.close();
+import { open, send } from './lib.mjs'; import { go } from './run.mjs'; import { measure } from './measure.mjs';
+const b = await open(); const snap = async (p, n) => send(n + '.jpg', await p.screenshot({ type: 'jpeg', quality: 75 }));
+await Promise.all([['s', 390, 844], ['y', 390, 844], ['s', 360, 640], ['y', 412, 915]].map(async ([k, w, h]) => { try { const { p, c } = await go(b, k, w, h); const t = k + w;
+  const click = (re) => p.evaluate((re) => { const x = [...document.querySelectorAll('button')].find(x => new RegExp(re, 'i').test((x.getAttribute('aria-label') || '') + x.title) && x.getClientRects().length); x.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); x.click(); return !!x; }, re);
+  await click('^zoom in'); await click('^zoom in'); await p.waitForTimeout(1500); await snap(p, t + '-in');
+  for (const d of [1, 2]) { await p.evaluate(() => document.querySelector('label.pw-ly[data-ly=pland] input').click()); await p.waitForTimeout(700); }
+  await click('reset view'); await p.waitForTimeout(1500); await snap(p, t + '-reset'); const m = await p.evaluate(measure); console.log('CHECK', t, 'after zoom, layer off and on, reset:', m.out.filter(t => !/; 0% ;|; 0%/.test(t)).join(' || ') || 'clear');
+  await p.evaluate(() => document.querySelector('label.pw-ly[data-ly=wells] input').click()); await p.waitForTimeout(1200); await snap(p, t + '-wells'); const m2 = await p.evaluate(measure); console.log('CHECK', t, 'wells on:', m2.out.filter(t => !/; 0% ;|; 0%/.test(t)).join(' || ') || 'clear'); await c.close(); } catch (e) { console.log('CHECK fail', k, w, e.message.slice(0, 300)); } })); await b.close();
