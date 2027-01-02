@@ -1,10 +1,10 @@
 {
   "products": {
     "listing": {
-      "product": "8bab1a8bc72b531a",
+      "product": "ff16914fb81f871a",
       "sample": "",
       "how": "seen live",
-      "note": "Jan 2 2027, on this branch's preview in Chrome at phone sizes (360, 390 and 430 wide): the sample loads phone-labels.js itself, and no map label sits behind a button, on first view, after Reset View, and with Hunting Strategy, Soils or wells on. At 1440 wide nothing moves.",
+      "note": "Jan 2 2027, in Chrome at phone sizes (360 to 430 wide): the live sample with this script, and this branch's preview, show every map label clear of the buttons, on first view, after Reset View, and with Hunting Strategy, Soils or wells on. At 1440 wide nothing moves.",
       "date": "2027-01-02"
     },
     "portal": {
