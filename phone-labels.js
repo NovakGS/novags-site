@@ -67,9 +67,16 @@
     [].forEach.call(g.querySelectorAll('text'), function (t) { var q = t.getBBox(); if (!q.width) return; b = [Math.min(b[0], q.x), Math.min(b[1], q.y), Math.max(b[2], q.x + q.width), Math.max(b[3], q.y + q.height)]; });
     return b[0] === Infinity ? null : [b[0] * fit.k + fit.x, b[1] * fit.k + fit.y, b[2] * fit.k + fit.x, b[3] * fit.k + fit.y];
   }
+  function place(t, x, y) {   // a label keeps its size by scaling about its own point, so that point moves with it
+    t.setAttribute('x', x); t.setAttribute('y', y); if (t.style.transformOrigin) t.style.transformOrigin = x + 'px ' + y + 'px';
+  }
+  function moveText(t, x, y) {
+    var a = +t.getAttribute('x'), b = +t.getAttribute('y'); t.setAttribute('data-nvx', a + '|' + b); place(t, a + x / fit.k, b + y / fit.k);
+  }
   function reset(svg) {
     [].forEach.call(svg.querySelectorAll('[data-nvl]'), function (l) { l.remove(); });
     [].forEach.call(svg.querySelectorAll('[data-nvt]'), function (e) { var v = e.getAttribute('data-nvt'); if (v) e.setAttribute('transform', v); else e.removeAttribute('transform'); e.removeAttribute('data-nvt'); });
+    [].forEach.call(svg.querySelectorAll('[data-nvx]'), function (t) { var v = t.getAttribute('data-nvx').split('|'); t.removeAttribute('data-nvx'); place(t, v[0], v[1]); });
     [].forEach.call(svg.querySelectorAll('[data-nvh]'), function (e) { e.style.display = ''; e.removeAttribute('data-nvh'); });
   }
   function shift(e, x, y) {   // screen distance, kept in map units so it pans and zooms with the map
@@ -95,7 +102,8 @@
         if (!same) return;
         gs.forEach(function (g, i) { var o = dots[i * 2]; jobs.push({ el: g, to: [{ x: +o.getAttribute('cx'), y: +o.getAttribute('cy'), still: 1 }] }); });
       } else [].forEach.call(s.querySelectorAll('text'), function (t) {   // the boundary's own lengths: keep off them
-        var q = t.getBBox(), m = /rotate\(\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)/.exec(t.getAttribute('transform') || ''); if (!q.width) return;
+        var q = t.getBBox(), m = /rotate\(\s*([-\d.]+)[ ,]+([-\d.]+)[ ,]+([-\d.]+)/.exec(t.getAttribute('transform') || ''); if (!q.width) return;
+        var css = /rotate\(([-\d.]+)deg/.exec(t.style.transform), at = (t.style.transformOrigin || '').match(/-?[\d.]+/g); if (css && at) m = [0, css[1], at[0], at[1]];
         var a = m ? m[1] * Math.PI / 180 : 0, cx = q.x + q.width / 2, cy = q.y + q.height / 2, mx = m ? +m[2] : cx, my = m ? +m[3] : cy, c = Math.cos(a), n = Math.sin(a);
         var x = mx + (cx - mx) * c - (cy - my) * n, y = my + (cx - mx) * n + (cy - my) * c, w = (Math.abs(q.width * c) + Math.abs(q.height * n)) / 2, h = (Math.abs(q.width * n) + Math.abs(q.height * c)) / 2;
         taken.push([(x - w) * fit.k + fit.x, (y - h) * fit.k + fit.y, (x + w) * fit.k + fit.x, (y + h) * fit.k + fit.y]);
@@ -136,7 +144,7 @@
       if (!best || cost > 260) { taken.push(j.r); return; }
       taken.push(best);
       [].forEach.call(j.el.querySelectorAll('path,line'), function (l) { l.style.display = 'none'; l.setAttribute('data-nvh', '1'); });   // its old line
-      [].forEach.call(j.el.querySelectorAll('text'), function (t) { shift(t, best[0] - j.r[0], best[1] - j.r[1]); });
+      [].forEach.call(j.el.querySelectorAll('text'), function (t) { moveText(t, best[0] - j.r[0], best[1] - j.r[1]); });
       j.to.forEach(function (o) { line(j.el, [o.sx + o.dx, o.sy + o.dy], best, fit.k); });
     });
   }
