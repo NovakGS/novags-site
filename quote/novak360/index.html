@@ -200,7 +200,7 @@
   .est { border: 1.5px solid var(--orange); border-radius: 12px; padding: 14px 18px; scroll-margin-top: calc(var(--band-h, 140px) + 12px); }
   .est-h { font-weight: 700; margin-bottom: 4px; }
   .est-l { display: flex; justify-content: space-between; gap: 14px; padding: 4px 0; font-size: 15px; }
-  .est-l em { font-style: normal; font-weight: 600; text-align: right; flex: none; }
+  .est-l em { font-style: normal; font-weight: 600; text-align: right; }
   .est-t { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
   .est-t span { font-weight: 700; }
   .est-t b { font-size: 26px; line-height: 1.1; color: var(--orange-ink); }
@@ -539,7 +539,7 @@
 </script>
 <script type="module">
 // The prices and the running estimate. If this file can't load, the form still works, without prices.
-import { PRICING, estimate, inWords, priceOf, totalOf } from '/quote/novak360/pricing.js?v=20270102b';
+import { PRICING, estimate, inWords, priceOf, totalOf } from '/quote/novak360/pricing.js?v=20270102c';
 if (PRICING.show) {
   const $ = (id) => document.getElementById(id), form = $('quote'), est = $('est'), bar = $('estBar');
   const one = (n) => (form.querySelector(`input[name=${n}]:checked`) || {}).value || '', many = (n) => [...form.querySelectorAll(`input[name=${n}]:checked`)].map((x) => x.value);

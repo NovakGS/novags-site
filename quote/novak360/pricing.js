@@ -47,7 +47,7 @@ export function estimate(a) {
     total -= off;
     lines.push([`Scheduled Visits, ${PRICING.scheduledPercentOff}% Off`, `\u2212${usd(off)}`]);
   }
-  lines.push([`Hosting${PRICING.hostingPerYear ? `, Then ${usd(PRICING.hostingPerYear)} a Year` : ''}`, 'First Year Included']);
+  lines.push(['Hosting', `First Year Included${PRICING.hostingPerYear ? `, Then ${usd(PRICING.hostingPerYear)} a Year` : ''}`]);
   return { lines, total, from: !!s.from, per: repeat ? 'Per Visit' : '', says: '', apart };
 }
 // The total ("From $2,495"), and the estimate in a few words ("$556 per visit").
