@@ -9,7 +9,7 @@
 //   TURNSTILE_SECRET                         (secret, optional — enables Cloudflare Turnstile check)
 
 import { newQuoteLink, quotePagePath, PUBLIC_JOB } from '../_lib/quote-page.js';
-import { estimate as n360Estimate, inWords as n360Words, showsPrices as n360Shows } from '../../quote/novak360/pricing.js';   // the one place the Novak360 form's prices are kept
+import { estimate as n360Estimate, inWords as n360Words, PRICING as N360_PRICING } from '../../quote/novak360/pricing.js';   // the one place the Novak360 form's prices are kept
 
 const LIST_NAME = 'Quote Requests';
 const QUOTE_FOLDER = '01 - Clients & Projects/02 - Prospects & Quotes';
@@ -696,8 +696,7 @@ async function createNovak360(env, fd, request) {
   if (!EMAIL_OK.test(lead.email)) throw new UserError('Please add a valid email.');
   if (lead.phone && lead.phone.replace(/\D/g, '').length < 10) throw new UserError('Please add a full phone number, or leave it blank.');
   const files = collectFiles(fd);
-  const host = new URL(request.url).hostname;
-  const lines = [...novak360EstimateLines(fd, n360Shows(host)), ...novak360Lines(fd)];
+  const lines = [...novak360EstimateLines(fd, N360_PRICING.show), ...novak360Lines(fd)];
   const siteSize = oneOf(str(fd, 'siteSize'), CHOICES.SiteSize);
   const timing = oneOf(str(fd, 'timing'), CHOICES.Timing);
   const day = str(fd, 'targetDate', 10);
@@ -709,6 +708,7 @@ async function createNovak360(env, fd, request) {
     ...lines, ['Timing', targetDate ? `By ${new Date(`${targetDate}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' })}` : timing], ['Anything else', notes], ['Files', fileNote], ['Came from', N360_FROM[source] || source],
   ].filter(([, v]) => v);
   const names = files.map((f) => f.name).join(', ');
+  const host = new URL(request.url).hostname;
   if (host !== 'novakgs.com' && host !== 'www.novakgs.com') return { ok: true, preview: true, lines: rows('', names) };
 
   const county = await deriveCounty(lead.siteLocation);

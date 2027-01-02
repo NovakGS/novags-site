@@ -197,7 +197,6 @@
   .opt.radio > span::before { border-radius: 50%; }
   .opt b { display: flex; justify-content: space-between; gap: 10px; }
   .pr { font-style: normal; white-space: nowrap; font-weight: 700; color: var(--orange-ink); }
-  .draft { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: #ffd23e; color: #221a00; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; vertical-align: 1px; }
   .est { border: 1.5px solid var(--orange); border-radius: 12px; padding: 14px 18px; scroll-margin-top: calc(var(--band-h, 140px) + 12px); }
   .est-h { font-weight: 700; margin-bottom: 4px; }
   .est-l { display: flex; justify-content: space-between; gap: 14px; padding: 4px 0; font-size: 15px; }
@@ -301,7 +300,7 @@
 
   <fieldset>
     <legend><span class="n">3</span>Size and Schedule</legend>
-    <div class="q" id="view-l">What Size Fits? <span class="draft" id="draftTag" hidden>Draft Prices</span><span class="hint">A viewpoint is one spot in the air that the drone shoots from. Labels are names placed in the view.</span></div>
+    <div class="q" id="view-l">What Size Fits? <span class="hint">A viewpoint is one spot in the air that the drone shoots from. Labels are names placed in the view.</span></div>
     <div class="opts" role="radiogroup" aria-labelledby="view-l">
       <label class="opt radio"><input type="radio" name="n3Views" value="One Viewpoint"><span><b>One Viewpoint <i class="pr" data-size="One Viewpoint"></i></b><small>A single building, a compact site, or a listing. Up to 10 labels.</small></span></label>
       <label class="opt radio"><input type="radio" name="n3Views" value="Three Viewpoints"><span><b>Three Viewpoints <i class="pr" data-size="Three Viewpoints"></i></b><small>A larger site with more than one side. Up to 30 labels.</small></span></label>
@@ -391,7 +390,7 @@
 
   <input type="hidden" name="n3Shown" id="n3Shown">
   <div class="est" id="est" aria-live="polite" hidden>
-    <div class="est-h">Your Estimate <span class="draft" hidden>Draft Prices</span></div>
+    <div class="est-h">Your Estimate</div>
     <div id="estLines"></div>
     <div class="est-t"><span id="estLabel">Estimated Total</span><b id="estTotal">&mdash;</b></div>
     <p class="est-n">An estimate, not a final price. The written quote confirms the price for your site before anything is scheduled.</p>
@@ -540,12 +539,11 @@
 </script>
 <script type="module">
 // The prices and the running estimate. If this file can't load, the form still works, without prices.
-import { PRICING, showsPrices, estimate, inWords, priceOf, totalOf } from '/quote/novak360/pricing.js?v=20270102';
-if (showsPrices(location.hostname)) {
+import { PRICING, estimate, inWords, priceOf, totalOf } from '/quote/novak360/pricing.js?v=20270102b';
+if (PRICING.show) {
   const $ = (id) => document.getElementById(id), form = $('quote'), est = $('est'), bar = $('estBar');
   const one = (n) => (form.querySelector(`input[name=${n}]:checked`) || {}).value || '', many = (n) => [...form.querySelectorAll(`input[name=${n}]:checked`)].map((x) => x.value);
   for (const s of PRICING.sizes) form.querySelector(`.pr[data-size="${s.name}"]`).textContent = priceOf(s);
-  if (PRICING.prices === 'draft') document.querySelectorAll('.draft').forEach((x) => { x.hidden = false; });
   const row = (a, b) => { const d = document.createElement('div'), s = document.createElement('span'), e = document.createElement('em'); d.className = 'est-l'; s.textContent = a; e.textContent = b; d.append(s, e); return d; };
   let seen = false, words = '';
   const showBar = () => { bar.hidden = seen || !words; };
@@ -556,7 +554,7 @@ if (showsPrices(location.hostname)) {
     $('estLabel').textContent = e.per ? `Estimated Total ${e.per}` : 'Estimated Total';
     $('estTotal').textContent = totalOf(e) || '\u2014';
     $('barWhat').textContent = `${one('n3Views')}${e.per ? `, ${e.per}` : ''}`;
-    $('barTotal').textContent = e.total === null ? '' : `${totalOf(e)}${PRICING.prices === 'draft' ? ' Draft' : ''}`;
+    $('barTotal').textContent = totalOf(e);
     $('n3Shown').value = words;
     showBar();
   };
