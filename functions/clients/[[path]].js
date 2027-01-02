@@ -1269,7 +1269,7 @@ async function adminRoute(request, env, bucket, rest) {
 // ---------------------------------------------------------------------------------------------- main
 // version of the files in client-order/ that portal and client pages load (see the page rewriter below); bump it with
 // any change to them
-const CLIENT_ORDER_V = '20270101a';
+const CLIENT_ORDER_V = '20270102a';
 const ADMIN_BAR = (job) => `<style>body:has(#app){display:flex;flex-direction:column}body:has(#app) #app{flex:1;min-height:0;height:auto!important}
 .nv-admin{flex:none;display:flex;align-items:center;gap:12px;padding:6px 14px;background:#0a0d12;color:#e6eaee;font:13px Roboto,Arial,sans-serif;border-bottom:2px solid #e8711a}
 .nv-admin a{color:#e6eaee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 12px}.nv-admin a:hover{color:#e8711a;border-color:#e8711a}

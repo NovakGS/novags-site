@@ -309,8 +309,17 @@
       imgs.forEach(function (im, i) { if (pick[i]) { im.src = u(pick[i]); im.removeAttribute('srcset'); im.alt = 'Aerial photo of Sample Listing'; } });
     }).catch(function () {});
   }
+  // Pricing tab, right pane: no 3D Interactive Map card above the packages (Gregg, Jan 1). Its price, its add-on box and the
+  // What You Get card stay. The stored portal pages still hold the card, so it comes off here.
+  function no3dCard() {
+    if (!PW_PORTAL) return;
+    document.querySelectorAll('.pstage:not(.psample) .fly').forEach(function (c) {
+      var h = c.querySelector('h3'); if (h && /^\s*3D Interactive (Parcel )?Map\s*$/i.test(h.textContent)) c.remove();
+    });
+  }
+  no3dCard();
   pwCards();
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pwCards);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { no3dCard(); pwCards(); });
 
   function features(name) {
     var card = null;
