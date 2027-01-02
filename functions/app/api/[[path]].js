@@ -30,7 +30,7 @@ const APP_COOKIE = 'nv_app', APP_PENDING = 'nv_app_p';
 const NOVAK_TEL = '+16088200224';
 const portalName = (job) => Object.keys(PORTALS).find((n) => PORTALS[n] === job) || '';
 const portalBase = (job) => (portalName(job) ? `${PORTAL_ROOT}${portalName(job)}/` : `/clients/${job}/`);
-const JOBS = Object.keys(AGENT_PORTALS);
+const jobs = () => Object.keys(AGENT_PORTALS);   // read each time: a portal can be added while the site runs
 // test copy only: sample numbers that sign in as test agents of the UCHP portal (kept in pa_test_agents, never pa_agents)
 const SAMPLES = {
   '+16085550101': { job: 'hamele-26-244', name: 'Test Agency Admin', first: 'Test', role: 'admin', label: 'Agency Admin' },
@@ -48,7 +48,7 @@ const dec = (v) => { try { return JSON.parse(decodeURIComponent(escape(atob(v)))
 
 // the agent's rows (one per portal)
 async function rowsFor(d, mode, phone) {
-  const q = JOBS.map(() => '?').join(',');
+  const JOBS = jobs(), q = JOBS.map(() => '?').join(',');
   const r = await d.prepare(`SELECT * FROM ${mode.P}agents WHERE phone = ? AND portal IN (${q}) ORDER BY id`).bind(phone, ...JOBS).all();
   return r.results || [];
 }

@@ -30,6 +30,7 @@ import BASE_PRICES from './portal_pricing.json';
 import N360 from '../../client-order/novak360-price.json';   // the one place the Novak360 add-on's price is kept
 import { PORTAL_PROJECTS, cardRequest, isSowCard, sowPdfKey } from './agents.js';
 import { PORTAL_BY_JOB } from './company-portals.js';
+import { portalMade, PORTAL_DISCOUNT } from './site-portals.js';
 import { sendReviewEmail, reviewEmailNote } from './sow-email.js';
 import { signwellOn, signState, syncSigned } from './signwell.js';
 import { STAGES, stageKey, readStage, quoteStatus, stageOf, stageDate } from './stages.js';
@@ -179,7 +180,8 @@ function timingCard(o, rec = {}, job = '') {
 }
 function reviewPage(job, ref, rec, review, card, env = {}, sign = null, set = null) {
   const o = rec.order, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
-  const discount = PRICES.agreed_discounts.find((x) => x.source === `client:${job}` && today <= x.through) || null;
+  const discount = PRICES.agreed_discounts.find((x) => x.source === `client:${job}` && today <= x.through)
+    || (portalMade(job) ? PORTAL_DISCOUNT : null);   // a portal made with the New Company Portal button: the company portal discount
   const { agreed_discounts, _source, ...prices } = PRICES;
   const data = { order: o, review: review ? review.review : null, prices, discount, quoteNo: number(rec), saveUrl: reviewPath(job, ref) + 'save', pdfUrl: reviewPath(job, ref) + 'pdf',
     portal: PORTAL_BY_JOB[job] ? `${PORTAL_BY_JOB[job].admin}’s company` : '', quotePage: job === PUBLIC_JOB };
