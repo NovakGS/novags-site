@@ -569,7 +569,8 @@
         '.oh-show-h a.dv-b{flex:none;text-decoration:none}' +
         '.oh-shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}' +
         '.oh-shot{margin:0;display:flex;flex-direction:column;background:var(--panel-solid,#fff);border:1px solid var(--edge,#e3e6ea);border-radius:12px;overflow:hidden}' +
-        '.oh-shot.oh-wide,.oh-shot.oh-wide~.oh-shot:last-child:nth-child(even){grid-column:1 / -1}' +
+        // two full-width cards come first here (Map Layers and Google Earth), so a last card left on its own is an odd one
+        '.oh-shot.oh-wide,.oh-shot.oh-wide~.oh-shot:last-child:nth-child(odd){grid-column:1 / -1}' +
         '.oh-shot>img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 50%;background:#1a1f26}' +
         '.oh-shot .oh-msw{border-bottom:1px solid var(--edge,#e3e6ea)}' +
         '.oh-shot figcaption{padding:11px 14px 13px;font-size:13.5px;line-height:1.5;color:var(--muted)}' +
@@ -614,8 +615,8 @@
         { k: 'water', h: 'Water, Drainage &amp; Contours', x: 'Mapped streams and the paths rain takes across the ground, with 2 ft elevation contours.' },
         { k: 'parcels', h: 'Parcels &amp; Soils', x: 'Tax parcel lines and soil map units, all on the drone imagery.' },
         { k: '3d', src: d3src, h: '3D Interactive Map', x: 'A true-to-scale 3D model of the whole property that buyers can fly around and measure, with canopy height, 3D flight routes, and photo points at drone height.' },
-        // shows once its picture is there: client-order/showcase/novak360.webp, from the first delivered listing with Novak360
-        { k: 'novak360', h: 'Novak360&trade;', x: 'Buyers look in every direction from above the property, with the property lines and labels in the view, and move from one viewpoint to the next.' }
+        // its picture is a view from the public sample listing, the same one on every portal (Gregg, Jan 1: its own card)
+        { k: 'novak360', src: IMG_BASE + 'showcase/novak360.webp?v=20270101b', alt: 'A Novak360 view from above the property, with the property lines and labeled viewpoints', h: 'Novak360&trade;', x: 'Buyers look in every direction from above the property, with the property lines and labels in the view, and move from one viewpoint to the next.' }
       ];
       var show = document.createElement('section');
       show.className = 'oh-show'; show.setAttribute('aria-label', 'The interactive map, feature by feature');
