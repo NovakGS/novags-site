@@ -11,7 +11,7 @@
   var stack = d.getElementById('stack'), wrap = stack && (stack.closest('.mapwrap') || stack.parentNode), stage = wrap && (wrap.closest('.stage') || wrap);
   if (!stack || !window.MutationObserver) return;
   window.__nvLabels = 1;
-  var NS = 'http://www.w3.org/2000/svg', PAD = 4, fit = null, inv0 = 0, touched = false, timer = 0, seen = [];
+  var NS = 'http://www.w3.org/2000/svg', PAD = 4, fit = null, touched = false, timer = 0, seen = [];
 
   function rect(e) { var r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }
   function over(a, b) { return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; }
@@ -82,8 +82,7 @@
     if (!stack.getClientRects().length) return;
     var svgs = [].slice.call(stack.querySelectorAll('svg.pw-near.on')), vb = svgs[0] && svgs[0].viewBox.baseVal; if (!vb || !vb.width) return;
     var sr = rect(stack), k = (sr[2] - sr[0]) / vb.width, box = rect(wrap);
-    var inv = parseFloat(getComputedStyle(stack).getPropertyValue('--inv')) || 1; if (!touched && !inv0) inv0 = inv;
-    if (!touched && Math.abs(inv - inv0) < .02) fit = { k: k, x: sr[0], y: sr[1] };   // the view the map opens with
+    if (!touched) fit = { k: k, x: sr[0], y: sr[1], w: box[2] - box[0] };   // the view the map opens with
     if (!fit) return;
     var same = Math.abs(k - fit.k) < fit.k * .02, ctl = controls(box).map(function (r) { return grow(r, PAD); }), jobs = [], taken = [];
     var hidden = function (r) { return ctl.some(function (c) { return over(r, c); }); }, out = function (r) { return r[0] < box[0] + 4 || r[2] > box[2] - 4 || r[1] < box[1] + 4 || r[3] > box[3] - 4; };
@@ -150,6 +149,8 @@
   new MutationObserver(watch).observe(stack, { childList: true });
   new MutationObserver(function () { if (!touched) soon(); }).observe(stage, { childList: true });
   ['pointerdown', 'wheel'].forEach(function (t) { stage.addEventListener(t, function () { touched = true; }, { capture: true, passive: true }); });
-  if (window.ResizeObserver) new ResizeObserver(function () { touched = false; soon(); }).observe(wrap);   // the tab opens, or the phone turns
+  // the page places the map in steps as it opens: follow until someone touches it
+  var at = ''; new MutationObserver(function () { if (!touched && at !== stack.style.transform) { at = stack.style.transform; soon(); } }).observe(stack, { attributes: true, attributeFilter: ['style'] });
+  if (window.ResizeObserver) new ResizeObserver(function () { if (!touched) soon(); }).observe(wrap);   // the tab opens, or the phone turns
   watch(); [600, 1500, 3000].forEach(function (t) { setTimeout(function () { if (!touched) soon(); }, t); });
 })();
