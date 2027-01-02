@@ -1,8 +1,10 @@
-<!doctype html><meta charset=utf-8><title>tmp</title><style>html,body{margin:0;height:100%;background:#888}iframe{display:block;height:100%;border:0;background:#fff}</style><body><script>
-var q=new URLSearchParams(location.search),f=document.createElement('iframe');f.style.width=q.get('w')?q.get('w')+'px':'100%';f.setAttribute('aria-hidden','true');f.src=q.get('p');document.body.appendChild(f);
+<!doctype html><meta charset=utf-8><title>tmp</title><style>html,body{margin:0;height:100%;background:#888;overflow:hidden}body{display:flex;gap:12px}iframe{flex:none;height:100%;border:0;background:#fff}#r{position:fixed;left:0;right:0;bottom:0;background:#000;color:#0f0;font:11px monospace;padding:3px}</style><body><div id=r></div><script>
+try{localStorage.setItem('x','1')}catch(e){}
+var q=new URLSearchParams(location.search);setTimeout(function(){q.get('p').split(',').forEach(function(p){var f=document.createElement('iframe');f.style.width=q.get('w')?q.get('w')+'px':'100%';f.src=p;document.body.insertBefore(f,document.getElementById('r'));
 var n=0,iv=setInterval(function(){var d=f.contentDocument;if(!d)return;
-var t=[].slice.call(d.querySelectorAll('[role=tab],button')).filter(function(b){return /^(What You Get|Sample)$/.test(b.textContent.trim())})[0];
+var s=[].filter.call(d.querySelectorAll('button'),function(b){return /^Skip tour$/.test(b.textContent.trim())})[0];if(s)s.click();
+var t=[].filter.call(d.querySelectorAll('[role=tab],button'),function(b){return /^(What You Get|Sample)$/.test(b.textContent.trim())})[0];
 if(t&&!f.done){t.click();f.done=1}
-var c=d.querySelector('.oh-shot[data-k="'+(q.get('k')||'novak360')+'"]');if(c){d.querySelectorAll('.oh-shot img').forEach(function(i){i.loading='eager'});c.scrollIntoView({block:q.get('b')||'center'})}
-if(++n>24){clearInterval(iv);document.title='ready '+(d.querySelectorAll('.oh-shot').length)+' cards; card '+(c?c.getBoundingClientRect().width+'x'+c.getBoundingClientRect().height+' img '+c.querySelector('img').naturalWidth:'none')+'; sideways '+(d.documentElement.scrollWidth-d.documentElement.clientWidth)+'; order '+[].map.call(d.querySelectorAll('.oh-shot'),function(x){return x.getAttribute('data-k')}).join(',')}},250);
+var c=d.querySelector('.oh-shot[data-k="novak360"]');if(c){d.querySelectorAll('.oh-shot img').forEach(function(i){i.loading='eager'});c.scrollIntoView({block:q.get('b')||'center'})}
+if(++n>30){clearInterval(iv);var R=c&&c.getBoundingClientRect();document.getElementById('r').textContent+=p+': '+d.querySelectorAll('.oh-shot').length+' cards, novak360 '+(c?Math.round(R.width)+'x'+Math.round(R.height)+' img '+c.querySelector('img').naturalWidth:'none')+', sideways '+(d.documentElement.scrollWidth-d.documentElement.clientWidth)+' | '}},250)})},3500);
 </script>
