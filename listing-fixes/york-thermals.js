@@ -1,7 +1,7 @@
 /* York 26-246 (Town of York, EXIT): adds the Thermals & Hunting Conditions card to the maps of the live listing page.
    Served only on York by functions/listings/[[path]].js (EXTRA). Live wind comes from /api/conditions (NWS). */
 (function () {
-  var V = '5';
+  var V = '6';
   function css(h) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; document.head.appendChild(l); }
   function js(s) { return new Promise(function (ok, no) { var e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = no; document.body.appendChild(e); }); }
   // a card at the top right of the map: under the Measure bar and left of the zoom buttons on the 2D map, under the bar and above the

@@ -87,8 +87,12 @@
     function tick() {
       clearTimeout(timer); if (!on || !L) return;
       if (!document.hidden && !o3.hidden) { var s = T.still ? -1 : (performance.now() - t0) / 1000 % 3600; L.moving.forEach(function (o) { o.mat.uniforms.time = s; }); L.v.scene.requestRender(); }
-      if (!T.still) timer = setTimeout(tick, STEP);
+      // Each step of the arrows draws the whole map again. The viewer says how long to leave between two here, so they never take up a
+      // slower graphics card: smooth on a strong one, slower steps on a modest one, and standing still (they stay on) where one picture takes over a fifth of a second.
+      var q = L.w.__sharp, ms = q && q.every ? q.every(STEP) : STEP;
+      if (!T.still) timer = setTimeout(ms > 600 ? hold : tick, ms > 600 ? 1500 : ms);
     }
+    function hold() { clearTimeout(timer); var q = on && L && L.w.__sharp; if (q && q.every(STEP) > 600) timer = setTimeout(hold, 1500); else tick(); }
     function show() { if (on && !L) layer(); if (L) { L.prim.show = on; L.moving.forEach(function (o) { o.prim.show = on; }); L.v.scene.requestRender(); } box.hidden = !on; tick(); }
     function say() { box.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-m') === T.mode()); }); box.querySelector('span').textContent = T.when(); still(); if (T.still) tick(); }
     function place() {

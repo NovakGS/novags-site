@@ -3,6 +3,7 @@ name: Live Samples Check
 on:
   schedule:
     - cron: '17 12 * * *'
+    - cron: '43 14 * * *' # again, because GitHub can start a timed run late or skip it; a second run never sends a second notice
   workflow_dispatch:
 permissions:
   contents: read
