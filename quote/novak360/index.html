@@ -206,6 +206,7 @@
   .est-t b { font-size: 26px; line-height: 1.1; color: var(--orange-ink); }
   .est-n { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
   .estbar { font: inherit; position: sticky; bottom: 10px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 48px; margin-top: 14px; padding: 8px 16px; border: 1.5px solid var(--orange); border-radius: 12px; background: #fff; color: var(--ink); box-shadow: 0 6px 20px rgba(10, 13, 18, .25); cursor: pointer; text-align: left; font-size: 15px; }
+  html { scroll-padding-bottom: 84px; }   /* a field being typed in never sits under the bar */
   .estbar b { font-size: 18px; color: var(--orange-ink); white-space: nowrap; }
   html[data-theme="dark"] .estbar { background: #10151c; }
   html[data-theme="dark"] .opt > span { background: #0d1117; }
