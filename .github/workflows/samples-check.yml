@@ -24,6 +24,7 @@ jobs:
         run: |
           set +e
           node tools/samples/check.mjs --base HEAD^1; code=$?
+          node tools/portals/check.mjs || code=1
           if [ -s tell.md ]; then { echo 'tell<<END_OF_TELL'; cat tell.md; echo; echo 'END_OF_TELL'; } >> "$GITHUB_OUTPUT"; fi
           exit $code
   tell:

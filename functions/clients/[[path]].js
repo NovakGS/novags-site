@@ -35,6 +35,7 @@ import { COMPANY_PORTALS, PORTALS, PORTAL_ROOT, PORTAL_BY_JOB } from '../_lib/co
 import { tourOf, tourOver, overPage, openAccess, frameCookie, tourMessage } from '../_lib/tours.js';
 import { canEdit, editRoute, tourManifest, setEditPassword, editBlock } from '../_lib/tour-edit.js';
 import { listingUrl, portalLinks } from '../_lib/listing-hosts.js';
+import { withPortals, onPortals } from '../_lib/site-portals.js';
 import { openRecord, clearPassword, lockPage, programOpen, openState, clearForm } from '../_lib/page-open.js';
 
 const MAX_AGE = 60 * 60 * 24 * 30;
@@ -107,6 +108,8 @@ export const DISABLED = { 'hamele-uc-hunting-cf9323': 'Travis Hamele - Proposal 
 // Each company portal is named from its entry in functions/_lib/company-portals.js.
 export const NAMES = Object.fromEntries(Object.entries(COMPANY_PORTALS).map(([slug, p]) => [p.job,
   { title: p.title, subtitle: `Company Portal · novakgs.com${PORTAL_ROOT}${slug}/ · ${p.contact}` }]));
+// the portals made with the New Company Portal button (functions/_lib/site-portals.js)
+onPortals((job, p) => { if (p) NAMES[job] = { title: p.title, subtitle: `Company Portal · novakgs.com${PORTAL_ROOT}${p.slug}/ · ${p.contact}` }; else delete NAMES[job]; });
 // 360 tours that are public samples (Gregg, Dec 25 2026: the Novak360 sample "should not be under the /clients breadcrumb, it
 // should only live under /samples/novak360"). The files and the admin page stay under the job's name. Everything opened at the
 // old /clients/<job>/ address, the editing page included, redirects to the sample address (functions/samples/novak360).
@@ -1058,8 +1061,8 @@ async function adminJob(env, bucket, job, cookie, flash, request) {
     <code id="ccv" style="font-size:18px;letter-spacing:.1em">${esc(P.code)}</code>
     <button class="pill" type="button" onclick="navigator.clipboard.writeText(document.getElementById('ccv').textContent);this.textContent='Copied'">Copy</button></div>
     <p class="muted" style="margin:10px 0 0">New users open <a href="https://novakgs.com/app">novakgs.com/app</a>, enter their name, cell and email, and type
-    <b>${esc(P.code)}</b> once. It joins them to the ${esc(P.title)} as an Agent. Letters and numbers only; capitals don&rsquo;t matter. To change a code, ask Claude
-    (it lives in the site code, functions/_lib/company-portals.js).</p></div>
+    <b>${esc(P.code)}</b> once. It joins them to the ${esc(P.title)} as an Agent. Letters and numbers only; capitals don&rsquo;t matter. To change a code, ${P.made ? 'open this company in the New Company Portal window in Land Intelligence.' : `ask Claude
+    (it lives in the site code, functions/_lib/company-portals.js).`}</p></div>
     ${pw && pw.pw || (acc && !acc.sealed) ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Shared portal password (older sign-in)</summary>
       <p class="muted" style="margin:8px 0">Still works for anyone who has it, and the test copies still ask for it. Agents sign in with their cell instead.</p>${pwBlock}</details>`
     : `<p class="muted" style="margin-top:10px">${info.man || await bucket.head(`${job}/index.html`) ? 'No shared password is set for this portal.' : 'The portal page isn&rsquo;t uploaded yet. It&rsquo;s built by Make Client Pages from the company&rsquo;s client sheet.'}</p>`}` : '';
@@ -1277,7 +1280,7 @@ const ADMIN_BAR = (job) => `<style>body:has(#app){display:flex;flex-direction:co
 <div class="nv-admin"><a href="/clients/admin/">← Back to Admin</a><a href="/clients/admin/${job}/">Activity &amp; ${PORTAL_BY_JOB[job] ? 'Code' : 'Password'}</a><b>Admin view · not tracked</b></div>`;
 
 export async function onRequest({ request, env, params, waitUntil }, opts = {}) {
-  const bucket = env.CLIENT_DATA;
+  const bucket = withPortals(env);   // a portal made with the New Company Portal button has no page in storage: it is drawn
   if (!bucket) return plain(503, 'Client pages are not available right now.');
   waitUntil = waitUntil || ((p) => p);
   await loadListings(bucket);
@@ -1554,7 +1557,7 @@ export async function onRequest({ request, env, params, waitUntil }, opts = {}) 
   h.set('ETag', head.httpEtag);
   h.set('Accept-Ranges', 'bytes');
   h.set('X-Robots-Tag', 'noindex, nofollow');
-  h.set('Cache-Control', ['html', 'json'].includes(ext) ? 'private, no-cache' : 'private, max-age=3600');
+  h.set('Cache-Control', ['html', 'json'].includes(ext) || rest[0] === 'hub' ? 'private, no-cache' : 'private, max-age=3600');   // hub/: a new portal's scripts, drawn from the sample's
 
   const range = parseRange(request.headers.get('Range'), size);
   if (range === 'bad') { h.set('Content-Range', `bytes */${size}`); return new Response(null, { status: 416, headers: h }); }

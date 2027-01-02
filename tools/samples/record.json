@@ -15,11 +15,11 @@
       "date": "2027-01-02"
     },
     "quote": {
-      "product": "9c9a375cfcc8ad1e",
+      "product": "a93b39d89ce46813",
       "sample": "fb638ec3daca3492",
-      "how": "updated",
-      "note": "Checked Dec 31 2026: made from the current SOW code when Novak360 was added on Dec 30",
-      "date": "2026-12-31"
+      "how": "left off",
+      "note": "Nothing a client sees changed. When you make a quote from a portal the New Company Portal button made, the 10% company portal discount is now filled in for you. The sample quote stays as it is.",
+      "date": "2027-01-02"
     },
     "volumetrics": {
       "product": "",
@@ -42,5 +42,13 @@
       "note": "The company name in the sample's header now has its ™",
       "date": "2026-12-31"
     }
-  }
+  },
+  "leftOff": [
+    {
+      "product": "quote",
+      "name": "Quote and Scope of Work PDF",
+      "date": "2027-01-02",
+      "reason": "Nothing a client sees changed. When you make a quote from a portal the New Company Portal button made, the 10% company portal discount is now filled in for you. The sample quote stays as it is."
+    }
+  ]
 }

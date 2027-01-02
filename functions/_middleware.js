@@ -1,5 +1,6 @@
 import { siteOn, loadHosts, novakHost } from './_lib/listing-hosts.js';
 import { clientSite, checkFile, notReady } from './_lib/listing-site.js';
+import { loadPortals } from './_lib/site-portals.js';
 // Site-wide middleware.
 // 1. Send www.novakgs.com to novakgs.com with a permanent redirect,
 //    keeping the path and query string.
@@ -10,6 +11,8 @@ import { clientSite, checkFile, notReady } from './_lib/listing-site.js';
 // Pages that show or forward to a company's listings, and what the Listing Addresses program on Gregg's PC reads to see
 // that an address reaches this site (no private details in it)
 const LINKS = /^\/(listings|clients|client|client-portals|clientportals?|portal|app|samples)(\/|$)/i;
+// Pages that know the company portals, the ones made with the New Company Portal button included (_lib/site-portals.js)
+const PORTAL_PAGES = /^\/(clients|client|client-portals|clientportals?|app)(\/|$)/i;
 const PREVIEW_HOST = /\.pages\.dev$/i;
 const CHECK = '/.well-known/novak-listings.json';
 export async function onRequest(ctx) {
@@ -37,6 +40,7 @@ export async function onRequest(ctx) {
     // An address on this project that no company has on file: never Novak's own pages, sign-ins, or admin page
     if (!ours) return known ? Response.redirect(`https://novakgs.com${url.pathname}${url.search}`, 302) : notReady();
   } else if (url.pathname === CHECK) return checkFile(null);
+  if (PORTAL_PAGES.test(url.pathname)) await loadPortals(ctx.env);
   const flag = url.searchParams.get('internal');
   if (flag === '1' || flag === '0') {
     url.searchParams.delete('internal');
@@ -72,6 +76,7 @@ export function skipStickyBar(pathname) {
     || pathname === '/portal' || pathname.startsWith('/portal/') || pathname === '/app' || pathname.startsWith('/app/')
     || pathname.startsWith('/clientportal/') || pathname.startsWith('/clientportals/') || pathname.startsWith('/client-portals/')
     || pathname.startsWith('/client/') || pathname.startsWith('/listings/') || pathname.startsWith('/samples/land-intel-listing')
+    || pathname.startsWith('/portal-preview/')
     || pathname === '/ops' || pathname.startsWith('/ops/')
     || pathname === '/view' || pathname.startsWith('/view/')
     || pathname.startsWith('/your-quote/')
