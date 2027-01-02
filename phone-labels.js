@@ -88,11 +88,11 @@
     var hidden = function (r) { return ctl.some(function (c) { return over(r, c); }); }, out = function (r) { return r[0] < box[0] + 4 || r[2] > box[2] - 4 || r[1] < box[1] + 4 || r[3] > box[3] - 4; };
     var onScreen = function (r) { return r[2] > box[0] && r[0] < box[2] && r[3] > box[1] && r[1] < box[3]; };
     svgs.forEach(function (s) {
-      var c = callouts(s, vb.width);
-      if (c.length) { reset(s); c.forEach(function (l) { jobs.push(l); }); return; }
+      reset(s); var c = callouts(s, vb.width);
+      if (c.length) { c.forEach(function (l) { jobs.push(l); }); return; }
       var dots = [].filter.call(s.children, function (e) { return e.tagName === 'circle'; }), gs = [].filter.call(s.children, function (e) { return e.tagName === 'g' && e.querySelector('text'); });
       if (dots.length && dots.length === gs.length * 2) {   // wells and bedrock: a dot (two rings) and a label each, redrawn as the map zooms
-        if (!same) return; reset(s);
+        if (!same) return;
         gs.forEach(function (g, i) { var o = dots[i * 2]; jobs.push({ el: g, to: [{ x: +o.getAttribute('cx'), y: +o.getAttribute('cy'), still: 1 }] }); });
       } else [].forEach.call(s.querySelectorAll('text'), function (t) {   // the boundary's own lengths: keep off them
         var q = t.getBBox(), m = /rotate\(\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)/.exec(t.getAttribute('transform') || ''); if (!q.width) return;
