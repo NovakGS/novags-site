@@ -129,6 +129,12 @@
       if (!j.bad) taken.push(j.r);
       j.to.forEach(function (o) { taken.push(move(o.c, o.dx, o.dy)); });
     });
+    // and off the boundary line, which reads like a strike-through behind a label: small boxes along it
+    var edge = [], bn = String((window.__pwVec && window.__pwVec.boundary) || '').match(/-?\d+(\.\d+)?/g) || [];
+    for (var i = 0; i + 1 < bn.length && i < 4000; i += 2) {
+      var e = (i + 2) % (bn.length - bn.length % 2), p = [bn[i] * fit.k + fit.x, bn[i + 1] * fit.k + fit.y], q = [bn[e] * fit.k + fit.x, bn[e + 1] * fit.k + fit.y], m = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 8) || 1;
+      for (var u = 0; u < m && edge.length < 1500; u++) { var ex = p[0] + (q[0] - p[0]) * u / m, ey = p[1] + (q[1] - p[1]) * u / m; edge.push([ex - 2, ey - 2, ex + 2, ey + 2]); }
+    }
     jobs.forEach(function (j) {
       j.to.forEach(function (o) { if (o.dx || o.dy) shift(o.el, o.dx, o.dy); });
       if (!j.bad) return;
@@ -141,6 +147,7 @@
         var r = [x, y, x + w, y + h], g = grow(r, 2);
         if (hidden(r) || taken.some(function (t) { return over(g, t); })) continue;
         v += 14 * words.filter(function (t) { return over(r, t); }).length; if (v >= cost) continue;
+        if (edge.some(function (t) { return over(r, t); })) { v += 30; if (v >= cost) continue; }
         best = r; cost = v;
       }
       if (!best || cost > 260) { taken.push(j.r); return; }
